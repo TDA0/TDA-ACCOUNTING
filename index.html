@@ -5727,13 +5727,23 @@
   };
 
   const $ = (id) => document.getElementById(id);
-  const todayISO = () => new Date().toISOString().slice(0,10);
+  // Local calendar date (YYYY-MM-DD). toISOString() is UTC, which returns the
+  // wrong day for anyone east/west of UTC around midnight (e.g. Lebanon, UTC+2/+3),
+  // so every "today"/local-date calculation goes through these instead.
+  const isoLocal = (d) => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  const todayISO = () => isoLocal(new Date());
   // Fallback LBP-per-USD rate, used ONLY for entries saved before per-entry
   // exchange rates existed (see entryRate() below). It never affects any
   // entry that carries its own .rate, and it is never written back onto
   // old entries — it just lets legacy data keep rendering as it always has.
   const LBP_PER_USD = 90000;
-  const fmtUSD = (n) => '$' + (n||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const fmtUSD = (n) => {
+    // Sign goes before the currency symbol ("-$150.00", not "$-150.00"), and a
+    // value that rounds to zero never shows as "-$0.00".
+    const v = Number(n) || 0;
+    const neg = v <= -0.005;
+    return (neg ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+  };
   const fmtLBP = (n) => (n||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' LBP';
 
   // ---------- shared helper for all live-data API calls ----------
@@ -6387,7 +6397,7 @@
       let asOfIso = null;
       if(dateMatch){
         const d = new Date(dateMatch[1]);
-        if(!isNaN(d.getTime())) asOfIso = d.toISOString().slice(0, 10);
+        if(!isNaN(d.getTime())) asOfIso = isoLocal(d);
       }
       if(result.octane95 == null && result.octane98 == null && result.diesel == null && result.gas == null) return null;
       return { octane95: result.octane95 || null, octane98: result.octane98 || null, diesel: result.diesel || null, gas: result.gas || null, asOfIso };
@@ -7189,7 +7199,9 @@
     // Current streak: walk backward day-by-day from today while gym is marked.
     let current = 0;
     let cursor = new Date(todayISO() + 'T00:00:00');
-    while(gymSet.has(cursor.toISOString().slice(0,10))){
+    // Today not logged yet doesn't break a streak that was alive yesterday.
+    if(!gymSet.has(isoLocal(cursor))) cursor.setDate(cursor.getDate() - 1);
+    while(gymSet.has(isoLocal(cursor))){
       current++;
       cursor.setDate(cursor.getDate() - 1);
     }
@@ -8227,7 +8239,7 @@
     return match || hist[0].title;
   }
   function currentJobTitle(){
-    return jobTitleAsOf(new Date().toISOString().slice(0,10));
+    return jobTitleAsOf(todayISO());
   }
   function upsertJobTitleHistory(dateStr, title){
     const hist = myProfile.jobTitleHistory;
@@ -8255,7 +8267,7 @@
       wrap.innerHTML = '<p class="jth-empty">No job title history yet.</p>';
       return;
     }
-    const todayStr = new Date().toISOString().slice(0,10);
+    const todayStr = todayISO();
     const sorted = hist.slice().sort((a,b)=> a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
     const currentEntry = sorted.find(x=> x.date <= todayStr) || sorted[sorted.length-1];
     wrap.innerHTML = `<ul class="jth-list">${sorted.map(h=>{
@@ -8580,7 +8592,7 @@
   });
   $('btn-jobtitle-save').addEventListener('click', async ()=>{
     const title = $('profile-jobtitle').value.trim();
-    const dateVal = $('profile-jobtitle-date').value || new Date().toISOString().slice(0,10);
+    const dateVal = $('profile-jobtitle-date').value || todayISO();
     upsertJobTitleHistory(dateVal, title);
     renderJobTitleHistory();
     await saveProfile('Job title saved');
@@ -11176,6 +11188,16 @@
         const b = budgets.categories.find(x => x.category === oldName);
         if(b){ b.category = newName; await saveBudgets(); }
       }
+      // Recurring rules and bills store the category by name too — keep them in
+      // sync so the next generated entry doesn't revert to the old name.
+      let recChanged = false;
+      recurring.forEach(r=>{ if(r.type === kind && r.category === oldName){ r.category = newName; recChanged = true; } });
+      if(recChanged) await saveRecurring();
+      if(kind === 'expense'){
+        let billChanged = false;
+        bills.forEach(bl=>{ if(bl.category === oldName){ bl.category = newName; billChanged = true; } });
+        if(billChanged) await saveBills();
+      }
     }
     const ok = await saveCategories('Category updated');
     expandedCat = null;
@@ -11366,8 +11388,12 @@
   // target month, so e.g. a Jan 31 monthly rule lands on Feb 28/29 rather
   // than overflowing into March, and keeps returning to day 31 whenever
   // the month has one.
-  function addRecurringInterval(dateStr, frequency){
+  // anchorDay = the day-of-month the rule was originally set to (from its start
+  // date). Without it, a rule starting on the 31st would clamp to the 28th in
+  // February and then stay on the 28th forever (Jan 31 → Feb 28 → Mar 28 …).
+  function addRecurringInterval(dateStr, frequency, anchorDay){
     const [y,m,d] = dateStr.split('-').map(Number);
+    const wantDay = anchorDay && anchorDay > 0 ? anchorDay : d;
     const dt = new Date(Date.UTC(y, m-1, d));
     if(frequency === 'daily'){
       dt.setUTCDate(dt.getUTCDate()+1);
@@ -11376,13 +11402,13 @@
     } else if(frequency === 'yearly'){
       const targetYear = dt.getUTCFullYear()+1;
       const lastDay = new Date(Date.UTC(targetYear, dt.getUTCMonth()+1, 0)).getUTCDate();
-      dt.setUTCFullYear(targetYear, dt.getUTCMonth(), Math.min(d, lastDay));
+      dt.setUTCFullYear(targetYear, dt.getUTCMonth(), Math.min(wantDay, lastDay));
     } else { // monthly
       const totalMonths = dt.getUTCFullYear()*12 + dt.getUTCMonth() + 1;
       const targetYear = Math.floor(totalMonths/12);
       const targetMonth = totalMonths % 12;
       const lastDay = new Date(Date.UTC(targetYear, targetMonth+1, 0)).getUTCDate();
-      dt.setUTCFullYear(targetYear, targetMonth, Math.min(d, lastDay));
+      dt.setUTCFullYear(targetYear, targetMonth, Math.min(wantDay, lastDay));
     }
     return dt.toISOString().slice(0,10);
   }
@@ -11432,7 +11458,7 @@
           });
           entriesChanged = true;
         }
-        rule.nextDate = addRecurringInterval(rule.nextDate, rule.frequency);
+        rule.nextDate = addRecurringInterval(rule.nextDate, rule.frequency, rule.startDate ? Number(rule.startDate.slice(8,10)) : null);
         rulesChanged = true;
       }
     });
@@ -11905,13 +11931,23 @@
       median = expenseVals.length % 2 ? expenseVals[mid] : (expenseVals[mid-1]+expenseVals[mid])/2;
     }
     const monthsInPeriod = daysInPeriod / 30.44;
+    // For a period that's still in progress (the current day/month/year/range),
+    // "average daily" must divide by the days that have actually elapsed, not
+    // the full period length — otherwise it's understated until the period ends.
+    let avgDays = daysInPeriod;
+    if(opts.periodStart && opts.periodEnd){
+      const t = todayISO();
+      if(opts.periodStart <= t && opts.periodEnd > t){
+        avgDays = Math.max(1, Math.round((new Date(t+'T00:00:00') - new Date(opts.periodStart+'T00:00:00'))/86400000) + 1);
+      }
+    }
 
     const boxes = [];
     boxes.push(`<div class="stat-box"><div class="lbl">Spending vs previous period</div><div class="val" style="font-size:15px;">${pctChangeHtml(relExpense, relExpensePrev)}</div></div>`);
     boxes.push(`<div class="stat-box"><div class="lbl">Income vs previous period</div><div class="val" style="font-size:15px;">${pctChangeHtml(relInflow, relInflowPrev)}</div></div>`);
     boxes.push(`<div class="stat-box expense"><div class="lbl">Top spending category</div><div class="val">${top ? escapeHtml(top.name) + '<br><span style="font-size:11.5px;color:var(--muted);font-weight:500;">≈ '+fmt(top[relKey] !== undefined ? top[relKey] : top.relUSD)+'</span>' : '—'}</div></div>`);
     if(daysInPeriod > 1){
-      boxes.push(`<div class="stat-box"><div class="lbl">Average daily spending</div><div class="val">≈ ${fmt(relExpense / daysInPeriod)}</div></div>`);
+      boxes.push(`<div class="stat-box"><div class="lbl">Average daily spending</div><div class="val">≈ ${fmt(relExpense / avgDays)}</div></div>`);
     }
     if(daysInPeriod >= 28){
       boxes.push(`<div class="stat-box"><div class="lbl">Average monthly spending</div><div class="val">≈ ${fmt(relExpense / monthsInPeriod)}</div></div>`);
@@ -12135,11 +12171,11 @@
       const d = new Date(day+'T00:00:00');
       label = d.toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
       const prevD = new Date(d); prevD.setDate(prevD.getDate()-1);
-      prevList = filterEntries({day: prevD.toISOString().slice(0,10)});
+      prevList = filterEntries({day: isoLocal(prevD)});
       daysInPeriod = 1;
       periodStart = periodEnd = day;
     } else if(statsScope === 'month'){
-      if(!$('stats-month').value) $('stats-month').value = new Date().toISOString().slice(0,7);
+      if(!$('stats-month').value) $('stats-month').value = todayISO().slice(0,7);
       const [y,m] = $('stats-month').value.split('-').map(Number);
       list = filterEntries({year:y, month:m-1});
       label = MONTH_NAMES[m-1] + ' ' + y;
@@ -12152,7 +12188,7 @@
     } else if(statsScope === 'range'){
       if(!$('stats-range-start').value){
         const d = new Date(); d.setDate(d.getDate()-6);
-        $('stats-range-start').value = d.toISOString().slice(0,10);
+        $('stats-range-start').value = isoLocal(d);
       }
       if(!$('stats-range-end').value) $('stats-range-end').value = todayISO();
       let start = $('stats-range-start').value, end = $('stats-range-end').value;
@@ -12165,7 +12201,7 @@
       // used for the "vs previous period" comparisons.
       const prevEnd = new Date(sD); prevEnd.setDate(prevEnd.getDate()-1);
       const prevStart = new Date(prevEnd); prevStart.setDate(prevStart.getDate()-(daysInPeriod-1));
-      prevList = filterEntries({start: prevStart.toISOString().slice(0,10), end: prevEnd.toISOString().slice(0,10)});
+      prevList = filterEntries({start: isoLocal(prevStart), end: isoLocal(prevEnd)});
       periodStart = start; periodEnd = end;
     } else {
       if(!$('stats-year').value) $('stats-year').value = new Date().getFullYear();
@@ -12271,7 +12307,7 @@
         label = d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
       } else if(statsTrendGran === 'weekly'){
         const wkStart = new Date(d); wkStart.setDate(wkStart.getDate() - wkStart.getDay());
-        key = wkStart.toISOString().slice(0,10);
+        key = isoLocal(wkStart);
         label = wkStart.toLocaleDateString('en-US',{month:'short',day:'numeric'});
       } else if(statsTrendGran === 'monthly'){
         key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
@@ -12595,7 +12631,7 @@
     if(unit === 'day'){
       for(let i=count-1; i>=0; i--){
         const d = new Date(now); d.setDate(d.getDate()-i);
-        const iso = d.toISOString().slice(0,10);
+        const iso = isoLocal(d);
         points.push({
           label: d.toLocaleDateString('en-US', count>14 ? {day:'numeric'} : {month:'short', day:'numeric'}),
           title: d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}),
@@ -12625,7 +12661,7 @@
     let streak = 0;
     const d = new Date();
     while(true){
-      const iso = d.toISOString().slice(0,10);
+      const iso = isoLocal(d);
       if(datesWithEntries.has(iso)){ streak++; d.setDate(d.getDate()-1); } else break;
     }
     return streak;
@@ -12690,8 +12726,8 @@
     const relExpense = s.expenseRelUSD;
     const relExpensePrev = prevS.expenseRelUSD;
     const sevenAgo = new Date(now); sevenAgo.setDate(sevenAgo.getDate()-6);
-    const sevenAgoISO = sevenAgo.toISOString().slice(0,10);
-    const nowISO = now.toISOString().slice(0,10);
+    const sevenAgoISO = isoLocal(sevenAgo);
+    const nowISO = isoLocal(now);
     const weekList = entries.filter(e => e.date >= sevenAgoISO && e.date <= nowISO);
     const weekS = computeStats(weekList);
     const daysElapsed = now.getDate();
@@ -12737,7 +12773,7 @@
 
     // ---- this week (daily) ----
     const weekDays = [];
-    for(let i=6;i>=0;i--){ const d = new Date(now); d.setDate(d.getDate()-i); weekDays.push(d.toISOString().slice(0,10)); }
+    for(let i=6;i>=0;i--){ const d = new Date(now); d.setDate(d.getDate()-i); weekDays.push(isoLocal(d)); }
     const weekDayStats = weekDays.map(iso => ({iso, s: computeStats(filterEntries({day: iso}))}));
     const wkMax = Math.max(1, ...weekDayStats.map(x => Math.max(x.s['income'+key]+x.s['salary'+key], x.s['expense'+key])));
     $('ov-week-bars').innerHTML = weekDayStats.map(x=>{
@@ -14247,7 +14283,7 @@
   // that was actually in effect back then rather than today's title.
   function reportUserBlockHtml(asOfDate){
     const name = escapeHtml(myProfile.username) || (currentUser && escapeHtml(currentUser.email)) || 'Unnamed user';
-    const title = escapeHtml(jobTitleAsOf(asOfDate || new Date().toISOString().slice(0,10)));
+    const title = escapeHtml(jobTitleAsOf(asOfDate || todayISO()));
     const initial = (myProfile.username || (currentUser && currentUser.email) || '?').trim().charAt(0).toUpperCase();
     const avatarHtml = myProfile.avatar
       ? `<img src="${myProfile.avatar}" alt="">`
@@ -14393,10 +14429,9 @@
       const [y,m] = val.split('-').map(Number);
       const list = filterEntries({year:y, month:m-1}).sort((a,b)=>a.date.localeCompare(b.date));
       const s = computeStats(list);
-      const txTotals = list.reduce((acc,e)=>{
-        if(e.currency==='USD') acc.USD += e.amount; else acc.LBP += e.amount;
-        return acc;
-      }, {USD:0, LBP:0});
+      // Signed net per currency (income + salary − expenses). Transfers are excluded;
+      // summing raw amounts would add expenses to income and be meaningless.
+      const txTotals = {USD: s.netUSD, LBP: s.netLBP};
       lastReportName = reportBaseName(y, m, reportType);
       html = `
         <div class="report-doc">
@@ -14413,7 +14448,7 @@
               <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Note</th><th style="text-align:right;">USD</th><th style="text-align:right;">LBP</th></tr></thead>
               <tbody>
                 ${list.map(e=>`<tr><td>${e.date}</td><td style="text-transform:capitalize;">${e.type}</td><td>${escapeHtml(e.category)}</td><td>${e.note?escapeHtml(e.note):''}</td><td style="text-align:right;">${e.currency==='USD'?fmtUSD(e.amount):''}</td><td style="text-align:right;">${e.currency==='LBP'?fmtLBP(e.amount):''}</td></tr>`).join('')}
-                <tr class="total-row"><td colspan="4">Total</td><td style="text-align:right;">${fmtUSD(txTotals.USD)}</td><td style="text-align:right;">${fmtLBP(txTotals.LBP)}</td></tr>
+                <tr class="total-row"><td colspan="4">Net total</td><td style="text-align:right;">${fmtUSD(txTotals.USD)}</td><td style="text-align:right;">${fmtLBP(txTotals.LBP)}</td></tr>
               </tbody>
             </table>` : '<p style="font-size:13px;color:var(--muted);">No transactions.</p>'}
           </div>
@@ -14913,11 +14948,11 @@
   async function init(){
     $('f-date').value = todayISO();
     const now = new Date();
-    $('rep-month').value = now.toISOString().slice(0,7);
+    $('rep-month').value = todayISO().slice(0,7);
     $('rep-year').value = now.getFullYear();
     $('rep-multi-year').value = now.getFullYear();
     $('stats-day').value = todayISO();
-    $('stats-month').value = now.toISOString().slice(0,7);
+    $('stats-month').value = todayISO().slice(0,7);
     $('stats-year').value = now.getFullYear();
     $('rec-start').value = todayISO();
     renderReceiptField();
@@ -15100,7 +15135,7 @@
     $('profile-username').value = myProfile.username || '';
     renderHeaderGreeting();
     $('profile-jobtitle').value = currentJobTitle();
-    $('profile-jobtitle-date').value = new Date().toISOString().slice(0,10);
+    $('profile-jobtitle-date').value = todayISO();
     renderJobTitleHistory();
     renderAvatar();
 
