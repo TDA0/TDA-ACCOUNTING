@@ -3556,6 +3556,10 @@
     .nav-group-account{margin-top:0;padding-top:6px;}
   }
 
+  /* Header + footer always span the full screen width, at any size. */
+  @media (min-width:1200px){ .app, #main-app{ max-width:none !important; width:100%; margin-left:0; margin-right:0; } }
+  @media (min-width:1600px){ .site-footer .footer-shell{ max-width:none; } }
+  @media (min-width:1200px){ .site-footer, header.top{ border-radius:0 !important; } }
   /* ===== Extra-large screens: scale the whole app up so text, buttons
      and cards don't look tiny on big monitors. ===== */
   @media (min-width:1600px){ #main-app, .site-footer{ zoom:1.15; } }
