@@ -3487,6 +3487,74 @@
   html.imp-active body{padding-bottom:84px;}
   @media(max-width:460px){.imp-banner{flex-direction:column;align-items:stretch;gap:8px;right:88px;max-width:none;padding:10px 12px;}.imp-btn{width:100%;}}
   @media(prefers-reduced-motion:reduce){.adm-skel{animation:none;}}
+
+  /* ===================================================================
+     Responsive hardening pass
+     Appended last so it wins over earlier rules of equal specificity.
+     Screen-only: print / PDF-export styles are intentionally untouched.
+     =================================================================== */
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+  img,svg,video,canvas,iframe{max-width:100%;}
+  .card,.stat-box,.hero-card,.ledger-row > *,.entry-head-text{min-width:0;}
+  .stat-box .val,.hero-card .hval,.hero-card .hsub{overflow-wrap:anywhere;}
+
+  /* Status tags such as "unpaid (this month)" were squeezed into a fixed
+     56px box and wrapped onto three lines. Keep the aligned minimum width
+     but let longer labels size to their text. */
+  .lr-tag{width:auto;min-width:56px;white-space:nowrap;}
+
+  /* Overview KPI grid: the full-width balance card forced every implicit
+     auto-fit track to stay open, so the Income / Expenses cards only took
+     the first two narrow columns on tablets and desktops. */
+  @media (min-width:520px){
+    #ov-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
+
+  /* Readability floor: nothing a person has to read on screen below 10px. */
+  .dh-lbl{font-size:10px;}
+  .cal-weekday{font-size:10px;}
+  .cal-cell .cv{font-size:9.5px;}
+  .bars:not(.chart-scroll) .bar-col .bl{font-size:10px;letter-spacing:-0.2px;}
+  .actcal-cell .acmore,.actcal-note-badge{font-size:10px;}
+  .actcal-weekday{font-size:10px;}
+  .actcal-cell .acn{font-size:11px;}
+  #panel-accounts .acct-type-badge{font-size:10.5px;}
+  @media (max-width:380px){
+    .cal-weekday{font-size:9.5px;letter-spacing:0;}
+    .cal-cell .cv{font-size:9px;letter-spacing:-0.3px;}
+  }
+
+  /* Touch targets: 36px+ hit areas on touch screens only (mouse layouts
+     keep their compact controls). */
+  @media (pointer:coarse){
+    .live-refresh-btn{min-width:34px;min-height:34px;padding:0 8px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;}
+    .reminder-dismiss{min-width:34px;min-height:34px;font-size:15px;}
+    .btn.small,.btn.icon{min-height:38px;}
+    .curr-toggle button,.chart-presets button,.type-toggle button,.rtype-toggle button{min-height:38px;}
+    .actcal-today-btn{min-height:38px;}
+    .rem-popover button,.nav-reveal-btn{min-height:36px;}
+  }
+
+  /* Desktop / tablet nav (901–1279px): even spacing, account tab on the
+     same row, so the sticky header stops eating a third of the screen. */
+  @media (min-width:901px) and (max-width:1399px){
+    nav.tabs{flex-wrap:nowrap;align-items:center;}
+    .nav-group-main{flex:1 1 auto;justify-content:center;gap:2px;}
+    .nav-group-account{
+      flex:0 0 auto;justify-content:center;margin-top:0;padding-top:0;
+      border-top:none;border-left:1px solid rgba(255,255,255,0.14);
+      margin-left:6px;padding-left:6px;
+    }
+    nav.tabs button{flex:0 1 auto;min-width:0;padding-left:12px;padding-right:12px;white-space:nowrap;}
+    @media (min-width:1200px){ nav.tabs button{padding-left:9px;padding-right:9px;font-size:13px;} .nav-group-main .tab-ic{margin-right:0;} }
+    @media (min-width:1200px) and (max-width:1329px){ nav.tabs button{padding-left:5px;padding-right:5px;font-size:12.5px;gap:4px;} .nav-group-main{gap:0;} }
+    .nav-group-main .tab-ic{margin-right:2px;}
+  }
+  @media (min-width:1400px){
+    .nav-group-main{justify-content:center;}
+    nav.tabs button{min-width:0;padding-left:14px;padding-right:14px;white-space:nowrap;}
+    .nav-group-account{margin-top:0;padding-top:6px;}
+  }
 </style>
 <style id="print-orientation-style"></style>
 </head>
