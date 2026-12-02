@@ -1224,6 +1224,52 @@
     .rep-scope-panel .field{min-width:0;}
   }
 
+
+  /* ===== Admin console — modern redesign ===== */
+  #panel-admin .adm-hero{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:clamp(18px,3vw,26px);border-radius:20px;margin-bottom:16px;color:var(--paper);background:linear-gradient(135deg,var(--forest),var(--forest-2));box-shadow:0 14px 30px -18px rgba(30,61,50,.7);}
+  #panel-admin .adm-hero h2{margin:0 0 4px;font-family:'Fraunces',serif;color:inherit;font-size:clamp(20px,3vw,26px);}
+  #panel-admin .adm-hero p{margin:0;font-size:13px;opacity:.85;max-width:58ch;line-height:1.5;}
+  #panel-admin .adm-hero code{background:rgba(255,255,255,.16);padding:1px 6px;border-radius:5px;}
+  .adm-hero-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .adm-updated{font-family:'Space Mono',monospace;font-size:11px;opacity:.8;}
+  #panel-admin .adm-hero .btn.subtle{background:rgba(255,255,255,.16);color:inherit;}
+  #panel-admin .adm-hero .btn.subtle:hover{background:rgba(255,255,255,.26);}
+  .adm-card{background:var(--white);border:1px solid var(--rule);border-radius:18px;padding:clamp(14px,2.4vw,22px);margin-bottom:16px;box-shadow:0 1px 2px rgba(31,42,36,.05),0 12px 28px -22px rgba(31,42,36,.35);}
+  .adm-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+  .adm-card-head h3{margin:0;font-family:'Fraunces',serif;font-size:17px;color:var(--forest);}
+  .adm-card-head p{margin:3px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5;max-width:60ch;}
+  #panel-admin .adm-kpis{margin-bottom:16px;}
+  #panel-admin .adm-kpis .stat-box{position:relative;overflow:hidden;border-left-width:1px;border-radius:16px;padding-top:16px;}
+  #panel-admin .adm-kpis .stat-box::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:var(--forest);}
+  #panel-admin .adm-kpis .stat-box.expense::before{background:var(--brick);}
+  #panel-admin .adm-kpis .stat-box.income::before{background:var(--green-ok);}
+  #panel-admin .adm-kpis .stat-box:hover{border-left-width:1px;}
+  .adm-bv{font-family:'Space Mono',monospace;font-size:10.5px;color:var(--muted);}
+  .adm-note{font-size:12.5px;color:var(--muted);background:var(--paper-2);border:1px solid var(--rule);border-radius:12px;padding:10px 14px;margin-bottom:16px;line-height:1.55;}
+  .adm-note summary{cursor:pointer;font-weight:600;color:var(--ink);}
+  .adm-toolbar{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:12px;}
+  .adm-toolbar .field{margin:0;min-width:0;}
+  @media(max-width:720px){.adm-toolbar{grid-template-columns:1fr 1fr;}.adm-toolbar .field:first-child{grid-column:1/-1;}}
+  .adm-count{font-size:12px;color:var(--muted);font-family:'Space Mono',monospace;margin:0 0 8px;}
+  #panel-admin .admin-list-box{overflow:visible;border-radius:14px;}
+  #panel-admin .admin-user-row{padding:13px 16px;align-items:center;transition:background .15s;}
+  #panel-admin .admin-user-row .au-avatar{position:relative;}
+  .adm-on{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:var(--green-ok);border:2px solid var(--white);}
+  .adm-you{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;background:var(--paper-2);color:var(--muted);padding:2px 7px;border-radius:99px;vertical-align:middle;}
+  #panel-admin .au-actions{flex:0 0 auto;flex-wrap:nowrap;}
+  .adm-menu-wrap{position:relative;}
+  .adm-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:215px;background:var(--white);border:1px solid var(--rule);border-radius:12px;box-shadow:0 18px 40px -14px rgba(0,0,0,.4);padding:6px;z-index:40;}
+  .adm-menu[hidden]{display:none;}
+  .adm-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 11px;border-radius:8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;}
+  .adm-menu button:hover{background:var(--paper-2);}
+  .adm-menu button.danger{color:var(--brick);}
+  .adm-menu button.confirming{background:var(--brick);color:var(--white);}
+  .adm-more{width:100%;margin-top:10px;}
+  .adm-skel{height:62px;margin:8px 0;border-radius:12px;background:linear-gradient(90deg,var(--paper-2) 25%,var(--rule) 50%,var(--paper-2) 75%);background-size:200% 100%;animation:admShimmer 1.2s infinite linear;opacity:.7;}
+  @keyframes admShimmer{to{background-position:-200% 0;}}
+  @media(max-width:640px){#panel-admin .admin-user-row{flex-direction:row;flex-wrap:wrap;}#panel-admin .au-actions{width:100%;justify-content:flex-end;}}
+  #modal-admin-user .btn-row{gap:8px;}
+  #modal-admin-user .btn:disabled{opacity:.4;cursor:not-allowed;}
   /* ===== Admin page — modernized layout & responsiveness ===== */
   /* Same soft grouped-panel treatment as the report/stats toolbars, so
      the search/sort/filter controls read as one distinct step. */
@@ -3316,6 +3362,131 @@
     .profile-hero{ flex-direction:column; align-items:flex-start; text-align:left; }
     .profile-hero-meta{ flex-basis:auto; }
   }
+
+  /* ===== Admin console — responsive system (all screen sizes) ===== */
+  #panel-admin{width:100%;max-width:1320px;margin-inline:auto;}
+  #panel-admin, #panel-admin *{min-width:0;}
+  #panel-admin .adm-card, #panel-admin .adm-hero{max-width:100%;}
+  /* KPI grid: 5 / auto / 2 columns — overrides the older 1-column rule */
+  #panel-admin .adm-kpis.stat-grid{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;}
+  @media(min-width:1100px){#panel-admin .adm-kpis.stat-grid{grid-template-columns:repeat(5,1fr);}}
+  @media(max-width:700px){
+    #panel-admin .adm-kpis.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+    #panel-admin .adm-kpis .stat-box{padding:12px 12px 10px;}
+  }
+  @media(max-width:360px){
+    #panel-admin .adm-kpis .stat-box .lbl{font-size:9.5px;letter-spacing:.3px;}
+    #panel-admin .adm-kpis .stat-box .val{font-size:13px;}
+  }
+  /* Header */
+  @media(max-width:560px){
+    #panel-admin .adm-hero{padding:16px;border-radius:16px;}
+    .adm-hero-actions{width:100%;}
+    .adm-hero-actions .adm-updated{width:100%;order:3;}
+    .adm-hero-actions .btn{flex:1 1 0;justify-content:center;text-align:center;}
+  }
+  /* Toolbar */
+  .adm-toolbar{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);}
+  @media(max-width:720px){.adm-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));}.adm-toolbar .field:first-child{grid-column:1/-1;}}
+  @media(max-width:400px){.adm-toolbar{grid-template-columns:1fr;}}
+  .adm-toolbar input,.adm-toolbar select{width:100%;}
+  @media(max-width:560px){
+    .adm-card{padding:14px 12px;border-radius:16px;}
+    .adm-card-head > .btn{width:100%;justify-content:center;}
+  }
+  /* User rows */
+  #panel-admin .au-email{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;}
+  @media(max-width:640px){
+    #panel-admin .admin-user-row{padding:12px 10px;gap:10px;}
+    #panel-admin .admin-user-row .au-left{flex:1 1 100%;}
+    #panel-admin .au-actions{width:100%;justify-content:stretch;gap:8px;}
+    #panel-admin .au-actions .admin-view-btn{flex:1 1 auto;}
+    #panel-admin .au-actions .admin-notif-edit,#panel-admin .au-actions .admin-notif-delete{flex:1 1 0;}
+  }
+  /* Action menu becomes a bottom sheet on phones (never clipped by the screen edge) */
+  .adm-menu{min-width:min(215px,calc(100vw - 24px));max-width:calc(100vw - 24px);}
+  @media(max-width:640px){
+    .adm-menu{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));top:auto;min-width:0;max-width:none;border-radius:16px;padding:8px;box-shadow:0 0 0 100vmax rgba(15,20,17,.45),0 -10px 40px rgba(0,0,0,.3);}
+    .adm-menu button{padding:14px 14px;font-size:15px;}
+  }
+  /* Touch comfort */
+  @media(pointer:coarse){
+    #panel-admin .btn.small,#modal-admin-user .btn.small{min-height:42px;}
+    .adm-menu button{min-height:44px;}
+    #panel-admin input,#panel-admin select,#panel-admin textarea,
+    #modal-admin-user input,#modal-admin-user select,#modal-admin-setpw input,#modal-admin-ban input,#modal-admin-ban select,#modal-admin-notify input,#modal-admin-notify textarea{font-size:16px;}
+  }
+  /* Modals: roomy dialog on desktop, full-width bottom sheet on phones */
+  #modal-admin-user .modal-box-wide{max-width:780px;}
+  #modal-admin-user .modal-box,#modal-admin-notify .modal-box,#modal-admin-ban .modal-box,#modal-admin-setpw .modal-box{max-height:90vh;max-height:90dvh;overscroll-behavior:contain;}
+  #modal-admin-user .btn-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));}
+  #modal-admin-user .btn-row .btn{width:100%;justify-content:center;text-align:center;white-space:normal;line-height:1.3;}
+  #modal-admin-user .field-row .field{flex:1 1 130px;}
+  #modal-admin-user .field-row .field input,#modal-admin-user .field-row .field select{width:100%;}
+  #modal-admin-user .stat-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));}
+  #notify-target-toggle{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));}
+  #notify-target-toggle button{width:100%;margin:0;}
+  @media(max-width:640px){
+    #modal-admin-user,#modal-admin-notify,#modal-admin-ban,#modal-admin-setpw{padding:0;align-items:flex-end;}
+    #modal-admin-user .modal-box,#modal-admin-notify .modal-box,#modal-admin-ban .modal-box,#modal-admin-setpw .modal-box{
+      max-width:100%;border-radius:20px 20px 0 0;max-height:94vh;max-height:94dvh;
+      padding:20px 14px calc(18px + env(safe-area-inset-bottom,0px));}
+    #modal-admin-user .modal-close,#modal-admin-notify .modal-close,#modal-admin-ban .modal-close,#modal-admin-setpw .modal-close{top:10px;right:10px;width:36px;height:36px;font-size:26px;}
+    #modal-admin-user .btn-row{grid-template-columns:repeat(2,minmax(0,1fr));}
+    #modal-admin-user .field-row .field{flex:1 1 100%;}
+    #modal-admin-user .field-row.admin-inline .field{flex:1 1 45%;}
+  }
+  @media(max-width:360px){#modal-admin-user .btn-row{grid-template-columns:1fr;}}
+  @media(max-height:480px) and (orientation:landscape){
+    #modal-admin-user .modal-box,#modal-admin-notify .modal-box{max-height:100vh;max-height:100dvh;border-radius:0;}
+  }
+
+  /* fixes found in visual testing */
+  #panel-admin .admin-user-row .au-left > .au-avatar{flex:0 0 38px;width:38px;height:38px;}
+  #admin-growth-chart .bar-pair{flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;}
+  #admin-growth-chart .bar{width:clamp(14px,4vw,34px);border-radius:6px 6px 2px 2px;}
+  html.adm-menu-open .fab-quickadd{display:none !important;}
+  #modal-admin-user h2,#modal-admin-notify h2{overflow-wrap:anywhere;word-break:break-word;padding-right:44px;font-size:clamp(17px,4.6vw,20px);line-height:1.3;}
+  #modal-admin-user .modal-sub{overflow-wrap:anywhere;}
+
+  /* bulk select, activity log, confirm dialog */
+  #modal-admin-confirm{z-index:1100;}
+  .adm-listhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+  .adm-listhead .adm-count{margin:0;}
+  .adm-selall{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;cursor:pointer;}
+  #panel-admin .adm-chk,#panel-admin #admin-select-all{width:18px;height:18px;min-height:0;padding:0;border:0;box-shadow:none;background:transparent;accent-color:var(--forest);flex:0 0 18px;margin:0;cursor:pointer;}
+  #panel-admin .admin-user-row .au-left > .adm-chk{margin-top:9px;}
+  #panel-admin .admin-user-row.is-sel{background:rgba(169,128,63,.10);}
+  .adm-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:10px;border-radius:14px;background:linear-gradient(135deg,var(--forest),var(--forest-2));color:var(--paper);box-shadow:0 10px 24px -14px rgba(30,61,50,.7);}
+  .adm-bulk[hidden]{display:none;}
+  .adm-bulk b{margin-right:auto;font-size:13.5px;}
+  .adm-bulk .btn.subtle{background:rgba(255,255,255,.16);color:inherit;}
+  @media(max-width:560px){.adm-bulk .btn{flex:1 1 auto;justify-content:center;}.adm-bulk b{flex:1 1 100%;}}
+  #panel-admin #admin-log-list{overflow:auto;max-height:380px;}
+  .adm-log-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--rule);font-size:13px;}
+  .adm-log-row:last-child{border-bottom:none;}
+  .adm-log-ico{font-weight:700;color:var(--green-ok);flex:0 0 16px;}
+  .adm-log-row.fail .adm-log-ico{color:var(--brick);}
+  .adm-log-main{flex:1 1 200px;overflow-wrap:anywhere;}
+  .adm-log-main small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px;}
+  .adm-log-row.fail small{color:var(--brick);}
+  .adm-log-t{margin-left:auto;font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);white-space:nowrap;}
+
+  /* "Viewing as user" return banner (shown only while an admin is logged in as someone else) */
+  .imp-banner{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:1250;display:flex;align-items:center;gap:12px;
+    max-width:min(440px,calc(100vw - 96px));padding:10px 10px 10px 14px;border-radius:18px;color:var(--paper);
+    background:linear-gradient(135deg,var(--forest),var(--forest-2));border:1px solid var(--brass);box-shadow:0 18px 40px -12px rgba(0,0,0,.55);}
+  .imp-banner[hidden]{display:none;}
+  .imp-text{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25;}
+  .imp-eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:.7px;opacity:.75;font-weight:600;}
+  .imp-text b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .imp-btn{flex:0 0 auto;border:0;cursor:pointer;font:inherit;font-weight:700;font-size:13px;padding:10px 14px;border-radius:12px;color:var(--white);
+    background:linear-gradient(135deg,var(--brass),#8f6c34);min-height:40px;box-shadow:0 4px 12px -4px rgba(0,0,0,.4);}
+  .imp-btn:hover{filter:brightness(1.1);} .imp-btn:disabled{opacity:.6;cursor:progress;}
+  html.imp-active::after{content:'';position:fixed;top:0;left:0;right:0;height:4px;background:var(--brass);z-index:1300;pointer-events:none;}
+  html.imp-active body{padding-bottom:84px;}
+  @media(max-width:460px){.imp-banner{flex-direction:column;align-items:stretch;gap:8px;right:88px;max-width:none;padding:10px 12px;}.imp-btn{width:100%;}}
+  @media(prefers-reduced-motion:reduce){.adm-skel{animation:none;}}
 </style>
 <style id="print-orientation-style"></style>
 </head>
@@ -3472,7 +3643,11 @@
 
   <div class="nav-backdrop" id="nav-backdrop"></div>
 
-  <button type="button" class="fab-quickadd" id="btn-fab-quickadd" aria-label="Quick add expense">
+  <div class="imp-banner" id="imp-banner" role="region" aria-label="Viewing as another user" hidden>
+      <div class="imp-text"><span class="imp-eyebrow">👤 Viewing as</span><b id="imp-email"></b></div>
+      <button type="button" class="imp-btn" id="imp-return">↩ Back to my account</button>
+    </div>
+    <button type="button" class="fab-quickadd" id="btn-fab-quickadd" aria-label="Quick add expense">
     <span class="fab-plus">+</span><span class="fab-label">Quick Add</span>
   </button>
 
@@ -4854,76 +5029,75 @@
           managing other people's accounts has to happen on a trusted server, never in the browser.
         </p>
       </div>
-      <div class="card">
-        <div class="rep-head" style="margin-bottom:18px;">
-          <div class="rep-head-icon">🛠️</div>
-          <div>
-            <h2 style="margin:0 0 4px;">Admin — users</h2>
-            <p class="rep-head-sub">View accounts, ban or unban, and open an account to fix its ledger. Every action runs through your server-side <code>admin-actions</code> function, which checks that you're an approved admin before doing anything — this page has no special power on its own.</p>
-          </div>
+      <div class="adm-hero">
+        <div>
+          <h2>🛠️ Admin console</h2>
+          <p>Manage accounts, moderation and announcements. Every action is verified server-side by <code>admin-actions</code> — this page has no special power on its own.</p>
         </div>
-        <p style="font-size:12px;color:var(--muted);background:var(--paper-2);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;margin:0 0 14px;">
-          🔒 <b>About passwords:</b> Supabase never stores or exposes a password anyone can read back — not you,
-          not an admin, not even Supabase itself — accounts are secured with one-way hashing, so there's no
-          "reveal" button because that data doesn't exist anywhere retrievable. If you need into an account,
-          use <b>🔓 Log in as user</b> below to open a real session for them without ever touching a password —
-          that's the safer, auditable version of "just show me the password." For lockouts, use
-          <b>Send reset link</b> to email a secure reset, or <b>Set new password</b> to assign one directly.
-        </p>
-        <div id="admin-summary-grid" class="stat-grid" style="margin-bottom:14px;"></div>
-        <div class="card" style="box-shadow:none;border-style:dashed;margin-bottom:14px;">
-          <h2 style="font-size:15px;">📈 Signups — last 6 months</h2>
-          <div id="admin-growth-chart"></div>
+        <div class="adm-hero-actions">
+          <span class="adm-updated" id="admin-updated"></span>
+          <button class="btn small subtle" id="admin-refresh-users">🔄 Refresh</button>
+          <button class="btn small brass" id="btn-open-notify">🔔 New notification</button>
         </div>
-        <div class="admin-toolbar">
-          <div class="field-row">
-            <div class="field" style="flex:2;min-width:180px;">
-              <label>🔍 Search by email</label>
-              <input type="text" id="admin-user-search" placeholder="e.g. name@example.com">
-            </div>
-            <div class="field" style="flex:1;min-width:140px;">
-              <label>Sort by</label>
-              <select id="admin-user-sort">
-                <option value="joined-desc">Newest first</option>
-                <option value="joined-asc">Oldest first</option>
-                <option value="entries-desc">Most entries</option>
-                <option value="email-asc">Email A–Z</option>
-                <option value="lastseen-desc">Last active</option>
-              </select>
-            </div>
-            <div class="field" style="flex:1;min-width:120px;">
-              <label>Show</label>
-              <select id="admin-user-filter">
-                <option value="all">All accounts</option>
-                <option value="active">Active only</option>
-                <option value="banned">Banned only</option>
-                <option value="unconfirmed">Unconfirmed email</option>
-              </select>
-            </div>
-            <div class="field" style="flex:0;">
-              <label>&nbsp;</label>
-              <button class="btn small subtle" id="admin-refresh-users">🔄 Refresh</button>
-            </div>
-          </div>
+      </div>
+      <div id="admin-summary-grid" class="stat-grid adm-kpis"></div>
+      <div class="adm-card">
+        <div class="adm-card-head"><div><h3>📈 Signups — last 6 months</h3></div></div>
+        <div id="admin-growth-chart"></div>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-head">
+          <div><h3>👥 Accounts</h3><p>Search, filter and open any account to fix its ledger. Press <b>/</b> to jump to search, <b>Enter</b> to search the server.</p></div>
+          <button class="btn small ghost-teal" id="admin-export-users">⬇️ Export CSV</button>
         </div>
-        <div class="btn-row" style="margin-bottom:10px;">
-          <button class="btn small ghost-teal" id="admin-export-users">⬇️ Export user list (CSV)</button>
-          <button class="btn small brass" id="btn-open-notify">🔔 Send notification</button>
+        <details class="adm-note">
+          <summary>🔒 About passwords</summary>
+          Passwords are one-way hashed — nobody, including Supabase, can read one back, so there is no "reveal" button.
+          Use <b>Log in as user</b> to open a real session without a password, <b>Send reset link</b> for lockouts, or
+          <b>Set new password</b> (inside the account window) to assign one directly.
+        </details>
+        <div class="adm-toolbar">
+          <div class="field"><label>🔍 Search email or ID</label><input type="text" id="admin-user-search" placeholder="name@example.com" autocomplete="off"></div>
+          <div class="field"><label>Sort by</label>
+            <select id="admin-user-sort">
+              <option value="joined-desc">Newest first</option><option value="joined-asc">Oldest first</option>
+              <option value="entries-desc">Most entries</option><option value="email-asc">Email A–Z</option>
+              <option value="lastseen-desc">Last active</option>
+            </select></div>
+          <div class="field"><label>Show</label>
+            <select id="admin-user-filter">
+              <option value="all">All accounts</option><option value="active">Active</option><option value="banned">Banned</option>
+              <option value="unconfirmed">Unconfirmed</option><option value="admins">Admins</option><option value="online">Online now</option>
+            </select></div>
+        </div>
+        <div class="adm-listhead">
+          <label class="adm-selall"><input type="checkbox" id="admin-select-all"> <span id="admin-select-all-lbl">Select all</span></label>
+          <span class="adm-count" id="admin-result-count"></span>
+        </div>
+        <div class="adm-bulk" id="admin-bulk" hidden>
+          <b id="admin-bulk-count"></b>
+          <button class="btn small brass" id="admin-bulk-notify" type="button">🔔 Notify</button>
+          <button class="btn small subtle" id="admin-bulk-export" type="button">⬇️ Export CSV</button>
+          <button class="btn small subtle" id="admin-bulk-clear" type="button">Clear</button>
         </div>
         <div id="admin-users-list" class="admin-list-box"></div>
       </div>
-      <div class="card">
-        <div class="rep-head" style="margin-bottom:18px;">
-          <div class="rep-head-icon">🔔</div>
-          <div>
-            <h2 style="margin:0 0 4px;">Admin — sent notifications</h2>
-            <p class="rep-head-sub">Everything sent from "Send notification" above, in one place — edit a notification to fix a typo or change who sees it (it updates in everyone's 📨 inbox), or delete it to pull it back entirely.</p>
-          </div>
-        </div>
-        <div class="btn-row" style="margin-bottom:10px;">
+      <div class="adm-card">
+        <div class="adm-card-head">
+          <div><h3>📨 Sent notifications</h3><p>Edit a notification to fix a typo or change who sees it (it updates in everyone's inbox), or delete it to pull it back.</p></div>
           <button class="btn small subtle" id="admin-notif-refresh">🔄 Refresh</button>
         </div>
         <div id="admin-notif-list" class="admin-list-box"></div>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-head">
+          <div><h3>🧾 Activity log</h3><p>Admin actions made from this browser (latest 100). Stored locally on this device, not on the server.</p></div>
+          <div class="btn-row">
+            <button class="btn small ghost-teal" id="admin-log-export" type="button">⬇️ CSV</button>
+            <button class="btn small subtle" id="admin-log-clear" type="button">Clear</button>
+          </div>
+        </div>
+        <div id="admin-log-list" class="admin-list-box"></div>
       </div>
     </div>
 
@@ -5025,6 +5199,19 @@
         <div class="btn-row">
           <button class="btn ghost" id="admin-ban-submit">⛔ Confirm ban</button>
           <button class="btn subtle" id="admin-ban-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin: confirm dialog (replaces the browser's confirm()) -->
+    <div class="modal-overlay" id="modal-admin-confirm">
+      <div class="modal-box" style="max-width:400px;">
+        <h2 id="admin-confirm-title">Are you sure?</h2>
+        <p class="modal-sub" id="admin-confirm-msg"></p>
+        <input type="text" id="admin-confirm-type" autocomplete="off" style="display:none;width:100%;margin-bottom:14px;">
+        <div class="btn-row">
+          <button class="btn brick" id="admin-confirm-ok" type="button">Confirm</button>
+          <button class="btn subtle" id="admin-confirm-cancel" type="button">Cancel</button>
         </div>
       </div>
     </div>
@@ -9033,9 +9220,10 @@
   function refreshAdminOnlineCount(){
     if(!adminUsersCache.length) return;
     $('admin-summary-grid').innerHTML = adminSummaryHtml(adminUsersCache);
+    if($('admin-users-list').children.length) admPaint();
   }
 
-  async function adminCall(action, payload){
+  async function adminCallRaw(action, payload){
     if(!isSupabaseConfigured || !supabaseClient || !currentUser){
       throw new Error("Admin actions need cloud sync to be turned on and you to be logged in.");
     }
@@ -9089,14 +9277,7 @@
   // (Your `impersonate_user` case in admin-actions needs to pass
   // `options: { redirectTo: payload.redirectTo }` into generateLink.)
   async function loginAsUser(u, btnEl){
-    if(btnEl && btnEl.dataset.confirm !== '1'){
-      btnEl.dataset.confirm = '1';
-      const original = btnEl.textContent;
-      btnEl.textContent = '⚠️ Confirm?';
-      btnEl.classList.add('confirming');
-      setTimeout(()=>{ if(btnEl){ btnEl.dataset.confirm='0'; btnEl.textContent = original; btnEl.classList.remove('confirming'); } }, 2500);
-      return;
-    }
+    if(!(await admConfirm('Log in as this user?', "You'll be switched into " + (u.email || u.id) + "'s account. A banner will let you jump back to your own account at any time.", '🔓 Log in as user'))) return;
     const original = btnEl ? btnEl.textContent : null;
     if(btnEl){ btnEl.disabled = true; btnEl.textContent = 'Signing in…'; }
     try{
@@ -9105,6 +9286,15 @@
         redirectTo: location.origin + location.pathname
       });
       if(!res || !res.link) throw new Error('No sign-in link returned');
+      // Remember the admin's own session (this tab only) so the banner can switch back.
+      try{
+        const { data } = await supabaseClient.auth.getSession();
+        const s = data && data.session;
+        if(s) sessionStorage.setItem('tda_impersonation', JSON.stringify({
+          access_token: s.access_token, refresh_token: s.refresh_token,
+          adminEmail: (currentUser && currentUser.email) || '', targetId: u.id, targetEmail: u.email || ''
+        }));
+      }catch(e){ /* banner will fall back to a plain sign-out */ }
       // Navigate the current tab straight to the magic link — no new
       // tab/window. The link itself redirects back to `redirectTo` (this
       // app) once Supabase has verified it and set the session cookie, so
@@ -9171,6 +9361,8 @@
       // we also kick it now.
       try{ await adminCall('sign_out_user', { userId: adminBanTarget.id }); }
       catch(e){ /* ban still succeeded even if the sign-out call fails */ }
+      Object.assign(adminBanTarget, { banned: true, ban_reason: reason,
+        ban_until: durationVal === 'forever' ? null : new Date(Date.now() + Number(durationVal) * 3600000).toISOString() });
       toast('User banned and signed out');
       closeModal('modal-admin-ban');
       renderAdminUsers();
@@ -9186,14 +9378,7 @@
 
   // ---------- admin: wipe a user's data ----------
   async function wipeUserData(u, btnEl){
-    if(btnEl.dataset.confirm !== '1'){
-      btnEl.dataset.confirm = '1';
-      const original = btnEl.textContent;
-      btnEl.textContent = '⚠️ Confirm — deletes everything?';
-      btnEl.classList.add('confirming');
-      setTimeout(()=>{ if(btnEl){ btnEl.dataset.confirm='0'; btnEl.textContent = original; btnEl.classList.remove('confirming'); } }, 3000);
-      return;
-    }
+    if(!(await admConfirm('Clear all data?', 'This permanently deletes every entry for ' + (u.email || u.id) + '. Their login stays active.', '🧹 Clear data'))) return;
     try{
       await adminCall('wipe_user_data', { userId: u.id });
       toast('Cleared all data for ' + (u.email || u.id));
@@ -9247,17 +9432,12 @@
   // auth.admin.deleteUser server-side, plus their data). Two-click
   // confirm like login-as/wipe, since it can't be undone.
   async function deleteUserAccount(u, btnEl){
-    if(btnEl.dataset.confirm !== '1'){
-      btnEl.dataset.confirm = '1';
-      const original = btnEl.textContent;
-      btnEl.textContent = '⚠️ Confirm — delete forever?';
-      btnEl.classList.add('confirming');
-      setTimeout(()=>{ if(btnEl){ btnEl.dataset.confirm='0'; btnEl.textContent = original; btnEl.classList.remove('confirming'); } }, 3000);
-      return;
-    }
+    const label = u.email || u.id;
+    if(!(await admConfirm('Delete account forever?', 'This permanently removes ' + label + ' and all of their data. It cannot be undone.', '🗑️ Delete account', label))) return;
     try{
       await adminCall('delete_user', { userId: u.id });
       toast('Deleted account for ' + (u.email || u.id));
+      admSel.delete(u.id);
       closeModal('modal-admin-user');
       adminUsersCache = adminUsersCache.filter(x => x.id !== u.id);
       renderAdminUsers();
@@ -9268,7 +9448,9 @@
     isAdminUser = false;
     if(isSupabaseConfigured && supabaseClient && currentUser){
       try{
-        const res = await adminCall('whoami');
+        let res;
+        try{ res = await adminCall('whoami'); }
+        catch(e){ await new Promise(r=>setTimeout(r,900)); res = await adminCall('whoami'); }
         isAdminUser = !!(res && res.isAdmin);
       } catch(e){
         isAdminUser = false;
@@ -9338,7 +9520,7 @@
           const h = Math.max(2, Math.round((counts[i]/max)*80));
           return `
             <div class="bar-col">
-              <div class="bar-pair"><div class="bar inc" style="height:${h}px;" title="${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}: ${counts[i]} new"></div></div>
+              <div class="bar-pair"><span class="adm-bv">${counts[i]||''}</span><div class="bar inc" style="height:${h}px;" title="${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}: ${counts[i]} new"></div></div>
               <div class="bl">${MONTH_NAMES[d.getMonth()].slice(0,3)}</div>
             </div>
           `;
@@ -9361,111 +9543,266 @@
   }
 
   function filterAdminUsers(list, mode){
+    if(mode === 'admins') return list.filter(u=>u.isAdmin);
+    if(mode === 'online'){ const on = new Set(getOnlineUserIds()); return list.filter(u=>on.has(u.id)); }
     if(mode === 'active') return list.filter(u=>!u.banned);
     if(mode === 'banned') return list.filter(u=>u.banned);
     if(mode === 'unconfirmed') return list.filter(u=> u.email_confirmed_at === false || u.email_confirmed_at === null);
     return list;
   }
 
-  async function renderAdminUsers(){
-    const wrap = $('admin-users-list');
-    wrap.innerHTML = '<div class="empty">Loading users…</div>';
+  let admReq = 0, admShown = 25, admT, admNarrowed = false;
+  function admDate(iso){ return iso ? new Date(iso).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}) : '—'; }
+  function admAgo(iso){
+    if(!iso) return 'never';
+    const m = (Date.now() - new Date(iso)) / 60000;
+    if(m < 1) return 'just now'; if(m < 60) return Math.floor(m) + 'm ago';
+    if(m < 1440) return Math.floor(m/60) + 'h ago'; if(m < 43200) return Math.floor(m/1440) + 'd ago';
+    return admDate(iso);
+  }
+  function admCloseMenus(){ document.querySelectorAll('.adm-menu').forEach(m=> m.hidden = true); document.documentElement.classList.remove('adm-menu-open'); }
+
+  // ---------- admin: activity log (local to this browser) ----------
+  const ADM_LOG_KEY = 'tda_admin_log';
+  const ADM_QUIET = new Set(['whoami','list_users','get_user_data','get_ban_info']);
+  const ADM_LABELS = {ban_user:'Banned user',unban_user:'Unbanned user',sign_out_user:'Signed user out',impersonate_user:'Logged in as user',
+    wipe_user_data:'Cleared user data',delete_user:'Deleted account',set_admin:'Changed admin role',admin_set_password:'Set password',
+    resend_confirmation:'Resent confirmation email',save_user_entries:'Edited ledger entries',send_notification:'Sent notification',
+    edit_notification:'Edited notification',return_to_admin:'Returned to admin account',delete_notification:'Deleted notification'};
+  function admLogRead(){ try{ return JSON.parse(localStorage.getItem(ADM_LOG_KEY) || '[]'); }catch(e){ return []; } }
+  function admLogWrite(a){ try{ localStorage.setItem(ADM_LOG_KEY, JSON.stringify(a.slice(0,100))); }catch(e){} }
+  async function adminCall(action, payload){
+    let ok = true, err = '';
+    try{ return await adminCallRaw(action, payload); }
+    catch(e){ ok = false; err = e.message || String(e); throw e; }
+    finally{
+      if(!ADM_QUIET.has(action)){
+        const u = payload && payload.userId && adminUsersCache.find(x => x.id === payload.userId);
+        let target = u ? (u.email || u.id) : ((payload && payload.userId) || '');
+        if(!target && payload){
+          if(payload.subject) target = '“' + payload.subject + '”';
+          else if(payload.targets) target = payload.targets.length + ' recipient' + (payload.targets.length === 1 ? '' : 's');
+        }
+        const log = admLogRead();
+        log.unshift({ t: Date.now(), action, target, ok, err });
+        admLogWrite(log);
+        try{ admRenderLog(); }catch(e){}
+      }
+    }
+  }
+  function admRenderLog(){
+    const wrap = $('admin-log-list'); if(!wrap) return;
+    const log = admLogRead();
+    if(!log.length){ wrap.innerHTML = '<div class="empty">No admin actions recorded yet.</div>'; return; }
+    wrap.innerHTML = log.map(l => `
+      <div class="adm-log-row${l.ok ? '' : ' fail'}">
+        <span class="adm-log-ico">${l.ok ? '✓' : '✕'}</span>
+        <div class="adm-log-main"><b>${escapeHtml(ADM_LABELS[l.action] || l.action)}</b>${l.target ? ' — ' + escapeHtml(l.target) : ''}${l.ok ? '' : `<small>Failed: ${escapeHtml(l.err || 'unknown error')}</small>`}</div>
+        <span class="adm-log-t" title="${escapeHtml(new Date(l.t).toLocaleString())}">${admAgo(new Date(l.t).toISOString())}</span>
+      </div>`).join('');
+  }
+  $('admin-log-export').addEventListener('click', ()=>{
+    const log = admLogRead();
+    if(!log.length){ toast('Nothing to export yet', true); return; }
+    downloadTextFile(`admin-log-${todayISO()}.csv`, 'time,action,target,result,error\n' +
+      log.map(l => [new Date(l.t).toISOString(), l.action, l.target, l.ok ? 'ok' : 'failed', l.err || ''].map(csvEscape).join(',')).join('\n'));
+  });
+  $('admin-log-clear').addEventListener('click', async ()=>{
+    if(!(await admConfirm('Clear activity log?', 'This removes the log stored in this browser. It cannot be undone.', 'Clear log'))) return;
+    admLogWrite([]); admRenderLog();
+  });
+
+  // ---------- admin: in-app confirm dialog ----------
+  let admConfirmRes = null;
+  function admConfirm(title, message, okText, typeText){
+    return new Promise(res => {
+      const inp = $('admin-confirm-type'), need = (typeText || '').toLowerCase();
+      inp.style.display = need ? '' : 'none'; inp.value = '';
+      inp.placeholder = need ? 'Type “' + typeText + '” to confirm' : '';
+      $('admin-confirm-ok').disabled = !!need;
+      inp.oninput = ()=>{ $('admin-confirm-ok').disabled = inp.value.trim().toLowerCase() !== need; };
+      $('admin-confirm-title').textContent = title;
+      $('admin-confirm-msg').textContent = message;
+      $('admin-confirm-ok').textContent = okText || 'Confirm';
+      admConfirmRes = res; openModal('modal-admin-confirm'); (need ? inp : $('admin-confirm-cancel')).focus();
+    });
+  }
+  function admConfirmDone(v){ closeModal('modal-admin-confirm'); const r = admConfirmRes; admConfirmRes = null; if(r) r(v); }
+  $('admin-confirm-ok').addEventListener('click', ()=> admConfirmDone(true));
+  $('admin-confirm-cancel').addEventListener('click', ()=> admConfirmDone(false));
+  $('modal-admin-confirm').addEventListener('click', (ev)=>{ if(ev.target.id === 'modal-admin-confirm') admConfirmDone(false); });
+  document.addEventListener('keydown', (ev)=>{ if(ev.key === 'Escape' && admConfirmRes) admConfirmDone(false); });
+
+  // ---------- admin: bulk selection ----------
+  const admSel = new Set();
+  let admViewIds = [];
+  function admBulkUI(){
+    const n = admSel.size;
+    $('admin-bulk').hidden = n === 0;
+    $('admin-bulk-count').textContent = n + ' selected';
+    const all = $('admin-select-all');
+    all.checked = admViewIds.length > 0 && admViewIds.every(id => admSel.has(id));
+    all.indeterminate = !all.checked && admViewIds.some(id => admSel.has(id));
+    $('admin-select-all-lbl').textContent = `Select all (${admViewIds.length})`;
+  }
+  $('admin-users-list').addEventListener('change', (ev)=>{
+    const cb = ev.target.closest('.adm-chk'); if(!cb) return;
+    const row = cb.closest('.admin-user-row');
+    cb.checked ? admSel.add(row.dataset.id) : admSel.delete(row.dataset.id);
+    row.classList.toggle('is-sel', cb.checked);
+    admBulkUI();
+  });
+  $('admin-select-all').addEventListener('change', (ev)=>{
+    admViewIds.forEach(id => ev.target.checked ? admSel.add(id) : admSel.delete(id));
+    admPaint();
+  });
+  $('admin-bulk-clear').addEventListener('click', ()=>{ admSel.clear(); admPaint(); });
+  $('admin-bulk-notify').addEventListener('click', ()=> openAdminNotifyModal(null, Array.from(admSel)));
+  $('admin-bulk-export').addEventListener('click', ()=>{
+    const list = adminUsersCache.filter(u => admSel.has(u.id));
+    if(!list.length){ toast('Select at least one user', true); return; }
+    downloadTextFile(`users-selected-${todayISO()}.csv`, 'email,user_id,joined,last_active,banned,email_confirmed,entry_count\n' +
+      list.map(u => [u.email||'', u.id, u.created_at||'', u.last_sign_in_at||'', u.banned?'yes':'no', u.email_confirmed_at?'yes':'no', u.entryCount ?? 0].map(csvEscape).join(',')).join('\n'));
+  });
+  admRenderLog();
+
+  // ---------- admin: "viewing as user" banner + one-press return ----------
+  const IMP_KEY = 'tda_impersonation';
+  function admImpRead(){ try{ return JSON.parse(sessionStorage.getItem(IMP_KEY) || 'null'); }catch(e){ return null; } }
+  function admImpBanner(){
+    const b = $('imp-banner'); if(!b) return;
+    const s = admImpRead();
+    const match = !!(s && currentUser && (s.targetId === currentUser.id || (s.targetEmail && s.targetEmail === currentUser.email)));
+    if(s && !match) sessionStorage.removeItem(IMP_KEY);      // stale flag from an earlier session
+    b.hidden = !match;
+    document.documentElement.classList.toggle('imp-active', match);
+    if(match) $('imp-email').textContent = s.targetEmail || (currentUser && currentUser.email) || 'this user';
+  }
+  $('imp-return').addEventListener('click', async ()=>{
+    const s = admImpRead(), btn = $('imp-return');
+    btn.disabled = true; btn.textContent = 'Switching back…';
+    const fallback = async (msg)=>{
+      sessionStorage.removeItem(IMP_KEY);
+      toast(msg, true);
+      try{ if(supabaseClient) await supabaseClient.auth.signOut({ scope: 'local' }); }catch(e){}
+      setTimeout(()=> location.replace(location.origin + location.pathname), 1400);
+    };
+    if(!s || !s.refresh_token || !supabaseClient){ await fallback('Your admin session was not found — please sign in again'); return; }
     try{
-      const query = $('admin-user-search').value.trim();
+      try{ await supabaseClient.auth.signOut({ scope: 'local' }); }catch(e){}   // end only THIS (the user\'s) session
+      const { error } = await supabaseClient.auth.setSession({ access_token: s.access_token, refresh_token: s.refresh_token });
+      if(error) throw error;
+      admLogWrite([{ t: Date.now(), action: 'return_to_admin', target: s.targetEmail || '', ok: true }].concat(admLogRead()));
+      sessionStorage.removeItem(IMP_KEY);
+      location.replace(location.origin + location.pathname);
+    }catch(e){
+      await fallback("Couldn't restore your admin session — please sign in again");
+    }
+  });
+
+  async function renderAdminUsers(serverQuery){
+    const wrap = $('admin-users-list'), my = ++admReq;
+    if(!adminUsersCache.length) wrap.innerHTML = Array(5).fill('<div class="adm-skel"></div>').join('');
+    try{
+      const query = serverQuery === true ? $('admin-user-search').value.trim() : '';
+      admNarrowed = !!query;
       const res = await adminCall('list_users', { query });
+      if(my !== admReq) return;            // a newer request superseded this one
       adminUsersCache = (res && res.users) || [];
     } catch(e){
+      if(my !== admReq) return;
       wrap.innerHTML = `<div class="empty">⚠️ Couldn't load users: ${escapeHtml(e.message || String(e))}</div>`;
-      $('admin-summary-grid').innerHTML = '';
-      $('admin-growth-chart').innerHTML = '';
+      $('admin-summary-grid').innerHTML = ''; $('admin-growth-chart').innerHTML = '';
       return;
     }
+    $('admin-updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
     $('admin-summary-grid').innerHTML = adminSummaryHtml(adminUsersCache);
     $('admin-growth-chart').innerHTML = adminGrowthChartHtml(adminUsersCache);
-    if(adminUsersCache.length === 0){
-      wrap.innerHTML = '<div class="empty">No users found.</div>';
-      return;
-    }
-    const filtered = filterAdminUsers(adminUsersCache, $('admin-user-filter').value);
-    const view = sortAdminUsers(filtered, $('admin-user-sort').value);
-    if(view.length === 0){
-      wrap.innerHTML = '<div class="empty">No users match this filter.</div>';
-      return;
-    }
-    wrap.innerHTML = view.map(u => `
-      <div class="admin-user-row" data-id="${escapeHtml(u.id)}">
+    admPaint();
+  }
+
+  function admPaint(){
+    const wrap = $('admin-users-list'), all = adminUsersCache;
+    const filterEl = $('admin-user-filter');
+    [['all','All accounts'],['active','Active'],['banned','Banned'],['unconfirmed','Unconfirmed'],['admins','Admins'],['online','Online now']]
+      .forEach(([v,l])=>{ const o = filterEl.querySelector(`option[value="${v}"]`); if(o) o.textContent = `${l} (${filterAdminUsers(all, v).length})`; });
+    const q = $('admin-user-search').value.trim().toLowerCase();
+    let view = filterAdminUsers(all, filterEl.value);
+    if(q) view = view.filter(u => (u.email||'').toLowerCase().includes(q) || String(u.id).toLowerCase().includes(q));
+    view = sortAdminUsers(view, $('admin-user-sort').value);
+    admViewIds = view.map(u => u.id);
+    const known = new Set(all.map(u => u.id)); admSel.forEach(id => { if(!known.has(id)) admSel.delete(id); });
+    admBulkUI();
+    $('admin-result-count').textContent = all.length ? `Showing ${Math.min(admShown, view.length)} of ${view.length} account${view.length===1?'':'s'}` : '';
+    if(!all.length){ wrap.innerHTML = '<div class="empty">No users found.</div>'; return; }
+    if(!view.length){ wrap.innerHTML = '<div class="empty">No accounts match your search or filter.</div>'; return; }
+    const onl = new Set(getOnlineUserIds()), me = currentUser && currentUser.id;
+    const row = u => {
+      const self = u.id === me, on = onl.has(u.id);
+      return `
+      <div class="admin-user-row${admSel.has(u.id) ? ' is-sel' : ''}" data-id="${escapeHtml(u.id)}">
         <div class="au-left">
-          <div class="au-avatar${u.banned ? ' is-banned' : ''}">${escapeHtml((u.email||'?').charAt(0).toUpperCase())}</div>
+          <input type="checkbox" class="adm-chk" aria-label="Select ${escapeHtml(u.email || 'user')}"${admSel.has(u.id) ? ' checked' : ''}>
+          <div class="au-avatar${u.banned ? ' is-banned' : ''}">${escapeHtml((u.email||'?').charAt(0).toUpperCase())}${on ? '<i class="adm-on" title="Online now"></i>' : ''}</div>
           <div>
-            <div class="au-email">${escapeHtml(u.email || '(no email)')}</div>
-            <div class="au-meta">joined ${u.created_at ? new Date(u.created_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}) : '—'}
-              ${u.last_sign_in_at ? ' · last active ' + new Date(u.last_sign_in_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}) : ''}
-              · ${u.entryCount ?? 0} entries · ${adminBadgeHtml(u)}</div>
-            ${u.banned && u.ban_reason ? `<div class="au-ban-reason">"${escapeHtml(u.ban_reason)}"${u.ban_until ? ' · until ' + new Date(u.ban_until).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}) : ' · forever'}</div>` : ''}
+            <div class="au-email">${escapeHtml(u.email || '(no email)')}${self ? ' <span class="adm-you">You</span>' : ''} ${adminBadgeHtml(u)}</div>
+            <div class="au-meta">Joined ${admDate(u.created_at)} · Active ${admAgo(u.last_sign_in_at)} · ${u.entryCount ?? 0} entries</div>
+            ${u.banned && u.ban_reason ? `<div class="au-ban-reason">“${escapeHtml(u.ban_reason)}”${u.ban_until ? ' · until ' + admDate(u.ban_until) : ' · forever'}</div>` : ''}
           </div>
         </div>
         <div class="au-actions">
-          <button class="btn small ghost-teal admin-view-btn">👁️ View / fix account</button>
-          <button class="btn small subtle admin-login-as-btn">🔓 Log in as user</button>
-          <button class="btn small subtle admin-reset-btn">🔑 Reset link</button>
-          <button class="btn small subtle admin-signout-btn">🚪 Sign out</button>
-          ${u.banned
-            ? `<button class="btn small subtle admin-unban-btn">✅ Unban</button>`
-            : `<button class="btn small ghost admin-ban-btn">⛔ Ban</button>`}
+          <button class="btn small brass admin-view-btn" type="button">Manage</button>
+          <div class="adm-menu-wrap">
+            <button class="btn small subtle adm-menu-btn" type="button" aria-label="More actions" aria-haspopup="true">⋯</button>
+            <div class="adm-menu" hidden>
+              ${self ? '' : '<button type="button" class="admin-login-as-btn">🔓 Log in as user</button>'}
+              <button type="button" class="admin-reset-btn">🔑 Send reset link</button>
+              ${self ? '' : '<button type="button" class="admin-signout-btn">🚪 Sign out everywhere</button>'}
+              ${self ? '' : (u.banned ? '<button type="button" class="admin-unban-btn">✅ Unban user</button>' : '<button type="button" class="admin-ban-btn danger">⛔ Ban user…</button>')}
+            </div>
+          </div>
         </div>
-      </div>
-    `).join('');
-
-    wrap.querySelectorAll('.admin-view-btn').forEach(btn=>{
-      btn.addEventListener('click', (ev)=>{
-        const id = ev.currentTarget.closest('.admin-user-row').dataset.id;
-        const u = adminUsersCache.find(x=>x.id===id);
-        if(u) openAdminUserModal(u);
-      });
-    });
-    wrap.querySelectorAll('.admin-reset-btn').forEach(btn=>{
-      btn.addEventListener('click', async (ev)=>{
-        const id = ev.currentTarget.closest('.admin-user-row').dataset.id;
-        const u = adminUsersCache.find(x=>x.id===id);
-        if(u) await sendAdminResetLink(u);
-      });
-    });
-    wrap.querySelectorAll('.admin-signout-btn').forEach(btn=>{
-      btn.addEventListener('click', async (ev)=>{
-        const id = ev.currentTarget.closest('.admin-user-row').dataset.id;
-        const u = adminUsersCache.find(x=>x.id===id);
-        if(u) await signOutUser(u, ev.currentTarget);
-      });
-    });
-    wrap.querySelectorAll('.admin-login-as-btn').forEach(btn=>{
-      btn.addEventListener('click', async (ev)=>{
-        const id = ev.currentTarget.closest('.admin-user-row').dataset.id;
-        const u = adminUsersCache.find(x=>x.id===id);
-        if(u) await loginAsUser(u, ev.currentTarget);
-      });
-    });
-    wrap.querySelectorAll('.admin-ban-btn').forEach(btn=>{
-      btn.addEventListener('click', (ev)=>{
-        const id = ev.currentTarget.closest('.admin-user-row').dataset.id;
-        const u = adminUsersCache.find(x=>x.id===id);
-        if(u) openAdminBanModal(u);
-      });
-    });
-    wrap.querySelectorAll('.admin-unban-btn').forEach(btn=>{
-      btn.addEventListener('click', async (ev)=>{
-        const id = ev.currentTarget.closest('.admin-user-row').dataset.id;
-        try{
-          await adminCall('unban_user', { userId: id });
-          toast('User unbanned');
-          renderAdminUsers();
-        } catch(e){ toast(e.message || 'Unban failed', true); }
-      });
-    });
+      </div>`;
+    };
+    const left = view.length - admShown;
+    wrap.innerHTML = view.slice(0, admShown).map(row).join('') +
+      (left > 0 ? `<button type="button" class="btn subtle adm-more">Show ${Math.min(25,left)} more · ${left} remaining</button>` : '');
   }
-  $('admin-refresh-users').addEventListener('click', renderAdminUsers);
-  $('admin-user-search').addEventListener('keydown', (ev)=>{ if(ev.key==='Enter') renderAdminUsers(); });
-  $('admin-user-sort').addEventListener('change', renderAdminUsers);
-  $('admin-user-filter').addEventListener('change', renderAdminUsers);
+
+  // One delegated handler for every row action (rows are re-rendered often).
+  $('admin-users-list').addEventListener('click', async (ev)=>{
+    const b = ev.target.closest('button'); if(!b) return;
+    if(b.classList.contains('adm-more')){ admShown += 25; admPaint(); return; }
+    if(b.classList.contains('adm-menu-btn')){
+      const m = b.nextElementSibling, wasOpen = !m.hidden;
+      admCloseMenus(); m.hidden = wasOpen; document.documentElement.classList.toggle('adm-menu-open', !wasOpen); return;
+    }
+    const rowEl = b.closest('.admin-user-row');
+    const u = rowEl && adminUsersCache.find(x => x.id === rowEl.dataset.id);
+    if(!u) return;
+    const c = b.classList;
+    admCloseMenus();
+    if(c.contains('admin-login-as-btn')){ await loginAsUser(u, b); return; }
+    if(c.contains('admin-view-btn')) openAdminUserModal(u);
+    else if(c.contains('admin-reset-btn')) await sendAdminResetLink(u);
+    else if(c.contains('admin-signout-btn')) await signOutUser(u, b);
+    else if(c.contains('admin-ban-btn')) openAdminBanModal(u);
+    else if(c.contains('admin-unban-btn')){
+      try{ await adminCall('unban_user', { userId: u.id }); toast('User unbanned'); renderAdminUsers(); }
+      catch(e){ toast(e.message || 'Unban failed', true); }
+    }
+  });
+  document.addEventListener('click', (ev)=>{ if(!ev.target.closest('.adm-menu-wrap')) admCloseMenus(); });
+  document.addEventListener('keydown', (ev)=>{
+    if(ev.key === 'Escape') admCloseMenus();
+    if(ev.key === '/' && $('panel-admin').classList.contains('active') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+      ev.preventDefault(); $('admin-user-search').focus();
+    }
+  });
+  $('admin-refresh-users').addEventListener('click', ()=> renderAdminUsers());
+  $('admin-user-search').addEventListener('input', ()=>{ clearTimeout(admT); admT = setTimeout(()=>{ admShown = 25; if(admNarrowed && !$('admin-user-search').value.trim()) renderAdminUsers(); else admPaint(); }, 150); });
+  $('admin-user-search').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter') renderAdminUsers(true); });
+  ['sort','filter'].forEach(k => $('admin-user-'+k).addEventListener('change', ()=>{ admShown = 25; admPaint(); }));
   $('admin-export-users').addEventListener('click', ()=>{
     if(!adminUsersCache.length){ toast('No users loaded yet', true); return; }
     const header = ['email','user_id','joined','last_active','banned','email_confirmed','entry_count'];
@@ -9503,7 +9840,9 @@
     $('admin-e-note').value = '';
   }
 
+  let admModalReq = 0;
   async function openAdminUserModal(u){
+    const myReq = ++admModalReq;
     adminTargetUser = u;
     $('admin-user-modal-title').textContent = '👤 ' + (u.email || u.id);
     $('admin-user-modal-sub').textContent = `Joined ${u.created_at ? new Date(u.created_at).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}) : '—'} · ${u.banned ? 'Banned' : 'Active'}`;
@@ -9531,13 +9870,20 @@
     $('admin-btn-toggle-admin').textContent = u.isAdmin ? '🛠️ Remove admin' : '🛠️ Make admin';
     $('admin-btn-toggle-admin').classList.toggle('ghost', !!u.isAdmin);
     $('admin-btn-toggle-admin').classList.toggle('subtle', !u.isAdmin);
+    const admSelf = !!(currentUser && u.id === currentUser.id);
+    ['ban','unban','signout','login-as','delete-user','toggle-admin','wipe'].forEach(k=>{
+      const el = $('admin-btn-'+k); el.disabled = admSelf;
+      el.title = admSelf ? "You can't do this to your own account" : '';
+    });
     $('admin-user-summary').innerHTML = '<div class="stat-box"><div class="lbl">Loading</div><div class="val">…</div></div>';
     $('admin-user-entries').innerHTML = '';
     resetAdminEntryForm();
     openModal('modal-admin-user');
     try{
       const res = await adminCall('get_user_data', { userId: u.id });
+      if(myReq !== admModalReq) return;   // a different account was opened meanwhile
       adminTargetEntries = (res && res.entries) || [];
+      adminSavedEntries = JSON.parse(JSON.stringify(adminTargetEntries));
       const s = computeStats(adminTargetEntries);
       $('admin-user-summary').innerHTML = statBoxesHtml(s);
       renderAdminUserEntries();
@@ -10018,7 +10364,7 @@
     updateNotifyRecipientCount();
   });
 
-  async function openAdminNotifyModal(existing){
+  async function openAdminNotifyModal(existing, preselectIds){
     $('notify-error').style.display = 'none';
     $('notify-edit-id').value = existing ? existing.id : '';
     $('notify-modal-title').textContent = existing ? '✏️ Edit notification' : '🔔 Send a notification';
@@ -10051,6 +10397,7 @@
       else if(existingTargets.length > 1) initialTarget = 'bunch';
       else initialTarget = 'specific';
     }
+    if(preselectIds && preselectIds.length) initialTarget = 'bunch';
     notifyTarget = initialTarget;
     document.querySelectorAll('#notify-target-toggle button').forEach(b=> b.classList.toggle('on', b.dataset.target === initialTarget));
     $('notify-specific-wrap').style.display = initialTarget === 'specific' ? '' : 'none';
@@ -10061,6 +10408,9 @@
       $('notify-bunch-list').querySelectorAll('input[type=checkbox]').forEach(cb=>{
         cb.checked = existingTargets.includes(cb.value);
       });
+    }
+    if(preselectIds && preselectIds.length){
+      $('notify-bunch-list').querySelectorAll('input[type=checkbox]').forEach(cb=>{ cb.checked = preselectIds.includes(cb.dataset.id); });
     }
     $('notify-config-note').style.display = isSupabaseConfigured ? '' : '';
     $('notify-send').textContent = existing ? '💾 Save changes' : '📤 Send';
@@ -10075,7 +10425,7 @@
   $('notify-delete').addEventListener('click', async ()=>{
     const id = $('notify-edit-id').value;
     if(!id) return;
-    if(!confirm('Delete this notification? It will disappear from everyone\'s inbox.')) return;
+    if(!(await admConfirm('Delete notification?', 'It will disappear from everyone\'s inbox.', '🗑️ Delete'))) return;
     const btn = $('notify-delete');
     const original = btn.textContent;
     btn.disabled = true; btn.textContent = 'Deleting…';
@@ -10105,6 +10455,7 @@
       if(!email){ showNotifyError('Enter a user email.'); return; }
       targets = [email];
     } else if(notifyTarget === 'all'){
+      try{ const r = await adminCall('list_users', { query: '' }); if(r && r.users) adminUsersCache = r.users; }catch(e){ /* fall back to the loaded list */ }
       targets = adminUsersCache.map(u=>u.email).filter(Boolean);
     } else {
       targets = Array.from($('notify-bunch-list').querySelectorAll('input:checked')).map(cb=>cb.value).filter(Boolean);
@@ -10197,7 +10548,7 @@
     wrap.querySelectorAll('.admin-notif-delete').forEach(btn=>{
       btn.addEventListener('click', async ()=>{
         const id = btn.closest('.admin-user-row').dataset.id;
-        if(!confirm('Delete this notification? It will disappear from everyone\'s inbox.')) return;
+        if(!(await admConfirm('Delete notification?', 'It will disappear from everyone\'s inbox.', '🗑️ Delete'))) return;
         try{
           if(isSupabaseConfigured) await adminCall('delete_notification', { id });
           await sharedStore.deleteNotification(id);
@@ -10218,9 +10569,9 @@
       wrap.innerHTML = '<div class="empty">This user has no entries.</div>';
       return;
     }
-    const list = adminTargetEntries.slice().sort((a,b)=> b.date.localeCompare(a.date));
+    const list = adminTargetEntries.slice().sort((a,b)=> String(b.date||'').localeCompare(String(a.date||'')));
     wrap.innerHTML = list.map(e => `
-      <div class="ledger-row" data-id="${e.id}">
+      <div class="ledger-row" data-id="${escapeHtml(e.id)}">
         <div class="lr-date">${e.date}</div>
         <span class="lr-tag ${e.type}">${e.type}</span>
         <div class="lr-cat">
@@ -10229,8 +10580,8 @@
         </div>
         <div class="lr-amt ${e.type}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
         <div class="lr-actions">
-          <button class="btn ghost-teal small admin-entry-edit" data-id="${e.id}">✏️ Edit</button>
-          <button class="btn ghost small admin-entry-del" data-id="${e.id}">🗑️ Delete</button>
+          <button class="btn ghost-teal small admin-entry-edit" data-id="${escapeHtml(e.id)}">✏️ Edit</button>
+          <button class="btn ghost small admin-entry-del" data-id="${escapeHtml(e.id)}">🗑️ Delete</button>
         </div>
       </div>
     `).join('');
@@ -10248,6 +10599,7 @@
         $('admin-e-rate').value = formatAmountValue(String(entryRate(entry)));
         $('admin-e-category').value = entry.category;
         $('admin-e-note').value = entry.note || '';
+        $('admin-e-amount').scrollIntoView({behavior:'smooth',block:'center'}); $('admin-e-amount').focus();
       });
     });
     wrap.querySelectorAll('.admin-entry-del').forEach(btn=>{
@@ -10266,15 +10618,21 @@
     });
   }
 
+  let adminSavedEntries = [];
   async function saveAdminUserEntries(){
     try{
       await adminCall('save_user_entries', { userId: adminTargetUser.id, entries: adminTargetEntries });
       toast('Account updated');
+      adminSavedEntries = JSON.parse(JSON.stringify(adminTargetEntries));
       const s = computeStats(adminTargetEntries);
       $('admin-user-summary').innerHTML = statBoxesHtml(s);
       renderAdminUserEntries();
+      return true;
     } catch(e){
-      toast(e.message || 'Save failed', true);
+      adminTargetEntries = JSON.parse(JSON.stringify(adminSavedEntries));   // undo the unsaved change
+      renderAdminUserEntries();
+      toast((e.message || 'Save failed') + ' — nothing was changed', true);
+      return false;
     }
   }
 
@@ -10301,8 +10659,7 @@
         date, type, currency, amount, category, note, rate
       });
     }
-    await saveAdminUserEntries();
-    resetAdminEntryForm();
+    if(await saveAdminUserEntries()) resetAdminEntryForm();
   });
 
   // ---------- tabs ----------
@@ -10331,6 +10688,7 @@
       $('admin-not-ready').style.display = isSupabaseConfigured ? 'none' : '';
       if(isSupabaseConfigured) renderAdminUsers();
       renderAdminNotifList();
+      admRenderLog();
     }
     closeNavMenu();
     window.scrollTo({top:0, behavior:'smooth'});
@@ -11225,7 +11583,7 @@
         ? `<div class="lr-converted" style="font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;margin-top:2px;">≈ ${fmtConverted(e)} @ ${entryRate(e).toLocaleString('en-US')} LBP/$</div>`
         : '';
       return `
-      <div class="ledger-row" data-id="${e.id}">
+      <div class="ledger-row" data-id="${escapeHtml(e.id)}">
         <div class="lr-date">${e.date}</div>
         <span class="lr-tag ${e.type}">${isTransfer ? 'transfer' : e.type}</span>
         <div class="lr-cat">
@@ -11236,8 +11594,8 @@
         <div class="lr-actions">
           ${e.receipt ? `<button class="btn icon subtle view-receipt-btn" data-id="${e.id}" title="View receipt">🧾</button>` : ''}
           ${e.id === expandedEntryId ? `
-            <button class="btn ghost-teal small edit-btn" data-id="${e.id}">✏️ Edit</button>
-            <button class="btn ghost small del-btn" data-id="${e.id}">🗑️ Delete</button>
+            <button class="btn ghost-teal small edit-btn" data-id="${escapeHtml(e.id)}">✏️ Edit</button>
+            <button class="btn ghost small del-btn" data-id="${escapeHtml(e.id)}">🗑️ Delete</button>
             <button class="btn icon subtle close-actions-btn" data-id="${e.id}" title="Close">✖</button>
           ` : `
             <button class="btn icon subtle toggle-actions-btn" data-id="${e.id}" title="Edit or delete">✏️</button>
@@ -15663,6 +16021,7 @@
     $('auth-screen').style.display = 'none';
     $('main-app').style.display = 'block';
     init();
+    admImpBanner();
   }
 
   async function bootstrap(){
