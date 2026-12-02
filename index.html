@@ -9042,7 +9042,18 @@
     const { data, error } = await supabaseClient.functions.invoke('admin-actions', {
       body: { action, ...(payload||{}) }
     });
-    if(error) throw error;
+    if(error){
+      // supabase-js hides the server's message behind a generic
+      // "non-2xx status code" error — dig the real one out of the response.
+      let msg = error.message || 'Admin request failed';
+      try{
+        if(error.context && typeof error.context.json === 'function'){
+          const b = await error.context.json();
+          if(b && b.error) msg = b.error;
+        }
+      }catch(_e){ /* keep generic message */ }
+      throw new Error(msg);
+    }
     if(data && data.error) throw new Error(data.error);
     return data;
   }
@@ -9202,7 +9213,7 @@
     const original = btnEl ? btnEl.textContent : null;
     if(btnEl){ btnEl.disabled = true; btnEl.textContent = 'Sending…'; }
     try{
-      await adminCall('resend_confirmation', { userId: u.id });
+      await adminCall('resend_confirmation', { userId: u.id, redirectTo: location.origin + location.pathname });
       toast('Confirmation email re-sent to ' + (u.email || u.id));
     } catch(e){
       toast(e.message || "Could not resend — is resend_confirmation wired up server-side yet?", true);
