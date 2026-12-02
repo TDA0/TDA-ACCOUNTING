@@ -177,7 +177,7 @@
   header.top .head-row{display:flex;justify-content:space-between;align-items:center;position:relative;gap:16px;flex-wrap:wrap;transition:gap var(--hdr-dur) var(--hdr-ease);max-width:1400px;margin:0 auto;}
   .site-header-sticky.shrink header.top .head-row{gap:10px;flex-wrap:nowrap;}
   @media (max-width:480px){
-    header.top .head-row{flex-direction:column;align-items:flex-start;gap:10px;}
+    header.top .head-row{flex-direction:column;align-items:flex-start;gap:20px;}
     /* Once shrunk there's no room (and no need) to stack — pull the
        toolbar back up beside the title on one line, same as wider
        screens, instead of leaving it hanging on its own row below. */
@@ -884,6 +884,26 @@
   .bars.chart-scroll{overflow-x:auto;overflow-y:hidden;justify-content:flex-start;padding-bottom:6px;}
   .bars.chart-scroll .bar-col{flex:0 0 auto;width:28px;}
   .bars.chart-scroll::-webkit-scrollbar{height:8px;}
+  /* Keep the chart inside its card: flex/grid children default to
+     min-width:auto, so 12 month labels were forcing the card wider than
+     the screen. Let everything shrink instead, and tighten up on phones. */
+  .card, .chart-card, .bars-panel{min-width:0;max-width:100%;box-sizing:border-box;}
+  /* Grid items default to min-width:auto, so a wide scrolling chart stretched the whole column. */
+  .dash-grid > *, .two-col > *, .stat-grid > *{min-width:0;}
+  .bars, .bars.chart-scroll{min-width:0;max-width:100%;}
+  .bars.chart-scroll{width:100%;}
+  .chart-controls, .chart-presets, .chart-controls .range-set{max-width:100%;min-width:0;}
+  .bars-panel{overflow:hidden;box-sizing:border-box;}
+  .bars:not(.chart-scroll){min-width:0;max-width:100%;}
+  .bars:not(.chart-scroll) .bar-col{min-width:0;}
+  .bar-col .bl{max-width:100%;white-space:nowrap;overflow:hidden;}
+  .bars.chart-scroll .bar-col .bl{overflow:visible;max-width:none;}
+  @media (max-width:480px){
+    .bars:not(.chart-scroll){gap:2px;}
+    .bars:not(.chart-scroll) .bar-pair{gap:2px;}
+    .bars:not(.chart-scroll) .bar{width:clamp(3px,1.6vw,8px);}
+    .bars:not(.chart-scroll) .bar-col .bl{font-size:9px;letter-spacing:-0.3px;}
+  }
 
   /* Donut / circle charts */
   .donut-wrap{display:flex;gap:clamp(18px,2.4vw,28px);flex-wrap:wrap;align-items:center;margin-top:4px;}
@@ -1898,7 +1918,7 @@
     /* long LBP figures wrap instead of being cut off with an ellipsis */
     .footer-stat .stat-val{white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; font-size:12px;}
     /* 5 stats in 2 columns: let the last one fill the row instead of leaving an empty cell */
-    .footer-stat:last-child{grid-column:1 / -1;}
+    .footer-stat:last-child{grid-column:1 / -1; justify-content:center;}
     .footer-stat:nth-child(5){border-top:1px solid rgba(255,255,255,0.09);}
   }
 
@@ -1938,6 +1958,8 @@
     box-shadow:0 8px 16px -6px rgba(0,0,0,0.5);
   }
   .about-social.footer-social{justify-content:center;margin-top:14px;}
+  /* Footer social icons: own row, centered on every screen size. */
+  .site-footer .footer-inner > .footer-social{flex:1 1 100%;width:100%;align-self:center;justify-content:center;}
   @media (max-width:480px){
     .site-footer .footer-inner{flex-direction:column;align-items:flex-start;gap:12px;}
     .footer-top{flex-direction:column;align-items:flex-start;}
@@ -3597,6 +3619,7 @@
                 <label>Sort by</label>
                 <select id="list-sort">
                   <option value="newest">🕓 Newest first</option>
+                  <option value="recent">🆕 Recently added first</option>
                   <option value="oldest">📜 Oldest first</option>
                   <option value="amount-high">⬆️ Highest amount</option>
                   <option value="amount-low">⬇️ Lowest amount</option>
@@ -4063,7 +4086,10 @@
         </div>
       </div>
 
-      <div class="card">
+      <div style="margin:0 0 16px;">
+        <button class="actcal-today-btn" id="acttype-toggle" type="button" aria-expanded="false" aria-controls="acttype-card">🏷️ Activity Types ▾</button>
+      </div>
+      <div class="card" id="acttype-card" style="display:none;">
         <div class="entry-head">
           <div class="entry-head-icon" aria-hidden="true">🏷️</div>
           <div class="entry-head-text">
@@ -4096,7 +4122,10 @@
         </div>
       </div>
 
-      <div class="card">
+      <div style="margin:0 0 16px;">
+        <button class="actcal-today-btn" id="holiday-toggle" type="button" aria-expanded="false" aria-controls="holiday-card">🎉 Public Holidays ▾</button>
+      </div>
+      <div class="card" id="holiday-card" style="display:none;">
         <div class="entry-head">
           <div class="entry-head-icon" aria-hidden="true">🎉</div>
           <div class="entry-head-text">
@@ -4252,6 +4281,119 @@
         </div>
         <div class="stat-box income"><div class="lbl">📈 This month's income</div><div class="val" id="ov-kpi-income">$0.00</div></div>
         <div class="stat-box expense"><div class="lbl">📉 This month's expenses</div><div class="val" id="ov-kpi-expense">$0.00</div></div>
+      </div>
+
+      <div class="ov-section-head">
+        <span class="ov-section-label">🔔 Alerts &amp; Planning</span>
+      </div>
+      <div class="card" id="ov-reminders-card">
+        <h2 data-i18n="h_reminders">🔔 Reminders</h2>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:-8px;">Heads-up on bills and subscriptions coming due, and budgets running high. Dismiss one you've handled — it won't come back for that same bill or threshold.</p>
+        <div class="reminder-settings">
+          <label class="keep-chk"><input type="checkbox" id="rem-toggle-enabled"> Enable reminders</label>
+          <label class="keep-chk"><input type="checkbox" id="rem-toggle-bills"> Bills &amp; recurring payments</label>
+          <label class="keep-chk"><input type="checkbox" id="rem-toggle-budgets"> Budget limits</label>
+        </div>
+        <div id="ov-reminders-list"></div>
+      </div>
+      <div class="card" id="ov-bills-card">
+        <h2 data-i18n="h_bills">🧾 Bills</h2>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:-8px;">Daily, monthly, and yearly bills, with whether each has been paid for its current period.</p>
+        <div id="ov-bills-list"></div>
+      </div>
+      <div class="card" id="ov-budgets-card">
+        <h2 data-i18n="h_budgets_month">🎯 Budgets this month</h2>
+        <div id="ov-budgets"></div>
+      </div>
+      <div class="card" id="ov-activities-card">
+        <h2 data-i18n="h_month_activities">📅 This month's activities</h2>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:-8px;">From the Calendar tab — work days, holidays, gym and anything else you've logged this month.</p>
+        <div class="stat-grid" id="ov-activities-grid"></div>
+      </div>
+
+      <div class="ov-section-head">
+        <span class="ov-section-label">📊 Analytics &amp; Trends</span>
+        <span class="ov-section-sub">Charts, breakdowns and trends for this month</span>
+      </div>
+      <div class="ov-net-banner">
+        <span class="ov-net-icon">💹</span>
+        <div class="ov-net-text">
+          <div class="ov-net-lbl" id="ov-month-label">📅 This month</div>
+          <div class="ov-net-sub" id="ov-net-lbp">0 LBP net</div>
+        </div>
+        <div class="ov-net-val" id="ov-net-usd">$0.00</div>
+      </div>
+      <div class="dash-grid">
+        <div>
+          <div class="card">
+            <h2 data-i18n="h_income_vs_expenses">⚖️ Income vs Expenses (this month)</h2>
+            <div id="ov-vs-bars"></div>
+          </div>
+          <div class="card">
+            <h2 data-i18n="h_quick_insights">⚡ Quick insights</h2>
+            <div id="ov-insights" class="stat-grid"></div>
+          </div>
+          <div class="card chart-card">
+            <div class="field-row" style="margin-bottom:6px;">
+              <h2 style="margin:0;flex:1;" id="ov-chart-title">📊 Last 6 months</h2>
+              <div class="curr-toggle" id="ov-curr-toggle">
+                <button class="on" data-c="USD">USD</button>
+                <button data-c="LBP">LBP</button>
+              </div>
+            </div>
+            <div class="chart-controls">
+              <div class="chart-presets" id="ov-chart-presets">
+                <button data-unit="day" data-count="7">7 Days</button>
+                <button data-unit="day" data-count="30">30 Days</button>
+                <button class="on" data-unit="month" data-count="6">6 Months</button>
+                <button data-unit="month" data-count="12">12 Months</button>
+                <button data-unit="year" data-count="3">3 Years</button>
+              </div>
+              <div class="range-set">
+                <span style="font-size:11.5px;color:var(--muted);">or custom:</span>
+                <input type="number" id="ov-chart-count" min="2" max="60" value="6">
+                <select id="ov-chart-unit">
+                  <option value="day">Days</option>
+                  <option value="month" selected>Months</option>
+                  <option value="year">Years</option>
+                </select>
+              </div>
+            </div>
+            <div class="bars-panel"><div class="bars" id="ov-bars"></div></div>
+            <div class="legend"><span><i style="background:var(--green-ok);"></i>Income + Salary</span><span><i style="background:var(--brick);"></i>Expenses</span></div>
+          </div>
+          <div class="card chart-card">
+            <h2 data-i18n="h_this_week">🗓️ This week</h2>
+            <div class="bars-panel"><div class="bars ov-week-bars-h" id="ov-week-bars"></div></div>
+            <div class="legend"><span><i style="background:var(--green-ok);"></i>Income + Salary</span><span><i style="background:var(--brick);"></i>Expenses</span></div>
+          </div>
+          <div class="card">
+            <h2 data-i18n="h_recent_entries">🕓 Recent entries</h2>
+            <div class="mini-list" id="ov-recent"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h2 data-i18n="h_category_split">🍩 Category split (this month)</h2>
+            <div id="ov-donut"></div>
+          </div>
+          <div class="card">
+            <h2 data-i18n="h_top10_categories">🏆 Top 10 categories</h2>
+            <div id="ov-top-cats"></div>
+          </div>
+          <div class="card">
+            <h2 data-i18n="h_top_income">💵 Top income sources</h2>
+            <div id="ov-top-income"></div>
+          </div>
+          <div class="card">
+            <h2 data-i18n="h_momentum">🔥 Momentum</h2>
+            <div id="ov-momentum" class="stat-grid"></div>
+          </div>
+          <div class="card">
+            <h2 data-i18n="h_notable_days">📅 Notable days (this month)</h2>
+            <div id="ov-notable-days" class="stat-grid"></div>
+          </div>
+        </div>
       </div>
 
       <div class="ov-section-head">
@@ -4471,118 +4613,6 @@
         <div id="calc-status" style="font-size:11.5px;color:var(--muted);min-height:14px;"></div>
         </div>
       </details>
-      <div class="ov-section-head">
-        <span class="ov-section-label">🔔 Alerts &amp; Planning</span>
-      </div>
-      <div class="card" id="ov-reminders-card">
-        <h2 data-i18n="h_reminders">🔔 Reminders</h2>
-        <p style="font-size:12.5px;color:var(--muted);margin-top:-8px;">Heads-up on bills and subscriptions coming due, and budgets running high. Dismiss one you've handled — it won't come back for that same bill or threshold.</p>
-        <div class="reminder-settings">
-          <label class="keep-chk"><input type="checkbox" id="rem-toggle-enabled"> Enable reminders</label>
-          <label class="keep-chk"><input type="checkbox" id="rem-toggle-bills"> Bills &amp; recurring payments</label>
-          <label class="keep-chk"><input type="checkbox" id="rem-toggle-budgets"> Budget limits</label>
-        </div>
-        <div id="ov-reminders-list"></div>
-      </div>
-      <div class="card" id="ov-bills-card">
-        <h2 data-i18n="h_bills">🧾 Bills</h2>
-        <p style="font-size:12.5px;color:var(--muted);margin-top:-8px;">Daily, monthly, and yearly bills, with whether each has been paid for its current period.</p>
-        <div id="ov-bills-list"></div>
-      </div>
-      <div class="card" id="ov-budgets-card">
-        <h2 data-i18n="h_budgets_month">🎯 Budgets this month</h2>
-        <div id="ov-budgets"></div>
-      </div>
-      <div class="card" id="ov-activities-card">
-        <h2 data-i18n="h_month_activities">📅 This month's activities</h2>
-        <p style="font-size:12.5px;color:var(--muted);margin-top:-8px;">From the Calendar tab — work days, holidays, gym and anything else you've logged this month.</p>
-        <div class="stat-grid" id="ov-activities-grid"></div>
-      </div>
-
-      <div class="ov-section-head">
-        <span class="ov-section-label">📊 Analytics &amp; Trends</span>
-        <span class="ov-section-sub">Charts, breakdowns and trends for this month</span>
-      </div>
-      <div class="ov-net-banner">
-        <span class="ov-net-icon">💹</span>
-        <div class="ov-net-text">
-          <div class="ov-net-lbl" id="ov-month-label">📅 This month</div>
-          <div class="ov-net-sub" id="ov-net-lbp">0 LBP net</div>
-        </div>
-        <div class="ov-net-val" id="ov-net-usd">$0.00</div>
-      </div>
-      <div class="dash-grid">
-        <div>
-          <div class="card">
-            <h2 data-i18n="h_income_vs_expenses">⚖️ Income vs Expenses (this month)</h2>
-            <div id="ov-vs-bars"></div>
-          </div>
-          <div class="card">
-            <h2 data-i18n="h_quick_insights">⚡ Quick insights</h2>
-            <div id="ov-insights" class="stat-grid"></div>
-          </div>
-          <div class="card chart-card">
-            <div class="field-row" style="margin-bottom:6px;">
-              <h2 style="margin:0;flex:1;" id="ov-chart-title">📊 Last 6 months</h2>
-              <div class="curr-toggle" id="ov-curr-toggle">
-                <button class="on" data-c="USD">USD</button>
-                <button data-c="LBP">LBP</button>
-              </div>
-            </div>
-            <div class="chart-controls">
-              <div class="chart-presets" id="ov-chart-presets">
-                <button data-unit="day" data-count="7">7 Days</button>
-                <button data-unit="day" data-count="30">30 Days</button>
-                <button class="on" data-unit="month" data-count="6">6 Months</button>
-                <button data-unit="month" data-count="12">12 Months</button>
-                <button data-unit="year" data-count="3">3 Years</button>
-              </div>
-              <div class="range-set">
-                <span style="font-size:11.5px;color:var(--muted);">or custom:</span>
-                <input type="number" id="ov-chart-count" min="2" max="60" value="6">
-                <select id="ov-chart-unit">
-                  <option value="day">Days</option>
-                  <option value="month" selected>Months</option>
-                  <option value="year">Years</option>
-                </select>
-              </div>
-            </div>
-            <div class="bars-panel"><div class="bars" id="ov-bars"></div></div>
-            <div class="legend"><span><i style="background:var(--green-ok);"></i>Income + Salary</span><span><i style="background:var(--brick);"></i>Expenses</span></div>
-          </div>
-          <div class="card chart-card">
-            <h2 data-i18n="h_this_week">🗓️ This week</h2>
-            <div class="bars-panel"><div class="bars ov-week-bars-h" id="ov-week-bars"></div></div>
-            <div class="legend"><span><i style="background:var(--green-ok);"></i>Income + Salary</span><span><i style="background:var(--brick);"></i>Expenses</span></div>
-          </div>
-          <div class="card">
-            <h2 data-i18n="h_recent_entries">🕓 Recent entries</h2>
-            <div class="mini-list" id="ov-recent"></div>
-          </div>
-        </div>
-        <div>
-          <div class="card">
-            <h2 data-i18n="h_category_split">🍩 Category split (this month)</h2>
-            <div id="ov-donut"></div>
-          </div>
-          <div class="card">
-            <h2 data-i18n="h_top10_categories">🏆 Top 10 categories</h2>
-            <div id="ov-top-cats"></div>
-          </div>
-          <div class="card">
-            <h2 data-i18n="h_top_income">💵 Top income sources</h2>
-            <div id="ov-top-income"></div>
-          </div>
-          <div class="card">
-            <h2 data-i18n="h_momentum">🔥 Momentum</h2>
-            <div id="ov-momentum" class="stat-grid"></div>
-          </div>
-          <div class="card">
-            <h2 data-i18n="h_notable_days">📅 Notable days (this month)</h2>
-            <div id="ov-notable-days" class="stat-grid"></div>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- STATS -->
@@ -10952,7 +10982,19 @@
       });
     }
 
-    if(sortMode === 'oldest'){
+    // Creation time is baked into every entry id (Date.now() in base-36 is
+    // the first 8 characters), so "recently added" works for all existing
+    // entries — whether typed in, from a bill, or from a recurring rule —
+    // without storing anything new. Editing an entry doesn't change its id.
+    const addedMs = e => {
+      const id = String(e.id || '');
+      if(!/^[0-9a-z]{13}$/.test(id)) return 0;
+      const n = parseInt(id.slice(0,8), 36);
+      return isNaN(n) ? 0 : n;
+    };
+    if(sortMode === 'recent'){
+      list.sort((a,b)=> (addedMs(b) - addedMs(a)) || String(b.id).localeCompare(String(a.id)));
+    } else if(sortMode === 'oldest'){
       list.sort((a,b)=> a.date.localeCompare(b.date));
     } else if(sortMode === 'amount-high'){
       list.sort((a,b)=> relUSD(b) - relUSD(a));
@@ -11960,6 +12002,9 @@
     }
 
     const boxes = [];
+    // Secondary figures go last so the headline ones (vs previous period, top
+    // category, daily average, biggest changes) are what you see first.
+    const late = [];
     boxes.push(`<div class="stat-box"><div class="lbl">Spending vs previous period</div><div class="val" style="font-size:15px;">${pctChangeHtml(relExpense, relExpensePrev)}</div></div>`);
     boxes.push(`<div class="stat-box"><div class="lbl">Income vs previous period</div><div class="val" style="font-size:15px;">${pctChangeHtml(relInflow, relInflowPrev, true)}</div></div>`);
     boxes.push(`<div class="stat-box expense"><div class="lbl">Top spending category</div><div class="val">${top ? escapeHtml(top.name) + '<br><span style="font-size:11.5px;color:var(--muted);font-weight:500;">≈ '+fmt(top[relKey] !== undefined ? top[relKey] : top.relUSD)+'</span>' : '—'}</div></div>`);
@@ -11970,15 +12015,15 @@
       boxes.push(`<div class="stat-box"><div class="lbl">Average monthly spending</div><div class="val">≈ ${fmt(relExpense / monthsInPeriod)}</div></div>`);
     }
     if(usdShare !== null){
-      boxes.push(`<div class="stat-box"><div class="lbl">Currency split (expenses)</div><div class="val" style="font-size:14px;">${usdShare}% USD · ${100-usdShare}% LBP</div></div>`);
+      late.push(`<div class="stat-box"><div class="lbl">Currency split (expenses)</div><div class="val" style="font-size:14px;">${usdShare}% USD · ${100-usdShare}% LBP</div></div>`);
     }
-    boxes.push(`<div class="stat-box"><div class="lbl">Median expense</div><div class="val">${median === null ? '—' : '≈ '+fmt(median)}</div></div>`);
-    boxes.push(`<div class="stat-box"><div class="lbl">Categories used</div><div class="val">${uniqueCats}</div></div>`);
+    late.push(`<div class="stat-box"><div class="lbl">Median expense</div><div class="val">${median === null ? '—' : '≈ '+fmt(median)}</div></div>`);
+    late.push(`<div class="stat-box"><div class="lbl">Categories used</div><div class="val">${uniqueCats}</div></div>`);
 
     // ---- new insights ----
     const freqCat = topCategoryByFrequency(list);
     if(freqCat){
-      boxes.push(`<div class="stat-box expense"><div class="lbl">Most frequent expense</div><div class="val">${escapeHtml(freqCat.name)}<br><span style="font-size:11.5px;color:var(--muted);font-weight:500;">${freqCat.count} ${freqCat.count===1?'time':'times'}</span></div></div>`);
+      late.push(`<div class="stat-box expense"><div class="lbl">Most frequent expense</div><div class="val">${escapeHtml(freqCat.name)}<br><span style="font-size:11.5px;color:var(--muted);font-weight:500;">${freqCat.count} ${freqCat.count===1?'time':'times'}</span></div></div>`);
     }
     const mover = biggestMoverCategory(s.expenseByCat, prevS ? prevS.expenseByCat : null, relKey);
     if(mover){
@@ -12017,6 +12062,7 @@
       boxes.push(`<div class="stat-box"><div class="lbl">Spending vs same month last year</div><div class="val" style="font-size:15px;">${pctChangeHtml(relExpense, relExpenseYoy)}</div></div>`);
     }
 
+    boxes.push(...late);
     return `<div class="stat-grid">${boxes.join('')}</div>`;
   }
 
@@ -12250,9 +12296,9 @@
           </div>
         </div>
       `;
+      html += categoryBarsHtml(s.expenseByCat, '📊 Expense breakdown', curr);
       html += categoryTableHtml(s.expenseByCat, 'Expense category');
       html += categoryTableHtml(s.incomeByCat, 'Income category');
-      html += categoryBarsHtml(s.expenseByCat, '📊 Expense breakdown', curr);
       const expByAcctNamed = byAccountToNamed(s.expenseByAccount);
       if(Object.keys(expByAcctNamed).length){
         html += `
@@ -12796,8 +12842,8 @@
     $('ov-week-bars').innerHTML = weekDayStats.map(x=>{
       const inc = x.s['income'+key] + x.s['salary'+key];
       const exp = x.s['expense'+key];
-      const incH = Math.max(2, Math.round((inc/wkMax)*80));
-      const expH = Math.max(2, Math.round((exp/wkMax)*80));
+      const incH = Math.max(2, Math.round((inc/wkMax)*54));
+      const expH = Math.max(2, Math.round((exp/wkMax)*54));
       const wd = new Date(x.iso+'T00:00:00').toLocaleDateString('en-US',{weekday:'short'});
       return `
         <div class="bar-col">
@@ -13015,6 +13061,24 @@
     renderActivityCalendar();
   }
   $('actcal-bulk-toggle').addEventListener('click', ()=> setBulkSelectMode(!bulkSelectMode));
+  // Public Holidays card is tucked away behind a button — tap to show/hide.
+  $('holiday-toggle').addEventListener('click', ()=>{
+    const card = $('holiday-card');
+    const show = card.style.display === 'none';
+    card.style.display = show ? '' : 'none';
+    $('holiday-toggle').textContent = show ? '🎉 Public Holidays ▴' : '🎉 Public Holidays ▾';
+    $('holiday-toggle').setAttribute('aria-expanded', show ? 'true' : 'false');
+    if(show) card.scrollIntoView({behavior:'smooth', block:'nearest'});
+  });
+  // Activity Types manager is tucked away behind a button — tap to show/hide.
+  $('acttype-toggle').addEventListener('click', ()=>{
+    const card = $('acttype-card');
+    const show = card.style.display === 'none';
+    card.style.display = show ? '' : 'none';
+    $('acttype-toggle').textContent = show ? '🏷️ Activity Types ▴' : '🏷️ Activity Types ▾';
+    $('acttype-toggle').setAttribute('aria-expanded', show ? 'true' : 'false');
+    if(show) card.scrollIntoView({behavior:'smooth', block:'nearest'});
+  });
   $('actcal-bulk-cancel').addEventListener('click', ()=> setBulkSelectMode(false));
   $('actcal-bulk-clear').addEventListener('click', ()=>{
     bulkSelectedDates.clear();
@@ -13037,11 +13101,15 @@
     const workY = countActivityDays('work', {year:y});
     const offM = countActivityDays('dayoff', {year:y, month:m});
     const offY = countActivityDays('dayoff', {year:y});
+    const holM = countActivityInstances('holiday', {year:y, month:m});
+    const holY = countActivityInstances('holiday', {year:y});
     $('actstat-grid').innerHTML = `
       <div class="actstat-box"><div class="lbl">Work days (this month)</div><div class="val">${workM}</div></div>
       <div class="actstat-box dayoff"><div class="lbl">Days off (this month)</div><div class="val">${offM}</div></div>
       <div class="actstat-box"><div class="lbl">Work days (${y})</div><div class="val">${workY}</div></div>
       <div class="actstat-box dayoff"><div class="lbl">Days off (${y})</div><div class="val">${offY}</div></div>
+      <div class="actstat-box"><div class="lbl">🎉 Holidays (this month)</div><div class="val">${holM}</div></div>
+      <div class="actstat-box"><div class="lbl">🎉 Holidays (${y})</div><div class="val">${holY}</div></div>
     `;
     const gymM = countActivityDays('gym', {year:y, month:m});
     const gymY = countActivityDays('gym', {year:y});
