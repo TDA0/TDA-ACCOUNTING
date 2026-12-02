@@ -740,7 +740,8 @@
   }
   .rem-popover-close:hover{background:var(--paper-2);color:var(--ink);}
   .rem-popover-body{padding:10px;}
-  .upd-intro{margin:0 0 10px;font-size:12px;color:var(--muted);line-height:1.4;}
+  /* The popover lives inside header.top, whose `p` rule caps height at 20px and fades text — override it. */
+  #bell-popover .upd-intro{margin:0 0 10px;font-family:'Work Sans',sans-serif;font-size:12px;color:var(--muted);line-height:1.4;max-height:none;opacity:1;overflow:visible;}
   .upd-admin-box{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--rule);}
   .upd-admin-box #upd-compose{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
   .upd-admin-box select,.upd-admin-box input[type=text],.upd-admin-box textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--ink);}
@@ -3393,10 +3394,10 @@
                and only admins can send them — the "Send notification"
                button lives in the admin-only Admin panel; every other
                account just reads this feed and marks items read. -->
-          <button type="button" class="rem-bell-btn" id="btn-bell" aria-label="Reminders and notifications" title="Reminders and notifications" aria-haspopup="dialog" aria-controls="bell-popover" aria-expanded="false">🔔<span class="rem-badge" id="bell-badge" style="display:none;">0</span></button>
-          <div class="rem-popover" id="bell-popover" role="dialog" aria-label="Reminders and notifications">
+          <button type="button" class="rem-bell-btn" id="btn-bell" aria-label="Reminders, notifications and updates" title="Reminders, notifications and updates" aria-haspopup="dialog" aria-controls="bell-popover" aria-expanded="false">🔔<span class="rem-badge" id="bell-badge" style="display:none;">0</span></button>
+          <div class="rem-popover" id="bell-popover" role="dialog" aria-label="Reminders, notifications and updates">
             <div class="rem-popover-head">
-              <span>Reminders &amp; notifications</span>
+              <span>Reminders, notifications &amp; updates</span>
               <button type="button" class="rem-popover-close" id="bell-popover-close" aria-label="Close">✖</button>
             </div>
             <div class="scope-toggle" id="bell-popover-tabs" style="padding:10px 10px 0;margin-bottom:6px;">
