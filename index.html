@@ -740,6 +740,16 @@
   }
   .rem-popover-close:hover{background:var(--paper-2);color:var(--ink);}
   .rem-popover-body{padding:10px;}
+  .upd-intro{margin:0 0 10px;font-size:12px;color:var(--muted);line-height:1.4;}
+  .upd-admin-box{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--rule);}
+  .upd-admin-box #upd-compose{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+  .upd-admin-box select,.upd-admin-box input[type=text],.upd-admin-box textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--ink);}
+  .upd-compose-btns{display:flex;gap:8px;}
+  .upd-item .upd-kind{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:1px 7px;border-radius:999px;margin-bottom:3px;background:var(--paper-2);color:var(--forest-2);}
+  .upd-item.k-error .upd-kind{background:rgba(156,68,56,0.14);color:var(--brick);}
+  .upd-item.k-fixed .upd-kind{background:#dcecdf;color:var(--green-ok);}
+  .upd-item-actions{display:flex;gap:6px;margin-top:6px;}
+  .upd-item-actions button{background:transparent;border:none;cursor:pointer;font-size:11.5px;font-weight:600;color:var(--teal);padding:2px 0;text-decoration:underline;}
   .rem-popover-body .reminder-item:last-child{margin-bottom:0;}
 
   /* Overview dashboard */
@@ -3392,9 +3402,32 @@
             <div class="scope-toggle" id="bell-popover-tabs" style="padding:10px 10px 0;margin-bottom:6px;">
               <button type="button" class="on" data-bell-tab="reminders" style="position:relative;">🔔 Reminders<span class="rem-badge" id="rem-tab-badge" style="display:none;">0</span></button>
               <button type="button" data-bell-tab="notifications" style="position:relative;">📨 Notifications<span class="rem-badge" id="notif-tab-badge" style="display:none;">0</span></button>
+              <button type="button" data-bell-tab="updates" style="position:relative;">📢 Updates<span class="rem-badge" id="upd-tab-badge" style="display:none;">0</span></button>
             </div>
             <div class="rem-popover-body" id="rem-popover-list"></div>
             <div class="rem-popover-body" id="notif-popover-list" style="display:none;"></div>
+            <div class="rem-popover-body" id="upd-popover-wrap" style="display:none;">
+              <p class="upd-intro">Product updates and known issues from the TDA team — everyone sees these, including new accounts.</p>
+              <div id="upd-admin-box" class="upd-admin-box" style="display:none;">
+                <button type="button" class="btn small brass" id="upd-open-compose">➕ Post an update or error</button>
+                <div id="upd-compose" style="display:none;">
+                  <input type="hidden" id="upd-edit-id" value="">
+                  <select id="upd-kind">
+                    <option value="update">🆕 Update (new feature / change)</option>
+                    <option value="error">⚠️ Known issue / error</option>
+                    <option value="fixed">✅ Fixed</option>
+                  </select>
+                  <input type="text" id="upd-title" placeholder="Title, e.g. Sync is slow right now" maxlength="120">
+                  <textarea id="upd-body" rows="3" placeholder="Write what's new or what's wrong…" maxlength="1500"></textarea>
+                  <div id="upd-error" class="auth-error" style="display:none;"></div>
+                  <div class="upd-compose-btns">
+                    <button type="button" class="btn small brass" id="upd-post">📤 Post</button>
+                    <button type="button" class="btn small ghost" id="upd-cancel">Cancel</button>
+                  </div>
+                </div>
+              </div>
+              <div id="upd-popover-list"></div>
+            </div>
           </div>
           <button class="menu-btn" id="btn-menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-tabs">
             <svg class="menu-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -9655,26 +9688,49 @@
     const myEmail = (currentUser && currentUser.email) || '';
     return !!myEmail && n.targets.includes(myEmail);
   }
+  // Updates & errors board: admin posts that are stored in the same shared
+  // feed but tagged in the subject ("[update] ...", "[error] ...",
+  // "[fixed] ..."). They ignore `targets` completely, so every account —
+  // including ones created after the post — sees them.
+  const BOARD_KINDS = {
+    update:{ icon:'🆕', label:'Update' },
+    error:{ icon:'⚠️', label:'Known issue' },
+    fixed:{ icon:'✅', label:'Fixed' }
+  };
+  function parseBoardPost(n){
+    const m = /^\[(update|error|fixed)\]\s*/i.exec((n && n.subject) || '');
+    return m ? { kind: m[1].toLowerCase(), title: n.subject.slice(m[0].length) } : null;
+  }
+  function boardPosts(){
+    return inboxNotifications.filter(n=> parseBoardPost(n)).slice().sort((a,b)=> String(b.date||'').localeCompare(String(a.date||'')));
+  }
+  function unreadBoardPosts(){
+    return boardPosts().filter(n=> !readNotificationIds.includes(n.id));
+  }
   function visibleNotifications(){
-    return inboxNotifications.filter(notificationApplies).slice().sort((a,b)=> String(b.date||'').localeCompare(String(a.date||'')));
+    return inboxNotifications.filter(n=> notificationApplies(n) && !parseBoardPost(n)).slice().sort((a,b)=> String(b.date||'').localeCompare(String(a.date||'')));
   }
   function unreadNotifications(){
     return visibleNotifications().filter(n=> !readNotificationIds.includes(n.id));
   }
-  // Bell badge + the Notifications tab badge both show this same number —
-  // reminders never affect the bell's own badge, only their own tab.
+  // Bell badge = unread notifications + unread updates. Each tab shows its own count.
   function renderNotifications(){
     const unread = unreadNotifications();
-    const count = unread.length > 9 ? '9+' : String(unread.length);
-    [$('bell-badge'), $('notif-tab-badge')].forEach(badge=>{
-      if(!badge) return;
-      if(unread.length > 0){ badge.textContent = count; badge.style.display = 'flex'; }
-      else badge.style.display = 'none';
-    });
+    const unreadUpd = unreadBoardPosts();
+    const fmt = (n)=> n > 9 ? '9+' : String(n);
+    const setBadge = (el, n)=>{
+      if(!el) return;
+      if(n > 0){ el.textContent = fmt(n); el.style.display = 'flex'; }
+      else el.style.display = 'none';
+    };
+    setBadge($('bell-badge'), unread.length + unreadUpd.length);
+    setBadge($('notif-tab-badge'), unread.length);
+    setBadge($('upd-tab-badge'), unreadUpd.length);
+    const total = unread.length + unreadUpd.length;
     // Same one-toast-not-per-item pattern the reminders bell always used.
-    if(unread.length > 0 && !notifToastedOnce){
+    if(total > 0 && !notifToastedOnce){
       notifToastedOnce = true;
-      toast(unread.length === 1 ? '📨 You have 1 notification' : `📨 You have ${unread.length} notifications`);
+      toast(total === 1 ? '📨 You have 1 new message' : `📨 You have ${total} new messages`);
     }
   }
   function renderNotifPopoverList(){
@@ -9696,8 +9752,8 @@
       `;
     }).join('');
   }
-  async function markVisibleNotificationsRead(){
-    const ids = visibleNotifications().map(n=>n.id);
+  async function markVisibleNotificationsRead(ids){
+    ids = ids || visibleNotifications().map(n=>n.id);
     let changed = false;
     ids.forEach(id=>{ if(!readNotificationIds.includes(id)){ readNotificationIds.push(id); changed = true; } });
     if(changed){
@@ -9705,10 +9761,114 @@
       await saveReadNotificationIds();
     }
   }
+  function renderUpdatesList(){
+    const wrap = $('upd-popover-list');
+    if(!wrap) return;
+    const adminBox = $('upd-admin-box');
+    if(adminBox) adminBox.style.display = isAdminUser ? '' : 'none';
+    const list = boardPosts();
+    if(list.length === 0){
+      wrap.innerHTML = '<div class="budget-empty">No updates or issues right now.</div>';
+      return;
+    }
+    wrap.innerHTML = list.map(n=>{
+      const info = parseBoardPost(n);
+      const k = BOARD_KINDS[info.kind];
+      const when = n.date ? new Date(n.date).toLocaleString() : '';
+      const isUnread = !readNotificationIds.includes(n.id);
+      return `
+        <div class="reminder-item upd-item k-${info.kind} ${info.kind === 'error' ? 'urgent' : ''}" data-id="${escapeHtml(n.id)}">
+          <span class="reminder-icon">${k.icon}</span>
+          <span class="reminder-text">
+            <span class="upd-kind">${k.label}${isUnread ? ' · new' : ''}</span><br>
+            <b>${escapeHtml(info.title)}</b><br>${escapeHtml(n.body || '')}
+            ${when ? `<br><span style="color:var(--muted);font-size:11px;">${escapeHtml(when)}</span>` : ''}
+            ${isAdminUser ? `<span class="upd-item-actions"><button type="button" class="upd-edit">✏️ Edit</button><button type="button" class="upd-del">🗑️ Delete</button></span>` : ''}
+          </span>
+        </div>`;
+    }).join('');
+  }
+  function showUpdError(msg){ const e = $('upd-error'); e.textContent = msg; e.style.display = 'block'; }
+  function openUpdCompose(existing){
+    $('upd-error').style.display = 'none';
+    $('upd-compose').style.display = '';
+    $('upd-open-compose').style.display = 'none';
+    const info = existing ? parseBoardPost(existing) : null;
+    $('upd-edit-id').value = existing ? existing.id : '';
+    $('upd-kind').value = info ? info.kind : 'update';
+    $('upd-title').value = info ? info.title : '';
+    $('upd-body').value = existing ? (existing.body || '') : '';
+    $('upd-post').textContent = existing ? '💾 Save changes' : '📤 Post';
+  }
+  function closeUpdCompose(){
+    $('upd-compose').style.display = 'none';
+    $('upd-open-compose').style.display = '';
+  }
+  async function updBoardTargets(){
+    if(!adminUsersCache.length){
+      try{ const res = await adminCall('list_users', { query: '' }); adminUsersCache = (res && res.users) || []; }catch(e){ /* handled below */ }
+    }
+    return adminUsersCache.map(u=>u.email).filter(Boolean);
+  }
+  $('upd-open-compose').addEventListener('click', ()=> openUpdCompose(null));
+  $('upd-cancel').addEventListener('click', closeUpdCompose);
+  $('upd-post').addEventListener('click', async ()=>{
+    if(!isAdminUser) return; // the server re-checks admin on every call too
+    $('upd-error').style.display = 'none';
+    const kind = $('upd-kind').value;
+    const title = $('upd-title').value.trim();
+    const body = $('upd-body').value.trim();
+    const editId = $('upd-edit-id').value || '';
+    if(!title || !body){ showUpdError('Write a title and a message.'); return; }
+    const subject = `[${kind}] ${title}`;
+    const btn = $('upd-post'); const original = btn.textContent;
+    btn.disabled = true; btn.textContent = editId ? 'Saving…' : 'Posting…';
+    try{
+      if(editId){
+        const patch = { subject, body, targets:['all'] };
+        if(isSupabaseConfigured) await adminCall('edit_notification', Object.assign({ id: editId }, patch));
+        await sharedStore.updateNotification(editId, patch);
+      } else {
+        if(isSupabaseConfigured){
+          const targets = await updBoardTargets();
+          if(!targets.length) throw new Error('Open the Admin tab and refresh the user list first.');
+          await adminCall('send_notification', { targets, subject, body });
+        }
+        await sharedStore.addNotification({
+          id: 'notif:' + Date.now() + ':' + Math.random().toString(36).slice(2,8),
+          subject, body, date: new Date().toISOString(), targets:['all']
+        });
+      }
+      await refreshInboxNotifications();
+      closeUpdCompose();
+      toast(editId ? 'Post updated' : 'Posted to everyone');
+    }catch(e){
+      showUpdError(e.message || "That didn't work — is send_notification wired up server-side yet?");
+    }
+    btn.disabled = false; btn.textContent = original;
+  });
+  $('upd-popover-list').addEventListener('click', async (ev)=>{
+    if(!isAdminUser) return;
+    const row = ev.target.closest('.upd-item'); if(!row) return;
+    const post = inboxNotifications.find(n=> n.id === row.dataset.id); if(!post) return;
+    if(ev.target.closest('.upd-edit')){ openUpdCompose(post); return; }
+    if(ev.target.closest('.upd-del')){
+      if(!confirm('Delete this post? It will disappear for everyone.')) return;
+      try{
+        if(isSupabaseConfigured) await adminCall('delete_notification', { id: post.id });
+        await sharedStore.deleteNotification(post.id);
+        await refreshInboxNotifications();
+        toast('Post deleted');
+      }catch(e){ toast(e.message || 'Could not delete this post', true); }
+    }
+  });
   async function refreshInboxNotifications(){
     await loadInboxNotifications();
     renderNotifications();
-    if($('bell-popover').classList.contains('open') && bellActiveTab === 'notifications') renderNotifPopoverList();
+    if($('bell-popover').classList.contains('open')){
+      if(bellActiveTab === 'notifications') renderNotifPopoverList();
+      if(bellActiveTab === 'updates'){ renderUpdatesList(); markVisibleNotificationsRead(boardPosts().map(n=>n.id)); }
+    }
   }
   function startNotifPoll(){
     if(notifPollTimer) return;
@@ -9726,7 +9886,9 @@
     });
     $('rem-popover-list').style.display = tab === 'reminders' ? '' : 'none';
     $('notif-popover-list').style.display = tab === 'notifications' ? '' : 'none';
+    $('upd-popover-wrap').style.display = tab === 'updates' ? '' : 'none';
     if(tab === 'reminders') renderRemPopoverList();
+    else if(tab === 'updates'){ renderUpdatesList(); markVisibleNotificationsRead(boardPosts().map(n=>n.id)); }
     else { renderNotifPopoverList(); markVisibleNotificationsRead(); }
   }
   document.querySelectorAll('#bell-popover-tabs button').forEach(btn=>{
