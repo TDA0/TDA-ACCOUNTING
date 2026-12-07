@@ -896,6 +896,9 @@
   .bar{width:clamp(3px,1.5vw,14px);border-radius:2px 2px 0 0;min-height:2px;}
   .bar.inc{background:var(--green-ok);}
   .bar.exp{background:var(--brick);}
+  .bar.net{background:var(--teal);}
+  /* Negative net: same teal, hatched, so a loss reads differently from a gain */
+  .bar.net.neg{background:repeating-linear-gradient(135deg,var(--teal) 0 2px,transparent 2px 4px);outline:1px solid var(--teal);outline-offset:-1px;}
   .bar-col .bl{font-size:clamp(10.5px,1.1vw,11.5px);color:var(--muted);font-family:'Space Mono',monospace;}
   .legend{display:flex;gap:16px;font-size:clamp(11.5px,1.2vw,12.5px);color:var(--muted);margin-top:10px;}
   .legend span{display:flex;align-items:center;gap:5px;}
@@ -1460,7 +1463,7 @@
     inset:0;
     z-index:0;
     pointer-events:none;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='230'%3E%3Ctext x='-10' y='120' font-family='Fraunces, serif' font-weight='700' font-size='34' fill='%231E3D32' fill-opacity='0.055' transform='rotate(-32 115 115)'%3ETDA%3C/text%3E%3C/svg%3E");
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='230'%3E%3Ctext x='-10' y='120' font-family='Fraunces, serif' font-weight='700' font-size='34' fill='%231E3D32' fill-opacity='0.03' transform='rotate(-32 115 115)'%3ETDA%3C/text%3E%3C/svg%3E");
     background-repeat:repeat;
     print-color-adjust:exact;
     -webkit-print-color-adjust:exact;
@@ -1490,7 +1493,7 @@
      report inside is left transparent so it shows through. */
   .pdf-sheet{
     position:relative; overflow:hidden; background-color:#fff;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='230'%3E%3Ctext x='-10' y='120' font-family='Fraunces, serif' font-weight='700' font-size='34' fill='%231E3D32' fill-opacity='0.055' transform='rotate(-32 115 115)'%3ETDA%3C/text%3E%3C/svg%3E");
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='230'%3E%3Ctext x='-10' y='120' font-family='Fraunces, serif' font-weight='700' font-size='34' fill='%231E3D32' fill-opacity='0.03' transform='rotate(-32 115 115)'%3ETDA%3C/text%3E%3C/svg%3E");
     background-repeat:repeat;
     print-color-adjust:exact; -webkit-print-color-adjust:exact;
   }
@@ -1530,7 +1533,7 @@
      leaving the bottom of the previous page empty; now it flows onto the next
      page row by row, and the table header repeats. The PDF export applies the
      same idea in JS (see paginateReportClone). */
-  table.report-table tr, .actcal-print tr, .month-block, .highlight-grid, .stat-grid, .actcal-summary-grid, .report-footer{
+  table.report-table tr, .actcal-print tr, .month-block, .highlight-grid, .stat-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .report-footer{
     page-break-inside:avoid;
     break-inside:avoid;
   }
@@ -1597,6 +1600,71 @@
   .highlight-box .lbl{font-size:clamp(10px,1vw,10.5px);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;color:var(--muted);margin-bottom:5px;}
   .highlight-box .val{font-family:'Space Mono',monospace;font-size:clamp(13px,1.4vw,15px);font-weight:700;color:var(--forest);}
   .highlight-box .sub{font-family:'Work Sans',sans-serif;font-size:clamp(11px,1vw,11.5px);color:var(--muted);margin-top:2px;}
+
+  /* ===== Report redesign: clean, modern statement look ===== */
+  @media (min-width:821px){ .report-doc{padding:14mm 15mm 12mm;} }
+  .report-doc{border-radius:10px;font-size:13px;line-height:1.5;}
+  .report-letterhead{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:0 0 10px;margin:0 0 20px;border-bottom:1px solid var(--rule);}
+  .report-letterhead .lh-name{display:flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:2.2px;margin:0;}
+  .report-letterhead .lh-name::before{content:"";width:11px;height:11px;border-radius:3px;background:var(--forest);flex-shrink:0;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+  .report-letterhead .lh-tagline{font-size:9.5px;letter-spacing:2px;text-align:right;}
+  .report-head{border-bottom:none;padding-bottom:0;margin-bottom:16px;align-items:flex-start;}
+  .report-head .brandmark{font-size:10px;letter-spacing:2.4px;color:var(--brass);margin-bottom:6px;}
+  .report-head h1{font-size:clamp(22px,4.6vw,30px);line-height:1.15;letter-spacing:-0.3px;margin:0 0 6px;}
+  .report-head .sub{font-size:12.5px;}
+  .report-head > div:first-child .sub{display:inline-block;background:var(--paper);border:1px solid var(--rule);border-radius:999px;padding:3px 12px;color:var(--forest);font-weight:700;}
+  .report-head .meta-right{font-size:10.5px;line-height:1.7;color:var(--muted);}
+  @media (max-width:560px){ .report-head{flex-direction:column;align-items:flex-start;} .report-head .meta-right{text-align:left;} }
+  .report-user-block{margin:0 0 18px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:#fff;}
+
+  .report-section{margin-bottom:28px;}
+  .report-section h3{font-size:17px;border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:14px;}
+  .report-section h3 .idx{background:var(--forest);color:#fff;border-color:var(--forest);print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+
+  /* Headline Net position */
+  .rpt-hero{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:center;margin:0 0 12px;padding:20px 22px;border-radius:14px;color:#F3EED9;
+    background:linear-gradient(135deg,var(--forest) 0%,var(--forest-2) 100%);print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+  .rpt-eyebrow{font-family:'Space Mono',monospace;font-size:9.5px;letter-spacing:1.8px;text-transform:uppercase;opacity:.75;margin-bottom:8px;}
+  .rpt-hero-usd{font-family:'Fraunces',serif;font-weight:700;font-size:clamp(28px,6vw,38px);line-height:1.1;overflow-wrap:anywhere;}
+  .rpt-hero-lbp{font-family:'Space Mono',monospace;font-size:14px;opacity:.9;margin-top:5px;overflow-wrap:anywhere;}
+  .rpt-hero-side{display:grid;gap:12px;padding-left:18px;border-left:1px solid rgba(255,255,255,.2);}
+  .rpt-hero-side span{display:block;font-size:9px;letter-spacing:.9px;text-transform:uppercase;opacity:.72;}
+  .rpt-hero-side b{display:block;margin-top:3px;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;overflow-wrap:anywhere;}
+  .report-doc .rpt-neg{color:#FFB8AC;}
+  .report-doc .rpt-kpi .rpt-neg{color:var(--brick);}
+
+  /* Key figure tiles */
+  .rpt-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 10px;}
+  .rpt-kpi{background:#fff;border:1px solid var(--rule);border-top:3px solid var(--rule);border-radius:10px;padding:11px 12px 12px;min-width:0;}
+  .rpt-kpi.inc{border-top-color:var(--green-ok);} .rpt-kpi.exp{border-top-color:var(--brick);}
+  .rpt-kpi.sav{border-top-color:var(--teal);} .rpt-kpi.trx{border-top-color:var(--brass);}
+  .rpt-kpi.trf{border-top-color:var(--brass);} .rpt-kpi.net{border-top-color:var(--forest);}
+  .rpt-kpi .k{font-size:9.5px;letter-spacing:.9px;text-transform:uppercase;font-weight:600;color:var(--muted);margin-bottom:6px;}
+  .rpt-kpi .v{font-family:'Space Mono',monospace;font-weight:700;font-size:12.5px;line-height:1.5;color:var(--forest);overflow-wrap:anywhere;}
+  .rpt-kpi .v.big{font-family:'Fraunces',serif;font-size:26px;line-height:1.1;}
+  .rpt-detail{margin:0 0 6px;font-size:11.5px;color:var(--muted);line-height:1.6;}
+  .rpt-sub{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:20px 0 8px;font-family:'Fraunces',serif;font-size:14.5px;color:var(--forest);}
+  .rpt-sub small{font-family:'Space Mono',monospace;font-size:10.5px;font-weight:400;color:var(--muted);}
+  .rpt-trf-table{max-width:520px;}
+  .report-trend-bars{background:#fff;border:1px solid var(--rule);border-radius:10px;padding:14px 10px 6px !important;}
+  @media (max-width:700px){ .rpt-kpis{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  @media (max-width:560px){
+    .rpt-hero{grid-template-columns:1fr;gap:14px;padding:18px;}
+    .rpt-hero-side{padding:14px 0 0;border-left:none;border-top:1px solid rgba(255,255,255,.2);grid-template-columns:1fr 1fr;}
+    .report-letterhead{flex-direction:column;align-items:flex-start;gap:4px;}
+    .report-letterhead .lh-tagline{text-align:left;}
+  }
+  .report-doc.pdf-export .rpt-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
+  @media print{ .rpt-kpis{grid-template-columns:repeat(2,minmax(0,1fr));} }
+
+  /* Tables */
+  .report-doc table.report-table{font-size:12px;}
+  .report-doc table.report-table th{font-family:'Work Sans',sans-serif;font-size:9.5px;letter-spacing:.9px;text-transform:uppercase;font-weight:700;color:var(--muted);padding:8px 8px;border-bottom:2px solid var(--forest);}
+  .report-doc table.report-table td{padding:8px 8px;border-bottom:1px solid rgba(201,191,160,.55);font-variant-numeric:tabular-nums;}
+  .report-doc table.report-table tr.total-row td{background:rgba(30,61,50,.06);border-top:2px solid var(--forest);border-bottom:none;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+  .highlight-box{background:#fff;border-radius:10px;}
+  .highlight-box:hover{transform:none;box-shadow:none;border-color:var(--rule);}
+  .month-block{border-radius:12px;background:#fff;}
 
   /* ===== Auth screen ===== */
   .auth-screen{
@@ -3597,6 +3665,85 @@
   @media (min-width:1600px){ #main-app, .site-footer{ zoom:1.15; } }
   @media (min-width:1920px){ #main-app, .site-footer{ zoom:1.3; } }
   @media (min-width:2400px){ #main-app, .site-footer{ zoom:1.6; } }
+
+  /* ===== Report — executive-summary redesign (overrides above) ===== */
+  #panel-report .card.no-print{border-radius:18px;}
+  .rep-actions{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;}
+  #panel-report .rep-actions .btn.brass{box-shadow:0 8px 20px -8px rgba(169,128,63,.7);}
+  .report-doc{border:1px solid var(--rule);box-shadow:0 18px 40px -26px rgba(30,61,50,.45);}
+  .report-letterhead{border-bottom:none;padding:0;margin:0 0 14px;}
+  .report-letterhead .lh-name{color:var(--forest);font-weight:700;}
+  .report-head{margin-bottom:10px;padding:0;}
+  .report-head h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.6px;}
+  .report-head > div:first-child .sub{background:var(--forest);color:#F3EED9;border-color:var(--forest);font-weight:600;letter-spacing:.3px;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+  .rpt-meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 16px;padding:10px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:11px;color:var(--muted);}
+  .rpt-meta span{display:flex;align-items:baseline;gap:6px;min-width:0;}
+  .rpt-meta i{font-style:normal;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;}
+  .rpt-meta b{font-family:'Space Mono',monospace;font-weight:400;color:var(--ink);overflow-wrap:anywhere;}
+  .report-user-block{border:none;background:var(--paper);margin:0 0 20px;}
+  .report-section{margin-bottom:34px;}
+  .report-section h3{border-bottom:none;font-size:18px;padding-bottom:0;margin-bottom:16px;}
+  .report-section h3::after{content:"";flex:1;height:1px;background:var(--rule);margin-left:6px;}
+  .rpt-hero{padding:26px 28px;border-radius:18px;box-shadow:0 14px 28px -18px rgba(30,61,50,.8);}
+  .rpt-hero-usd{font-size:clamp(34px,8vw,52px);letter-spacing:-1px;}
+  .rpt-hero-side{gap:14px;}
+  .rpt-kpi{border-radius:14px;padding:14px 14px 15px;border-top-width:0;border-left:4px solid var(--rule);}
+  .rpt-kpi.inc{border-left-color:var(--green-ok);} .rpt-kpi.exp{border-left-color:var(--brick);}
+  .rpt-kpi.sav{border-left-color:var(--teal);} .rpt-kpi.trx{border-left-color:var(--brass);}
+  .rpt-kpi.trf{border-left-color:var(--brass);} .rpt-kpi.net{border-left-color:var(--forest);}
+  .rpt-kpi .v{font-size:13px;}
+  .rpt-kpi .v.big{font-size:30px;}
+  .rpt-facts{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 6px;}
+  .rpt-facts span{font-size:11.5px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:999px;padding:5px 12px;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+  .rpt-sub{margin-top:26px;font-size:15px;}
+  .report-trend-bars,.rpt-trf-table{border-radius:14px;}
+  .report-doc table.report-table th{background:var(--paper);border-bottom:1px solid var(--rule);padding:10px 8px;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+  .report-doc table.report-table tbody tr:nth-child(even) td{background:rgba(234,227,201,.28);}
+  .report-doc table.report-table tr.total-row td{background:rgba(30,61,50,.08);}
+  .report-footer{border-top:1px solid var(--rule);margin-top:34px;}
+  @media (max-width:560px){
+    .rpt-hero{padding:20px;}
+    .rpt-meta{gap:4px 14px;}
+    .rpt-kpi .v.big{font-size:26px;}
+  }
+  .report-doc.pdf-export .rpt-hero{box-shadow:none;}
+  .report-doc.pdf-export{box-shadow:none;border:none;}
+  @media print{ .report-doc{box-shadow:none;border:none;} .rep-actions{position:static;} }
+
+  /* ===== Report polish pass 2 ===== */
+  .rpt-hero{margin-bottom:14px;}
+  .rpt-kpis{margin-bottom:14px;}
+  .report-section table.report-table + table.report-table,
+  .report-section .rpt-cat-gap{margin-top:22px;}
+  .report-section table.report-table{margin-bottom:0;}
+  /* Transactions on phones: each row becomes a compact two-line card */
+  @media (max-width:560px){
+    .report-doc:not(.pdf-export) table.report-table.tx-table{display:block;table-layout:auto;font-size:12px;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table thead{display:none;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table tbody{display:block;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table tr{
+      display:grid;grid-template-columns:1fr auto;grid-template-areas:"cat amt" "meta lbp";
+      gap:2px 12px;padding:10px 2px;border-bottom:1px solid var(--rule);}
+    .report-doc:not(.pdf-export) table.report-table.tx-table td{display:block;width:auto !important;padding:0;border:none;background:none !important;white-space:normal;font-size:12px;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table td:nth-child(3){grid-area:cat;font-weight:600;font-family:'Work Sans',sans-serif;font-size:13px;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table td:nth-child(5){grid-area:amt;text-align:right !important;font-weight:700;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table td:nth-child(6){grid-area:lbp;text-align:right !important;font-weight:700;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table td:nth-child(6):empty,
+    .report-doc:not(.pdf-export) table.report-table.tx-table td:nth-child(5):empty{display:none;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table td:nth-child(1){grid-area:meta;color:var(--muted);font-size:11px;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table td:nth-child(1)::after{content:" · " attr(data-type);text-transform:capitalize;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table td:nth-child(2),
+    .report-doc:not(.pdf-export) table.report-table.tx-table td:nth-child(4){display:none;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table tr.total-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;background:rgba(30,61,50,.08);border-radius:8px;padding:10px;margin-top:6px;border:none;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table tr.total-row td{grid-area:auto;font-size:12px;font-weight:700;}
+    .report-doc:not(.pdf-export) table.report-table.tx-table tr.total-row td:nth-child(1)::after{content:none;}
+  }
+  @media (max-width:560px){
+    .report-doc:not(.pdf-export) table.report-table:not(.tx-table):not(.wide-table) td,
+    .report-doc:not(.pdf-export) table.report-table:not(.tx-table):not(.wide-table) th{white-space:nowrap;font-size:11px;padding:8px 4px;}
+    .report-doc:not(.pdf-export) table.report-table:not(.tx-table):not(.wide-table) td:first-child,
+    .report-doc:not(.pdf-export) table.report-table:not(.tx-table):not(.wide-table) th:first-child{white-space:normal;}
+  }
 </style>
 <style id="print-orientation-style"></style>
 </head>
@@ -4999,7 +5146,7 @@
           <button data-gran="yearly">Yearly</button>
         </div>
         <div id="stats-trend-chart"></div>
-        <div class="legend"><span><i style="background:var(--green-ok);"></i>Income</span><span><i style="background:var(--brick);"></i>Expenses</span></div>
+        <div class="legend"><span><i style="background:var(--green-ok);"></i>Income</span><span><i style="background:var(--brick);"></i>Expenses</span><span><i style="background:var(--teal);"></i>Net</span></div>
       </div>
 
       <div class="card" id="stats-weekday-card">
@@ -13058,18 +13205,21 @@
       else buckets[key].inc += val; // income + salary
     });
     const sorted = Object.keys(buckets).sort().map(k=>buckets[k]);
-    const max = Math.max(1, ...sorted.map(b=>Math.max(b.inc, b.exp)));
+    const max = Math.max(1, ...sorted.map(b=>Math.max(b.inc, b.exp, Math.abs(b.inc - b.exp))));
     const scrollClass = sorted.length > 14 ? ' chart-scroll' : '';
     wrap.innerHTML = `
       <div class="bars${scrollClass}">
         ${sorted.map(b=>{
           const incH = Math.max(1, (b.inc/max)*100);
           const expH = Math.max(1, (b.exp/max)*100);
+          const net = b.inc - b.exp;
+          const netH = Math.max(1, (Math.abs(net)/max)*100);
           return `
             <div class="bar-col">
               <div class="bar-pair">
                 <div class="bar inc" style="height:${incH}%;" title="Income ${fmt(b.inc)}"></div>
                 <div class="bar exp" style="height:${expH}%;" title="Expenses ${fmt(b.exp)}"></div>
+                <div class="bar net${net < 0 ? ' neg' : ''}" style="height:${netH}%;" title="Net ${net < 0 ? '−' : ''}${fmt(Math.abs(net))}"></div>
               </div>
               <div class="bl">${b.label}</div>
             </div>
@@ -14846,7 +14996,7 @@
     return `
       <div class="month-block">
         <h4>${idx !== null ? `<span class="idx">${idx}</span> ` : ''}${MONTH_NAMES[m]} ${y} <span style="font-family:'Space Mono',monospace;font-size:11.5px;color:var(--muted);font-weight:400;">(${s.count} ${s.count === 1 ? 'entry' : 'entries'})</span></h4>
-        ${statBoxesHtml(s)}
+        ${reportSummaryHtml(s, list, 'daily', {compact:true})}
         ${categoryTableHtml(s.expenseByCat, 'Expense category')}
         ${categoryTableHtml(s.incomeByCat, 'Income category')}
         ${billsReportSectionHtml(y, m, false)}
@@ -14998,6 +15148,98 @@
     };
   }
 
+  // Income / Expenses / Net bar chart for reports. gran: 'daily' | 'monthly' | 'yearly'.
+  // Values are converted to USD with each entry's own frozen rate; transfers
+  // and exchanges only move value between currencies, so they don't add bars.
+  function reportTrendChartHtml(list, gran){
+    const flow = (list||[]).filter(e=> e.type === 'expense' || e.type === 'income' || e.type === 'salary');
+    if(!flow.length) return '';
+    const buckets = {};
+    flow.forEach(e=>{
+      const d = new Date(e.date+'T00:00:00');
+      let key, label;
+      if(gran === 'daily'){ key = e.date; label = String(d.getDate()); }
+      else if(gran === 'monthly'){ key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); label = MONTH_NAMES[d.getMonth()].slice(0,3); }
+      else { key = String(d.getFullYear()); label = key; }
+      const b = buckets[key] = buckets[key] || {inc:0, exp:0, label};
+      if(e.type === 'expense') b.exp += relUSD(e); else b.inc += relUSD(e);
+    });
+    const rows = Object.keys(buckets).sort().map(k=>buckets[k]);
+    const max = Math.max(1, ...rows.map(b=>Math.max(b.inc, b.exp, Math.abs(b.inc - b.exp))));
+    const cols = rows.map(b=>{
+      const net = b.inc - b.exp;
+      const h = v => Math.max(1, (Math.abs(v)/max)*100);
+      return `<div class="bar-col"><div class="bar-pair">
+        <div class="bar inc" style="height:${h(b.inc)}%;" title="Income ${fmtUSD(b.inc)}"></div>
+        <div class="bar exp" style="height:${h(b.exp)}%;" title="Expenses ${fmtUSD(b.exp)}"></div>
+        <div class="bar net${net < 0 ? ' neg' : ''}" style="height:${h(net)}%;" title="Net ${net < 0 ? '−' : ''}${fmtUSD(Math.abs(net))}"></div>
+      </div><div class="bl">${b.label}</div></div>`;
+    }).join('');
+    return `
+      <h4 class="rpt-sub">Income, expenses &amp; net over time</h4>
+      <div class="bars report-trend-bars" style="height:150px;border-bottom:1px solid var(--rule);">${cols}</div>
+      <div class="legend" style="justify-content:center;flex-wrap:wrap;"><span><i style="background:var(--green-ok);"></i>Income</span><span><i style="background:var(--brick);"></i>Expenses</span><span><i style="background:var(--teal);"></i>Net</span></div>
+      <p style="font-size:11px;color:var(--muted);text-align:center;margin:6px 0 0;">Shown in USD, converted at each entry's own rate. Transfers and exchanges are not included in the bars.</p>
+    `;
+  }
+
+  // Headline summary used at the top of every report: the Net position first,
+  // then the key figures, then (only when there are any) transfers/exchanges,
+  // then the income/expenses/net chart. opts.compact gives a one-row version
+  // for the per-month blocks inside multi-month reports.
+  function reportSummaryHtml(s, list, gran, opts){
+    opts = opts || {};
+    const negCls = v => v < 0 ? ' rpt-neg' : '';
+    const money = (usd, lbp) => `<span class="${negCls(usd).trim()}">${fmtUSD(usd)}</span><br><span class="${negCls(lbp).trim()}">${fmtLBP(lbp)}</span>`;
+    const inUSD = s.incomeUSD + s.salaryUSD, inLBP = s.incomeLBP + s.salaryLBP;
+    if(opts.compact){
+      return `
+        <div class="rpt-kpis">
+          <div class="rpt-kpi inc"><div class="k">Income &amp; salary</div><div class="v">${fmtUSD(inUSD)}<br>${fmtLBP(inLBP)}</div></div>
+          <div class="rpt-kpi exp"><div class="k">Expenses</div><div class="v">${fmtUSD(s.expenseUSD)}<br>${fmtLBP(s.expenseLBP)}</div></div>
+          <div class="rpt-kpi trf"><div class="k">Transfers (net)</div><div class="v">${fmtUSD(s.transferNetUSD)}<br>${fmtLBP(s.transferNetLBP)}</div></div>
+          <div class="rpt-kpi net"><div class="k">Net</div><div class="v">${money(s.netUSD, s.netLBP)}</div></div>
+        </div>`;
+    }
+    const exchanges = s.exchangeCount, plain = s.transferCount - s.exchangeCount;
+    const detail = [];
+    if(s.expenseCount) detail.push(`Average expense ≈ ${fmtUSD(s.avgExpenseRel)}`);
+    if(s.biggestExpense) detail.push(`Largest expense ${s.biggestExpense.currency === 'USD' ? fmtUSD(s.biggestExpense.amount) : fmtLBP(s.biggestExpense.amount)} (${escapeHtml(s.biggestExpense.category)})`);
+    if(s.biggestIncome) detail.push(`Largest income ${s.biggestIncome.currency === 'USD' ? fmtUSD(s.biggestIncome.amount) : fmtLBP(s.biggestIncome.amount)} (${escapeHtml(s.biggestIncome.category)})`);
+    const transfersBlock = s.transferCount ? `
+      <h4 class="rpt-sub">Transfers &amp; exchanges <small>${plain} transfer${plain === 1 ? '' : 's'} · ${exchanges} exchange${exchanges === 1 ? '' : 's'}</small></h4>
+      <table class="report-table keep-together rpt-trf-table">
+        <thead><tr><th></th><th style="text-align:right;">USD</th><th style="text-align:right;">LBP</th></tr></thead>
+        <tbody>
+          <tr><td>Total sent</td><td style="text-align:right;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferOutLBP)}</td></tr>
+          <tr><td>Total received</td><td style="text-align:right;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferInLBP)}</td></tr>
+          <tr class="total-row"><td>Net effect</td><td style="text-align:right;">${fmtUSD(s.transferNetUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferNetLBP)}</td></tr>
+        </tbody>
+      </table>` : '';
+    return `
+      <div class="rpt-hero">
+        <div class="rpt-hero-main">
+          <div class="rpt-eyebrow">Net position · after transfers</div>
+          <div class="rpt-hero-usd${negCls(s.netUSD)}">${fmtUSD(s.netUSD)}</div>
+          <div class="rpt-hero-lbp${negCls(s.netLBP)}">${fmtLBP(s.netLBP)}</div>
+        </div>
+        <div class="rpt-hero-side">
+          <div><span>Income &amp; salary − expenses</span><b>${fmtUSD(s.opNetUSD)}<br>${fmtLBP(s.opNetLBP)}</b></div>
+          <div><span>Transfers &amp; exchanges</span><b>${fmtUSD(s.transferNetUSD)}<br>${fmtLBP(s.transferNetLBP)}</b></div>
+        </div>
+      </div>
+      <div class="rpt-kpis">
+        <div class="rpt-kpi inc"><div class="k">Income &amp; salary</div><div class="v">${fmtUSD(inUSD)}<br>${fmtLBP(inLBP)}</div></div>
+        <div class="rpt-kpi exp"><div class="k">Expenses</div><div class="v">${fmtUSD(s.expenseUSD)}<br>${fmtLBP(s.expenseLBP)}</div></div>
+        <div class="rpt-kpi sav"><div class="k">Savings rate</div><div class="v big">${s.savingsRatePct === null ? '—' : s.savingsRatePct + '%'}</div></div>
+        <div class="rpt-kpi trx"><div class="k">Transactions</div><div class="v big">${s.count}</div></div>
+      </div>
+      ${detail.length ? `<div class="rpt-facts">${detail.map(d=>`<span>${d}</span>`).join('')}</div>` : ''}
+      ${reportTrendChartHtml(list, gran)}
+      ${transfersBlock}
+    `;
+  }
+
   function combinedTableHtml(rows, totalLabel){
     const totals = rows.reduce((acc, r) => {
       acc.incomeUSD += r.s.incomeUSD; acc.incomeLBP += r.s.incomeLBP;
@@ -15056,12 +15298,12 @@
     expenses.forEach(e=> catCounts[e.category] = (catCounts[e.category]||0)+1);
     const topCat = Object.keys(catCounts).sort((a,b)=>catCounts[b]-catCounts[a])[0];
     const activeDays = new Set(list.map(e=>e.date)).size;
+    const topSpend = Object.entries(s.expenseByCat || {}).sort((x,y)=>y[1].relUSD - x[1].relUSD)[0] || null;
     return `
       <div class="highlight-grid">
         <div class="highlight-box"><div class="lbl">Days with activity</div><div class="val">${activeDays}</div></div>
-        <div class="highlight-box"><div class="lbl">Largest expense</div><div class="val">${biggest ? (biggest.currency==='USD'?fmtUSD(biggest.amount):fmtLBP(biggest.amount)) : '—'}</div><div class="sub">${biggest ? biggest.category : ''}</div></div>
+        <div class="highlight-box"><div class="lbl">Top spending category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topSpend ? escapeHtml(topSpend[0]) : '—'}</div><div class="sub">${topSpend ? '≈ ' + fmtUSD(topSpend[1].relUSD) + (s.expenseRelUSD > 0 ? ' · ' + Math.round(topSpend[1].relUSD / s.expenseRelUSD * 100) + '% of spending' : '') : ''}</div></div>
         <div class="highlight-box"><div class="lbl">Most frequent category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topCat || '—'}</div><div class="sub">${topCat ? catCounts[topCat] + (catCounts[topCat] === 1 ? ' entry' : ' entries') : ''}</div></div>
-        <div class="highlight-box"><div class="lbl">Total entries</div><div class="val">${s.count}</div></div>
       </div>
     `;
   }
@@ -15075,7 +15317,8 @@
   // using the job title history, so an old report keeps showing the title
   // that was actually in effect back then rather than today's title.
   function reportUserBlockHtml(asOfDate){
-    const name = escapeHtml(myProfile.username) || (currentUser && escapeHtml(currentUser.email)) || 'Unnamed user';
+    const name = escapeHtml(myProfile.username) || (currentUser && escapeHtml(currentUser.email)) || '';
+    if(!name) return '';
     const title = escapeHtml(jobTitleAsOf(asOfDate || todayISO()));
     const initial = (myProfile.username || (currentUser && currentUser.email) || '?').trim().charAt(0).toUpperCase();
     const avatarHtml = myProfile.avatar
@@ -15115,11 +15358,15 @@
       </div>
       <div class="report-head">
         <div>
-          <div class="brandmark">Accounting &middot; Financial Statement</div>
+          <div class="brandmark">Financial report</div>
           <h1>${title}</h1>
           <div class="sub">${sub}</div>
         </div>
-        <div class="sub meta-right">Generated ${genDate}<br>${count} ${count === 1 ? 'entry' : 'entries'}<br>Exchange rate: ${rateLabel}</div>
+      </div>
+      <div class="rpt-meta">
+        <span><i>Entries</i><b>${count}</b></span>
+        <span><i>Rate</i><b>${rateLabel}</b></span>
+        <span><i>Generated</i><b>${genDate}</b></span>
       </div>
       ${reportUserBlockHtml(asOfDate)}
     `;
@@ -15229,7 +15476,7 @@
       html = `
         <div class="report-doc">
           ${reportHead('Monthly Financial Report', `${MONTH_NAMES[m-1]} ${y}`, s.count, genDate, lastDayOfMonthStr(y,m), periodRateLabel(s))}
-          <div class="report-section"><h3><span class="idx">1</span>Summary</h3>${statBoxesHtml(s)}</div>
+          <div class="report-section"><h3><span class="idx">1</span>Financial summary</h3>${reportSummaryHtml(s, list, 'daily')}</div>
           <div class="report-section"><h3><span class="idx">2</span>Highlights</h3>${highlightsHtml(list, s) || '<p style="font-size:13px;color:var(--muted);">No entries recorded this month.</p>'}</div>
           <div class="report-section"><h3><span class="idx">3</span>By category</h3>
             ${categoryTableHtml(s.expenseByCat, 'Expense category') || '<p style="font-size:13px;color:var(--muted);">No expenses recorded.</p>'}
@@ -15240,7 +15487,7 @@
             <table class="report-table tx-table">
               <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Note</th><th style="text-align:right;">USD</th><th style="text-align:right;">LBP</th></tr></thead>
               <tbody>
-                ${list.map(e=>{ const c = reportTxCells(e); return `<tr><td>${e.date}</td><td style="text-transform:capitalize;">${c.typeLabel}</td><td>${c.catHtml}</td><td>${e.note?escapeHtml(e.note):''}</td><td style="text-align:right;">${c.usd}</td><td style="text-align:right;">${c.lbp}</td></tr>`; }).join('')}
+                ${list.map(e=>{ const c = reportTxCells(e); return `<tr><td data-type="${c.typeLabel}${e.note?' · '+escapeHtml(e.note).replace(/"/g,'&quot;'):''}">${e.date}</td><td style="text-transform:capitalize;">${c.typeLabel}</td><td>${c.catHtml}</td><td>${e.note?escapeHtml(e.note):''}</td><td style="text-align:right;">${c.usd}</td><td style="text-align:right;">${c.lbp}</td></tr>`; }).join('')}
                 <tr class="total-row"><td colspan="4">Net total (incl. transfers)</td><td style="text-align:right;">${fmtUSD(txTotals.USD)}</td><td style="text-align:right;">${fmtLBP(txTotals.LBP)}</td></tr>
                 ${s.transferCount ? `<tr class="total-row"><td colspan="4">Total transfers sent (${s.transferCount})</td><td style="text-align:right;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferOutLBP)}</td></tr><tr class="total-row"><td colspan="4">Total transfers received</td><td style="text-align:right;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferInLBP)}</td></tr>` : ''}
               </tbody>
@@ -15263,7 +15510,7 @@
       html = `
         <div class="report-doc">
           ${reportHead('Multi-Month Financial Report', `${checked.map(m=>MONTH_NAMES[m]).join(', ')} — ${y}`, overall.count, genDate, lastDayOfMonthStr(y, checked[checked.length-1]+1), periodRateLabel(overall))}
-          <div class="report-section"><h3><span class="idx">1</span>Combined summary</h3>${statBoxesHtml(overall)}</div>
+          <div class="report-section"><h3><span class="idx">1</span>Combined summary</h3>${reportSummaryHtml(overall, allList, 'monthly')}</div>
           <div class="report-section"><h3><span class="idx">2</span>Statistics by month</h3>${combinedTableHtml(rows, 'Total')}</div>
           <div class="report-section"><h3><span class="idx">3</span>Detail per month</h3>
             ${checked.map((m,i)=> monthSection(y, m, i+1)).join('')}
@@ -15281,7 +15528,7 @@
       html = `
         <div class="report-doc">
           ${reportHead('Annual Financial Report', `Year ${y}`, yearStats.count, genDate, lastDayOfYearStr(y), periodRateLabel(yearStats))}
-          <div class="report-section"><h3><span class="idx">1</span>Year summary</h3>${statBoxesHtml(yearStats)}</div>
+          <div class="report-section"><h3><span class="idx">1</span>Year summary</h3>${reportSummaryHtml(yearStats, filterEntries({year:y}), 'monthly')}</div>
           <div class="report-section"><h3><span class="idx">2</span>Statistics by month</h3>${combinedTableHtml(rows, 'Year total')}</div>
           <div class="report-section"><h3><span class="idx">3</span>By category (full year)</h3>
             ${categoryTableHtml(yearStats.expenseByCat, 'Expense category') || '<p style="font-size:13px;color:var(--muted);">No expenses recorded.</p>'}
@@ -15300,7 +15547,7 @@
       html = `
         <div class="report-doc">
           ${reportHead('All-Time Financial Report', 'Full history', allStats.count, genDate, undefined, periodRateLabel(allStats))}
-          <div class="report-section"><h3><span class="idx">1</span>Overall summary</h3>${statBoxesHtml(allStats)}</div>
+          <div class="report-section"><h3><span class="idx">1</span>Overall summary</h3>${reportSummaryHtml(allStats, entries, 'yearly')}</div>
           ${years.length ? `<div class="report-section"><h3><span class="idx">2</span>Statistics by year</h3>${combinedTableHtml(rows, 'Grand total')}</div>` : ''}
           <div class="report-section"><h3><span class="idx">3</span>By category (all time)</h3>
             ${categoryTableHtml(allStats.expenseByCat, 'Expense category') || '<p style="font-size:13px;color:var(--muted);">No expenses recorded.</p>'}
@@ -15470,13 +15717,13 @@
       // A tile grid / month block that fits on one page is moved as a whole, so
       // its heading has to go with all of it (not just its first 30%), or the
       // heading gets left alone at the foot of the previous page.
-      const movesWhole = n.matches && n.matches('.month-block, .stat-grid, .highlight-grid, .actcal-summary-grid');
+      const movesWhole = n.matches && n.matches('.month-block, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis');
       if(movesWhole && nb.h <= pageH - PDF_EDGE_GAP_PX - 1) return nb.bottom;
       return Math.min(nb.bottom, nb.top + pageH * 0.3);
     }
 
     const list = container.querySelectorAll(
-      '.report-section, .month-block, .stat-grid, .highlight-grid, .actcal-summary-grid, .report-footer,' +
+      '.report-section, .month-block, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .report-footer,' +
       ' h3, h4, h5, table.report-table, table.actcal-print, tbody > tr'
     );
     Array.prototype.forEach.call(list, (el) => {
