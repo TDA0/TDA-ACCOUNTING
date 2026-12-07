@@ -3744,6 +3744,7 @@
     .report-doc:not(.pdf-export) table.report-table:not(.tx-table):not(.wide-table) td:first-child,
     .report-doc:not(.pdf-export) table.report-table:not(.tx-table):not(.wide-table) th:first-child{white-space:normal;}
   }
+  .rpt-arr{font-family:'Work Sans',Arial,sans-serif;}
 </style>
 <style id="print-orientation-style"></style>
 </head>
@@ -15143,7 +15144,7 @@
     }
     return {
       typeLabel: isExchange ? 'exchange' : 'transfer',
-      catHtml: escapeHtml(nm(e.accountId, e.currency)) + ' → ' + escapeHtml(nm(e.toAccountId, toCur)),
+      catHtml: escapeHtml(nm(e.accountId, e.currency)) + ' <span class="rpt-arr">→</span> ' + escapeHtml(nm(e.toAccountId, toCur)),
       usd: cells.USD, lbp: cells.LBP
     };
   }
@@ -15586,7 +15587,7 @@
   // is that much shorter than the slice it shows. Without the gap, browsers'
   // pixel snapping can let the top hairline of the *next* page's first element
   // peek in above the footer.
-  const PDF_EDGE_GAP_PX = 2;
+  const PDF_EDGE_GAP_PX = 8;
   const PDF_BTN_LABEL = '⬇️ Preview & Download PDF';
   const PDF_DL_LABEL = '⬇️ Download PDF';
 
@@ -15771,6 +15772,29 @@
         }
       }
     });
+
+    // Safety pass: spacers inserted further down can shift things, and fonts
+    // can differ by a pixel or two between measuring and drawing. Re-check
+    // every heading and push it to the next page if it is clipped by the page
+    // edge or has been left alone at the foot of a page, away from its content.
+    const pageOf = (y) => Math.floor((y + 0.5) / pageH);
+    for(let pass = 0; pass < 3; pass++){
+      let moved = false;
+      Array.prototype.forEach.call(container.querySelectorAll('h3, h4, h5'), (h) => {
+        if(!h.isConnected) return;
+        const prev = h.previousElementSibling;
+        if(prev && prev.classList.contains('pdf-pgbreak')) return;
+        let n = h.nextElementSibling;
+        while(n && n.classList.contains('pdf-pgbreak')) n = n.nextElementSibling;
+        const hb = box(h);
+        const nextTop = n ? box(n).top : hb.bottom;
+        if(crosses(hb.top, hb.bottom) || pageOf(hb.top) !== pageOf(nextTop + 1)){
+          breakBefore(h);
+          moved = true;
+        }
+      });
+      if(!moved) break;
+    }
   }
 
   // Lays the whole report out once at printable width, works out where every
