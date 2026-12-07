@@ -576,6 +576,7 @@
   .stat-box.expense{border-left-color:var(--brick);}
   .stat-box.income{border-left-color:var(--green-ok);}
   .stat-box.salary{border-left-color:var(--teal);}
+  .stat-box.transfer{border-left-color:var(--brass);}
   .stat-box .lbl{font-size:clamp(11px,1.2vw,12.5px);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;color:var(--muted);margin-bottom:6px;}
   .stat-box .val{font-family:'Space Mono',monospace;font-size:clamp(17px,2vw,20px);font-weight:700;line-height:1.5;overflow-wrap:anywhere;word-break:break-word;}
   .stat-box.live{border-left-color:var(--teal);}
@@ -606,6 +607,13 @@
   }
   #reportOutput{max-width:100%;}
   table.report-table{width:100%;border-collapse:collapse;font-size:13px;}
+  /* On screen, a many-column report table scrolls sideways instead of being cut off.
+     Print and PDF export keep their own fixed-layout rules. */
+  @media screen{
+    .report-doc:not(.pdf-export) table.report-table.wide-table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+    .report-doc:not(.pdf-export) table.report-table.wide-table th,
+    .report-doc:not(.pdf-export) table.report-table.wide-table td{white-space:nowrap;}
+  }
   table.report-table th{
     text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;
     color:var(--forest-2);border-bottom:2px solid var(--forest);padding:6px 8px;
@@ -12422,6 +12430,7 @@
       // SHOULD move money out of one currency's balance and into the
       // other's — that's the whole point of tracking exchanges.
       transferOutUSD:0, transferOutLBP:0, transferInUSD:0, transferInLBP:0,
+      exchangeCount:0, // transfers that change currency (USD⇄LBP)
       // Every expense/income/salary entry carries its own frozen rate (the
       // rate typed into the form at the time it was recorded — see
       // entryRate() below). rateSamples collects those so a report can
@@ -12440,6 +12449,7 @@
         s.transferCount++;
         s['transferOut'+key] += e.amount;
         const toKey = (e.toCurrency || e.currency) === 'USD' ? 'USD' : 'LBP';
+        if(toKey !== key) s.exchangeCount++;
         s['transferIn'+toKey] += (e.toAmount != null ? e.toAmount : e.amount);
       } else if(e.type === 'expense'){
         s.rateSamples.push(entryRate(e));
@@ -12495,16 +12505,25 @@
         if(!s.biggestIncome || relUSD(e) > relUSD(s.biggestIncome)) s.biggestIncome = e;
       }
     });
-    s.netUSD = s.incomeUSD + s.salaryUSD - s.expenseUSD;
-    s.netLBP = s.incomeLBP + s.salaryLBP - s.expenseLBP;
+    // opNet* = income + salary − expenses only (no transfers).
+    // transferNet* = money received minus money sent through transfers and
+    // exchanges. Same-currency transfers cancel to zero; a USD⇄LBP exchange
+    // moves value out of one currency and into the other.
+    // net* now INCLUDES transfers/exchanges, so it matches real balances.
+    s.opNetUSD = s.incomeUSD + s.salaryUSD - s.expenseUSD;
+    s.opNetLBP = s.incomeLBP + s.salaryLBP - s.expenseLBP;
+    s.transferNetUSD = s.transferInUSD - s.transferOutUSD;
+    s.transferNetLBP = s.transferInLBP - s.transferOutLBP;
+    s.netUSD = s.opNetUSD + s.transferNetUSD;
+    s.netLBP = s.opNetLBP + s.transferNetLBP;
     // Balance including transfers/exchanges: same as Net, but also moves
     // money out of the sent currency and into the received currency for
     // every transfer — so converting USD to LBP (at whatever real rate you
     // got) shows up as less USD and more LBP left, exactly like it would
     // in real life. Same-currency transfers cancel out to zero, same as
     // before.
-    s.balanceUSD = s.netUSD - s.transferOutUSD + s.transferInUSD;
-    s.balanceLBP = s.netLBP - s.transferOutLBP + s.transferInLBP;
+    s.balanceUSD = s.netUSD;
+    s.balanceLBP = s.netLBP;
     // Rate range actually used across this period's entries — min/max/avg,
     // computed fresh from rateSamples so it always reflects real entries,
     // never today's default.
@@ -12538,7 +12557,13 @@
         <div class="stat-box income"><div class="lbl">Income</div><div class="val">${fmtUSD(s.incomeUSD)}<br>${fmtLBP(s.incomeLBP)}</div></div>
         <div class="stat-box salary"><div class="lbl">Salary</div><div class="val">${fmtUSD(s.salaryUSD)}<br>${fmtLBP(s.salaryLBP)}</div></div>
         <div class="stat-box expense"><div class="lbl">Expenses</div><div class="val">${fmtUSD(s.expenseUSD)}<br>${fmtLBP(s.expenseLBP)}</div></div>
-        <div class="stat-box"><div class="lbl">Net</div><div class="val">${fmtUSD(s.netUSD)}<br>${fmtLBP(s.netLBP)}</div></div>
+        <div class="stat-box"><div class="lbl">Net (incl. transfers)</div><div class="val">${fmtUSD(s.netUSD)}<br>${fmtLBP(s.netLBP)}</div></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box transfer"><div class="lbl">Transfers &amp; exchanges</div><div class="val">${s.transferCount} <span style="font-size:11.5px;color:var(--muted);font-weight:500;">(${s.transferCount - s.exchangeCount} transfer${s.transferCount - s.exchangeCount === 1 ? '' : 's'} · ${s.exchangeCount} exchange${s.exchangeCount === 1 ? '' : 's'})</span></div></div>
+        <div class="stat-box transfer"><div class="lbl">Total sent</div><div class="val">${fmtUSD(s.transferOutUSD)}<br>${fmtLBP(s.transferOutLBP)}</div></div>
+        <div class="stat-box transfer"><div class="lbl">Total received</div><div class="val">${fmtUSD(s.transferInUSD)}<br>${fmtLBP(s.transferInLBP)}</div></div>
+        <div class="stat-box transfer"><div class="lbl">Transfer net</div><div class="val">${fmtUSD(s.transferNetUSD)}<br>${fmtLBP(s.transferNetLBP)}</div></div>
       </div>
       <div class="stat-grid">
         <div class="stat-box"><div class="lbl">Transactions</div><div class="val">${s.count} <span style="font-size:11.5px;color:var(--muted);font-weight:500;">(${s.expenseCount} exp · ${s.incomeCount} inc · ${s.salaryCount} sal${s.transferCount ? ' · ' + s.transferCount + ' trf' : ''})</span></div></div>
@@ -12975,18 +13000,21 @@
       const inc = ms.incomeUSD + ms.salaryUSD;
       const incLbp = ms.incomeLBP + ms.salaryLBP;
       return `<tr>
-        <td>${name}</td>
+        <td style="white-space:nowrap;">${name.slice(0,3)}</td>
         <td style="text-align:right;">${fmtUSD(inc)}<br><span style="color:var(--muted);font-size:10.5px;">${fmtLBP(incLbp)}</span></td>
         <td style="text-align:right;">${fmtUSD(ms.expenseUSD)}<br><span style="color:var(--muted);font-size:10.5px;">${fmtLBP(ms.expenseLBP)}</span></td>
+        <td style="text-align:right;">${fmtUSD(ms.transferNetUSD)}<br><span style="color:var(--muted);font-size:10.5px;">${fmtLBP(ms.transferNetLBP)}</span></td>
         <td style="text-align:right;font-weight:700;">${fmtUSD(ms.netUSD)}<br><span style="color:var(--muted);font-size:10.5px;font-weight:500;">${fmtLBP(ms.netLBP)}</span></td>
       </tr>`;
     }).join('');
     return `
       <h4 style="font-family:'Fraunces',serif;color:var(--forest);font-size:14px;margin:16px 0 8px;">📋 Month-by-month — ${year}</h4>
+      <div style="overflow-x:auto;max-width:100%;">
       <table class="report-table">
-        <thead><tr><th>Month</th><th style="text-align:right;">Income</th><th style="text-align:right;">Expenses</th><th style="text-align:right;">Net</th></tr></thead>
+        <thead><tr><th>Month</th><th style="text-align:right;">Income</th><th style="text-align:right;">Expenses</th><th style="text-align:right;">Transfers</th><th style="text-align:right;">Net</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
+      </div>
     `;
   }
   $('stats-day').addEventListener('change', renderStats);
@@ -14817,7 +14845,7 @@
     const s = computeStats(list);
     return `
       <div class="month-block">
-        <h4>${idx !== null ? `<span class="idx">${idx}</span> ` : ''}${MONTH_NAMES[m]} ${y} <span style="font-family:'Space Mono',monospace;font-size:11.5px;color:var(--muted);font-weight:400;">(${s.count} entries)</span></h4>
+        <h4>${idx !== null ? `<span class="idx">${idx}</span> ` : ''}${MONTH_NAMES[m]} ${y} <span style="font-family:'Space Mono',monospace;font-size:11.5px;color:var(--muted);font-weight:400;">(${s.count} ${s.count === 1 ? 'entry' : 'entries'})</span></h4>
         ${statBoxesHtml(s)}
         ${categoryTableHtml(s.expenseByCat, 'Expense category')}
         ${categoryTableHtml(s.incomeByCat, 'Income category')}
@@ -14939,14 +14967,46 @@
     `;
   }
 
+  // Report row cells for one ledger entry. Transfers/exchanges show the
+  // sent amount as negative in its currency and the received amount as
+  // positive in its currency, so the columns add up to the Net total.
+  function reportTxCells(e){
+    if(e.type !== 'transfer'){
+      return {
+        typeLabel: escapeHtml(e.type), catHtml: escapeHtml(e.category),
+        usd: e.currency==='USD' ? fmtUSD(e.amount) : '',
+        lbp: e.currency==='LBP' ? fmtLBP(e.amount) : ''
+      };
+    }
+    const toCur = e.toCurrency || e.currency;
+    const toAmt = e.toAmount != null ? e.toAmount : e.amount;
+    const nm = (id, fb) => { const a = accounts.find(x=>x.id===id); return a ? a.name : fb; };
+    const fmtBy = (cur, v) => cur === 'USD' ? fmtUSD(v) : fmtLBP(v);
+    const isExchange = toCur !== e.currency;
+    const cells = {USD:'', LBP:''};
+    if(isExchange){
+      cells[e.currency === 'USD' ? 'USD' : 'LBP'] = '−' + fmtBy(e.currency, e.amount);
+      cells[toCur === 'USD' ? 'USD' : 'LBP'] = '+' + fmtBy(toCur, toAmt);
+    } else {
+      // Same-currency transfer: money just moved, net effect is zero.
+      cells[e.currency === 'USD' ? 'USD' : 'LBP'] = '<span style="color:var(--muted);">⇄ ' + fmtBy(e.currency, e.amount) + '</span>';
+    }
+    return {
+      typeLabel: isExchange ? 'exchange' : 'transfer',
+      catHtml: escapeHtml(nm(e.accountId, e.currency)) + ' → ' + escapeHtml(nm(e.toAccountId, toCur)),
+      usd: cells.USD, lbp: cells.LBP
+    };
+  }
+
   function combinedTableHtml(rows, totalLabel){
     const totals = rows.reduce((acc, r) => {
       acc.incomeUSD += r.s.incomeUSD; acc.incomeLBP += r.s.incomeLBP;
       acc.salaryUSD += r.s.salaryUSD; acc.salaryLBP += r.s.salaryLBP;
       acc.expenseUSD += r.s.expenseUSD; acc.expenseLBP += r.s.expenseLBP;
+      acc.trfUSD += r.s.transferNetUSD; acc.trfLBP += r.s.transferNetLBP;
       acc.netUSD += r.s.netUSD; acc.netLBP += r.s.netLBP;
       return acc;
-    }, {incomeUSD:0,incomeLBP:0,salaryUSD:0,salaryLBP:0,expenseUSD:0,expenseLBP:0,netUSD:0,netLBP:0});
+    }, {incomeUSD:0,incomeLBP:0,salaryUSD:0,salaryLBP:0,expenseUSD:0,expenseLBP:0,trfUSD:0,trfLBP:0,netUSD:0,netLBP:0});
     return `
       <table class="report-table">
         <thead>
@@ -14955,6 +15015,7 @@
             <th style="text-align:right;">Income USD</th><th style="text-align:right;">Income LBP</th>
             <th style="text-align:right;">Salary USD</th><th style="text-align:right;">Salary LBP</th>
             <th style="text-align:right;">Expense USD</th><th style="text-align:right;">Expense LBP</th>
+            <th style="text-align:right;">Transfers USD</th><th style="text-align:right;">Transfers LBP</th>
             <th style="text-align:right;">Net USD</th><th style="text-align:right;">Net LBP</th>
           </tr>
         </thead>
@@ -14965,6 +15026,7 @@
               <td style="text-align:right;">${fmtUSD(r.s.incomeUSD)}</td><td style="text-align:right;">${fmtLBP(r.s.incomeLBP)}</td>
               <td style="text-align:right;">${fmtUSD(r.s.salaryUSD)}</td><td style="text-align:right;">${fmtLBP(r.s.salaryLBP)}</td>
               <td style="text-align:right;">${fmtUSD(r.s.expenseUSD)}</td><td style="text-align:right;">${fmtLBP(r.s.expenseLBP)}</td>
+              <td style="text-align:right;">${fmtUSD(r.s.transferNetUSD)}</td><td style="text-align:right;">${fmtLBP(r.s.transferNetLBP)}</td>
               <td style="text-align:right;">${fmtUSD(r.s.netUSD)}</td><td style="text-align:right;">${fmtLBP(r.s.netLBP)}</td>
             </tr>
           `).join('')}
@@ -14973,6 +15035,7 @@
             <td style="text-align:right;">${fmtUSD(totals.incomeUSD)}</td><td style="text-align:right;">${fmtLBP(totals.incomeLBP)}</td>
             <td style="text-align:right;">${fmtUSD(totals.salaryUSD)}</td><td style="text-align:right;">${fmtLBP(totals.salaryLBP)}</td>
             <td style="text-align:right;">${fmtUSD(totals.expenseUSD)}</td><td style="text-align:right;">${fmtLBP(totals.expenseLBP)}</td>
+            <td style="text-align:right;">${fmtUSD(totals.trfUSD)}</td><td style="text-align:right;">${fmtLBP(totals.trfLBP)}</td>
             <td style="text-align:right;">${fmtUSD(totals.netUSD)}</td><td style="text-align:right;">${fmtLBP(totals.netLBP)}</td>
           </tr>
         </tbody>
@@ -14997,7 +15060,7 @@
       <div class="highlight-grid">
         <div class="highlight-box"><div class="lbl">Days with activity</div><div class="val">${activeDays}</div></div>
         <div class="highlight-box"><div class="lbl">Largest expense</div><div class="val">${biggest ? (biggest.currency==='USD'?fmtUSD(biggest.amount):fmtLBP(biggest.amount)) : '—'}</div><div class="sub">${biggest ? biggest.category : ''}</div></div>
-        <div class="highlight-box"><div class="lbl">Most frequent category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topCat || '—'}</div><div class="sub">${topCat ? catCounts[topCat] + ' entries' : ''}</div></div>
+        <div class="highlight-box"><div class="lbl">Most frequent category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topCat || '—'}</div><div class="sub">${topCat ? catCounts[topCat] + (catCounts[topCat] === 1 ? ' entry' : ' entries') : ''}</div></div>
         <div class="highlight-box"><div class="lbl">Total entries</div><div class="val">${s.count}</div></div>
       </div>
     `;
@@ -15159,8 +15222,8 @@
       const [y,m] = val.split('-').map(Number);
       const list = filterEntries({year:y, month:m-1}).sort((a,b)=>a.date.localeCompare(b.date));
       const s = computeStats(list);
-      // Signed net per currency (income + salary − expenses). Transfers are excluded;
-      // summing raw amounts would add expenses to income and be meaningless.
+      // Signed net per currency: income + salary − expenses, plus money
+      // received minus money sent through transfers and exchanges.
       const txTotals = {USD: s.netUSD, LBP: s.netLBP};
       lastReportName = reportBaseName(y, m, reportType);
       html = `
@@ -15177,8 +15240,9 @@
             <table class="report-table tx-table">
               <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Note</th><th style="text-align:right;">USD</th><th style="text-align:right;">LBP</th></tr></thead>
               <tbody>
-                ${list.map(e=>`<tr><td>${e.date}</td><td style="text-transform:capitalize;">${e.type}</td><td>${escapeHtml(e.category)}</td><td>${e.note?escapeHtml(e.note):''}</td><td style="text-align:right;">${e.currency==='USD'?fmtUSD(e.amount):''}</td><td style="text-align:right;">${e.currency==='LBP'?fmtLBP(e.amount):''}</td></tr>`).join('')}
-                <tr class="total-row"><td colspan="4">Net total</td><td style="text-align:right;">${fmtUSD(txTotals.USD)}</td><td style="text-align:right;">${fmtLBP(txTotals.LBP)}</td></tr>
+                ${list.map(e=>{ const c = reportTxCells(e); return `<tr><td>${e.date}</td><td style="text-transform:capitalize;">${c.typeLabel}</td><td>${c.catHtml}</td><td>${e.note?escapeHtml(e.note):''}</td><td style="text-align:right;">${c.usd}</td><td style="text-align:right;">${c.lbp}</td></tr>`; }).join('')}
+                <tr class="total-row"><td colspan="4">Net total (incl. transfers)</td><td style="text-align:right;">${fmtUSD(txTotals.USD)}</td><td style="text-align:right;">${fmtLBP(txTotals.LBP)}</td></tr>
+                ${s.transferCount ? `<tr class="total-row"><td colspan="4">Total transfers sent (${s.transferCount})</td><td style="text-align:right;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferOutLBP)}</td></tr><tr class="total-row"><td colspan="4">Total transfers received</td><td style="text-align:right;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferInLBP)}</td></tr>` : ''}
               </tbody>
             </table>` : '<p style="font-size:13px;color:var(--muted);">No transactions.</p>'}
           </div>
