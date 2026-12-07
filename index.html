@@ -1533,7 +1533,7 @@
      leaving the bottom of the previous page empty; now it flows onto the next
      page row by row, and the table header repeats. The PDF export applies the
      same idea in JS (see paginateReportClone). */
-  table.report-table tr, .actcal-print tr, .month-block, .highlight-grid, .stat-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .report-footer{
+  table.report-table tr, .actcal-print tr, .month-block, .highlight-grid, .stat-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .rpt-bal, .report-footer{
     page-break-inside:avoid;
     break-inside:avoid;
   }
@@ -3745,6 +3745,52 @@
     .report-doc:not(.pdf-export) table.report-table:not(.tx-table):not(.wide-table) th:first-child{white-space:normal;}
   }
   .rpt-arr{font-family:'Work Sans',Arial,sans-serif;}
+  /* Account balances table */
+  .rpt-acct-table{margin-bottom:6px;}
+  .rpt-acct-table .ra-name{font-family:'Work Sans',sans-serif;font-weight:600;}
+  .rpt-acct-table .ra-name small{display:block;font-weight:400;font-size:10px;color:var(--muted);letter-spacing:.3px;margin-top:2px;}
+  .rpt-acct-table .ra-close{font-weight:700;color:var(--forest);}
+  .report-doc .report-table .rpt-neg{color:var(--brick);}
+  .report-doc .report-table .ra-pos{color:var(--green-ok);}
+  @media (max-width:560px){
+    .report-doc:not(.pdf-export) table.rpt-acct-table{display:block;}
+    .report-doc:not(.pdf-export) table.rpt-acct-table thead{display:none;}
+    .report-doc:not(.pdf-export) table.rpt-acct-table tbody{display:block;}
+    .report-doc:not(.pdf-export) table.rpt-acct-table tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"name close" "open chg";gap:6px 12px;padding:12px 2px;border-bottom:1px solid var(--rule);}
+    .report-doc:not(.pdf-export) table.rpt-acct-table td{display:block;padding:0 !important;border:none !important;background:none !important;white-space:normal !important;font-size:11px !important;text-align:left !important;}
+    .report-doc:not(.pdf-export) table.rpt-acct-table td:nth-child(1){grid-area:name;font-size:13px !important;}
+    .report-doc:not(.pdf-export) table.rpt-acct-table td:nth-child(2){grid-area:open;color:var(--muted);}
+    .report-doc:not(.pdf-export) table.rpt-acct-table td:nth-child(3){grid-area:chg;text-align:right !important;}
+    .report-doc:not(.pdf-export) table.rpt-acct-table td:nth-child(4){grid-area:close;text-align:right !important;font-size:14px !important;}
+    .report-doc:not(.pdf-export) table.rpt-acct-table td[data-l]:not([data-l=""]):not(:nth-child(4))::before{content:attr(data-l) " ";font-size:9px;letter-spacing:.8px;text-transform:uppercase;font-weight:700;opacity:.7;}
+    .report-doc:not(.pdf-export) table.rpt-acct-table tr.total-row{background:rgba(30,61,50,.08);border-radius:8px;padding:12px 10px;margin-top:6px;border:none;}
+  }
+  .rpt-acct-table + .rpt-facts{margin-top:16px;}
+  /* Balance still available strip */
+  .rpt-bal{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;align-items:center;margin:0 0 14px;padding:18px 22px;border-radius:14px;background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--brass);print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+  .rpt-bal .k{font-size:9.5px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:var(--muted);margin-bottom:6px;}
+  .rpt-bal .v{font-family:'Fraunces',serif;font-weight:700;font-size:clamp(26px,6vw,34px);line-height:1.1;color:var(--forest);overflow-wrap:anywhere;}
+  .rpt-bal .v2{font-family:'Space Mono',monospace;font-size:14px;color:var(--forest);margin-top:4px;overflow-wrap:anywhere;}
+  .rpt-bal .rpt-neg,.rpt-bal-side .rpt-neg{color:var(--brick);}
+  .rpt-bal-side{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-left:18px;border-left:1px solid var(--rule);}
+  .rpt-bal-side span.lbl,.rpt-bal-side > div > span:first-child{display:block;font-size:9px;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);}
+  .rpt-bal-side b{display:block;margin-top:4px;font-family:'Space Mono',monospace;font-size:11.5px;font-weight:700;overflow-wrap:anywhere;}
+  .rpt-bal-side .ra-pos{color:var(--green-ok);}
+  .rpt-bal-table td{line-height:1.5;}
+  @media (max-width:560px){
+    .rpt-bal{grid-template-columns:1fr;gap:12px;padding:16px;}
+    .rpt-bal-side{padding:12px 0 0;border-left:none;border-top:1px solid var(--rule);}
+  }
+  .report-doc.pdf-export .rpt-bal{grid-template-columns:1.2fr 1fr;}
+  /* Net without transfers emphasis */
+  .rpt-hero-side .rpt-hero-key{padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.2);}
+  .rpt-hero-side .rpt-hero-key span{opacity:.95;font-weight:700;}
+  .rpt-hero-side .rpt-hero-key b{font-size:16px;line-height:1.35;}
+  .rpt-kpis.five{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));}
+  .rpt-opnet-table{max-width:520px;}
+  .rpt-opnet-table td .rpt-neg{color:var(--brick);}
+  .rpt-hero-side b em{display:block;font-style:normal;}
+  .rpt-hero-side .rpt-hero-key{grid-column:1 / -1;}
 </style>
 <style id="print-orientation-style"></style>
 </head>
@@ -15184,6 +15230,70 @@
     `;
   }
 
+  // "Balance still available" — the same running balance the Profile tab
+  // shows (every entry, transfers included, per currency) — cut off at a date
+  // so each report can show where it stood at the start and end of the period
+  // and at the end of every month in it.
+  const pad2 = n => String(n).padStart(2, '0');
+  function balanceBefore(startISO){
+    if(!startISO) return {usd:0, lbp:0};
+    const st = computeStats(entries.filter(e => e.date < startISO));
+    return {usd: st.balanceUSD, lbp: st.balanceLBP};
+  }
+  function balanceUpTo(endISO){
+    const st = computeStats(entries.filter(e => e.date <= endISO));
+    return {usd: st.balanceUSD, lbp: st.balanceLBP};
+  }
+  function monthPeriod(y, m0){
+    return {label: MONTH_NAMES[m0].slice(0,3) + ' ' + y, start: `${y}-${pad2(m0+1)}-01`, end: lastDayOfMonthStr(y, m0+1)};
+  }
+  function yearPeriod(y){ return {label: String(y), start: `${y}-01-01`, end: lastDayOfYearStr(y)}; }
+  // strip = the period the headline card covers; rows = the periods listed
+  // in the table (months, or years for an all-time report).
+  function reportBalanceHtml(strip, rows, rowsTitle){
+    const neg = v => v < 0 ? ' class="rpt-neg"' : '';
+    const m = (v, cur) => `<span${neg(v)}>${cur === 'LBP' ? fmtLBP(v) : fmtUSD(v)}</span>`;
+    const two = (o) => `${m(o.usd,'USD')}<br>${m(o.lbp,'LBP')}`;
+    const delta = (o, c) => ({usd: c.usd - o.usd, lbp: c.lbp - o.lbp});
+    const sgn = (v, cur) => (v > 0 ? '+' : (v < 0 ? '−' : '')) + (cur === 'LBP' ? fmtLBP(Math.abs(v)) : fmtUSD(Math.abs(v)));
+    const chCell = d => `<span class="${d.usd < 0 ? 'rpt-neg' : (d.usd > 0 ? 'ra-pos' : '')}">${sgn(d.usd,'USD')}</span><br><span class="${d.lbp < 0 ? 'rpt-neg' : (d.lbp > 0 ? 'ra-pos' : '')}">${sgn(d.lbp,'LBP')}</span>`;
+    const open = balanceBefore(strip.start), close = balanceUpTo(strip.end), ch = delta(open, close);
+    const endLabel = strip.end === '9999-12-31' ? 'today' : strip.label;
+    const card = `
+      <div class="rpt-bal">
+        <div class="rpt-bal-main">
+          <div class="k">Balance still available · end of ${endLabel}</div>
+          <div class="v${close.usd < 0 ? ' rpt-neg' : ''}">${fmtUSD(close.usd)}</div>
+          <div class="v2${close.lbp < 0 ? ' rpt-neg' : ''}">${fmtLBP(close.lbp)}</div>
+        </div>
+        <div class="rpt-bal-side">
+          <div><span>Start of period</span><b>${two(open)}</b></div>
+          <div><span>Change</span><b>${chCell(ch)}</b></div>
+        </div>
+      </div>`;
+    if(!rows || !rows.length) return card;
+    // Skip the empty stretch before the first entry ever recorded.
+    const flat = b => !b.usd && !b.lbp;
+    let startAt = 0;
+    while(startAt < rows.length - 1 && flat(balanceBefore(rows[startAt].start)) && flat(balanceUpTo(rows[startAt].end))) startAt++;
+    rows = rows.slice(startAt);
+    const body = rows.map(r => {
+      const o = balanceBefore(r.start), c = balanceUpTo(r.end);
+      return `<tr>
+        <td data-l="" class="ra-name">${r.label}</td>
+        <td data-l="Opening" style="text-align:right;">${two(o)}</td>
+        <td data-l="Change" style="text-align:right;">${chCell(delta(o, c))}</td>
+        <td data-l="Closing" class="ra-close" style="text-align:right;">${two(c)}</td>
+      </tr>`;
+    }).join('');
+    return card + `
+      <h4 class="rpt-sub">${rowsTitle} <small>balance still available at the start and end of each</small></h4>
+      <table class="report-table keep-together rpt-acct-table rpt-bal-table">
+        <thead><tr><th>Period</th><th style="text-align:right;">Opening</th><th style="text-align:right;">Change</th><th style="text-align:right;">Closing</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table>`;
+  }
+
   // Headline summary used at the top of every report: the Net position first,
   // then the key figures, then (only when there are any) transfers/exchanges,
   // then the income/expenses/net chart. opts.compact gives a one-row version
@@ -15195,11 +15305,12 @@
     const inUSD = s.incomeUSD + s.salaryUSD, inLBP = s.incomeLBP + s.salaryLBP;
     if(opts.compact){
       return `
-        <div class="rpt-kpis">
+        <div class="rpt-kpis five">
           <div class="rpt-kpi inc"><div class="k">Income &amp; salary</div><div class="v">${fmtUSD(inUSD)}<br>${fmtLBP(inLBP)}</div></div>
           <div class="rpt-kpi exp"><div class="k">Expenses</div><div class="v">${fmtUSD(s.expenseUSD)}<br>${fmtLBP(s.expenseLBP)}</div></div>
+          <div class="rpt-kpi net"><div class="k">Net · no transfers</div><div class="v">${money(s.opNetUSD, s.opNetLBP)}</div></div>
           <div class="rpt-kpi trf"><div class="k">Transfers (net)</div><div class="v">${fmtUSD(s.transferNetUSD)}<br>${fmtLBP(s.transferNetLBP)}</div></div>
-          <div class="rpt-kpi net"><div class="k">Net</div><div class="v">${money(s.netUSD, s.netLBP)}</div></div>
+          <div class="rpt-kpi net"><div class="k">Net · with transfers</div><div class="v">${money(s.netUSD, s.netLBP)}</div></div>
         </div>`;
     }
     const exchanges = s.exchangeCount, plain = s.transferCount - s.exchangeCount;
@@ -15220,12 +15331,12 @@
     return `
       <div class="rpt-hero">
         <div class="rpt-hero-main">
-          <div class="rpt-eyebrow">Net position · after transfers</div>
+          <div class="rpt-eyebrow">Net with transfers &amp; exchanges</div>
           <div class="rpt-hero-usd${negCls(s.netUSD)}">${fmtUSD(s.netUSD)}</div>
           <div class="rpt-hero-lbp${negCls(s.netLBP)}">${fmtLBP(s.netLBP)}</div>
         </div>
         <div class="rpt-hero-side">
-          <div><span>Income &amp; salary − expenses</span><b>${fmtUSD(s.opNetUSD)}<br>${fmtLBP(s.opNetLBP)}</b></div>
+          <div class="rpt-hero-key"><span>Net without transfers &amp; exchanges</span><b><em class="${s.opNetUSD < 0 ? 'rpt-neg' : ''}">${fmtUSD(s.opNetUSD)}</em><em class="${s.opNetLBP < 0 ? 'rpt-neg' : ''}">${fmtLBP(s.opNetLBP)}</em></b></div>
           <div><span>Transfers &amp; exchanges</span><b>${fmtUSD(s.transferNetUSD)}<br>${fmtLBP(s.transferNetLBP)}</b></div>
         </div>
       </div>
@@ -15235,6 +15346,7 @@
         <div class="rpt-kpi sav"><div class="k">Savings rate</div><div class="v big">${s.savingsRatePct === null ? '—' : s.savingsRatePct + '%'}</div></div>
         <div class="rpt-kpi trx"><div class="k">Transactions</div><div class="v big">${s.count}</div></div>
       </div>
+      ${opts.accountsHtml || ''}
       ${detail.length ? `<div class="rpt-facts">${detail.map(d=>`<span>${d}</span>`).join('')}</div>` : ''}
       ${reportTrendChartHtml(list, gran)}
       ${transfersBlock}
@@ -15248,8 +15360,9 @@
       acc.expenseUSD += r.s.expenseUSD; acc.expenseLBP += r.s.expenseLBP;
       acc.trfUSD += r.s.transferNetUSD; acc.trfLBP += r.s.transferNetLBP;
       acc.netUSD += r.s.netUSD; acc.netLBP += r.s.netLBP;
+      acc.opUSD += r.s.opNetUSD; acc.opLBP += r.s.opNetLBP;
       return acc;
-    }, {incomeUSD:0,incomeLBP:0,salaryUSD:0,salaryLBP:0,expenseUSD:0,expenseLBP:0,trfUSD:0,trfLBP:0,netUSD:0,netLBP:0});
+    }, {opUSD:0,opLBP:0,incomeUSD:0,incomeLBP:0,salaryUSD:0,salaryLBP:0,expenseUSD:0,expenseLBP:0,trfUSD:0,trfLBP:0,netUSD:0,netLBP:0});
     return `
       <table class="report-table">
         <thead>
@@ -15281,6 +15394,14 @@
             <td style="text-align:right;">${fmtUSD(totals.trfUSD)}</td><td style="text-align:right;">${fmtLBP(totals.trfLBP)}</td>
             <td style="text-align:right;">${fmtUSD(totals.netUSD)}</td><td style="text-align:right;">${fmtLBP(totals.netLBP)}</td>
           </tr>
+        </tbody>
+      </table>
+      <h4 class="rpt-sub">Net without transfers &amp; exchanges <small>income &amp; salary − expenses, per period</small></h4>
+      <table class="report-table keep-together rpt-opnet-table">
+        <thead><tr><th>Period</th><th style="text-align:right;">Net USD</th><th style="text-align:right;">Net LBP</th></tr></thead>
+        <tbody>
+          ${rows.map(r=>`<tr><td>${r.label}</td><td style="text-align:right;"><span${r.s.opNetUSD<0?' class="rpt-neg"':''}>${fmtUSD(r.s.opNetUSD)}</span></td><td style="text-align:right;"><span${r.s.opNetLBP<0?' class="rpt-neg"':''}>${fmtLBP(r.s.opNetLBP)}</span></td></tr>`).join('')}
+          <tr class="total-row"><td>${totalLabel}</td><td style="text-align:right;">${fmtUSD(totals.opUSD)}</td><td style="text-align:right;">${fmtLBP(totals.opLBP)}</td></tr>
         </tbody>
       </table>
     `;
@@ -15477,7 +15598,7 @@
       html = `
         <div class="report-doc">
           ${reportHead('Monthly Financial Report', `${MONTH_NAMES[m-1]} ${y}`, s.count, genDate, lastDayOfMonthStr(y,m), periodRateLabel(s))}
-          <div class="report-section"><h3><span class="idx">1</span>Financial summary</h3>${reportSummaryHtml(s, list, 'daily')}</div>
+          <div class="report-section"><h3><span class="idx">1</span>Financial summary</h3>${reportSummaryHtml(s, list, 'daily', {accountsHtml: reportBalanceHtml(monthPeriod(y, m-1), Array.from({length:6}, (_,i)=>{ const d = new Date(y, m-1-(5-i), 1); return monthPeriod(d.getFullYear(), d.getMonth()); }), 'Last 6 months')})}</div>
           <div class="report-section"><h3><span class="idx">2</span>Highlights</h3>${highlightsHtml(list, s) || '<p style="font-size:13px;color:var(--muted);">No entries recorded this month.</p>'}</div>
           <div class="report-section"><h3><span class="idx">3</span>By category</h3>
             ${categoryTableHtml(s.expenseByCat, 'Expense category') || '<p style="font-size:13px;color:var(--muted);">No expenses recorded.</p>'}
@@ -15511,7 +15632,7 @@
       html = `
         <div class="report-doc">
           ${reportHead('Multi-Month Financial Report', `${checked.map(m=>MONTH_NAMES[m]).join(', ')} — ${y}`, overall.count, genDate, lastDayOfMonthStr(y, checked[checked.length-1]+1), periodRateLabel(overall))}
-          <div class="report-section"><h3><span class="idx">1</span>Combined summary</h3>${reportSummaryHtml(overall, allList, 'monthly')}</div>
+          <div class="report-section"><h3><span class="idx">1</span>Combined summary</h3>${reportSummaryHtml(overall, allList, 'monthly', {accountsHtml: (()=>{ const rs = checked.map(mm => monthPeriod(y, mm)); return reportBalanceHtml({label: rs[rs.length-1].label, start: rs[0].start, end: rs[rs.length-1].end}, rs, 'Month by month'); })()})}</div>
           <div class="report-section"><h3><span class="idx">2</span>Statistics by month</h3>${combinedTableHtml(rows, 'Total')}</div>
           <div class="report-section"><h3><span class="idx">3</span>Detail per month</h3>
             ${checked.map((m,i)=> monthSection(y, m, i+1)).join('')}
@@ -15529,7 +15650,7 @@
       html = `
         <div class="report-doc">
           ${reportHead('Annual Financial Report', `Year ${y}`, yearStats.count, genDate, lastDayOfYearStr(y), periodRateLabel(yearStats))}
-          <div class="report-section"><h3><span class="idx">1</span>Year summary</h3>${reportSummaryHtml(yearStats, filterEntries({year:y}), 'monthly')}</div>
+          <div class="report-section"><h3><span class="idx">1</span>Year summary</h3>${reportSummaryHtml(yearStats, filterEntries({year:y}), 'monthly', {accountsHtml: (()=>{ const now = new Date(); const last = (y === now.getFullYear()) ? now.getMonth() : 11; const rs = []; for(let mm=0; mm<=last; mm++) rs.push(monthPeriod(y, mm)); return reportBalanceHtml({label: String(y), start: `${y}-01-01`, end: lastDayOfYearStr(y)}, rs, 'Month by month'); })()})}</div>
           <div class="report-section"><h3><span class="idx">2</span>Statistics by month</h3>${combinedTableHtml(rows, 'Year total')}</div>
           <div class="report-section"><h3><span class="idx">3</span>By category (full year)</h3>
             ${categoryTableHtml(yearStats.expenseByCat, 'Expense category') || '<p style="font-size:13px;color:var(--muted);">No expenses recorded.</p>'}
@@ -15548,7 +15669,7 @@
       html = `
         <div class="report-doc">
           ${reportHead('All-Time Financial Report', 'Full history', allStats.count, genDate, undefined, periodRateLabel(allStats))}
-          <div class="report-section"><h3><span class="idx">1</span>Overall summary</h3>${reportSummaryHtml(allStats, entries, 'yearly')}</div>
+          <div class="report-section"><h3><span class="idx">1</span>Overall summary</h3>${reportSummaryHtml(allStats, entries, 'yearly', {accountsHtml: reportBalanceHtml({label:'all time', start:null, end:'9999-12-31'}, years.map(yearPeriod), 'Year by year')})}</div>
           ${years.length ? `<div class="report-section"><h3><span class="idx">2</span>Statistics by year</h3>${combinedTableHtml(rows, 'Grand total')}</div>` : ''}
           <div class="report-section"><h3><span class="idx">3</span>By category (all time)</h3>
             ${categoryTableHtml(allStats.expenseByCat, 'Expense category') || '<p style="font-size:13px;color:var(--muted);">No expenses recorded.</p>'}
@@ -15718,13 +15839,13 @@
       // A tile grid / month block that fits on one page is moved as a whole, so
       // its heading has to go with all of it (not just its first 30%), or the
       // heading gets left alone at the foot of the previous page.
-      const movesWhole = n.matches && n.matches('.month-block, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis');
+      const movesWhole = n.matches && n.matches('.month-block, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .rpt-bal');
       if(movesWhole && nb.h <= pageH - PDF_EDGE_GAP_PX - 1) return nb.bottom;
       return Math.min(nb.bottom, nb.top + pageH * 0.3);
     }
 
     const list = container.querySelectorAll(
-      '.report-section, .month-block, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .report-footer,' +
+      '.report-section, .month-block, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .rpt-bal, .report-footer,' +
       ' h3, h4, h5, table.report-table, table.actcal-print, tbody > tr'
     );
     Array.prototype.forEach.call(list, (el) => {
