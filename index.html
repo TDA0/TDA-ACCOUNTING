@@ -16124,14 +16124,13 @@
       if(!el.isConnected || el.classList.contains('pdf-pgbreak') || el.classList.contains('pdf-rephead')) return;
       const tag = el.tagName;
       if(el.classList.contains('report-footer')){
-        // Never let the closing footer strand itself alone on a new page: try
-        // a tighter gap first, and if it still doesn't fit, drop it (the same
-        // rate/date info is in the header and the page footer names the app).
+        // The closing footer must appear in every report: try a tighter gap first,
+        // and if it still doesn't fit, move it to the top of the next page.
         let fb = box(el);
         if(crosses(fb.top, fb.bottom)){
           el.style.marginTop = '4px';
           fb = box(el);
-          if(crosses(fb.top, fb.bottom)) el.style.display = 'none';
+          if(crosses(fb.top, fb.bottom)){ el.style.marginTop = ''; breakBefore(el); }
         }
         return;
       }
