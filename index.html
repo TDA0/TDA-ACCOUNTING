@@ -15223,10 +15223,12 @@
       </div><div class="bl">${b.label}</div></div>`;
     }).join('');
     return `
+      <div class="rpt-chart" style="break-inside:avoid;page-break-inside:avoid;">
       <h4 class="rpt-sub">Income, expenses &amp; net over time</h4>
       <div class="bars report-trend-bars" style="height:150px;border-bottom:1px solid var(--rule);">${cols}</div>
       <div class="legend" style="justify-content:center;flex-wrap:wrap;"><span><i style="background:var(--green-ok);"></i>Income</span><span><i style="background:var(--brick);"></i>Expenses</span><span><i style="background:var(--teal);"></i>Net</span></div>
       <p style="font-size:11px;color:var(--muted);text-align:center;margin:6px 0 0;">Shown in USD, converted at each entry's own rate. Transfers and exchanges are not included in the bars.</p>
+      </div>
     `;
   }
 
@@ -15839,13 +15841,13 @@
       // A tile grid / month block that fits on one page is moved as a whole, so
       // its heading has to go with all of it (not just its first 30%), or the
       // heading gets left alone at the foot of the previous page.
-      const movesWhole = n.matches && n.matches('.month-block, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .rpt-bal');
+      const movesWhole = n.matches && n.matches('.month-block, .rpt-chart, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .rpt-bal');
       if(movesWhole && nb.h <= pageH - PDF_EDGE_GAP_PX - 1) return nb.bottom;
       return Math.min(nb.bottom, nb.top + pageH * 0.3);
     }
 
     const list = container.querySelectorAll(
-      '.report-section, .month-block, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .rpt-bal, .report-footer,' +
+      '.report-section, .month-block, .rpt-chart, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .rpt-bal, .report-footer,' +
       ' h3, h4, h5, table.report-table, table.actcal-print, tbody > tr'
     );
     Array.prototype.forEach.call(list, (el) => {
