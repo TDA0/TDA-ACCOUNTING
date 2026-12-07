@@ -3848,7 +3848,7 @@
   .report-doc.pdf-export table.report-table tr.total-row td{background:rgba(30,61,50,.10);border-top:2px solid var(--forest);font-weight:700;color:var(--forest);print-color-adjust:exact;-webkit-print-color-adjust:exact;}
   .report-doc.pdf-export table.report-table tr.total-row td .rpt-neg{color:var(--brick);}
   .report-doc.pdf-export table.report-table tr.total-row td .rpt-pos{color:var(--green-ok);}
-  .report-doc.pdf-export table.rpt-opnet-table tr.total-row td{font-size:16px;padding-top:17px;padding-bottom:17px;}
+  .report-doc.pdf-export table.rpt-opnet-table tr.total-row td{font-size:21px;padding-top:18px;padding-bottom:18px;}
   .report-doc.pdf-export .report-section{margin-bottom:30px;}
   .report-doc.pdf-export .rpt-sub small{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);font-weight:400;}
   .pdf-sheet-foot{font-size:8pt;color:#5e5944;letter-spacing:.3px;}
@@ -3913,6 +3913,24 @@
   /* Basis-of-preparation note in the footer */
   .report-footer .rf-note{flex:0 0 100%;margin:0 0 6px;font-family:'Work Sans',sans-serif;font-size:9.5px;line-height:1.5;color:var(--muted);}
   .report-footer .rf-conf{letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--forest);}
+
+  /* ===== PDF: bigger, full-width report tables ===== */
+  .report-doc.pdf-export .rpt-trf-table,
+  .report-doc.pdf-export table.rpt-opnet-table{max-width:none !important;width:100% !important;table-layout:fixed;}
+  .report-doc.pdf-export table.rpt-opnet-table{font-size:20px;}
+  .report-doc.pdf-export table.rpt-opnet-table th{font-size:13px;padding:16px 14px;}
+  .report-doc.pdf-export table.rpt-opnet-table td{font-size:20px;padding:15px 14px;}
+  .report-doc.pdf-export table.rpt-trf-table th{font-size:12px;padding:14px 12px;}
+  .report-doc.pdf-export table.rpt-trf-table td{font-size:16px;padding:16px 12px;}
+  .report-doc.pdf-export .rpt-sub{font-size:22px;}
+  .report-doc.pdf-export table.rpt-opnet-table th:first-child{width:22%;}
+  .report-doc.pdf-export .rpt-sub small{font-size:12px;}
+  .report-doc.pdf-export table.rpt-stats-table{font-size:12px;}
+  .report-doc.pdf-export table.rpt-stats-table th{font-size:10px;padding:10px 4px;}
+  .report-doc.pdf-export table.rpt-stats-table td{font-size:12.5px;padding:9px 4px;line-height:1.55;}
+  .report-doc.pdf-export table.rpt-stats-table td:first-child{font-size:12.5px;}
+  .report-doc.pdf-export table.rpt-stats-table .rpt-lbp-line{font-size:10px;}
+  .report-doc.pdf-export table.rpt-stats-table th:first-child{width:8%;}
 </style>
 <style id="print-orientation-style"></style>
 </head>
@@ -16028,6 +16046,16 @@
     const crosses = (top, bottom) =>
       Math.floor((top + 0.5) / pageH) !== Math.floor((bottom + PDF_EDGE_GAP_PX - 0.05) / pageH);
     const nextPageTop = (y) => (Math.floor((y + 0.5) / pageH) + 1) * pageH;
+    // A short table is kept in one piece, but only when that doesn't strand a big
+    // blank gap: if moving it whole to the next page would leave more than ~30% of
+    // this page empty, it flows row by row instead (header repeats on the next page).
+    const keepTableWhole = (t) => {
+      if(t.rows.length > SHORT_TABLE_ROWS) return false;
+      const tb = box(t);
+      if(tb.h > pageH * 0.6) return false;
+      if(crosses(tb.top, tb.bottom) && (nextPageTop(tb.top) - tb.top) > pageH * 0.3) return false;
+      return true;
+    };
 
     // Push `el` (plus a repeated table header when it's a mid-table row) to
     // the top of the next page.
@@ -16076,7 +16104,7 @@
       const t = n.tagName === 'TABLE' ? n : (n.querySelector ? n.querySelector('table') : null);
       if(t && t.tBodies[0] && t.tBodies[0].rows[0] && box(t).top - box(n).top < 40){
         // a short table travels with its heading in full; a long one only by its first row
-        if(t.rows.length <= SHORT_TABLE_ROWS && box(t).h <= pageH * 0.6) return box(t).bottom;
+        if(keepTableWhole(t)) return box(t).bottom;
         return box(t.tBodies[0].rows[0]).bottom;
       }
       const nb = box(n);
@@ -16116,7 +16144,7 @@
         const first = el.tBodies[0] && el.tBodies[0].rows[0];
         if(!first) return;
         const tb = box(el);
-        if(el.rows.length <= SHORT_TABLE_ROWS && tb.h <= pageH * 0.6){
+        if(keepTableWhole(el)){
           if(crosses(tb.top, tb.bottom)) breakBefore(el);
         } else if(crosses(tb.top, box(first).bottom)){
           breakBefore(el);
