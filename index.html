@@ -3228,6 +3228,11 @@
   #panel-stats .stats-toolbar .scope-toggle{margin-bottom:12px;}
   #panel-stats .stats-toolbar .scope-toggle button,
   #panel-stats #stats-trend-toggle button{flex:1;min-width:74px;}
+  #panel-stats #stats-trend-toggle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+  #panel-stats #stats-trend-toggle button{min-width:0;width:100%;padding-left:4px;padding-right:4px;white-space:nowrap;}
+  /* Bars are sized in % of their column so they can never outgrow the chart box */
+  #stats-trend-chart .bar-pair, #stats-weekday .bar-pair{min-height:0;}
+  #stats-trend-chart .bar, #stats-weekday .bar{max-height:100%;}
   @media (max-width:560px){
     #panel-stats .stats-toolbar .scope-toggle{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
     #panel-stats .stats-toolbar .scope-toggle button{width:100%;margin:0;}
@@ -12822,10 +12827,10 @@
     wrap.innerHTML = `
       <div class="bars" style="height:110px;">
         ${dayNames.map((d,i)=>{
-          const h = Math.max(2, Math.round((totals[i]/max)*100));
+          const h = Math.max(1, (totals[i]/max)*100);
           return `
             <div class="bar-col">
-              <div class="bar-pair"><div class="bar exp" style="height:${h}px;" title="${d}: ${fmtUSD(totals[i])}"></div></div>
+              <div class="bar-pair"><div class="bar exp" style="height:${h}%;" title="${d}: ${fmtUSD(totals[i])}"></div></div>
               <div class="bl">${d}</div>
             </div>
           `;
@@ -13030,13 +13035,13 @@
     wrap.innerHTML = `
       <div class="bars${scrollClass}">
         ${sorted.map(b=>{
-          const incH = Math.max(2, Math.round((b.inc/max)*150));
-          const expH = Math.max(2, Math.round((b.exp/max)*150));
+          const incH = Math.max(1, (b.inc/max)*100);
+          const expH = Math.max(1, (b.exp/max)*100);
           return `
             <div class="bar-col">
               <div class="bar-pair">
-                <div class="bar inc" style="height:${incH}px;" title="Income ${fmt(b.inc)}"></div>
-                <div class="bar exp" style="height:${expH}px;" title="Expenses ${fmt(b.exp)}"></div>
+                <div class="bar inc" style="height:${incH}%;" title="Income ${fmt(b.inc)}"></div>
+                <div class="bar exp" style="height:${expH}%;" title="Expenses ${fmt(b.exp)}"></div>
               </div>
               <div class="bl">${b.label}</div>
             </div>
