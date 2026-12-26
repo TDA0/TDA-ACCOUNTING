@@ -1,8 +1,8 @@
-import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { MONTH_NAMES } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
+import { tilesHtml } from './report-parts.js';
 import { activityTypeById, countActivityInstances, dayRecord } from '../../domain/activities.js';
 
 // ---------- printable activity calendar (used by the Report tab) ----------
@@ -37,16 +37,9 @@ export function renderOverviewActivities(y, m){
 }
 function activitySummaryGridHtml(y, m){
   const stats = activityMonthSummary(y, m);
-  return `
-    <div class="actcal-summary-grid">
-      ${state.activityTypes.map(t => `
-        <div class="stat-box" style="border-left-color:${safeColor(t.color)};">
-          <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;color:var(--ink-soft);font-weight:700;margin-bottom:4px;" data-saved>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
-          <div style="font-weight:700;font-size:17px;color:var(--sheet-brand);">${stats[t.id]||0}</div>
-        </div>
-      `).join('')}
-    </div>
-  `;
+  return tilesHtml(state.activityTypes.map(t => ({
+    label: `${escapeHtml(t.icon)} ${escapeHtml(t.name)}`, saved: true, color: safeColor(t.color), value: stats[t.id] || 0,
+  })));
 }
 function printableActivityCalendarHtml(y, m){
   const first = new Date(y, m, 1);
@@ -65,14 +58,9 @@ function printableActivityCalendarHtml(y, m){
       const t = activityTypeById(id);
       return t ? `<div class="pdchip" data-saved>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>` : '';
     }).join('');
-    // The note (e.g. a holiday's name, or several joined with " & ")
-    // gets a small 📝 badge in the cell's top-right corner — matching
-    // the interactive calendar — instead of being listed as if it were
-    // another activity. The text itself still prints inline below the
-    // activity chips, since a printed page can't show hover tooltips.
-    const noteBadge = rec && rec.note ? `<span class="pd-note-badge" title="${escapeHtml(rec.note)}">${icon('note')}</span>` : '';
+    // A printed page can't show hover tooltips, so a note prints in full.
     const noteHtml = rec && rec.note ? `<div class="pdnote" data-saved>${escapeHtml(rec.note)}</div>` : '';
-    cellArr.push(`<td><div class="pdn">${day}</div>${noteBadge}<div class="pdacts">${chips}${noteHtml}</div></td>`);
+    cellArr.push(`<td><div class="pdn">${day}</div><div class="pdacts">${chips}${noteHtml}</div></td>`);
   }
   let bodyRows = '';
   for(let r=0;r<cellArr.length/7;r++){
@@ -85,12 +73,12 @@ function printableActivityCalendarHtml(y, m){
     </table>
   `;
 }
-export function activityReportHtml(y, m, genDate){
+export function activityReportHtml(y, m){
   return `
-    <div class="report-section"><h3><span class="idx">A</span>Monthly Calendar — ${MONTH_NAMES[m]} ${y}</h3>
+    <div class="report-section"><h3>Monthly Calendar — ${MONTH_NAMES[m]} ${y}</h3>
       ${printableActivityCalendarHtml(y, m)}
     </div>
-    <div class="report-section"><h3><span class="idx">B</span>Activity Summary</h3>
+    <div class="report-section"><h3>Activity Summary</h3>
       ${activitySummaryGridHtml(y, m)}
     </div>
   `;
@@ -101,13 +89,13 @@ export function activityYearReportHtml(y){
   }));
   const table = `
     <table class="report-table">
-      <thead><tr><th>Activity</th>${MONTH_NAMES.map(n=>`<th style="text-align:end;">${n.slice(0,3)}</th>`).join('')}<th style="text-align:end;">Year</th></tr></thead>
+      <thead><tr><th>Activity</th>${MONTH_NAMES.map(n=>`<th class="num">${n.slice(0,3)}</th>`).join('')}<th class="num">Year</th></tr></thead>
       <tbody>
-        ${rows.map(r => `<tr><td data-saved>${escapeHtml(r.t.icon)} ${escapeHtml(r.t.name)}</td>${r.months.map(v=>`<td style="text-align:end;">${v||''}</td>`).join('')}<td style="text-align:end;font-weight:700;">${countActivityInstances(r.t.id, {year:y})}</td></tr>`).join('')}
+        ${rows.map(r => `<tr><td data-saved>${escapeHtml(r.t.icon)} ${escapeHtml(r.t.name)}</td>${r.months.map(v=>`<td class="num">${v||''}</td>`).join('')}<td class="num strong">${countActivityInstances(r.t.id, {year:y})}</td></tr>`).join('')}
       </tbody>
     </table>
   `;
   return `
-    <div class="report-section"><h3><span class="idx">A</span>Activity Summary — Year ${y}</h3>${table}</div>
+    <div class="report-section"><h3>Activity Summary — Year ${y}</h3>${table}</div>
   `;
 }

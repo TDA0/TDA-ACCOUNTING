@@ -150,7 +150,7 @@ function billStatusRow(b, periodKey, editable){
         <td data-saved>${escapeHtml(b.category || '—')}</td>
         <td>${dueHtml}</td>
         <td class="num">${amtHtml}</td>
-        <td class="center">${paid ? 'Paid' : 'Unpaid'}</td>
+        <td class="center"><span class="rpt-tag ${paid ? 'paid' : 'unpaid'}">${paid ? 'Paid' : 'Unpaid'}</span></td>
       </tr>
     `;
   }
