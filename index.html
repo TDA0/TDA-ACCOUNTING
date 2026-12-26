@@ -4524,7 +4524,7 @@
               </div>
               <div class="field">
                 <label>Starting balance</label>
-                <input type="text" inputmode="decimal" autocomplete="off" id="acct-new-balance" placeholder="0.00">
+                <input type="text" inputmode="text" autocomplete="off" id="acct-new-balance" placeholder="0.00">
               </div>
             </div>
             <div class="btn-row">
@@ -4660,6 +4660,12 @@
             <div class="field">
               <label>Category (optional)</label>
               <select id="bill-category"></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Paid from account (optional)</label>
+              <select id="bill-account"><option value="">No account</option></select>
             </div>
           </div>
           <div class="btn-row">
@@ -4939,6 +4945,7 @@
           <div class="hlbl">💰 Current total balance</div>
           <div class="hval" id="ov-kpi-balance-usd">$0.00</div>
           <div class="hsub" id="ov-kpi-balance-lbp">0 LBP</div>
+          <div class="hsub" id="ov-kpi-balance-unlinked" style="display:none;"></div>
         </div>
         <div class="stat-box income"><div class="lbl">📈 This month's income</div><div class="val" id="ov-kpi-income">$0.00</div></div>
         <div class="stat-box expense"><div class="lbl">📉 This month's expenses</div><div class="val" id="ov-kpi-expense">$0.00</div></div>
@@ -7511,8 +7518,12 @@
   // show thousands separators as the person types, e.g. "1,234,234.00".
   // formatAmountValue() is the live mask; rawAmountNumber() strips the
   // commas back out whenever we need the actual number to save.
-  function formatAmountValue(raw){
+  // allowNegative keeps a leading minus sign. Only opening balances use it
+  // (an overdrawn account or a credit card can start below zero); every
+  // other amount stays unsigned.
+  function formatAmountValue(raw, allowNegative){
     if(raw === undefined || raw === null) return '';
+    const sign = allowNegative && /^\s*[-\u2212]/.test(String(raw)) ? '-' : '';
     let cleaned = String(raw).replace(/[^0-9.]/g, '');
     const firstDot = cleaned.indexOf('.');
     if(firstDot !== -1){
@@ -7521,17 +7532,17 @@
     let [intPart, decPart] = cleaned.split('.');
     intPart = (intPart || '').replace(/^0+(?=\d)/, '');
     const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return decPart !== undefined ? withCommas + '.' + decPart : withCommas;
+    return sign + (decPart !== undefined ? withCommas + '.' + decPart : withCommas);
   }
   function rawAmountNumber(formatted){
     const cleaned = (formatted || '').replace(/,/g, '');
     return cleaned === '' ? NaN : parseFloat(cleaned);
   }
-  function attachAmountFormatter(id){
+  function attachAmountFormatter(id, allowNegative){
     const el = $(id);
     el.addEventListener('input', ()=>{
       const cursorFromEnd = el.value.length - (el.selectionStart ?? el.value.length);
-      el.value = formatAmountValue(el.value);
+      el.value = formatAmountValue(el.value, allowNegative);
       const pos = Math.max(0, el.value.length - cursorFromEnd);
       if(el.setSelectionRange) el.setSelectionRange(pos, pos);
     });
@@ -7542,7 +7553,7 @@
   attachAmountFormatter('admin-e-rate');
   attachAmountFormatter('list-amount-min');
   attachAmountFormatter('list-amount-max');
-  attachAmountFormatter('acct-new-balance');
+  attachAmountFormatter('acct-new-balance', true);
   attachAmountFormatter('rec-amount');
   attachAmountFormatter('bill-amount');
   attachAmountFormatter('qa-amount');
@@ -7561,7 +7572,8 @@
     // tab/CR as a formula when a CSV is opened, which can run code or
     // exfiltrate data on whoever opens the file. Prefixing a single quote
     // neutralizes that without changing the visible value for normal data.
-    if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    // Real numbers can't carry a formula, so a negative balance stays a number.
+    if(typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
   }
   function entriesToCsv(list){
@@ -8190,6 +8202,21 @@
       EXPENSE_CATS.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
     if(EXPENSE_CATS.includes(prev)) sel.value = prev;
   }
+  // Only accounts in the bill's own currency are offered: a payment is
+  // subtracted from the account as-is, never converted.
+  function populateBillAccountSelect(selectedId){
+    const sel = $('bill-account');
+    if(!sel) return;
+    const list = accounts.filter(a => a.currency === $('bill-currency').value);
+    sel.innerHTML = '<option value="">No account</option>' +
+      list.map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(a.currency)})</option>`).join('');
+    sel.value = list.some(a=>a.id===selectedId) ? selectedId : '';
+  }
+  // The account a bill is paid from, or null if it has none or the account
+  // has since been deleted.
+  function billAccount(b){
+    return accounts.find(a => a.id === b.accountId && a.currency === b.currency) || null;
+  }
   // Shared by the live Bills tab (editable, with action buttons) and the
   // printable report (a plain status table) — one row shape, two renderings,
   // so paid/unpaid can never disagree between what you see day-to-day and
@@ -8200,6 +8227,7 @@
     const paid = !!(b.paidPeriods && b.paidPeriods[periodKey]);
     const amtHtml = b.currency === 'USD' ? fmtUSD(b.amount) : fmtLBP(b.amount);
     const dueHtml = billDueLabel(b);
+    const acct = billAccount(b);
     if(!editable){
       return `
         <tr>
@@ -8218,6 +8246,7 @@
         <div class="lr-cat">
           <div class="t">${escapeHtml(b.name)}</div>
           ${b.category ? `<div class="n">${escapeHtml(b.category)}</div>` : ''}
+          ${acct ? `<div class="n bill-row-account">Paid from ${escapeHtml(acct.name)}</div>` : ''}
         </div>
         <div class="lr-amt expense">${amtHtml}</div>
         <div class="lr-actions">
@@ -8258,6 +8287,8 @@
   // this is a direct, immediate undo of the action that just created it.
   // Guarded against duplicates so double-clicking or re-rendering never
   // generates two entries for the same bill+period.
+  // The payment comes out of the bill's account as set at that moment;
+  // changing the bill's account later never moves payments already recorded.
   async function toggleBillPaid(id){
     const b = bills.find(x=>x.id===id);
     if(!b) return;
@@ -8269,6 +8300,7 @@
     if(nowPaid){
       const already = entries.some(e => e.billId === b.id && e.billPeriod === key);
       if(!already){
+        const acct = billAccount(b);
         entries.push({
           id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
           date: billDueDateForPeriod(b) || todayISO(),
@@ -8277,7 +8309,7 @@
           amount: b.amount,
           category: b.category || 'Other',
           note: b.name,
-          accountId: null,
+          accountId: acct ? acct.id : null,
           billId: b.id,
           billPeriod: key,
           rate: currentExchangeRate
@@ -8370,6 +8402,7 @@
     if($('bill-amount')) $('bill-amount').value = '';
     populateBillCategories();
     if($('bill-category')) $('bill-category').value = '';
+    populateBillAccountSelect(null);
     updateBillFormFieldsVisibility();
   }
   function loadBillIntoForm(id){
@@ -8387,11 +8420,13 @@
     $('bill-amount').value = formatAmountValue(String(b.amount));
     populateBillCategories();
     $('bill-category').value = b.category || '';
+    populateBillAccountSelect(b.accountId);
     updateBillFormFieldsVisibility();
     document.querySelectorAll('.tab-btn').forEach(btn=>btn.classList.toggle('active', btn.dataset.tab==='bills'));
     document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-bills'));
     window.scrollTo({top:0, behavior:'smooth'});
   }
+  if($('bill-currency')) $('bill-currency').addEventListener('change', ()=> populateBillAccountSelect($('bill-account').value));
   if($('btn-bill-cancel-edit')) $('btn-bill-cancel-edit').addEventListener('click', resetBillForm);
   if($('btn-bill-add')) $('btn-bill-add').addEventListener('click', async ()=>{
     const name = $('bill-name').value.trim();
@@ -8408,16 +8443,17 @@
     if(frequency === 'yearly' && (!dueDay || !dueMonth)){ toast('Set a month and day for a yearly bill', true); return; }
     const currency = $('bill-currency').value;
     const category = $('bill-category').value || '';
+    const accountId = $('bill-account').value || null;
 
     if(editingBillId){
       const b = bills.find(x=>x.id===editingBillId);
-      if(b){ b.name = name; b.frequency = frequency; b.dueDay = dueDay; b.dueMonth = dueMonth; b.currency = currency; b.amount = amount; b.category = category; }
+      if(b){ b.name = name; b.frequency = frequency; b.dueDay = dueDay; b.dueMonth = dueMonth; b.currency = currency; b.amount = amount; b.category = category; b.accountId = accountId; }
       const ok = await saveBills('Bill updated');
       if(ok){ resetBillForm(); renderBills(); renderOverviewBills(); renderReminders(); }
     } else {
       bills.push({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
-        name, frequency, dueDay, dueMonth, currency, amount, category,
+        name, frequency, dueDay, dueMonth, currency, amount, category, accountId,
         createdAt: todayISO(), paidPeriods: {}
       });
       const ok = await saveBills('Bill added');
@@ -8475,6 +8511,35 @@
       bal += (e.type === 'expense') ? -e.amount : e.amount;
     });
     return bal;
+  }
+  // Opening balances of all current accounts, per currency.
+  function openingBalances(){
+    const o = {usd:0, lbp:0};
+    accounts.forEach(a => { o[a.currency === 'LBP' ? 'lbp' : 'usd'] += Number(a.startingBalance) || 0; });
+    return o;
+  }
+  // The money actually available, per currency: every account's opening
+  // balance plus the given entries. Used by every "balance" figure (Overview,
+  // footer, Profile, reports) so they agree with the Accounts tab.
+  function totalBalance(list){
+    const s = computeStats(list), o = openingBalances();
+    return {usd: s.balanceUSD + o.usd, lbp: s.balanceLBP + o.lbp};
+  }
+  // The part of that total no account shows: entries with no account, or
+  // whose account was deleted. Total balance = accounts + this.
+  function unlinkedBalance(){
+    const ids = new Set(accounts.map(a => a.id));
+    const u = {usd:0, lbp:0};
+    const add = (acctId, currency, n) => { if(!ids.has(acctId)) u[currency === 'USD' ? 'usd' : 'lbp'] += n; };
+    entries.forEach(e => {
+      if(e.type === 'transfer'){
+        add(e.accountId, e.currency, -e.amount);
+        add(e.toAccountId, e.toCurrency || e.currency, e.toAmount != null ? e.toAmount : e.amount);
+      } else {
+        add(e.accountId, e.currency, e.type === 'expense' ? -e.amount : e.amount);
+      }
+    });
+    return u;
   }
   function fmtByCurrency(n, currency){ return currency === 'LBP' ? fmtLBP(n) : fmtUSD(n); }
 
@@ -11136,7 +11201,7 @@
     if(btn.dataset.tab === 'categories') renderCategoryLists();
     if(btn.dataset.tab === 'accounts') renderAccountList();
     if(btn.dataset.tab === 'budgets') renderBudgets();
-    if(btn.dataset.tab === 'bills'){ populateBillCategories(); renderBills(); }
+    if(btn.dataset.tab === 'bills'){ populateBillCategories(); populateBillAccountSelect($('bill-account').value); renderBills(); }
     if(btn.dataset.tab === 'add'){ populateCategories(); populateAccountsSelect($('f-account') ? $('f-account').value : null); }
     if(btn.dataset.tab === 'profile') renderProfile();
     if(btn.dataset.tab === 'admin'){
@@ -11866,11 +11931,9 @@
         entries[idx] = {...entries[idx], date, type:currentType, currency, amount, category, note, accountId, rate, receipt: currentReceipt};
       }
       const ok = await saveEntries('Entry updated');
-      if(ok){
-        currentExchangeRate = rate;
-        saveExchangeRateSetting();
-        resetForm(true);
-      }
+      // An edit only changes this entry's own rate, never the default for
+      // new ones: correcting a 2019 entry must not bring back a 2019 rate.
+      if(ok) resetForm(true);
     } else {
       entries.push({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
@@ -12357,7 +12420,7 @@
       <div class="acct-edit-form">
         <input type="text" value="${escapeHtml(acct.name)}" class="acct-edit-name" placeholder="Account name">
         <select class="acct-edit-type">${typeOptions}</select>
-        <input type="text" inputmode="decimal" autocomplete="off" value="${formatAmountValue(String(acct.startingBalance))}" class="acct-edit-balance" placeholder="Starting balance">
+        <input type="text" inputmode="text" autocomplete="off" value="${formatAmountValue(String(acct.startingBalance), true)}" class="acct-edit-balance" placeholder="Starting balance">
         <span class="acct-edit-currency">${acct.currency} (fixed)</span>
       </div>
       <div class="acct-actions">
@@ -12366,7 +12429,7 @@
       </div>
     `;
     row.querySelector('.acct-edit-balance').addEventListener('input', (ev)=>{
-      ev.target.value = formatAmountValue(ev.target.value);
+      ev.target.value = formatAmountValue(ev.target.value, true);
     });
     row.querySelector('.acct-cancel').addEventListener('click', ()=>{ expandedAcct = null; renderAccountList(); });
     row.querySelector('.acct-save').addEventListener('click', ()=>{
@@ -12386,6 +12449,7 @@
     expandedAcct = null;
     if(ok){
       renderAccountList();
+      renderFooterStats();
       populateAccountsSelect($('f-account') ? $('f-account').value : null);
       if($('rec-account')) populateRecAccountSelect($('rec-account').value);
     }
@@ -12407,6 +12471,7 @@
       $('acct-new-name').value = '';
       $('acct-new-balance').value = '';
       renderAccountList();
+      renderFooterStats();
       populateAccountsSelect($('f-account') ? $('f-account').value : null);
       if($('rec-account')) populateRecAccountSelect($('rec-account').value);
     }
@@ -12422,6 +12487,7 @@
     const ok = await saveAccounts('Account deleted');
     if(ok){
       renderAccountList();
+      renderFooterStats();
       populateAccountsSelect($('f-account') ? $('f-account').value : null);
       if($('rec-account')) populateRecAccountSelect($('rec-account').value);
     }
@@ -13775,9 +13841,15 @@
     renderFuelKpis();
 
     // ---- top KPI row: balance, this month's income, this month's expenses ----
-    const allTime = computeStats(entries);
-    $('ov-kpi-balance-usd').textContent = fmtUSD(allTime.balanceUSD);
-    $('ov-kpi-balance-lbp').textContent = fmtLBP(allTime.balanceLBP);
+    const total = totalBalance(entries);
+    $('ov-kpi-balance-usd').textContent = fmtUSD(total.usd);
+    $('ov-kpi-balance-lbp').textContent = fmtLBP(total.lbp);
+    const unlinked = unlinkedBalance();
+    const unlinkedParts = [];
+    if(Math.abs(unlinked.usd) >= 0.005) unlinkedParts.push(fmtUSD(unlinked.usd));
+    if(Math.abs(unlinked.lbp) >= 0.005) unlinkedParts.push(fmtLBP(unlinked.lbp));
+    $('ov-kpi-balance-unlinked').textContent = 'Includes ' + unlinkedParts.join(' and ') + ' not in any account';
+    $('ov-kpi-balance-unlinked').style.display = (accounts.length && unlinkedParts.length) ? '' : 'none';
     $('ov-kpi-income').innerHTML = `${fmtUSD(s.incomeUSD + s.salaryUSD)}<br>${fmtLBP(s.incomeLBP + s.salaryLBP)}`;
     $('ov-kpi-expense').innerHTML = `${fmtUSD(s.expenseUSD)}<br>${fmtLBP(s.expenseLBP)}`;
 
@@ -13980,10 +14052,10 @@
   // ---------- footer live stats strip ----------
   function renderFooterStats(){
     if(!$('footer-stats-strip')) return;
-    const s = computeStats(entries);
+    const bal = totalBalance(entries);
     $('footer-stat-entries').textContent = entries.length.toLocaleString('en-US');
-    $('footer-stat-net-usd').textContent = fmtUSD(s.balanceUSD);
-    $('footer-stat-net-lbp').textContent = fmtLBP(s.balanceLBP);
+    $('footer-stat-net-usd').textContent = fmtUSD(bal.usd);
+    $('footer-stat-net-lbp').textContent = fmtLBP(bal.lbp);
     $('footer-stat-accounts').textContent = accounts.length.toLocaleString('en-US');
     $('footer-stat-rate').textContent = '1$ = ' + Math.round(currentExchangeRate).toLocaleString('en-US');
     const badge = $('footer-sync-badge');
@@ -15417,16 +15489,14 @@
   // "Balance still available" — the same running balance the Profile tab
   // shows (every entry, transfers included, per currency) — cut off at a date
   // so each report can show where it stood at the start and end of the period
-  // and at the end of every month in it.
+  // and at the end of every month in it. Opening balances carry no date, so
+  // they count from the very start.
   const pad2 = n => String(n).padStart(2, '0');
   function balanceBefore(startISO){
-    if(!startISO) return {usd:0, lbp:0};
-    const st = computeStats(entries.filter(e => e.date < startISO));
-    return {usd: st.balanceUSD, lbp: st.balanceLBP};
+    return totalBalance(startISO ? entries.filter(e => e.date < startISO) : []);
   }
   function balanceUpTo(endISO){
-    const st = computeStats(entries.filter(e => e.date <= endISO));
-    return {usd: st.balanceUSD, lbp: st.balanceLBP};
+    return totalBalance(entries.filter(e => e.date <= endISO));
   }
   function monthPeriod(y, m0){
     return {label: MONTH_NAMES[m0].slice(0,3) + ' ' + y, start: `${y}-${pad2(m0+1)}-01`, end: lastDayOfMonthStr(y, m0+1)};
@@ -15458,7 +15528,8 @@
     const pack = (tbl) => ({card, table: tbl, open, close, ch, endLabel, toString(){ return card + tbl; }});
     if(!rows || !rows.length) return pack('');
     // Skip the empty stretch before the first entry ever recorded.
-    const flat = b => !b.usd && !b.lbp;
+    const base = openingBalances();
+    const flat = b => b.usd === base.usd && b.lbp === base.lbp;
     let startAt = 0;
     while(startAt < rows.length - 1 && flat(balanceBefore(rows[startAt].start)) && flat(balanceUpTo(rows[startAt].end))) startAt++;
     rows = rows.slice(startAt);
@@ -16640,11 +16711,11 @@
     renderJobTitleHistory();
     renderAvatar();
 
-    const bal = computeStats(entries);
-    $('profile-balance-usd').textContent = fmtUSD(bal.balanceUSD) + ' left';
-    $('profile-balance-lbp').textContent = fmtLBP(bal.balanceLBP) + ' left';
+    const bal = totalBalance(entries);
+    $('profile-balance-usd').textContent = fmtUSD(bal.usd) + ' left';
+    $('profile-balance-lbp').textContent = fmtLBP(bal.lbp) + ' left';
     const balCard = $('profile-balance-card');
-    balCard.style.background = (bal.balanceUSD < 0 || bal.balanceLBP < 0)
+    balCard.style.background = (bal.usd < 0 || bal.lbp < 0)
       ? 'linear-gradient(135deg, var(--brick) 0%, #7a332a 100%)'
       : 'linear-gradient(135deg, var(--forest) 0%, var(--forest-2) 100%)';
     if(currentUser){

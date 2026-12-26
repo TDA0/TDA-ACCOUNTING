@@ -1,0 +1,309 @@
+// Browser tests for the money figures: balances, opening balances, exchange
+// rate defaults and bill payments.
+//
+// Run from the repository root:  node --test tests/money-figures.test.cjs
+// Needs Node 20+ and Playwright with Chromium (npm i --no-save playwright).
+//
+// Every test loads index.html from disk in a fresh browser with made-up data
+// in localStorage. All network requests are blocked, so the real database is
+// never contacted.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const { chromium } = require('playwright');
+
+const INDEX = path.resolve(__dirname, '..', 'index.html');
+const ORIGIN = 'http://money-tests.local/';
+
+let browser;
+test.before(async () => { browser = await chromium.launch(); });
+test.after(async () => { await browser.close(); });
+
+const account = (id, currency, startingBalance, extra = {}) =>
+  ({ id, name: `${id} account`, type: 'bank', currency, startingBalance, ...extra });
+const entry = (id, type, currency, amount, extra = {}) =>
+  ({ id, type, currency, amount, date: '2025-03-10', category: 'Other', note: '', accountId: null, rate: 90000, ...extra });
+
+async function openApp(t, data = {}) {
+  const context = await browser.newContext();
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await context.route('**/*', (route) => (route.request().url() === ORIGIN
+    ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync(INDEX, 'utf8') })
+    : route.abort()));
+  const seed = {
+    profile: { username: 'Test Person' },
+    entries: data.entries || [],
+    accounts: { list: data.accounts || [], legacyMigrated: true },
+    bills: data.bills || [],
+    exchangeRateSetting: { rate: data.rate || 89500 },
+  };
+  await page.addInitScript((s) => {
+    if (localStorage.getItem('accounting:profile')) return;
+    for (const [k, v] of Object.entries(s)) localStorage.setItem('accounting:' + k, JSON.stringify(v));
+  }, seed);
+  await page.goto(ORIGIN);
+  await enter(page);
+  t.after(() => assert.deepEqual(errors, [], 'no uncaught page errors'));
+  return page;
+}
+async function enter(page) {
+  await page.click('#auth-skip');
+  await page.waitForFunction(() => document.getElementById('footer-stat-rate').textContent.includes('1$ ='));
+}
+// The nav is a collapsible menu, so click the button directly.
+const tab = (page, name) => page.evaluate((n) => document.querySelector(`.tab-btn[data-tab="${n}"]`).click(), name);
+const text = async (page, sel) => (await page.locator(sel).textContent()).trim();
+const stored = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem('accounting:' + k)), key);
+const num = (s) => Number(s.replace(/[^0-9.-]/g, ''));
+
+async function overviewBalance(page) {
+  await tab(page, 'overview');
+  return { usd: num(await text(page, '#ov-kpi-balance-usd')), lbp: num(await text(page, '#ov-kpi-balance-lbp')) };
+}
+async function accountBalances(page) {
+  await tab(page, 'accounts');
+  return page.$$eval('#acct-list .acct-item', (rows) => Object.fromEntries(rows.map((r) => [
+    r.dataset.id, Number(r.querySelector('.acct-balance').textContent.replace(/[^0-9.-]/g, ''))])));
+}
+async function addAccount(page, name, balance, currency = 'USD') {
+  await tab(page, 'accounts');
+  await page.fill('#acct-new-name', name);
+  await page.selectOption('#acct-new-currency', currency);
+  await page.fill('#acct-new-balance', '');
+  await page.locator('#acct-new-balance').pressSequentially(balance);
+  await page.click('#acct-add-btn');
+  await page.waitForFunction((n) => JSON.parse(localStorage.getItem('accounting:accounts')).list.some((a) => a.name === n), name);
+}
+async function openEntryEditor(page, id) {
+  await tab(page, 'list');
+  const row = page.locator(`#entry-list [data-id="${id}"], #panel-list .ledger-row[data-id="${id}"]`).first();
+  if (await row.locator('.row-edit, .edit-btn').count() === 0) await row.locator('button').first().click();
+  await page.locator(`#panel-list [data-id="${id}"] button`, { hasText: 'Edit' }).first().click();
+  await page.waitForFunction(() => document.getElementById('btn-add').textContent.includes('Update'));
+}
+
+test('overview, footer and profile totals include opening balances and match the accounts', async (t) => {
+  const page = await openApp(t, {
+    accounts: [account('usd1', 'USD', 1000), account('usd2', 'USD', -200), account('lbp1', 'LBP', 5000000)],
+    entries: [
+      entry('e1', 'income', 'USD', 300, { accountId: 'usd1' }),
+      entry('e2', 'expense', 'USD', 50.25, { accountId: 'usd2' }),
+      entry('e3', 'transfer', 'USD', 100, { accountId: 'usd1', toAccountId: 'lbp1', toCurrency: 'LBP', toAmount: 8950000 }),
+      entry('e4', 'transfer', 'USD', 40, { accountId: 'usd1', toAccountId: 'usd2', toCurrency: 'USD', toAmount: 40 }),
+    ],
+  });
+  const accts = await accountBalances(page);
+  assert.deepEqual(accts, { usd1: 1160, usd2: -210.25, lbp1: 13950000 });
+  assert.deepEqual(await overviewBalance(page), { usd: 949.75, lbp: 13950000 });
+  assert.equal(num(await text(page, '#footer-stat-net-usd')), 949.75);
+  assert.equal(num(await text(page, '#footer-stat-net-lbp')), 13950000);
+  await tab(page, 'profile');
+  assert.equal(num(await text(page, '#profile-balance-usd')), 949.75);
+  assert.equal(num(await text(page, '#profile-balance-lbp')), 13950000);
+});
+
+test('entries without an account stay in the total and are shown separately', async (t) => {
+  const page = await openApp(t, {
+    accounts: [account('usd1', 'USD', 1000)],
+    entries: [
+      entry('e1', 'expense', 'USD', 100, { accountId: 'usd1' }),
+      entry('e2', 'expense', 'USD', 30),
+      entry('e3', 'income', 'USD', 5, { accountId: 'deleted-account' }),
+    ],
+  });
+  assert.deepEqual(await accountBalances(page), { usd1: 900 });
+  assert.equal((await overviewBalance(page)).usd, 875);
+  assert.match(await text(page, '#ov-kpi-balance-unlinked'), /-\$25\.00/);
+});
+
+test('the no-account note is hidden when every entry belongs to an account', async (t) => {
+  const page = await openApp(t, {
+    accounts: [account('usd1', 'USD', 10)],
+    entries: [entry('e1', 'income', 'USD', 5, { accountId: 'usd1' })],
+  });
+  await tab(page, 'overview');
+  assert.equal(await page.locator('#ov-kpi-balance-unlinked').isVisible(), false);
+});
+
+test('adding, editing and deleting an account updates the footer total at once', async (t) => {
+  const page = await openApp(t);
+  await addAccount(page, 'Main', '750');
+  assert.equal(num(await text(page, '#footer-stat-net-usd')), 750);
+  await page.click('#acct-list .acct-toggle');
+  await page.click('#acct-list .acct-edit');
+  await page.fill('#acct-list .acct-edit-balance', '800');
+  await page.click('#acct-list .acct-save');
+  await page.waitForSelector('#acct-list .acct-toggle');
+  assert.equal(num(await text(page, '#footer-stat-net-usd')), 800);
+  await page.click('#acct-list .acct-toggle');
+  await page.click('#acct-list .acct-del');
+  await page.click('#acct-list .acct-del');
+  await page.waitForSelector('#acct-list .empty');
+  assert.equal(num(await text(page, '#footer-stat-net-usd')), 0);
+});
+
+test('report balances include opening balances, and opening plus change equals closing', async (t) => {
+  const page = await openApp(t, {
+    accounts: [account('usd1', 'USD', 1000)],
+    entries: [
+      entry('e1', 'income', 'USD', 300, { accountId: 'usd1', date: '2025-03-10' }),
+      entry('e2', 'expense', 'USD', 50, { accountId: 'usd1', date: '2025-05-02' }),
+    ],
+  });
+  await tab(page, 'report');
+  await page.selectOption('#rep-scope', 'all');
+  await page.click('#btn-generate');
+  assert.equal(num(await text(page, '#reportOutput .rpt-hero-usd')), 1250);
+  const side = await page.$$eval('#reportOutput .rpt-hero-side > div', (rows) => rows.map((r) => r.textContent));
+  assert.match(side.find((r) => r.startsWith('Start of period')), /\$1,000\.00/);
+  assert.match(side.find((r) => r.startsWith('Change over the period')), /\+\$250\.00/);
+
+  await page.selectOption('#rep-scope', 'month');
+  await page.fill('#rep-month', '2025-05');
+  await page.click('#btn-generate');
+  assert.equal(num(await text(page, '#reportOutput .rpt-hero-usd')), 1250);
+  // Months before the first entry are still skipped.
+  const months = await page.$$eval('#reportOutput .rpt-bal-table .ra-name', (c) => c.map((x) => x.textContent));
+  assert.deepEqual(months, ['Mar 2025', 'Apr 2025', 'May 2025']);
+});
+
+test('editing an old entry keeps the default exchange rate', async (t) => {
+  const page = await openApp(t, {
+    rate: 89500,
+    entries: [entry('old', 'expense', 'USD', 20, { rate: 1500, date: '2019-06-01' })],
+  });
+  await openEntryEditor(page, 'old');
+  assert.equal(await page.inputValue('#f-rate'), '1,500');
+  await page.fill('#f-note', 'corrected note');
+  await page.click('#btn-add');
+  await page.waitForFunction(() => document.getElementById('btn-add').textContent.includes('Add Entry'));
+  const [saved] = await stored(page, 'entries');
+  assert.equal(saved.note, 'corrected note');
+  assert.equal(saved.rate, 1500);
+  assert.equal((await stored(page, 'exchangeRateSetting')).rate, 89500);
+  assert.equal(await page.inputValue('#f-rate'), '89,500');
+  assert.match(await text(page, '#footer-stat-rate'), /89,500/);
+});
+
+test('a new entry still makes its rate the default, as before', async (t) => {
+  const page = await openApp(t, { rate: 89500 });
+  await tab(page, 'add');
+  await page.fill('#f-amount', '10');
+  await page.fill('#f-rate', '91000');
+  await page.click('#btn-add');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('accounting:exchangeRateSetting')).rate === 91000);
+  assert.equal((await stored(page, 'entries'))[0].rate, 91000);
+});
+
+test('a negative opening balance is saved as negative', async (t) => {
+  const page = await openApp(t);
+  await addAccount(page, 'Card', '-500');
+  await addAccount(page, 'Pounds', '-1250000.50', 'LBP');
+  const { list } = await stored(page, 'accounts');
+  assert.deepEqual(list.map((a) => a.startingBalance), [-500, -1250000.5]);
+  assert.deepEqual(await overviewBalance(page), { usd: -500, lbp: -1250000.5 });
+  // iPhone's decimal keypad has no minus key.
+  assert.notEqual(await page.getAttribute('#acct-new-balance', 'inputmode'), 'decimal');
+});
+
+test('renaming an overdrawn account keeps its negative opening balance', async (t) => {
+  const page = await openApp(t, { accounts: [account('card', 'USD', -500)] });
+  await tab(page, 'accounts');
+  await page.click('#acct-list .acct-toggle');
+  await page.click('#acct-list .acct-edit');
+  assert.equal(await page.inputValue('#acct-list .acct-edit-balance'), '-500');
+  await page.fill('#acct-list .acct-edit-name', 'Renamed');
+  await page.click('#acct-list .acct-save');
+  await page.waitForSelector('#acct-list .acct-toggle');
+  const [saved] = (await stored(page, 'accounts')).list;
+  assert.deepEqual([saved.name, saved.startingBalance], ['Renamed', -500]);
+});
+
+test('ordinary amounts still cannot be negative', async (t) => {
+  const page = await openApp(t);
+  await tab(page, 'add');
+  await page.fill('#f-amount', '');
+  await page.locator('#f-amount').pressSequentially('-25');
+  assert.equal(await page.inputValue('#f-amount'), '25');
+});
+
+const bill = (id, currency, amount, extra = {}) =>
+  ({ id, name: `${id} bill`, frequency: 'monthly', dueDay: null, dueMonth: null, currency, amount, category: '', createdAt: '2025-01-01', paidPeriods: {}, ...extra });
+async function toggleBill(page, id) {
+  await tab(page, 'bills');
+  const before = JSON.stringify((await stored(page, 'bills')).find((b) => b.id === id).paidPeriods);
+  await page.click(`#bill-list .bill-toggle-btn[data-id="${id}"]`);
+  await page.waitForFunction(([i, b]) => JSON.stringify(JSON.parse(localStorage.getItem('accounting:bills')).find((x) => x.id === i).paidPeriods) !== b, [id, before]);
+}
+
+test('paying a bill lowers its account, and marking it unpaid restores it', async (t) => {
+  const page = await openApp(t, { accounts: [account('usd1', 'USD', 1000), account('lbp1', 'LBP', 0)] });
+  await tab(page, 'bills');
+  // Only accounts in the bill's currency can be picked.
+  assert.deepEqual(await page.$$eval('#bill-account option', (o) => o.map((x) => x.value)), ['', 'usd1']);
+  await page.fill('#bill-name', 'Internet');
+  await page.fill('#bill-amount', '45');
+  await page.selectOption('#bill-account', 'usd1');
+  await page.click('#btn-bill-add');
+  await page.waitForSelector('#bill-list .bill-row-account');
+  const [saved] = await stored(page, 'bills');
+  assert.equal(saved.accountId, 'usd1');
+
+  await toggleBill(page, saved.id);
+  assert.deepEqual(await accountBalances(page), { usd1: 955, lbp1: 0 });
+  assert.equal((await overviewBalance(page)).usd, 955);
+  assert.equal(await page.locator('#ov-kpi-balance-unlinked').isVisible(), false);
+
+  await toggleBill(page, saved.id);
+  assert.deepEqual(await accountBalances(page), { usd1: 1000, lbp1: 0 });
+  assert.equal((await stored(page, 'entries')).length, 0);
+});
+
+test('a bill without an account, or with a deleted one, is paid from no account', async (t) => {
+  const page = await openApp(t, {
+    accounts: [account('usd1', 'USD', 1000)],
+    bills: [bill('plain', 'USD', 10), bill('orphan', 'USD', 20, { accountId: 'gone' })],
+  });
+  await toggleBill(page, 'plain');
+  await toggleBill(page, 'orphan');
+  assert.deepEqual((await stored(page, 'entries')).map((e) => e.accountId), [null, null]);
+  assert.deepEqual(await accountBalances(page), { usd1: 1000 });
+  assert.equal((await overviewBalance(page)).usd, 970);
+});
+
+test('setting an account on a bill leaves payments already recorded untouched', async (t) => {
+  const past = entry('paid', 'expense', 'USD', 10, { billId: 'rent', billPeriod: '2025-03' });
+  const page = await openApp(t, {
+    accounts: [account('usd1', 'USD', 1000)],
+    entries: [past],
+    bills: [bill('rent', 'USD', 10, { paidPeriods: { '2025-03': true } })],
+  });
+  await tab(page, 'bills');
+  await page.click('#bill-list .bill-edit-btn');
+  await page.selectOption('#bill-account', 'usd1');
+  await page.click('#btn-bill-add');
+  await page.waitForSelector('#bill-list .bill-row-account');
+  assert.deepEqual(await stored(page, 'entries'), [past]);
+  assert.deepEqual(await accountBalances(page), { usd1: 1000 });
+});
+
+test('opening the app does not change any saved entry, account or bill', async (t) => {
+  const data = {
+    accounts: [account('usd1', 'USD', -500)],
+    entries: [entry('e1', 'expense', 'USD', 10, { rate: undefined })],
+    bills: [bill('rent', 'USD', 10)],
+  };
+  const page = await openApp(t, data);
+  for (const name of ['overview', 'accounts', 'bills', 'profile']) await tab(page, name);
+  await page.reload();
+  await enter(page);
+  const plain = JSON.parse(JSON.stringify(data));
+  assert.deepEqual((await stored(page, 'accounts')).list, plain.accounts);
+  assert.deepEqual(await stored(page, 'entries'), plain.entries);
+  assert.deepEqual(await stored(page, 'bills'), plain.bills);
+});
