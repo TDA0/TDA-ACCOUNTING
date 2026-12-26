@@ -1,0 +1,103 @@
+/* ---------- Buttons ---------- */
+.btn {
+  min-height: var(--control);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s4);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--speed);
+}
+.btn.primary {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.btn.primary:hover {
+  background: var(--brand-hover);
+}
+.btn.quiet {
+  border-color: var(--line-strong);
+}
+.btn.quiet:hover,
+.btn.icon:hover {
+  background: rgb(127 160 145 / 0.18);
+}
+.btn.danger,
+.btn.confirming {
+  border-color: transparent;
+  background: var(--danger);
+  color: var(--on-danger);
+}
+.btn.danger:hover,
+.btn.confirming:hover {
+  background: var(--danger-hover);
+}
+.btn.danger-quiet:not(.confirming) {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.btn.danger-quiet:not(.confirming):hover {
+  background: var(--danger-soft);
+}
+.btn.small {
+  min-height: 40px;
+  padding: var(--s1) var(--s3);
+  font-size: var(--text-sm);
+}
+.btn.icon {
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border-color: transparent;
+  color: inherit;
+}
+.btn .icon {
+  width: 18px;
+  height: 18px;
+}
+.btn:disabled,
+.btn.is-busy {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-row,
+.entry-actions,
+.rep-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+.link-btn {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.link-btn:hover {
+  text-decoration: underline;
+}
+.disclosure::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-block-end: 4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.disclosure[aria-expanded='true']::after {
+  margin-block: 4px 0;
+  rotate: 225deg;
+}

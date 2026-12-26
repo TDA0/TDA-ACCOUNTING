@@ -1,0 +1,102 @@
+/* ---------- Wider screens ---------- */
+@media (min-width: 700px) {
+  main {
+    padding-inline: var(--s5);
+  }
+  .columns--even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 999px) {
+  .topbar svg.icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+@media (min-width: 1000px) {
+  .phone-only,
+  .drawer-only,
+  .nav-backdrop,
+  .bar-btn:not(.bar-btn--add) {
+    display: none;
+  }
+  .app {
+    padding-inline-start: var(--sidebar);
+  }
+  .side-nav,
+  [dir='rtl'] .side-nav {
+    width: var(--sidebar);
+    visibility: visible;
+    translate: none;
+    transition: none;
+  }
+  .side-nav .tab-btn {
+    min-height: 40px;
+  }
+  .topbar {
+    padding-inline: var(--s6);
+    gap: var(--s4);
+    border-block-end: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .topbar :focus-visible {
+    outline-color: var(--brand);
+  }
+  .greeting {
+    display: flex;
+    gap: var(--s3);
+    font-weight: 500;
+  }
+  .hdr-greeting-time {
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .save-state {
+    color: var(--ink-soft);
+  }
+  .save-state .dot:not(.busy, .failed) {
+    background: var(--in);
+  }
+  main {
+    padding: var(--s6);
+  }
+  .site-footer {
+    padding-block-end: var(--s6);
+  }
+  .columns--main {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  }
+  /* The bottom bar shrinks to one Add button at the end of the top bar */
+  .bottom-bar {
+    inset-inline: auto var(--s6);
+    inset-block: 8px auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  html:not(.quick-add-hidden) .topbar {
+    padding-inline-end: calc(var(--s6) + 140px);
+  }
+  .bar-btn--add {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    padding-inline: var(--s3) var(--s4);
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+  .bar-btn--add:hover {
+    background: var(--accent-hover);
+  }
+  .bar-btn--add .icon {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    background: none;
+  }
+}

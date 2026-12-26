@@ -1,0 +1,212 @@
+/* Marking a day */
+.day-activity-list {
+  display: grid;
+  gap: var(--s2);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.day-activity-opt {
+  position: relative;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.day-activity-opt input[type='checkbox']:not(.switch) {
+  position: absolute;
+  opacity: 0;
+}
+.day-activity-opt.checked {
+  border-color: var(--brand);
+  background: var(--in-soft);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.day-activity-opt:has(input:focus-visible) {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.day-activity-opt .nm {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.day-activity-opt .ck {
+  visibility: hidden;
+  color: var(--brand);
+  line-height: 0;
+}
+.day-activity-opt.checked .ck {
+  visibility: visible;
+}
+.ic-badge,
+.acttype-swatch {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.acttype-row.disabled .acttype-swatch,
+.acttype-row.disabled .acttype-name {
+  opacity: 0.5;
+}
+.acttype-edit-form {
+  flex: 1;
+  display: grid;
+  gap: var(--s3);
+}
+.acttype-edit-form .field-row,
+.acttype-fields {
+  grid-template-columns: 76px minmax(0, 1fr) 76px;
+}
+.acttype-actions {
+  display: flex;
+  gap: var(--s2);
+}
+.acttype-actions button {
+  min-width: var(--control);
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  padding-inline: var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.acttype-actions button:hover {
+  background: var(--surface-hover);
+}
+.acttype-actions button .icon {
+  width: 18px;
+}
+.acttype-actions .acttype-delete {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.acttype-actions .acttype-toggle {
+  min-width: 56px;
+}
+.tracker-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.tracker-divider::before,
+.tracker-divider::after {
+  content: '';
+  flex: 1;
+  border-block-start: 1px solid var(--line);
+}
+.tracker-add-section,
+.budget-add-section {
+  display: grid;
+  gap: var(--s3);
+  padding-block-start: var(--s4);
+  border-block-start: 1px solid var(--line);
+}
+h3 {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.icsprev-list {
+  display: grid;
+  gap: var(--s2);
+}
+.icsprev-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 150px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+}
+.icsprev-row:not(:has(.icsprev-check)) {
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto;
+}
+.icsprev-row.rejected input:not([type='checkbox']) {
+  opacity: 0.55;
+}
+.icsprev-del,
+.jth-row button {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+}
+.icsprev-del:hover,
+.jth-row button:hover {
+  background: var(--surface-sunken);
+}
+@media (max-width: 599px) {
+  .icsprev-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .icsprev-row:not(:has(.icsprev-check)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .icsprev-row .icsprev-name {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .actcal-cell,
+  .cal-cell {
+    align-items: center;
+    padding: var(--s1) 1px;
+  }
+  .acn,
+  .cn {
+    align-self: center;
+  }
+  .acdots {
+    justify-content: center;
+    gap: 2px;
+  }
+  .actchip {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    font-size: 0.625rem;
+  }
+  /* The day's window lists every holiday by name. */
+  .actchip-count {
+    display: none;
+  }
+  /* A note is a small mark in the corner, clear of the day number. */
+  .actcal-note-badge {
+    width: 6px;
+    height: 6px;
+    inset-block-start: 3px;
+    inset-inline-end: 3px;
+    border-radius: 50%;
+    background: var(--brand);
+  }
+  .actcal-note-badge .icon {
+    display: none;
+  }
+  .bulk-check {
+    inset-block: auto 2px;
+    inset-inline-end: 2px;
+  }
+  .actcal-weekday,
+  .cal-weekday {
+    font-size: min(0.75rem, 3.6vw);
+  }
+  .cv {
+    font-size: min(0.6875rem, 3.1vw);
+    letter-spacing: -0.02em;
+  }
+  /* The day's exact total shows below the calendar when it is tapped. */
+  .cv .cents {
+    display: none;
+  }
+}

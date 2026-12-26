@@ -7,7 +7,7 @@ import { $ } from '../utils/format.js';
 import { escapeHtml } from '../utils/amount-input.js';
 import { toast } from '../components/toast.js';
 import { loadInboxNotifications, saveReadNotificationIds } from '../services/records.js';
-import { adminCall } from '../pages/admin/activity-log.js';
+import { adminCall } from '../pages/admin/admin-api.js';
 
 // ---------- admin notifications (the "Notifications" tab) ----------
 function notificationApplies(n){
