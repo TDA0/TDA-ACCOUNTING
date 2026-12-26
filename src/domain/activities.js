@@ -155,3 +155,9 @@ export function gymStreaks(){
   const daysWithout = Math.max(0, Math.round((todayDt - lastGym) / 86400000));
   return {current, longest, daysWithout};
 }
+
+export function activityMonthSummary(y, m){
+  const stats = {};
+  state.activityTypes.forEach(t=>{ stats[t.id] = countActivityInstances(t.id, {year:y, month:m}); });
+  return stats;
+}

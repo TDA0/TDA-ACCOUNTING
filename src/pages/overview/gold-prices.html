@@ -1,0 +1,34 @@
+<details class="card ov-collapsible" id="ov-gold-card">
+  <summary>Gold prices in Lebanon</summary>
+  <div class="ov-collapsible-body">
+    <button aria-label="Refresh gold price" class="btn small quiet" id="ov-gold-card-refresh" title="Refresh gold price" type="button">
+      <svg data-icon="refresh"></svg>Refresh gold price
+    </button>
+    <p class="hint">
+      Live spot price (XAU/USD), converted to the karats and per-gram pricing used in Lebanon, at the current exchange rate.
+    </p>
+    <div class="stat-grid" id="ov-gold-grid">
+      <div class="stat-box">
+        <div class="lbl">Ounce (oz)</div>
+        <div class="val" id="gold-oz-usd">—</div>
+        <div class="sub" id="gold-oz-lbp">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="lbl">24K · per gram</div>
+        <div class="val" id="gold-24k-usd">—</div>
+        <div class="sub" id="gold-24k-lbp">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="lbl">21K · per gram</div>
+        <div class="val" id="gold-21k-usd">—</div>
+        <div class="sub" id="gold-21k-lbp">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="lbl">18K · per gram</div>
+        <div class="val" id="gold-18k-usd">—</div>
+        <div class="sub" id="gold-18k-lbp">—</div>
+      </div>
+    </div>
+    <div class="status-line" id="gold-card-status" role="status">Fetching live price…</div>
+  </div>
+</details>
