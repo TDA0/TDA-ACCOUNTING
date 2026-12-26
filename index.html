@@ -6377,11 +6377,9 @@
   //   • Local-only mode: a plain localStorage key (single device, so
   //     this is mostly useful for trying the feature out).
   async function supaNotifList(){
-    const { data, error } = await supabaseClient
-      .from('notifications')
-      .select('id,subject,body,targets,created_at')
-      .order('created_at', { ascending:false })
-      .limit(100);
+    // The database decides what this account may see (see
+    // supabase/migrations), so other people's messages never arrive here.
+    const { data, error } = await supabaseClient.rpc('my_notifications');
     if(error) throw error;
     return (data || []).map(r => ({ id:r.id, subject:r.subject, body:r.body, targets: r.targets || ['all'], date: r.created_at }));
   }
