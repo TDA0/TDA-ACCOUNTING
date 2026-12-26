@@ -32,7 +32,8 @@ export function buildFullBackup(){
         username: myProfile.username || '',
         avatar: myProfile.avatar || '',
         jobTitle: myProfile.jobTitle || '',
-        jobTitleHistory: myProfile.jobTitleHistory || []
+        jobTitleHistory: myProfile.jobTitleHistory || [],
+        jobStartDate: myProfile.jobStartDate || ''
       },
       settings: {
         exchangeRate: state.currentExchangeRate,
