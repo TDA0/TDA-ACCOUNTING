@@ -353,3 +353,26 @@ test('an older rule with a mismatched account is kept, and its new entries use n
   await tab(page, 'recurring');
   assert.equal(await page.locator('#rec-list .rec-mismatch').count(), 1);
 });
+
+test('account names and ids in the bill and recurring screens are shown as text, never run', async (t) => {
+  const evil = (w) => `"'><img src=x onerror="(window.__ran=window.__ran||[]).push('${w}')"><b class="injected">`;
+  const usd = account(evil('id'), 'USD', evil('balance'), { name: evil('name') });
+  const page = await openApp(t, {
+    accounts: [usd],
+    bills: [bill('b1', 'USD', 10, { accountId: usd.id })],
+    recurring: [rule('r1', 'LBP', 10, usd.id)],
+  });
+  await tab(page, 'accounts');
+  await page.click('#acct-list .acct-toggle');
+  await page.click('#acct-list .acct-edit');
+  await tab(page, 'recurring');
+  assert.equal(await page.locator('#rec-list .rec-mismatch').count(), 1);
+  await tab(page, 'bills');
+  assert.equal(await text(page, '#bill-list .bill-row-account'), 'Paid from ' + usd.name);
+  await page.click('#bill-list .bill-edit-btn');
+  assert.equal(await page.inputValue('#bill-account'), usd.id);
+  await tab(page, 'overview');
+  await page.waitForTimeout(100);
+  const found = await page.evaluate(() => [window.__ran || [], document.querySelectorAll('.injected, img[src="x"]').length]);
+  assert.deepEqual(found, [[], 0]);
+});
