@@ -169,7 +169,7 @@ async function saveKey(key, value){
     // an earlier save may have brought in another device's changes since.
     const mine = doc ? JSON.parse(JSON.stringify(doc.read())) : decodeStored(key, value);
     if(!sameValue(mine, synced.value)){
-      const version = await withTimeout(backend().write(key, mine, synced.version), WRITE_TIMEOUT_MS);
+      const version = await writeOnce(key, mine, synced.version);
       assertOwner();
       if(version === WRITE_CONFLICT){
         const stored = await readWithRetry(key);
@@ -187,6 +187,19 @@ async function saveKey(key, value){
   throw new Error('Not saved: another device keeps changing the same data');
 }
 
+// A write can be stored although its reply never arrives, so before calling it
+// failed, look whether the data is there after all.
+async function writeOnce(key, value, version){
+  try{
+    return await withTimeout(backend().write(key, value, version), WRITE_TIMEOUT_MS);
+  }catch(e){
+    assertOwner();
+    const stored = await withTimeout(backend().read(key), READ_TIMEOUT_MS).catch(()=> null);
+    if(stored && sameValue(stored.value, value)) return stored.version;
+    throw e;
+  }
+}
+
 // Brings another device's saved changes into the data on this page.
 // Returns how many of this page's own changes had to give way.
 function combineWithStored(doc, before, mine, stored){
@@ -200,6 +213,16 @@ function combineWithStored(doc, before, mine, stored){
   if(conflicts) showSyncNotice(doc.label);
   scheduleSyncRender();
   return conflicts;
+}
+
+// Puts back what is stored for a key, after a change to it could not be saved.
+export function revertToStored(key){
+  const synced = lastSynced.get(key);
+  if(!synced) return;
+  const doc = syncedDocs[key];
+  const value = synced.value === undefined ? emptyLike(doc.read()) : synced.value;
+  doc.apply(JSON.parse(JSON.stringify(value)));
+  scheduleSyncRender();
 }
 
 class SaveConflictError extends Error {

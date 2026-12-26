@@ -1,10 +1,11 @@
 import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
-import { FREQ_LABEL } from '../../state.js';
+import { FREQ_LABEL, RECURRING_KEY } from '../../state.js';
 import { $, fmtLBP, fmtUSD, todayISO, setButtonText } from '../../utils/format.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
+import { addRecord, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveEntries, saveRecurring } from '../../services/records.js';
 import { renderReminders } from '../overview/reminders.js';
 import { renderList } from '../entries/entries.js';
@@ -259,6 +260,7 @@ function startRecurringEdit(rule){
 }
 
 function resetRecurringForm(){
+  forgetUnsaved('recurring');
   state.editingRecurringId = null;
   $('rec-form-title').textContent = 'New recurring transaction';
   setButtonText($('btn-rec-add'), 'Add recurring transaction');
@@ -280,7 +282,7 @@ export function setupRecurring() {
   $('btn-rec-cancel-edit').addEventListener('click', resetRecurringForm);
   $('rec-currency').addEventListener('change', ()=> populateRecAccountSelect($('rec-account').value));
 
-  $('btn-rec-add').addEventListener('click', async ()=>{
+  onPress('btn-rec-add', async ()=>{
     const name = $('rec-name').value.trim();
     const amount = rawAmountNumber($('rec-amount').value);
     const currency = $('rec-currency').value;
@@ -311,13 +313,11 @@ export function setupRecurring() {
       const ok = await saveRecurring('Recurring transaction updated');
       if(ok){ resetRecurringForm(); renderRecurringList(); }
     } else {
-      state.recurring.push({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+      const ok = await addRecord('recurring', RECURRING_KEY, v => v, {
         name, type: state.currentRecType, amount, currency, category,
         accountId, frequency, startDate, nextDate: startDate, endDate,
         active: true
-      });
-      const ok = await saveRecurring('Recurring transaction added');
+      }, ()=> saveRecurring('Recurring transaction added'));
       if(ok){
         resetRecurringForm();
         await processRecurringTransactions();

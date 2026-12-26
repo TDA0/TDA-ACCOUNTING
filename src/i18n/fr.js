@@ -765,6 +765,7 @@ export const phrases = {
   'Opening your email app…': 'Ouverture de votre messagerie…',
   'Save failed — check connection': 'Échec de l’enregistrement, vérifiez la connexion',
   'Saving…': 'Enregistrement…',
+  'The last entry is still being saved. Try again in a moment': 'La dernière entrée est encore en cours d’enregistrement. Réessayez dans un instant',
   'Could not save activity types': 'Types d’activité non enregistrés',
   'Could not save': 'Enregistrement impossible',
   'Saved': 'Enregistré',
