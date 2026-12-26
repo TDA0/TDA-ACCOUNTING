@@ -1,0 +1,176 @@
+/* ---------- Key figures ---------- */
+.rpt-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 20px;
+}
+.rpt-tile {
+  min-width: 0;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.rpt-tile .k,
+.rpt-tile .s {
+  color: var(--ink-soft);
+}
+.rpt-tile .k i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+}
+.rpt-tile .v {
+  margin: 1px 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rpt-tile .v.neg {
+  color: var(--out);
+}
+
+/* ---------- Chart ---------- */
+.rpt-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  margin-top: 18px;
+}
+.rpt-chart > * {
+  grid-column: 1 / -1;
+}
+.report-doc .rpt-chart h4 {
+  grid-column: 1;
+  margin: 0 0 12px;
+}
+.rpt-legend {
+  grid-column: 2;
+  display: flex;
+  gap: 18px;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+}
+.rpt-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 6px;
+  border-radius: 2px;
+}
+.report-doc i.inc {
+  background: var(--chart-in);
+}
+.report-doc i.exp {
+  background: var(--chart-out);
+}
+.report-doc i.net {
+  background: var(--chart-net);
+}
+.rpt-legend i.net {
+  height: 3px;
+  vertical-align: 3px;
+}
+.rpt-plot {
+  position: relative;
+  height: 142px;
+}
+.rpt-grid {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  border-top: 1px solid #e6ece8;
+}
+.rpt-grid.zero {
+  border-color: var(--line-strong);
+}
+.rpt-grid span {
+  position: absolute;
+  top: -8px;
+  inset-inline-start: 0;
+  padding-inline-end: 6px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 16px;
+}
+.rpt-cols,
+.rpt-labels {
+  display: flex;
+  margin-inline-start: 64px;
+}
+.rpt-cols {
+  position: absolute;
+  inset: 0;
+}
+.rpt-col {
+  position: relative;
+  flex: 1 1 0;
+}
+.rpt-col i {
+  position: absolute;
+  inset-inline: 0;
+  width: 62%;
+  max-width: 34px;
+  min-height: 1px;
+  margin: 0 auto;
+}
+.rpt-col i.inc {
+  border-radius: 3px 3px 0 0;
+}
+.rpt-col i.exp {
+  border-radius: 0 0 3px 3px;
+}
+.rpt-col i.net {
+  width: 86%;
+  max-width: 44px;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+}
+.rpt-labels {
+  margin-top: 6px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.3;
+  text-align: center;
+}
+.rpt-labels span {
+  flex: 1 1 0;
+  width: 0;
+}
+
+/* ---------- Activity calendar ---------- */
+.report-doc .actcal-print {
+  table-layout: fixed;
+}
+.actcal-print th {
+  padding: 5px 0;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-align: center;
+}
+.actcal-print td {
+  height: 78px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  font-size: 9.5px;
+  line-height: 1.45;
+  vertical-align: top;
+}
+.actcal-print td.pad {
+  background: var(--surface-sunken);
+}
+.actcal-print .pdn {
+  margin-bottom: 2px;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+}
+.actcal-print .pdnote {
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}

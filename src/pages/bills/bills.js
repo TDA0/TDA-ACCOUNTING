@@ -12,10 +12,6 @@ import { billDueDateForPeriod, billDueLabel, billPeriodKey, billPeriodLabel, bil
 import { loadBillIntoForm } from './bill-form.js';
 import { renderOverviewBills } from '../overview/bills-card.js';
 
-// The report and Overview pages still import these from here.
-export { openingBalances, totalBalance, unlinkedBalance } from '../../domain/balances.js';
-export { billsActiveAsOf, dailyBillReportStats, monthKeyFor } from '../../domain/bill-periods.js';
-
 // ---------- bills ----------
 // The account a bill is paid from, or null if it has none or the account
 // has since been deleted.

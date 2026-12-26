@@ -1,7 +1,6 @@
-import { state } from '../state.js';
-import { accountTypeLabel } from '../state.js';
+import { accountTypeLabel, state } from '../state.js';
 import { entryRate } from '../domain/exchange-rate.js';
-import { convertedValue, otherCurrency } from '../pages/overview/gold-fuel-calculator.js';
+import { convertedValue, otherCurrency } from '../domain/entry-amounts.js';
 
 // ---------- CSV export ----------
 export function csvEscape(v){

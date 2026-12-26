@@ -2,11 +2,12 @@ import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { entryRate } from '../../domain/exchange-rate.js';
-import { accountNameOf, fmtConverted, relUSD } from '../overview/gold-fuel-calculator.js';
 import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
 import { saveEntries } from '../../services/records.js';
 import { openReceiptViewer } from '../entry/receipts.js';
 import { loadEntryIntoForm } from '../entry/entry-form.js';
+import { accountNameOf } from '../../domain/balances.js';
+import { fmtConverted, relUSD } from '../../domain/entry-amounts.js';
 
 // ---------- list: filter option population ----------
 // Category options come from whatever's actually in use (current config
