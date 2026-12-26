@@ -11,6 +11,7 @@
 | `files.test.js` | PDF report, Excel, CSV and full backup downloads |
 | `data-safety.test.js` | Saved records are never lost or mixed: failed load, change of user, two devices |
 | `money-figures.test.js` | Balances, opening balances, exchange rates, bill payments, recurring rules |
+| `job-time.test.js` | Time in the current and old jobs: calendar maths, saving, languages, two devices, backup |
 | `money-saving.test.js` | The same records reach the database correctly, also with a failed save |
 | `security/` | Saved text never runs as code, and emails are not shared between users |
 
