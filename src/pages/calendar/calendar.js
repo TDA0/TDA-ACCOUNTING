@@ -50,7 +50,7 @@ export function renderActivityCalendar(){
       // on the chip itself so it's visible at a glance without hovering.
       const holidayNames = (id === 'holiday' && rec && rec.note) ? rec.note.split(/\s*&\s*/).filter(Boolean) : [];
       const title = (id === 'holiday' && rec && rec.note) ? `${t.name}: ${rec.note}` : t.name;
-      const chip = `<span class="actchip" style="background:${safeColor(t.color)}" title="${escapeHtml(title)}"><span class="ic" data-saved>${escapeHtml(t.icon)}</span></span>`;
+      const chip = `<span class="actchip" style="--c:${safeColor(t.color)}" title="${escapeHtml(title)}"><span class="ic" data-saved>${escapeHtml(t.icon)}</span></span>`;
       if(holidayNames.length > 1){
         return `<span class="actchip-wrap" title="${escapeHtml(title)}">${chip}<span class="actchip-count">${holidayNames.length}</span></span>`;
       }
@@ -70,6 +70,7 @@ export function renderActivityCalendar(){
       </div>
     `;
   }
+  for(let i=startOffset+daysInMonth; i%7; i++) html += `<div class="actcal-cell empty"></div>`;
   $('actcal-grid-wrap').innerHTML = html;
   $('actcal-grid-wrap').querySelectorAll('.actcal-cell:not(.empty)').forEach(cell=>{
     cell.addEventListener('click', ()=>{
@@ -166,7 +167,7 @@ export function renderActivityTypeManager(){
     }
     return `
     <div class="acttype-row${t.enabled === false ? ' disabled' : ''}" data-id="${escapeHtml(t.id)}">
-      <div class="acttype-swatch" style="background:${safeColor(t.color)}" data-saved>${escapeHtml(t.icon)}</div>
+      <div class="acttype-swatch" style="--c:${safeColor(t.color)}" data-saved>${escapeHtml(t.icon)}</div>
       <div class="acttype-name" data-saved>${escapeHtml(t.name)}</div>
       <div class="acttype-actions">
         <button type="button" class="acttype-toggle" title="${t.enabled === false ? 'Enable' : 'Disable'}">${t.enabled === false ? 'Off' : 'On'}</button>

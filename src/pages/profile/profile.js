@@ -64,7 +64,7 @@ export function renderProfile(){
   $('profile-balance-usd').textContent = fmtUSD(bal.usd) + ' left';
   $('profile-balance-lbp').textContent = fmtLBP(bal.lbp) + ' left';
   const balCard = $('profile-balance-card');
-  balCard.classList.toggle('is-negative', bal.usd < 0 || bal.lbp < 0);
+  balCard.classList.toggle('is-negative', bal.usd < 0);
   if(state.currentUser){
     const joined = state.currentUser.created_at
       ? new Date(state.currentUser.created_at).toLocaleDateString('en-US', {year:'numeric', month:'long', day:'numeric'})

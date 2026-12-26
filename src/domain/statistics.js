@@ -30,8 +30,9 @@ export function computeStats(list){
     expenseUSD:0, expenseLBP:0,
     salaryUSD:0, salaryLBP:0,
     expenseCount:0, incomeCount:0, salaryCount:0, transferCount:0,
-    expenseByCat:{}, incomeByCat:{},
-    expenseByAccount:{}, incomeByAccount:{},
+    // No prototype, so a category may be called "constructor" or "__proto__".
+    expenseByCat:Object.create(null), incomeByCat:Object.create(null),
+    expenseByAccount:Object.create(null), incomeByAccount:Object.create(null),
     // *RelUSD/*RelLBP totals are the mixed-currency-accurate figures: each
     // entry is converted using its OWN frozen rate (see relUSD()/relLBP())
     // and then summed, rather than summing raw USD+LBP first and applying

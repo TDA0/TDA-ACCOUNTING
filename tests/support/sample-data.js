@@ -124,8 +124,53 @@ const seed = {
     jobTitleHistory: [{ date: "2026-01-01", title: "Designer" }],
   },
 };
+// The same ledger with the hard cases: amounts in the billions, long names,
+// transfers between currencies and days with many activities and notes.
+const large = {
+  ...seed,
+  entries: [
+    ...entries,
+    ...[2249302, 57600000, 1234567890.5].map((amount, i) => ({
+      id: "big" + i, date: ago(i), type: ["expense", "salary", "expense"][i], amount, currency: "LBP",
+      category: ["Mobile Recharge", "Salary", "Household maintenance and repairs"][i],
+      note: "A longer note about what this was for", accountId: "a3", rate: 90000,
+    })),
+    { id: "big3", date: ago(1), type: "transfer", amount: 30, currency: "USD", category: "Transfer", note: "",
+      accountId: null, toAccountId: null, toCurrency: "LBP", toAmount: 2670000, rate: 89000 },
+    { id: "big4", date: ago(2), type: "transfer", amount: 125430.75, currency: "USD", category: "Transfer", note: "",
+      accountId: "a2", toAccountId: "a3", toCurrency: "LBP", toAmount: 11288767500, rate: 90000 },
+    { id: "big5", date: ago(3), type: "expense", amount: 98765.43, currency: "USD", category: "Other", note: "", accountId: "a2", rate: 90000 },
+    { id: "big6", date: ago(8), type: "expense", amount: 500, currency: "LBP", category: "Other", note: "", accountId: null, rate: 90000 },
+  ],
+  categories: { ...seed.categories, expense: [...seed.categories.expense, "Household maintenance and repairs", "Mobile Recharge"] },
+  accounts: {
+    ...seed.accounts,
+    list: [
+      ...seed.accounts.list,
+      { id: "a3", name: "Cash LBP", type: "cash", currency: "LBP", startingBalance: -23000000 },
+      { id: "a4", name: "Family savings account in Beirut", type: "bank", currency: "LBP", startingBalance: 9876543210.25 },
+    ],
+  },
+  budgets: { ...seed.budgets, overallLBP: 900000000, categories: [...seed.budgets.categories,
+    { id: "b3", category: "Household maintenance and repairs", usd: 98000, lbp: 1500000000 }] },
+  bills: [...seed.bills, { id: "x3", name: "Building generator subscription", amount: 125000000, currency: "LBP",
+    category: "Household maintenance and repairs", accountId: "a4", frequency: "monthly", dueDay: 27, paidPeriods: {}, createdAt: ago(90) }],
+  recurring: [...seed.recurring, { id: "r2", name: "Building generator subscription", type: "expense", amount: 1250000000,
+    currency: "LBP", category: "Household maintenance and repairs", accountId: "a4", frequency: "monthly", startDate: ago(20),
+    nextDate: "2027-01-06", endDate: "2027-12-06", active: true }],
+  activityTypes: [
+    ["work", "\u{1F4BC}", "Work", "#2F6478"], ["dayoff", "\u{1F3D6}\uFE0F", "Day Off", "#A9803F"], ["holiday", "\u{1F389}", "Holiday", "#9C4438"],
+    ["gym", "\u{1F3CB}\uFE0F", "Gym", "#3E6B4F"], ["pay", "\u{1F4B0}", "Salary day", "#22ff00"], ["study", "\u{1F4DA}", "Study", "#1E3D32"],
+  ].map(([id, icon, name, color]) => ({ id, icon, name, color, enabled: true })),
+  activityRecords: Object.fromEntries(Array.from({ length: 27 }, (_, i) => {
+    const activities = i % 7 === 3 ? ["holiday", "work", "pay"] : i % 7 > 4 ? ["dayoff"] : ["work"];
+    return ["2026-12-" + String(i + 1).padStart(2, "0"), { activities: i === 20 ? ["holiday", "work", "pay", "gym", "study", "dayoff"] : activities, note: i % 7 === 3 || i === 20 ? "Independence & Liberation" : "" }];
+  })),
+};
 // As the site stores it when used without an account.
-const sampleStorage = Object.fromEntries(
-  Object.entries(seed).map(([k, v]) => ["accounting:" + k, JSON.stringify(v)]),
+const stored = (data) => Object.fromEntries(
+  Object.entries(data).map(([k, v]) => ["accounting:" + k, JSON.stringify(v)]),
 );
-module.exports = { SAMPLE_DATE, sampleStorage };
+const sampleStorage = stored(seed);
+const largeStorage = stored(large);
+module.exports = { SAMPLE_DATE, sampleStorage, largeStorage };
