@@ -120,6 +120,16 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.profile-jobtime {
+  display: grid;
+  margin-block-start: var(--s2);
+}
+.profile-jobtime[hidden] {
+  display: none;
+}
+.profile-jobtime-value {
+  font-weight: 600;
+}
 .profile-hero-history-btn {
   min-height: 40px;
   padding: 0;

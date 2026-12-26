@@ -5,6 +5,7 @@ import { markLoadFailed, saveFailed, store } from '../../services/storage.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml, safeDataUrl } from '../../utils/amount-input.js';
 import { busySaving, toast } from '../../components/toast.js';
+import { formatTimeBetween, isRealDate, timeBetween } from '../../domain/job-time.js';
 
 // Tracks whether a profile record has ever been saved for this account —
 // the signal used to decide whether onboarding (username + photo) is
@@ -25,6 +26,10 @@ export function applyProfile(parsed){
   myProfile.avatar = parsed.avatar || '';
   myProfile.notifyOptIn = !!parsed.notifyOptIn;
   myProfile.jobTitle = parsed.jobTitle || '';
+  // Left out, not blank, when there is none: a blank would look like a change
+  // of its own when another device saves a date.
+  if(isRealDate(parsed.jobStartDate)) myProfile.jobStartDate = parsed.jobStartDate;
+  else delete myProfile.jobStartDate;
   myProfile.jobTitleHistory = Array.isArray(parsed.jobTitleHistory) ? parsed.jobTitleHistory.filter(h=>h && h.date && h.title) : [];
   // Older copies of this app only ever stored one current job title with
   // no date. If that's all we found, seed the history with it dated far
@@ -71,6 +76,22 @@ function renderCurrentJobTitleDisplay(){
   if(!el) return;
   const title = currentJobTitle();
   el.textContent = title || '—';
+}
+export function renderJobTime(){
+  const time = myProfile.jobStartDate ? timeBetween(myProfile.jobStartDate, todayISO()) : null;
+  $('profile-jobtime').hidden = !time;
+  $('profile-jobtime-value').textContent = time ? formatTimeBetween(time, state.currentLang) : '';
+}
+async function saveJobStartDate(){
+  const input = $('profile-jobstart');
+  const date = input.value;
+  // A half-typed date reads as blank, which must not remove the saved one.
+  if(input.validity.badInput || (date && !isRealDate(date))){ toast('Enter a full date', true); return; }
+  if(date > todayISO()){ toast('The start date cannot be in the future', true); return; }
+  if(date) myProfile.jobStartDate = date;
+  else delete myProfile.jobStartDate;
+  renderJobTime();
+  await saveProfile(date ? 'Job start date saved' : 'Job start date removed');
 }
 export function renderJobTitleHistory(){
   const wrap = $('jobtitle-history');
@@ -178,6 +199,7 @@ function updateNavProfileSlot(){
 }
 
 export function setupProfileData() {
+  $('btn-jobstart-save').addEventListener('click', saveJobStartDate);
   $('avatar-input').addEventListener('change', (ev)=>{
     const file = ev.target.files && ev.target.files[0];
     if(!file) return;
