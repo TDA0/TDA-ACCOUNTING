@@ -51,6 +51,8 @@ import { setupTransferFields } from './pages/entry/transfer-fields.js';
 import { setupJobHistory } from './pages/profile/job-history.js';
 import { setupProfilePhoto } from './pages/profile/profile-photo.js';
 import { setupRecurringForm } from './pages/recurring/recurring-form.js';
+import { setupOverviewCharts } from './pages/overview/charts.js';
+import { setupReportControls } from './pages/report/report-controls.js';
 
 /* Order matters: later steps rely on controls that earlier ones prepare. */
 setupAmountInput();
@@ -91,6 +93,7 @@ setupRecurringForm();
 setupStats();
 setupCalendarOverview();
 setupOverview();
+setupOverviewCharts();
 setupCalendar();
 setupActivityTypes();
 setupHolidays();
@@ -100,6 +103,7 @@ setupHolidayFiles();
 setupDayWindow();
 setupSeveralDaysWindow();
 setupMonthButtons();
+setupReportControls();
 setupReport();
 setupPreview();
 setupApp();

@@ -55,3 +55,11 @@ export function unlinkedBalance(){
   });
   return u;
 }
+
+// Global account-name lookup usable from any stats/report helper,
+// regardless of which local scope defined its own acctName() shorthand.
+export function accountNameOf(id){
+  if(!id) return 'No account';
+  const a = state.accounts.find(x=>x.id===id);
+  return a ? a.name : 'Deleted account';
+}

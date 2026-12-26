@@ -34,4 +34,10 @@
 @import './pages/calendar-windows.css';
 @import './pages/admin.css';
 @import './pages/report-controls.css';
-@import './report.css';
+@import './report/sheet.css';
+@import './report/tables.css';
+@import './report/figures.css';
+@import './report/pdf-page.css';
+@import './report/on-screen.css';
+@import './report/pdf-preview.css';
+@import './report/on-paper.css';
