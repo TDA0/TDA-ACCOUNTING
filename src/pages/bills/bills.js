@@ -1,3 +1,4 @@
+import { askConfirm } from '../../components/confirm.js';
 import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
@@ -112,7 +113,7 @@ export function populateBillCategories(){
   if(!sel) return;
   const prev = sel.value;
   sel.innerHTML = '<option value="">No category</option>' +
-    state.EXPENSE_CATS.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    state.EXPENSE_CATS.map(c=>`<option value="${escapeHtml(c)}" data-saved>${escapeHtml(c)}</option>`).join('');
   if(state.EXPENSE_CATS.includes(prev)) sel.value = prev;
 }
 // Only accounts in the bill's own currency are offered: a payment is
@@ -122,7 +123,7 @@ export function populateBillAccountSelect(selectedId){
   if(!sel) return;
   const list = state.accounts.filter(a => a.currency === $('bill-currency').value);
   sel.innerHTML = '<option value="">No account</option>' +
-    list.map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(a.currency)})</option>`).join('');
+    list.map(a=>`<option value="${escapeHtml(a.id)}" data-saved>${escapeHtml(a.name)} (${escapeHtml(a.currency)})</option>`).join('');
   sel.value = list.some(a=>a.id===selectedId) ? selectedId : '';
 }
 // The account a bill is paid from, or null if it has none or the account
@@ -144,8 +145,8 @@ function billStatusRow(b, periodKey, editable){
   if(!editable){
     return `
       <tr>
-        <td>${escapeHtml(b.name)}</td>
-        <td>${escapeHtml(b.category || '—')}</td>
+        <td translate="no">${escapeHtml(b.name)}</td>
+        <td data-saved>${escapeHtml(b.category || '—')}</td>
         <td>${dueHtml}</td>
         <td class="num">${amtHtml}</td>
         <td class="center">${paid ? 'Paid' : 'Unpaid'}</td>
@@ -157,8 +158,8 @@ function billStatusRow(b, periodKey, editable){
       <div class="lr-date">${dueHtml}</div>
       <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
       <div class="lr-cat">
-        <div class="t">${escapeHtml(b.name)}</div>
-        ${b.category ? `<div class="n">${escapeHtml(b.category)}</div>` : ''}
+        <div class="t" translate="no">${escapeHtml(b.name)}</div>
+        ${b.category ? `<div class="n" data-saved>${escapeHtml(b.category)}</div>` : ''}
         ${acct ? `<div class="n bill-row-account">Paid from ${escapeHtml(acct.name)}</div>` : ''}
       </div>
       <div class="lr-amt expense">${amtHtml}</div>
@@ -183,8 +184,8 @@ export function billReportRow(b, y, mZeroIndexed){
   const statusHtml = stats.totalDays === 0 ? '—' : `${stats.paidDays}/${stats.totalDays} days`;
   return `
     <tr>
-      <td>${escapeHtml(b.name)}</td>
-      <td>${escapeHtml(b.category || '—')}</td>
+      <td translate="no">${escapeHtml(b.name)}</td>
+      <td data-saved>${escapeHtml(b.category || '—')}</td>
       <td>${billDueLabel(b)}</td>
       <td class="num">${amtHtml}/day</td>
       <td class="center">${statusHtml}</td>
@@ -307,7 +308,7 @@ export function renderBills(){
   });
   wrap.querySelectorAll('.bill-del-btn').forEach(btn=>{
     btn.addEventListener('click', async ()=>{
-      if(!confirm('Delete this bill? This only removes the bill itself, not any past transactions.')) return;
+      if(!(await askConfirm('Delete this bill?', 'Past transactions stay as they are.', 'Delete'))) return;
       state.bills = state.bills.filter(x=>x.id!==btn.dataset.id);
       const ok = await saveBills('Bill deleted');
       if(ok){ renderBills(); renderOverviewBills(); renderReminders(); }

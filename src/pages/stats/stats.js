@@ -64,7 +64,7 @@ export function renderStats(){
   const curr = statsCurrency;
   const s = computeStats(list);
   const prevS = computeStats(prevList);
-  let html = `<h3>${label} &nbsp;<span class="val-note">(${s.count} entries)</span></h3>`;
+  let html = `<h3>${label} &nbsp;<span class="val-note">(${s.count} ${s.count === 1 ? 'entry' : 'entries'})</span></h3>`;
   html += statBoxesHtml(s);
   if(s.count){
     html += extraInsightsHtml(s, prevS, daysInPeriod, list, curr, {periodStart, periodEnd, yoyS});

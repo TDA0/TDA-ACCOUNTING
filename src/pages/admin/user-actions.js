@@ -3,7 +3,7 @@ import { supabaseClient } from '../../config.js';
 import { $ } from '../../utils/format.js';
 import { toast } from '../../components/toast.js';
 import { adminCall } from './activity-log.js';
-import { admConfirm } from './confirm.js';
+import { askConfirm } from '../../components/confirm.js';
 import { admSel } from './bulk-actions.js';
 import { openAdminUserModal, renderAdminUsers } from './user-list.js';
 import { renderAdminUserEntries } from './user-entries.js';
@@ -26,7 +26,7 @@ import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
 // (Your `impersonate_user` case in admin-actions needs to pass
 // `options: { redirectTo: payload.redirectTo }` into generateLink.)
 export async function loginAsUser(u, btnEl){
-  if(!(await admConfirm('Log in as this user?', "You'll be switched into " + (u.email || u.id) + "'s account. A banner will let you jump back to your own account at any time.", 'Log in as user'))) return;
+  if(!(await askConfirm('Log in as this user?', "You'll be switched into " + (u.email || u.id) + "'s account. A banner will let you jump back to your own account at any time.", 'Log in as user'))) return;
   const original = btnEl ? btnEl.textContent : null;
   if(btnEl){ btnEl.disabled = true; btnEl.textContent = 'Signing in…'; }
   try{
@@ -87,7 +87,7 @@ export function openAdminBanModal(u){
 
 // ---------- admin: wipe a user's data ----------
 export async function wipeUserData(u, btnEl){
-  if(!(await admConfirm('Clear all data?', 'This permanently deletes every entry for ' + (u.email || u.id) + '. Their login stays active.', 'Clear data'))) return;
+  if(!(await askConfirm('Clear all data?', 'This permanently deletes every entry for ' + (u.email || u.id) + '. Their login stays active.', 'Clear data'))) return;
   try{
     await adminCall('wipe_user_data', { userId: u.id });
     toast('Cleared all data for ' + (u.email || u.id));
@@ -110,7 +110,7 @@ export async function resendConfirmationEmail(u, btnEl){
     await adminCall('resend_confirmation', { userId: u.id, redirectTo: location.origin + location.pathname });
     toast('Confirmation email re-sent to ' + (u.email || u.id));
   } catch(e){
-    toast(e.message || "Could not resend — is resend_confirmation wired up server-side yet?", true);
+    toast(e.message || "Could not resend", true);
   }
   if(btnEl){ btnEl.disabled = false; btnEl.textContent = original; }
 }
@@ -130,7 +130,7 @@ export async function toggleUserAdmin(u, btnEl){
     toast(makingAdmin ? 'Made ' + (u.email || u.id) + ' an admin' : 'Removed admin from ' + (u.email || u.id));
     if(state.adminTargetUser && state.adminTargetUser.id === u.id) openAdminUserModal(u);
   } catch(e){
-    toast(e.message || "Could not change admin status — is set_admin wired up server-side yet?", true);
+    toast(e.message || "Could not change admin status", true);
   }
   if(btnEl){ btnEl.disabled = false; btnEl.textContent = original; }
 }
@@ -142,7 +142,7 @@ export async function toggleUserAdmin(u, btnEl){
 // confirm like login-as/wipe, since it can't be undone.
 export async function deleteUserAccount(u, btnEl){
   const label = u.email || u.id;
-  if(!(await admConfirm('Delete account forever?', 'This permanently removes ' + label + ' and all of their data. It cannot be undone.', 'Delete account', label))) return;
+  if(!(await askConfirm('Delete account forever?', 'This permanently removes ' + label + ' and all of their data. It cannot be undone.', 'Delete account', label))) return;
   try{
     await adminCall('delete_user', { userId: u.id });
     toast('Deleted account for ' + (u.email || u.id));
@@ -150,7 +150,7 @@ export async function deleteUserAccount(u, btnEl){
     closeModal('modal-admin-user');
     state.adminUsersCache = state.adminUsersCache.filter(x => x.id !== u.id);
     renderAdminUsers();
-  } catch(e){ toast(e.message || "Could not delete this account — is delete_user wired up server-side yet?", true); }
+  } catch(e){ toast(e.message || "Could not delete this account", true); }
 }
 
 export function setupUserActions() {

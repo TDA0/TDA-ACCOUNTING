@@ -23,8 +23,8 @@ const launch = async () => (browser ||= await chromium.launch({
 const shutdown = async () => { if (browser) await browser.close(); browser = null; };
 
 // One device: its own browser profile. Call newTab() again for a second tab.
-async function openDevice(server, { localStorage = {} } = {}) {
-  const context = await (await launch()).newContext();
+async function openDevice(server, { localStorage = {}, viewport } = {}) {
+  const context = await (await launch()).newContext(viewport ? { viewport } : {});
   context.setDefaultTimeout(10000);
   await context.addInitScript((items) => {
     if (sessionStorage.getItem('test-seeded')) return;
@@ -53,13 +53,31 @@ async function openDevice(server, { localStorage = {} } = {}) {
     async newTab() {
       const page = await context.newPage();
       page.problems = [];
+      page.consoleErrors = [];
       page.on('pageerror', (e) => page.problems.push(e.message));
+      page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|ERR_BLOCKED|Failed to load resource/.test(m.text())) page.consoleErrors.push(m.text()); });
       page.on('dialog', (d) => d.accept());
       await page.goto(ORIGIN + '/');
       return page;
     },
     close: () => context.close(),
   };
+}
+
+// Opens the site without an account, holding the sample ledger.
+async function openSample({ lang = 'en', viewport, storage = {} } = {}) {
+  const { SAMPLE_DATE, sampleStorage } = require('./sample-data');
+  const device = await openDevice({ handle: async () => ({ status: 500, body: {} }) }, {
+    viewport,
+    localStorage: { ...sampleStorage, 'accounting:appLanguage': JSON.stringify({ lang }), ...storage },
+  });
+  const page = await device.newTab();
+  await page.clock.setFixedTime(new Date(SAMPLE_DATE));
+  await page.reload();
+  await clickIn(page, '#auth-skip');
+  await until(() => page.evaluate((l) => document.documentElement.lang === l
+    && document.getElementById('profile-info').textContent.trim() !== '', lang), 'the site in ' + lang);
+  return { device, page };
 }
 
 const visible = (page, id) => page.locator('#' + id).isVisible();
@@ -110,4 +128,4 @@ async function until(check, what, ms = 8000) {
 }
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-module.exports = { openDevice, shutdown, visible, submitLogin, ready, login, submitForm, clickIn, textOf, until, pause, ORIGIN };
+module.exports = { openDevice, openSample, shutdown, visible, submitLogin, ready, login, submitForm, clickIn, textOf, until, pause, ORIGIN };

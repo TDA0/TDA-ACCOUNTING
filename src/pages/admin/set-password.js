@@ -34,7 +34,7 @@ export function setupSetPassword() {
       toast('Password updated for ' + (state.adminTargetUser.email || state.adminTargetUser.id));
       closeModal('modal-admin-setpw');
     } catch(e){
-      $('admin-setpw-error').textContent = e.message || "That didn't work — is admin_set_password wired up server-side yet?";
+      $('admin-setpw-error').textContent = e.message || "That did not work. Try again.";
       $('admin-setpw-error').style.display = 'block';
     }
     btn.disabled = false; btn.textContent = 'Set password';

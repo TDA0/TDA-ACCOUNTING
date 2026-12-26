@@ -99,7 +99,7 @@ export function renderJobTitleHistory(){
     return `
       <li class="jth-row" data-date="${escapeHtml(h.date)}">
         <span class="jth-date">${h.date === '1900-01-01' ? 'Since always' : escapeHtml(h.date)}</span>
-        <span class="jth-title">${escapeHtml(h.title) || '<span class="val-note">(blank)</span>'}</span>
+        <span class="jth-title" translate="no">${escapeHtml(h.title) || '<span class="val-note">(blank)</span>'}</span>
         ${isCurrent ? '<span class="jth-current">Current</span>' : ''}
         <button aria-label="Edit this entry" class="jth-edit" type="button" title="Edit this entry" data-edit-date="${escapeHtml(h.date)}">${icon('edit')}</button>
       </li>`;
@@ -173,8 +173,8 @@ function updateNavProfileSlot(){
   if(!slot) return;
   const label = escapeHtml(myProfile.username) || 'Profile';
   slot.innerHTML = safeDataUrl(myProfile.avatar)
-    ? `<img src="${escapeHtml(safeDataUrl(myProfile.avatar))}" alt=""><span class="tab-lbl">${label}</span>`
-    : `${icon('profile')}<span class="tab-lbl">${label}</span>`;
+    ? `<img src="${escapeHtml(safeDataUrl(myProfile.avatar))}" alt=""><span class="tab-lbl"${myProfile.username ? ' translate="no"' : ''}>${label}</span>`
+    : `${icon('profile')}<span class="tab-lbl"${myProfile.username ? ' translate="no"' : ''}>${label}</span>`;
 }
 
 export function setupProfileData() {

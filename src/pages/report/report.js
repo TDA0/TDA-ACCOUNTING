@@ -56,7 +56,7 @@ function billsReportSectionHtml(y, mZeroIndexed, withIdx, idxLabel){
     <div class="${withIdx ? 'report-section' : ''}">
       ${heading}
       <table class="report-table">
-        <thead><tr><th>Bill</th><th>Category</th><th>Due</th><th style="text-align:right;">Amount</th><th style="text-align:center;">Status</th></tr></thead>
+        <thead><tr><th>Bill</th><th>Category</th><th>Due</th><th style="text-align:end;">Amount</th><th style="text-align:center;">Status</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
       <p style="font-size:12px;color:var(--ink-soft);margin-top:6px;">Unpaid: ${fmtUSD(totals.USD.unpaid)} · ${fmtLBP(totals.LBP.unpaid)} &nbsp;|&nbsp; Paid: ${fmtUSD(totals.USD.paid)} · ${fmtLBP(totals.LBP.paid)}</p>
@@ -99,12 +99,12 @@ function billsYearSummaryHtml(y, withIdx, idxLabel){
     }
     return `
       <tr>
-        <td>${escapeHtml(b.name)}</td>
-        <td>${escapeHtml(b.category || '—')}</td>
+        <td translate="no">${escapeHtml(b.name)}</td>
+        <td data-saved>${escapeHtml(b.category || '—')}</td>
         <td>${BILL_FREQ_LABEL[b.frequency] || 'Monthly'}</td>
         <td style="text-align:center;">${paidCount}/${totalCount || 0}</td>
-        <td style="text-align:right;">${fmt(paidAmt)}</td>
-        <td style="text-align:right;">${fmt(unpaidAmt)}</td>
+        <td style="text-align:end;">${fmt(paidAmt)}</td>
+        <td style="text-align:end;">${fmt(unpaidAmt)}</td>
       </tr>
     `;
   }).join('');
@@ -113,7 +113,7 @@ function billsYearSummaryHtml(y, withIdx, idxLabel){
     <div class="${withIdx ? 'report-section' : ''}">
       ${heading}
       <table class="report-table">
-        <thead><tr><th>Bill</th><th>Category</th><th>Frequency</th><th style="text-align:center;">Paid periods</th><th style="text-align:right;">Paid</th><th style="text-align:right;">Unpaid</th></tr></thead>
+        <thead><tr><th>Bill</th><th>Category</th><th>Frequency</th><th style="text-align:center;">Paid periods</th><th style="text-align:end;">Paid</th><th style="text-align:end;">Unpaid</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
@@ -134,7 +134,7 @@ function billsCurrentStatusHtml(withIdx, idxLabel){
     <div class="${withIdx ? 'report-section' : ''}">
       ${heading}
       <table class="report-table">
-        <thead><tr><th>Bill</th><th>Category</th><th>Due</th><th style="text-align:right;">Amount</th><th style="text-align:center;">Status</th></tr></thead>
+        <thead><tr><th>Bill</th><th>Category</th><th>Due</th><th style="text-align:end;">Amount</th><th style="text-align:center;">Status</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
@@ -260,15 +260,15 @@ function reportBalanceHtml(strip, rows, rowsTitle){
     const o = balanceBefore(r.start), c = balanceUpTo(r.end);
     return `<tr>
       <td data-l="" class="ra-name">${r.label}</td>
-      <td data-l="Opening" style="text-align:right;">${two(o)}</td>
-      <td data-l="Change" style="text-align:right;">${chCell(delta(o, c))}</td>
-      <td data-l="Closing" class="ra-close" style="text-align:right;">${two(c)}</td>
+      <td data-l="Opening" style="text-align:end;">${two(o)}</td>
+      <td data-l="Change" style="text-align:end;">${chCell(delta(o, c))}</td>
+      <td data-l="Closing" class="ra-close" style="text-align:end;">${two(c)}</td>
     </tr>`;
   }).join('');
   return pack(`
     <h4 class="rpt-sub">${rowsTitle} <small>balance still available at the start and end of each</small></h4>
     <table class="report-table keep-together rpt-acct-table rpt-bal-table">
-      <thead><tr><th>Period</th><th style="text-align:right;">Opening</th><th style="text-align:right;">Change</th><th style="text-align:right;">Closing</th></tr></thead>
+      <thead><tr><th>Period</th><th style="text-align:end;">Opening</th><th style="text-align:end;">Change</th><th style="text-align:end;">Closing</th></tr></thead>
       <tbody>${body}</tbody>
     </table>`);
 }
@@ -291,7 +291,7 @@ function reportInsightsHtml(s, list){
   const top = Object.entries(s.expenseByCat || {}).sort((x,y)=> y[1].relUSD - x[1].relUSD)[0];
   if(top && top[1].relUSD > 0){
     const pct = s.expenseRelUSD > 0 ? ' — ' + Math.round(top[1].relUSD / s.expenseRelUSD * 100) + '% of spending' : '';
-    items.push(`Largest spending category: <b>${escapeHtml(top[0])}</b> (≈ ${fmtUSD(top[1].relUSD)}${pct}).`);
+    items.push(`Largest spending category: <b data-saved>${escapeHtml(top[0])}</b> (≈ ${fmtUSD(top[1].relUSD)}${pct}).`);
   }
   return `<div class="rpt-insights"><h4>Key takeaways</h4><ul>${items.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
 }
@@ -319,11 +319,11 @@ function reportSummaryHtml(s, list, gran, opts){
   const transfersBlock = s.transferCount ? `
     <h4 class="rpt-sub">Transfers &amp; exchanges <small>${plain} transfer${plain === 1 ? '' : 's'} · ${exchanges} exchange${exchanges === 1 ? '' : 's'}</small></h4>
     <table class="report-table keep-together rpt-trf-table">
-      <thead><tr><th></th><th style="text-align:right;">USD</th><th style="text-align:right;">LBP</th></tr></thead>
+      <thead><tr><th></th><th style="text-align:end;">USD</th><th style="text-align:end;">LBP</th></tr></thead>
       <tbody>
-        <tr><td>Total sent</td><td style="text-align:right;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferOutLBP)}</td></tr>
-        <tr><td>Total received</td><td style="text-align:right;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferInLBP)}</td></tr>
-        <tr class="total-row"><td>Net effect</td><td style="text-align:right;">${fmtUSD(s.transferNetUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferNetLBP)}</td></tr>
+        <tr><td>Total sent</td><td style="text-align:end;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:end;">${fmtLBP(s.transferOutLBP)}</td></tr>
+        <tr><td>Total received</td><td style="text-align:end;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:end;">${fmtLBP(s.transferInLBP)}</td></tr>
+        <tr class="total-row"><td>Net effect</td><td style="text-align:end;">${fmtUSD(s.transferNetUSD)}</td><td style="text-align:end;">${fmtLBP(s.transferNetLBP)}</td></tr>
       </tbody>
     </table>` : '';
   const acc = (opts.accountsHtml && typeof opts.accountsHtml === 'object') ? opts.accountsHtml : null;
@@ -382,7 +382,7 @@ function combinedTableHtml(rows, totalLabel){
     return acc;
   }, {opUSD:0,opLBP:0,incomeUSD:0,incomeLBP:0,salaryUSD:0,salaryLBP:0,expenseUSD:0,expenseLBP:0,trfUSD:0,trfLBP:0,netUSD:0,netLBP:0});
   const two = (u, l) => `<span class="${u < 0 ? 'rpt-neg' : ''}">${fmtUSD(u)}</span><br><span class="rpt-lbp-line ${l < 0 ? 'rpt-neg' : ''}">${fmtLBP(l)}</span>`;
-  const R = 'style="text-align:right;"';
+  const R = 'style="text-align:end;"';
   return `
     <table class="report-table rpt-stats-table">
       <thead>
@@ -414,10 +414,10 @@ function combinedTableHtml(rows, totalLabel){
     </table>
     <h4 class="rpt-sub">Net without transfers &amp; exchanges <small>income &amp; salary − expenses, per period</small></h4>
     <table class="report-table keep-together rpt-opnet-table">
-      <thead><tr><th>Period</th><th style="text-align:right;">Net USD</th><th style="text-align:right;">Net LBP</th></tr></thead>
+      <thead><tr><th>Period</th><th style="text-align:end;">Net USD</th><th style="text-align:end;">Net LBP</th></tr></thead>
       <tbody>
-        ${rows.map(r=>`<tr><td>${r.label}</td><td style="text-align:right;"><span${r.s.opNetUSD<0?' class="rpt-neg"':(r.s.opNetUSD>0?' class="rpt-pos"':'')}>${fmtUSD(r.s.opNetUSD)}</span></td><td style="text-align:right;"><span${r.s.opNetLBP<0?' class="rpt-neg"':(r.s.opNetLBP>0?' class="rpt-pos"':'')}>${fmtLBP(r.s.opNetLBP)}</span></td></tr>`).join('')}
-        <tr class="total-row"><td>${totalLabel}</td><td style="text-align:right;"><span${totals.opUSD<0?' class="rpt-neg"':(totals.opUSD>0?' class="rpt-pos"':'')}>${fmtUSD(totals.opUSD)}</span></td><td style="text-align:right;"><span${totals.opLBP<0?' class="rpt-neg"':(totals.opLBP>0?' class="rpt-pos"':'')}>${fmtLBP(totals.opLBP)}</span></td></tr>
+        ${rows.map(r=>`<tr><td>${r.label}</td><td style="text-align:end;"><span${r.s.opNetUSD<0?' class="rpt-neg"':(r.s.opNetUSD>0?' class="rpt-pos"':'')}>${fmtUSD(r.s.opNetUSD)}</span></td><td style="text-align:end;"><span${r.s.opNetLBP<0?' class="rpt-neg"':(r.s.opNetLBP>0?' class="rpt-pos"':'')}>${fmtLBP(r.s.opNetLBP)}</span></td></tr>`).join('')}
+        <tr class="total-row"><td>${totalLabel}</td><td style="text-align:end;"><span${totals.opUSD<0?' class="rpt-neg"':(totals.opUSD>0?' class="rpt-pos"':'')}>${fmtUSD(totals.opUSD)}</span></td><td style="text-align:end;"><span${totals.opLBP<0?' class="rpt-neg"':(totals.opLBP>0?' class="rpt-pos"':'')}>${fmtLBP(totals.opLBP)}</span></td></tr>
       </tbody>
     </table>
   `;
@@ -466,8 +466,8 @@ function reportUserBlockHtml(asOfDate){
     <div class="report-user-block">
       <div class="ru-avatar">${avatarHtml}</div>
       <div class="ru-text">
-        <div class="ru-name">${name}</div>
-        ${title ? `<div class="ru-title">${title}</div>` : ''}
+        <div class="ru-name" translate="no">${name}</div>
+        ${title ? `<div class="ru-title" translate="no">${title}</div>` : ''}
       </div>
     </div>
   `;
@@ -491,7 +491,7 @@ function periodRateLabel(s){
 function reportHead(title, sub, count, genDate, asOfDate, rateLabel){
   return `
     <div class="report-letterhead">
-      <div class="lh-name">TDA Accounting</div>
+      <div class="lh-name" translate="no">TDA Accounting</div>
       <div class="lh-tagline">Personal Financial Statement</div>
     </div>
     <div class="report-head">
@@ -502,8 +502,8 @@ function reportHead(title, sub, count, genDate, asOfDate, rateLabel){
       </div>
     </div>
     <div class="rpt-meta">
-      <span><i>Entries</i><b>${count}</b></span>
-      <span><i>Rate</i><b>${rateLabel}</b></span>
+      ${rateLabel ? `<span><i>Entries</i><b>${count}</b></span>
+      <span><i>Rate</i><b>${rateLabel}</b></span>` : ''}
       <span><i>Generated</i><b>${genDate}</b></span>
     </div>
     ${reportUserBlockHtml(asOfDate)}
@@ -731,11 +731,11 @@ export function setupReport() {
           <div class="report-section"><h3><span class="idx">4</span>All transactions</h3>
             ${list.length ? `
             <table class="report-table tx-table">
-              <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Note</th><th style="text-align:right;">USD</th><th style="text-align:right;">LBP</th></tr></thead>
+              <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Note</th><th style="text-align:end;">USD</th><th style="text-align:end;">LBP</th></tr></thead>
               <tbody>
-                ${list.map(e=>{ const c = reportTxCells(e); return `<tr><td data-type="${c.typeLabel}${e.note?' · '+escapeHtml(e.note).replace(/"/g,'&quot;'):''}">${escapeHtml(e.date)}</td><td style="text-transform:capitalize;">${c.typeLabel}</td><td>${c.catHtml}</td><td>${e.note?escapeHtml(e.note):''}</td><td style="text-align:right;">${c.usd}</td><td style="text-align:right;">${c.lbp}</td></tr>`; }).join('')}
-                <tr class="total-row"><td colspan="4">Net total (incl. transfers)</td><td style="text-align:right;">${fmtUSD(txTotals.USD)}</td><td style="text-align:right;">${fmtLBP(txTotals.LBP)}</td></tr>
-                ${s.transferCount ? `<tr class="total-row"><td colspan="4">Total transfers sent (${s.transferCount})</td><td style="text-align:right;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferOutLBP)}</td></tr><tr class="total-row"><td colspan="4">Total transfers received</td><td style="text-align:right;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferInLBP)}</td></tr>` : ''}
+                ${list.map(e=>{ const c = reportTxCells(e); return `<tr><td data-type="${c.typeLabel}${e.note?' · '+escapeHtml(e.note).replace(/"/g,'&quot;'):''}">${escapeHtml(e.date)}</td><td style="text-transform:capitalize;">${c.typeLabel}</td><td data-saved>${c.catHtml}</td><td translate="no">${e.note?escapeHtml(e.note):''}</td><td style="text-align:end;">${c.usd}</td><td style="text-align:end;">${c.lbp}</td></tr>`; }).join('')}
+                <tr class="total-row"><td colspan="4">Net total (incl. transfers)</td><td style="text-align:end;">${fmtUSD(txTotals.USD)}</td><td style="text-align:end;">${fmtLBP(txTotals.LBP)}</td></tr>
+                ${s.transferCount ? `<tr class="total-row"><td colspan="4">Total transfers sent (${s.transferCount})</td><td style="text-align:end;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:end;">${fmtLBP(s.transferOutLBP)}</td></tr><tr class="total-row"><td colspan="4">Total transfers received</td><td style="text-align:end;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:end;">${fmtLBP(s.transferInLBP)}</td></tr>` : ''}
               </tbody>
             </table>` : '<p style="font-size:13px;color:var(--ink-soft);">No transactions.</p>'}
           </div>

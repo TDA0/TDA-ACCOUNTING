@@ -125,7 +125,20 @@ textarea {
   color: var(--ink);
 }
 select {
+  appearance: none;
+  padding-inline-end: 36px;
+  background-image: var(--chevron);
+  background-position: right var(--s3) center;
+  background-repeat: no-repeat;
+  background-size: 16px;
   text-overflow: ellipsis;
+}
+[dir='rtl'] select {
+  background-position-x: left var(--s3);
+}
+.stats-toolbar {
+  display: grid;
+  gap: var(--s4);
 }
 textarea {
   resize: vertical;
@@ -460,6 +473,10 @@ input[type='checkbox']:not(.switch) {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+/* Emails and ids: long, so smaller. */
+.val-id {
+  font-size: var(--text-sm);
+}
 .stat-box .val,
 .actstat-box .val,
 .highlight-box .val {
@@ -535,6 +552,9 @@ h4 {
 }
 .lr-cat .n {
   overflow-wrap: anywhere;
+}
+.lr-converted {
+  white-space: normal;
 }
 .lr-amt {
   font-weight: 600;
@@ -924,6 +944,11 @@ h4 {
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Arabic month names are two words, so they get two lines. */
+[dir='rtl'] .bl {
+  min-height: 2lh;
+  white-space: normal;
 }
 .donut-wrap {
   display: flex;

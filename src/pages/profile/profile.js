@@ -37,7 +37,7 @@ function renderHeaderGreeting(){
   const now = new Date();
   const name = (myProfile.username || (state.currentUser && state.currentUser.email ? state.currentUser.email.split('@')[0] : '') || '').trim();
   const phrase = pickHeaderGreeting(now.getHours());
-  const text = name ? `${phrase}, ${escapeHtml(name)}` : phrase;
+  const text = name ? `<span>${phrase}${phrase.endsWith('?') ? '' : ','}</span> <bdi translate="no">${escapeHtml(name)}</bdi>` : phrase;
   const time = now.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   el.innerHTML = `<span class="hdr-greeting-text">${text}</span><span class="hdr-greeting-time">${time}</span>`;
   if(headerGreetingTimer) clearInterval(headerGreetingTimer);
@@ -68,7 +68,7 @@ export function renderProfile(){
       : '—';
     info.innerHTML = `
       ${state.isAdminUser ? `<div class="profile-row"><span class="lbl">Role</span><span class="val"><span class="sync-badge admin">Admin</span> <button class="btn small quiet tab-btn" data-tab="admin" id="profile-open-admin-btn" type="button">Open Admin panel</button></span></div>` : ''}
-      <div class="profile-row"><span class="lbl">Email</span><span class="val">${escapeHtml(state.currentUser.email || '')}</span></div>
+      <div class="profile-row"><span class="lbl">Email</span><span class="val" translate="no">${escapeHtml(state.currentUser.email || '')}</span></div>
       <div class="profile-row"><span class="lbl">Member since</span><span class="val">${joined}</span></div>
       <div class="profile-row"><span class="lbl">Total entries</span><span class="val">${state.entries.length}</span></div>
       <div class="profile-row"><span class="lbl">Sync</span><span class="val"><span class="sync-badge cloud"><span class="dot"></span>Cloud (Supabase)</span></span></div>
@@ -93,7 +93,7 @@ export function renderProfile(){
     actions.innerHTML = isSupabaseConfigured
       ? `<p class="hint">You're browsing without an account, so your ledger only lives in this browser. Create an account to sync it across your devices.</p>
          <button class="btn primary" id="btn-goto-signup">Create an account</button>`
-      : `<p class="hint">Cloud sync isn't turned on for this copy yet — see <b>README.md</b> for the 5-minute free Supabase setup, or keep using it locally on this device.</p>`;
+      : `<p class="hint">Cloud sync isn't turned on for this copy yet. Follow the README for the free Supabase setup, or keep using it on this device.</p>`;
     if(isSupabaseConfigured){
       $('btn-goto-signup').addEventListener('click', ()=>{
         state.localOnlyMode = false;
