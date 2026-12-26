@@ -5,6 +5,8 @@
 `data-safety.test.js` opens the real `index.html` in a browser and checks that saved records are never lost or mixed:
 a failed load, a change of user in the same tab, and two devices changing the same data.
 
-Every request is answered inside the test process. The database is `support/fake-supabase.js`, so the live one is never contacted.
+`security/` checks that saved text can never run as code and that emails are not shared between users.
+
+Every request is answered inside the test process. The data-safety database is `support/fake-supabase.js` and the security tests have their own stand-in, so the live one is never contacted.
 
 To run the tests against another copy of the page: `INDEX_HTML=/path/to/index.html npm test`.
