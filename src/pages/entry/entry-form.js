@@ -1,13 +1,14 @@
 import { showPage } from '../../layout/navigation.js';
 import { ENTRIES_KEY, state } from '../../state.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
+import { defaultAccountId } from '../../domain/link-entries.js';
 import { entryRate, saveExchangeRateSetting } from '../../domain/exchange-rate.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { addRecord, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
 import { renderReceiptField } from './receipts.js';
-import { applyToAccountCurrencyLock, applyTransferUI, populateToAccountSelect, saveTransfer, updateTransferAmountFields } from './transfer-fields.js';
+import { applyToAccountCurrencyLock, applyTransferUI, chooseToAccount, saveTransfer, updateTransferAmountFields } from './transfer-fields.js';
 
 // ---------- add / edit entry form ----------
 export function populateCategories(selectedCat){
@@ -32,9 +33,14 @@ export function populateCategories(selectedCat){
 // so an entry can never end up pointing at an account in a different
 // currency than the amount it's stored in — that's what keeps
 // computeAccountBalance() simple and always correct.
+// Until an account is chosen by hand, a new entry goes to the only account in
+// its currency, and the currency stays free to change (the account follows).
+let autoAccount = true;
+export function chooseAccount(id){ autoAccount = false; populateAccountsSelect(id); }
 export function populateAccountsSelect(selectedId){
   const sel = $('f-account');
   if(!sel) return;
+  if(autoAccount) selectedId = defaultAccountId($('f-currency').value);
   sel.innerHTML = '<option value="">No account</option>';
   state.accounts.forEach(a=>{
     const opt = document.createElement('option');
@@ -53,7 +59,7 @@ function applyAccountCurrencyLock(){
   const acct = state.accounts.find(a=>a.id===sel.value);
   if(acct){
     curSel.value = acct.currency;
-    curSel.disabled = true;
+    curSel.disabled = !autoAccount;
   } else {
     curSel.disabled = false;
   }
@@ -91,15 +97,20 @@ export function resetForm(forceFullReset){
   if(!keep('note')) $('f-note').value = '';
   if(!keep('date')) $('f-date').value = todayISO();
   if(!keep('rate')) $('f-rate').value = formatAmountValue(String(state.currentExchangeRate));
-  populateAccountsSelect(keep('account') ? lastAccount : null);
-  if(!keep('currency') && !$('f-account').value) $('f-currency').value = 'USD';
+  if(keep('account')){
+    chooseAccount(lastAccount);
+    if(!keep('currency') && !$('f-account').value) $('f-currency').value = 'USD';
+  } else {
+    autoAccount = true;
+    if(!keep('currency')) $('f-currency').value = 'USD';
+    populateAccountsSelect();
+  }
 
   // Transfer's "to account" / "to currency" / "received amount" fields
   // have no keep checkbox of their own — always start a fresh transfer
   // clean.
-  $('f-to-account').value = '';
   $('f-to-amount').value = '';
-  applyToAccountCurrencyLock();
+  chooseToAccount(null);
 
   if(!keep('type')){
     setType('expense'); // also repopulates the category list fresh
@@ -116,7 +127,8 @@ export function loadEntryIntoForm(entry){
   setButtonText($('btn-add'), 'Update Entry');
   $('btn-cancel-edit').style.display = 'inline-block';
   $('f-date').value = entry.date;
-  populateAccountsSelect(entry.accountId || null);
+  chooseAccount(entry.accountId || null);
+  chooseToAccount('');
   $('f-currency').value = entry.currency;
   applyAccountCurrencyLock();
   $('f-amount').value = formatAmountValue(String(entry.amount));
@@ -126,7 +138,7 @@ export function loadEntryIntoForm(entry){
   renderReceiptField();
   setType(entry.type);
   if(entry.type === 'transfer'){
-    populateToAccountSelect(entry.toAccountId || null);
+    chooseToAccount(entry.toAccountId || '');
     if(!entry.toAccountId && entry.toCurrency) $('f-to-currency').value = entry.toCurrency;
     applyToAccountCurrencyLock();
     updateTransferAmountFields();
@@ -141,7 +153,8 @@ export function loadEntryIntoForm(entry){
 }
 
 export function setupEntryForm() {
-  if($('f-account')) $('f-account').addEventListener('change', applyAccountCurrencyLock);
+  $('f-account').addEventListener('change', ()=>{ autoAccount = false; applyAccountCurrencyLock(); });
+  $('f-currency').addEventListener('change', ()=>{ if(autoAccount) populateAccountsSelect(); });
 
   document.querySelectorAll('.type-toggle button').forEach(btn=>{
     btn.addEventListener('click', ()=> setType(btn.dataset.type));
