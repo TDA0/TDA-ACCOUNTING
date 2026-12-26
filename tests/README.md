@@ -9,6 +9,7 @@
 | `languages.test.js` | Nothing stays in English in Arabic, and languages never change saved data |
 | `files.test.js` | PDF report, Excel, CSV and full backup downloads |
 | `data-safety.test.js` | Saved records are never lost or mixed: failed load, change of user, two devices |
+| `adding-records.test.js` | Every Add form stores a record exactly once: failed save and retry, lost reply, double press |
 | `money-figures.test.js` | Balances, opening balances, exchange rates, bill payments, recurring rules |
 | `money-saving.test.js` | The same records reach the database correctly, also with a failed save |
 | `security/` | Saved text never runs as code, and emails are not shared between users |

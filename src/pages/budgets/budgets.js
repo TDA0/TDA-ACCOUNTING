@@ -1,8 +1,9 @@
 import { icon } from '../../icons/icons.js';
-import { state } from '../../state.js';
+import { BUDGETS_KEY, state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
+import { addRecord, onPress } from '../../services/add-record.js';
 import { saveBudgets } from '../../services/records.js';
 import { billDueLabel, billPeriodKey, billPeriodLabel, billsActiveAsOf, fmtByCurrency, toggleBillPaid } from '../bills/bills.js';
 import { renderReminders } from '../overview/reminders.js';
@@ -276,18 +277,14 @@ export function setupBudgets() {
     }
   });
 
-  if($('budget-cat-add')) $('budget-cat-add').addEventListener('click', async ()=>{
+  onPress('budget-cat-add', async ()=>{
     const category = $('budget-new-cat').value;
     if(!category){ toast('Pick a category', true); return; }
     const usd = rawAmountNumber($('budget-new-usd').value) || 0;
     const lbp = rawAmountNumber($('budget-new-lbp').value) || 0;
     if(usd <= 0 && lbp <= 0){ toast('Enter a budget amount in USD or LBP', true); return; }
     if(state.budgets.categories.some(b=>b.category === category)){ toast('This category already has a budget — edit it instead', true); return; }
-    state.budgets.categories.push({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
-      category, usd, lbp
-    });
-    const ok = await saveBudgets('Category budget added');
+    const ok = await addRecord('budget', BUDGETS_KEY, v => v.categories, { category, usd, lbp }, ()=> saveBudgets('Category budget added'));
     if(ok){
       $('budget-new-usd').value = '';
       $('budget-new-lbp').value = '';
