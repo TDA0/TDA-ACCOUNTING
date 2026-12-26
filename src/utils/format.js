@@ -1,0 +1,20 @@
+
+export const $ = (id) => document.getElementById(id);
+// Local calendar date (YYYY-MM-DD). toISOString() is UTC, which returns the
+// wrong day for anyone east/west of UTC around midnight (e.g. Lebanon, UTC+2/+3),
+// so every "today"/local-date calculation goes through these instead.
+export const isoLocal = (d) => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+export const todayISO = () => isoLocal(new Date());
+// Fallback LBP-per-USD rate, used ONLY for entries saved before per-entry
+// exchange rates existed (see entryRate() below). It never affects any
+// entry that carries its own .rate, and it is never written back onto
+// old entries — it just lets legacy data keep rendering as it always has.
+export const LBP_PER_USD = 90000;
+export const fmtUSD = (n) => {
+  // Sign goes before the currency symbol ("-$150.00", not "$-150.00"), and a
+  // value that rounds to zero never shows as "-$0.00".
+  const v = Number(n) || 0;
+  const neg = v <= -0.005;
+  return (neg ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+};
+export const fmtLBP = (n) => (Number(n)||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' LBP';

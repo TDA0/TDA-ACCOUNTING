@@ -3,16 +3,16 @@
 //
 // Run with the others: npm test (see README.md here).
 //
-// Every test loads index.html from disk in a fresh browser with made-up data
+// Every test loads the built site from disk in a fresh browser with made-up data
 // in localStorage. All network requests are blocked, so the real database is
 // never contacted.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const fs = require('node:fs');
+const { siteFile } = require('./support/site-files');
 const { chromium } = require('playwright');
 
-const INDEX = process.env.INDEX_HTML || path.resolve(__dirname, '..', 'index.html');
+const SITE = process.env.SITE_DIR || path.resolve(__dirname, '..', 'dist');
 const ORIGIN = 'http://money-tests.local/';
 
 let browser;
@@ -31,8 +31,8 @@ async function openApp(t, data = {}) {
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await context.route('**/*', (route) => (route.request().url() === ORIGIN
-    ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync(INDEX, 'utf8') })
+  await context.route('**/*', (route) => (route.request().url().startsWith(ORIGIN)
+    ? route.fulfill(siteFile(SITE, new URL(route.request().url()).pathname))
     : route.abort()));
   const seed = {
     profile: { username: 'Test Person' },
