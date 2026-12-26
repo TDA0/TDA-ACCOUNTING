@@ -1,11 +1,11 @@
 import { state } from '../../state.js';
-import { $, fmtLBP, fmtUSD, todayISO, setButtonText } from '../../utils/format.js';
+import { $, fmtLBP, fmtUSD, setButtonText, todayISO } from '../../utils/format.js';
 import { entryRate } from '../../domain/exchange-rate.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
-import { adminCall } from './activity-log.js';
-import { resetAdminEntryForm } from './user-list.js';
 import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
+import { adminCall } from './admin-api.js';
+import { resetAdminEntryForm } from './user-window.js';
 
 export function renderAdminUserEntries(){
   const wrap = $('admin-user-entries');

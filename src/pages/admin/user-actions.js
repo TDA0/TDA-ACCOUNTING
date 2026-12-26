@@ -2,13 +2,14 @@ import { state } from '../../state.js';
 import { supabaseClient } from '../../config.js';
 import { $ } from '../../utils/format.js';
 import { toast } from '../../components/toast.js';
-import { adminCall } from './activity-log.js';
 import { askConfirm } from '../../components/confirm.js';
 import { admSel } from './bulk-actions.js';
-import { openAdminUserModal, renderAdminUsers } from './user-list.js';
+import { renderAdminUsers } from './user-list.js';
 import { renderAdminUserEntries, setAdminUserEntries } from './user-entries.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
+import { adminCall } from './admin-api.js';
+import { openAdminUserModal } from './user-window.js';
 
 // ---------- admin: log in as a user (impersonation) ----------
 // Never touches a password. The server generates a one-time Supabase

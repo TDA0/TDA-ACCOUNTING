@@ -1,17 +1,12 @@
-import { state } from '../../state.js';
-import { MAX_RECEIPT_IMAGE_SOURCE_BYTES, MAX_RECEIPT_PDF_BYTES, RECEIPT_IMAGE_MAX_DIM, myProfile } from '../../state.js';
-import { $, todayISO, setButtonText } from '../../utils/format.js';
+import { MAX_RECEIPT_IMAGE_SOURCE_BYTES, MAX_RECEIPT_PDF_BYTES, RECEIPT_IMAGE_MAX_DIM, state } from '../../state.js';
+import { $, setButtonText } from '../../utils/format.js';
 import { escapeHtml, safeDataUrl } from '../../utils/amount-input.js';
-import { accountsToCsv, budgetsToCsv, categoriesToCsv, entriesToCsv, recurringToCsv } from '../../backup/csv.js';
-import { downloadWorkbook } from '../../backup/excel.js';
-import { buildFullBackup, downloadTextFile } from '../../backup/full-backup.js';
 import { toast } from '../../components/toast.js';
-import { renderAvatar, renderJobTitleHistory, saveProfile, upsertJobTitleHistory } from '../profile/profile-data.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 
 // ---------- receipt attachments (add/edit entry form) ----------
-// Images are downscaled + re-encoded as JPEG (same idea as the avatar
-// above) so a phone photo doesn't blow past the per-key size limits of
+// Images are downscaled + re-encoded as JPEG (same idea as the profile
+// photo) so a phone photo doesn't blow past the per-key size limits of
 // whichever storage backend is active. PDFs can't be re-encoded client
 // side, so they're capped smaller and stored as-is.
 function readReceiptFile(file){
@@ -109,70 +104,4 @@ export function setupReceipts() {
   });
   $('modal-receipt-view-close').addEventListener('click', ()=> closeModal('modal-receipt-view'));
   $('receipt-view-close-btn').addEventListener('click', ()=> closeModal('modal-receipt-view'));
-
-  $('btn-username-save').addEventListener('click', async ()=>{
-    const name = $('profile-username').value.trim();
-    myProfile.username = name;
-    renderAvatar();
-    await saveProfile('Username saved');
-  });
-  $('btn-jobtitle-save').addEventListener('click', async ()=>{
-    const title = $('profile-jobtitle').value.trim();
-    const dateVal = $('profile-jobtitle-date').value || todayISO();
-    upsertJobTitleHistory(dateVal, title);
-    renderJobTitleHistory();
-    await saveProfile('Job title saved');
-  });
-  if($('btn-export-my-csv')){
-    $('btn-export-my-csv').addEventListener('click', ()=>{
-      if(!state.entries.length){ toast('No entries to export yet', true); return; }
-      const stamp = todayISO();
-      downloadTextFile(`transactions-${stamp}.csv`, entriesToCsv(state.entries));
-      toast('CSV downloaded');
-    });
-  }
-  if($('btn-export-categories-csv')){
-    $('btn-export-categories-csv').addEventListener('click', ()=>{
-      if(!state.EXPENSE_CATS.length && !state.INCOME_CATS.length){ toast('No categories to export yet', true); return; }
-      downloadTextFile(`categories-${todayISO()}.csv`, categoriesToCsv());
-      toast('CSV downloaded');
-    });
-  }
-  if($('btn-export-accounts-csv')){
-    $('btn-export-accounts-csv').addEventListener('click', ()=>{
-      if(!state.accounts.length){ toast('No accounts to export yet', true); return; }
-      downloadTextFile(`accounts-${todayISO()}.csv`, accountsToCsv());
-      toast('CSV downloaded');
-    });
-  }
-  if($('btn-export-budgets-csv')){
-    $('btn-export-budgets-csv').addEventListener('click', ()=>{
-      if(!state.budgets.categories.length && !state.budgets.overallUSD && !state.budgets.overallLBP){ toast('No budgets to export yet', true); return; }
-      downloadTextFile(`budgets-${todayISO()}.csv`, budgetsToCsv());
-      toast('CSV downloaded');
-    });
-  }
-  if($('btn-export-recurring-csv')){
-    $('btn-export-recurring-csv').addEventListener('click', ()=>{
-      if(!state.recurring.length){ toast('No recurring rules to export yet', true); return; }
-      downloadTextFile(`recurring-${todayISO()}.csv`, recurringToCsv());
-      toast('CSV downloaded');
-    });
-  }
-  if($('btn-export-excel')){
-    $('btn-export-excel').addEventListener('click', async ()=>{
-      try{
-        await downloadWorkbook(`tda-accounting-backup-${todayISO()}.xlsx`);
-        toast('Excel file downloaded');
-      }catch(e){
-        toast('Could not build the Excel file — try the CSV exports instead', true);
-      }
-    });
-  }
-  if($('btn-export-full-backup')){
-    $('btn-export-full-backup').addEventListener('click', ()=>{
-      downloadTextFile(`tda-accounting-full-backup-${todayISO()}.json`, JSON.stringify(buildFullBackup(), null, 2), 'application/json;charset=utf-8;');
-      toast('Backup downloaded');
-    });
-  }
 }
