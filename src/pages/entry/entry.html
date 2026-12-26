@@ -1,0 +1,172 @@
+<div class="panel active" id="panel-add">
+  <header class="page-head">
+    <div>
+      <h1 id="add-form-title">New entry</h1>
+      <p class="page-sub">Record an expense, income, salary or transfer.</p>
+    </div>
+  </header>
+  <div class="card">
+    <div class="entry-body">
+      <p class="keep-hint">
+        Tick "keep" beside a field to leave it filled in after you add an entry — handy for entering a batch of similar transactions fast.
+      </p>
+      <div class="entry-section">
+        <div class="field-label-row">
+          <span class="entry-eyebrow">Type</span>
+          <label class="keep-chk"><input aria-label="Keep this field for the next entry" id="keep-type" type="checkbox" /> keep</label>
+        </div>
+        <div class="type-toggle">
+          <button class="sel-expense on" data-type="expense" type="button">Expense</button>
+          <button class="sel-income" data-type="income" type="button">Income</button>
+          <button class="sel-salary" data-type="salary" type="button">Salary</button>
+          <button class="sel-transfer" data-type="transfer" type="button">Transfer / Exchange</button>
+        </div>
+      </div>
+      <div class="entry-section">
+        <span class="entry-eyebrow">When &amp; how much</span>
+        <div class="field-row entry-grid-3">
+          <div class="field">
+            <div class="field-label-row">
+              <label for="f-date">Date</label>
+              <label class="keep-chk"><input aria-label="Keep this field for the next entry" id="keep-date" type="checkbox" /> keep</label>
+            </div>
+            <input id="f-date" type="date" />
+          </div>
+          <div class="field">
+            <div class="field-label-row">
+              <label for="f-currency"><span id="f-currency-label-text">Currency</span></label>
+              <label class="keep-chk"
+                ><input aria-label="Keep this field for the next entry" id="keep-currency" type="checkbox" /> keep</label
+              >
+            </div>
+            <select id="f-currency">
+              <option value="USD">USD</option>
+              <option value="LBP">LBP</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-label-row">
+              <label for="f-amount">Amount</label>
+              <label class="keep-chk"
+                ><input aria-label="Keep this field for the next entry" id="keep-amount" type="checkbox" /> keep</label
+              >
+            </div>
+            <input autocomplete="off" id="f-amount" inputmode="decimal" placeholder="0.00" type="text" />
+          </div>
+        </div>
+      </div>
+      <div class="field-row entry-grid-rate" id="f-rate-row">
+        <div class="field">
+          <div class="field-label-row">
+            <label for="f-rate">Exchange rate (LBP per $1)</label>
+            <label class="keep-chk"><input aria-label="Keep this field for the next entry" id="keep-rate" type="checkbox" /> keep</label>
+          </div>
+          <input autocomplete="off" id="f-rate" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
+        </div>
+        <div class="field">
+          <div id="f-rate-hint">Locked in for this entry — changing today's rate later won't touch it.</div>
+        </div>
+      </div>
+      <div class="entry-section">
+        <div class="field-row">
+          <div class="field" id="f-account-wrap">
+            <div class="field-label-row">
+              <label for="f-account"><span id="f-account-label-text">Account (optional)</span></label>
+              <label class="keep-chk"
+                ><input aria-label="Keep this field for the next entry" id="keep-account" type="checkbox" /> keep</label
+              >
+            </div>
+            <select id="f-account">
+              <option value="">No account</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="field-row" id="f-to-currency-row" style="display: none">
+        <div class="field">
+          <div class="field-label-row">
+            <label for="f-to-currency">To currency</label>
+          </div>
+          <select id="f-to-currency">
+            <option value="USD">USD</option>
+            <option value="LBP">LBP</option>
+          </select>
+        </div>
+        <div class="field" id="f-to-amount-wrap" style="display: none">
+          <div class="field-label-row">
+            <label for="f-to-amount">Received amount</label>
+          </div>
+          <input autocomplete="off" id="f-to-amount" inputmode="decimal" placeholder="0.00" type="text" />
+        </div>
+      </div>
+      <div class="field-row" id="f-exchange-hint-row" style="display: none">
+        <div class="field">
+          <div id="f-exchange-hint">
+            Pick the currencies you're exchanging above — that's all this needs. Linking accounts below is optional, only there if you also
+            want an account balance updated.
+          </div>
+        </div>
+      </div>
+      <div class="field-row" id="f-to-account-row" style="display: none">
+        <div class="field" id="f-to-account-wrap">
+          <div class="field-label-row">
+            <label for="f-to-account">To account (optional)</label>
+          </div>
+          <select id="f-to-account">
+            <option value="">No account</option>
+          </select>
+        </div>
+      </div>
+      <div class="entry-section">
+        <span class="entry-eyebrow">Details</span>
+        <div class="field-row entry-grid-2">
+          <div class="field" id="f-category-wrap">
+            <div class="field-label-row">
+              <label for="f-category">Category</label>
+              <label class="keep-chk"
+                ><input aria-label="Keep this field for the next entry" id="keep-category" type="checkbox" /> keep</label
+              >
+            </div>
+            <select id="f-category"></select>
+          </div>
+          <div class="field">
+            <div class="field-label-row">
+              <label for="f-note">Note (optional)</label>
+              <label class="keep-chk"><input aria-label="Keep this field for the next entry" id="keep-note" type="checkbox" /> keep</label>
+            </div>
+            <input id="f-note" placeholder="e.g. groceries at Spinneys" type="text" />
+          </div>
+        </div>
+      </div>
+      <div class="entry-section">
+        <span class="entry-eyebrow">Receipt</span>
+        <div class="field-row">
+          <div class="field">
+            <div class="receipt-dropzone">
+              <div class="receipt-row" id="f-receipt-row">
+                <label class="btn small quiet" for="f-receipt-input" id="f-receipt-attach-label"
+                  ><svg data-icon="attach"></svg>Attach receipt</label
+                >
+                <input
+                  accept="image/*,application/pdf,.pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.heif"
+                  class="visually-hidden"
+                  id="f-receipt-input"
+                  type="file"
+                />
+                <span class="receipt-name" id="f-receipt-name" style="display: none"></span>
+                <button class="btn small quiet" id="btn-receipt-view" style="display: none" type="button">View</button>
+                <button class="btn small danger-quiet" id="btn-receipt-remove" style="display: none" type="button">Remove</button>
+              </div>
+              <div class="receipt-hint">Photo, image, or PDF — private to your account. Images up to 8MB, PDFs up to 3MB.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="entry-actions btn-row">
+        <button class="btn primary" id="btn-add"><svg data-icon="add"></svg>Add Entry</button>
+        <button class="btn quiet" id="btn-clear-form" type="button">Clear</button>
+        <button class="btn quiet" id="btn-cancel-edit" style="display: none">Cancel edit</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,7 +1,9 @@
+import { jumpToForm, showPage } from '../../layout/navigation.js';
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { ACCOUNTS_KEY, BILLS_KEY, BILL_FREQ_ORDER, ENTRIES_KEY, MONTH_NAMES } from '../../state.js';
 import { failedLoads, lastSynced, markLoadFailed, saveFailed, store } from '../../services/storage.js';
-import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
+import { $, fmtLBP, fmtUSD, todayISO, setButtonText } from '../../utils/format.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { busySaving, toast } from '../../components/toast.js';
 import { applyBills, loadAccounts, saveAccounts, saveEntries } from '../../services/records.js';
@@ -29,10 +31,6 @@ export async function saveBills(successMsg){
     saveFailed(e, 'Could not save');
     return false;
   }
-}
-function currentMonthKey(){
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 }
 export function monthKeyFor(y, mZeroIndexed){ return `${y}-${String(mZeroIndexed+1).padStart(2,'0')}`; }
 // The period key a bill is currently tracked under — 'YYYY-MM-DD' for a
@@ -149,8 +147,8 @@ function billStatusRow(b, periodKey, editable){
         <td>${escapeHtml(b.name)}</td>
         <td>${escapeHtml(b.category || '—')}</td>
         <td>${dueHtml}</td>
-        <td style="text-align:right;">${amtHtml}</td>
-        <td style="text-align:center;">${paid ? '✅ Paid' : '⌛ Unpaid'}</td>
+        <td class="num">${amtHtml}</td>
+        <td class="center">${paid ? 'Paid' : 'Unpaid'}</td>
       </tr>
     `;
   }
@@ -165,9 +163,9 @@ function billStatusRow(b, periodKey, editable){
       </div>
       <div class="lr-amt expense">${amtHtml}</div>
       <div class="lr-actions">
-        <button class="btn small ${paid?'subtle':'brass'} bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? '↩️ Mark unpaid' : '✅ Mark paid'}</button>
-        <button class="btn icon subtle bill-edit-btn" data-id="${escapeHtml(b.id)}" title="Edit">✏️</button>
-        <button class="btn icon subtle bill-del-btn" data-id="${escapeHtml(b.id)}" title="Delete">🗑️</button>
+        <button class="btn small ${paid?'quiet':'primary'} bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? 'Mark unpaid' : 'Mark paid'}</button>
+        <button aria-label="Edit" class="btn icon quiet bill-edit-btn" data-id="${escapeHtml(b.id)}" title="Edit">${icon('edit')}</button>
+        <button aria-label="Delete" class="btn icon quiet bill-del-btn" data-id="${escapeHtml(b.id)}" title="Delete">${icon('delete')}</button>
       </div>
     </div>
   `;
@@ -188,8 +186,8 @@ export function billReportRow(b, y, mZeroIndexed){
       <td>${escapeHtml(b.name)}</td>
       <td>${escapeHtml(b.category || '—')}</td>
       <td>${billDueLabel(b)}</td>
-      <td style="text-align:right;">${amtHtml}/day</td>
-      <td style="text-align:center;">${statusHtml}</td>
+      <td class="num">${amtHtml}/day</td>
+      <td class="center">${statusHtml}</td>
     </tr>
   `;
 }
@@ -263,7 +261,7 @@ async function changeBillPaid(id){
     }
   }
 
-  const ok = await saveBills(nowPaid ? '🧾 Bill paid — added to transactions' : 'Marked unpaid — entry removed');
+  const ok = await saveBills(nowPaid ? 'Bill paid — added to transactions' : 'Marked unpaid — entry removed');
   if(ok){
     renderBills();
     renderOverviewBills();
@@ -296,7 +294,7 @@ export function renderBills(){
   if($('bill-month-label')) $('bill-month-label').textContent = 'as of ' + new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
   const list = billsActiveAsOf(today);
   if(list.length === 0){
-    wrap.innerHTML = '<div class="empty">🧾 No bills yet. Add one above — daily, monthly, or yearly: rent, utilities, subscriptions, anything that repeats.</div>';
+    wrap.innerHTML = '<div class="empty">No bills yet. Add one above — daily, monthly, or yearly: rent, utilities, subscriptions, anything that repeats.</div>';
     $('bill-month-summary').innerHTML = '';
     return;
   }
@@ -331,8 +329,8 @@ function updateBillFormFieldsVisibility(){
 }
 export function resetBillForm(){
   state.editingBillId = null;
-  if($('bill-form-title')) $('bill-form-title').textContent = '🧾 New bill';
-  if($('btn-bill-add')) $('btn-bill-add').textContent = '➕ Add bill';
+  if($('bill-form-title')) $('bill-form-title').textContent = 'New bill';
+  if($('btn-bill-add')) setButtonText($('btn-bill-add'), 'Add bill');
   if($('btn-bill-cancel-edit')) $('btn-bill-cancel-edit').style.display = 'none';
   if($('bill-name')) $('bill-name').value = '';
   if($('bill-frequency')) $('bill-frequency').value = 'monthly';
@@ -349,8 +347,8 @@ function loadBillIntoForm(id){
   const b = state.bills.find(x=>x.id===id);
   if(!b) return;
   state.editingBillId = id;
-  $('bill-form-title').textContent = '✏️ Edit bill';
-  $('btn-bill-add').textContent = '💾 Update bill';
+  $('bill-form-title').textContent = 'Edit bill';
+  setButtonText($('btn-bill-add'), 'Update bill');
   $('btn-bill-cancel-edit').style.display = 'inline-block';
   $('bill-name').value = b.name;
   if($('bill-frequency')) $('bill-frequency').value = b.frequency || 'monthly';
@@ -362,9 +360,8 @@ function loadBillIntoForm(id){
   $('bill-category').value = b.category || '';
   populateBillAccountSelect(b.accountId);
   updateBillFormFieldsVisibility();
-  document.querySelectorAll('.tab-btn').forEach(btn=>btn.classList.toggle('active', btn.dataset.tab==='bills'));
-  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-bills'));
-  window.scrollTo({top:0, behavior:'smooth'});
+  showPage('bills');
+  jumpToForm('bill-form-title', 'bill-name');
 }
 
 // One-time, idempotent migration: if this data has never gone through the

@@ -1,3 +1,4 @@
+import { icon } from '../icons/icons.js';
 import { state } from '../state.js';
 import { $ } from '../utils/format.js';
 import { escapeHtml } from '../utils/amount-input.js';
@@ -24,9 +25,9 @@ export function renderRemPopoverList(){
   }
   wrap.innerHTML = list.map(r => `
     <div class="reminder-item ${r.urgent ? 'urgent' : ''}" data-id="${escapeHtml(r.id)}">
-      <span class="reminder-icon">${r.icon}</span>
+      <span class="reminder-icon">${icon(r.icon)}</span>
       <span class="reminder-text">${escapeHtml(r.text)}</span>
-      <button type="button" class="reminder-dismiss" title="Dismiss">✖</button>
+      <button aria-label="Dismiss" type="button" class="reminder-dismiss" title="Dismiss">${icon('close')}</button>
     </div>
   `).join('');
   wrap.querySelectorAll('.reminder-item').forEach(row=>{

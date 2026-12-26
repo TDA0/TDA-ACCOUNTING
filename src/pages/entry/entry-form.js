@@ -1,5 +1,6 @@
+import { showPage } from '../../layout/navigation.js';
 import { state } from '../../state.js';
-import { $, todayISO } from '../../utils/format.js';
+import { $, todayISO, setButtonText } from '../../utils/format.js';
 import { entryRate, saveExchangeRateSetting } from '../../domain/exchange-rate.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
@@ -179,8 +180,8 @@ export function resetForm(forceFullReset){
   const lastAccount = $('f-account') ? $('f-account').value : null;
 
   state.editingId = null;
-  $('add-form-title').textContent = '📝 New Entry';
-  $('btn-add').textContent = '➕ Add Entry';
+  $('add-form-title').textContent = 'New Entry';
+  setButtonText($('btn-add'), 'Add Entry');
   $('btn-cancel-edit').style.display = 'none';
   // A receipt belongs to one specific transaction, so — like the transfer
   // fields above — it never carries over via a "keep" checkbox; every
@@ -213,8 +214,8 @@ export function resetForm(forceFullReset){
 
 export function loadEntryIntoForm(entry){
   state.editingId = entry.id;
-  $('add-form-title').textContent = '✏️ Edit Entry';
-  $('btn-add').textContent = '💾 Update Entry';
+  $('add-form-title').textContent = 'Edit Entry';
+  setButtonText($('btn-add'), 'Update Entry');
   $('btn-cancel-edit').style.display = 'inline-block';
   $('f-date').value = entry.date;
   populateAccountsSelect(entry.accountId || null);
@@ -237,8 +238,7 @@ export function loadEntryIntoForm(entry){
   } else {
     populateCategories(entry.category);
   }
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab==='add'));
-  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-add'));
+  showPage('add');
   window.scrollTo({top:0, behavior:'smooth'});
 }
 

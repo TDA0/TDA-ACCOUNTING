@@ -1,0 +1,184 @@
+<div class="modal-overlay" id="modal-admin-user">
+  <div aria-labelledby="admin-user-modal-title" aria-modal="true" class="modal-box modal-box-wide" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-admin-user-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="admin-user-modal-title">Account</h2>
+    <p class="modal-sub" id="admin-user-modal-sub"></p>
+    <div class="stat-grid" id="admin-user-meta"></div>
+    <div id="admin-user-ban-box" style="display: none"></div>
+    <p class="field-label">Account access</p>
+    <div class="btn-row">
+      <button class="btn small primary" id="admin-btn-login-as">Log in as user</button>
+      <button class="btn small quiet" id="admin-btn-reset-link">Send reset link</button>
+      <button class="btn small quiet" id="admin-btn-set-password">Set new password</button>
+      <button class="btn small quiet" id="admin-btn-signout"><svg data-icon="signout"></svg>Sign out user</button>
+      <button class="btn small quiet" id="admin-btn-export-entries"><svg data-icon="download"></svg>Export entries (CSV)</button>
+      <button class="btn small quiet" id="admin-btn-copy-id">Copy user ID</button>
+    </div>
+    <p class="field-label">Moderation &amp; danger zone</p>
+    <div class="btn-row">
+      <button class="btn small danger-quiet" id="admin-btn-ban">Ban user</button>
+      <button class="btn small quiet" id="admin-btn-unban" style="display: none">Unban user</button>
+      <button class="btn small danger-quiet" id="admin-btn-wipe">Clear all their data</button>
+      <button class="btn small quiet" id="admin-btn-resend-confirm">Resend confirmation email</button>
+      <button class="btn small quiet" id="admin-btn-toggle-admin">Make admin</button>
+      <button class="btn small danger-quiet" id="admin-btn-delete-user">Delete account</button>
+    </div>
+    <div class="stat-grid" id="admin-user-summary"></div>
+    <h3>Add / fix an entry for this user</h3>
+    <div class="field-row">
+      <div class="field"><label for="admin-e-date">Date</label><input id="admin-e-date" type="date" /></div>
+      <div class="field">
+        <label for="admin-e-type">Type</label>
+        <select id="admin-e-type">
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+          <option value="salary">Salary</option>
+          <option value="transfer">Transfer</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="admin-e-currency">Currency</label>
+        <select id="admin-e-currency">
+          <option value="USD">USD</option>
+          <option value="LBP">LBP</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="admin-e-amount">Amount</label
+        ><input autocomplete="off" id="admin-e-amount" inputmode="decimal" placeholder="0.00" type="text" />
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="admin-e-rate">Exchange rate (LBP per $1)</label
+        ><input autocomplete="off" id="admin-e-rate" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="admin-e-category">Category</label><input id="admin-e-category" placeholder="e.g. Food" type="text" />
+      </div>
+      <div class="field"><label for="admin-e-note">Note</label><input id="admin-e-note" placeholder="optional" type="text" /></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="admin-e-save"><svg data-icon="add"></svg>Add entry</button>
+      <button class="btn quiet" id="admin-e-cancel-edit" style="display: none">Cancel edit</button>
+    </div>
+    <h3>This user's entries</h3>
+    <div id="admin-user-entries"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-admin-setpw">
+  <div aria-labelledby="admin-setpw-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-admin-setpw-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="admin-setpw-title">Set new password</h2>
+    <p class="modal-sub" id="admin-setpw-sub"></p>
+    <div class="field">
+      <label for="admin-setpw-value">New password</label>
+      <input autocomplete="new-password" id="admin-setpw-value" placeholder="min. 6 characters" type="password" />
+    </div>
+    <div class="auth-error" id="admin-setpw-error" role="alert" style="display: none"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="admin-setpw-submit">Set password</button>
+      <button class="btn quiet" id="admin-setpw-cancel">Cancel</button>
+    </div>
+    <p>
+      This overwrites their password — it doesn't reveal the current one (nothing can). Tell the user their new password through a safe
+      channel.
+    </p>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-admin-ban">
+  <div aria-labelledby="admin-ban-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-admin-ban-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="admin-ban-title">Ban user</h2>
+    <p class="modal-sub" id="admin-ban-sub"></p>
+    <div class="field">
+      <label for="admin-ban-reason">Reason (shown to the user)</label>
+      <input id="admin-ban-reason" maxlength="200" placeholder="e.g. Spamming other users" type="text" />
+    </div>
+    <div class="field">
+      <label for="admin-ban-duration">Duration</label>
+      <select id="admin-ban-duration">
+        <option value="24">1 day</option>
+        <option value="72">3 days</option>
+        <option selected="" value="168">7 days</option>
+        <option value="720">30 days</option>
+        <option value="forever">Forever</option>
+      </select>
+    </div>
+    <p class="duration-hint">They'll see this reason and the ban length on the login screen if they try to sign in.</p>
+    <div class="auth-error" id="admin-ban-error" role="alert" style="display: none"></div>
+    <div class="btn-row">
+      <button class="btn danger-quiet" id="admin-ban-submit">Confirm ban</button>
+      <button class="btn quiet" id="admin-ban-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-admin-confirm">
+  <div aria-labelledby="admin-confirm-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+    <h2 id="admin-confirm-title">Are you sure?</h2>
+    <p class="modal-sub" id="admin-confirm-msg"></p>
+    <input aria-label="Type to confirm" autocomplete="off" id="admin-confirm-type" style="display: none" type="text" />
+    <div class="btn-row">
+      <button class="btn danger" id="admin-confirm-ok" type="button">Confirm</button>
+      <button class="btn quiet" id="admin-confirm-cancel" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-admin-notify">
+  <div aria-labelledby="notify-modal-title" aria-modal="true" class="modal-box modal-box-wide" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-admin-notify-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="notify-modal-title">Send a notification</h2>
+    <p class="modal-sub" id="notify-modal-sub">
+      Delivered straight to each user's in-app inbox through the server-side <code>admin-actions</code> function — no email is sent.
+    </p>
+    <p class="keep-hint" id="notify-edit-note" style="display: none">
+      Editing an existing notification — this updates the message already sitting in everyone's inbox. It does not resend the email.
+    </p>
+    <input id="notify-edit-id" type="hidden" value="" />
+    <div class="field">
+      <p class="field-label">Send to</p>
+      <div class="scope-toggle" id="notify-target-toggle">
+        <button class="on" data-target="specific">Specific user</button>
+        <button data-target="bunch">A few users</button>
+        <button data-target="all">All users</button>
+      </div>
+    </div>
+    <div class="field" id="notify-specific-wrap">
+      <label for="notify-specific-email">User email</label>
+      <input autocomplete="off" id="notify-specific-email" list="notify-email-list" placeholder="name@example.com" type="text" />
+      <datalist id="notify-email-list"></datalist>
+    </div>
+    <div class="field" id="notify-bunch-wrap" style="display: none">
+      <p class="field-label">Pick users</p>
+      <div class="notify-bunch-toolbar">
+        <button id="notify-bunch-all" type="button">Select all</button>
+        <button id="notify-bunch-none" type="button">Clear</button>
+      </div>
+      <div class="notify-bunch-list" id="notify-bunch-list"></div>
+    </div>
+    <p class="keep-hint" id="notify-all-note" style="display: none">
+      This will email every account currently loaded in the admin user list — refresh the user list first if it might be stale. Only send to
+      people who opted in via the bell in their footer.
+    </p>
+    <div class="field">
+      <label for="notify-subject">Subject</label>
+      <input id="notify-subject" maxlength="150" placeholder="e.g. Scheduled maintenance tonight" type="text" />
+    </div>
+    <div class="field">
+      <label for="notify-body">Message</label>
+      <textarea id="notify-body" maxlength="4000" placeholder="Write your message…" rows="5"></textarea>
+    </div>
+    <div class="auth-error" id="notify-error" role="alert" style="display: none"></div>
+    <p id="notify-config-note">
+      This posts straight into every targeted user's in-app inbox — no email is sent. "All users" still reaches everyone regardless of their
+      opt-in toggle, since that toggle is for email only and isn't wired to anything right now.
+    </p>
+    <div class="btn-row">
+      <button class="btn primary" id="notify-send"><svg data-icon="send"></svg>Send</button>
+      <button class="btn danger-quiet" id="notify-delete" style="display: none" type="button">Delete</button>
+      <span id="notify-recipient-count"></span>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,420 @@
+<div class="panel" id="panel-overview">
+  <header class="page-head">
+    <div>
+      <h1>Overview</h1>
+      <p class="page-sub" id="ov-page-date"></p>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-quick-expense" type="button"><svg data-icon="out"></svg>Add expense</button>
+      <button class="btn quiet" id="btn-quick-income" type="button"><svg data-icon="in"></svg>Add income</button>
+    </div>
+  </header>
+  <section aria-label="Balance" class="balance on-deep">
+    <div class="balance__main" id="ov-kpi-balance-box">
+      <div class="hlbl">Current total balance</div>
+      <div class="hval" id="ov-kpi-balance-usd">$0.00</div>
+      <div class="hsub" id="ov-kpi-balance-lbp">0 LBP</div>
+      <div class="hsub" id="ov-kpi-balance-unlinked" style="display: none"></div>
+    </div>
+    <dl class="balance__facts">
+      <div>
+        <dt>Income this month</dt>
+        <dd id="ov-kpi-income">$0.00</dd>
+      </div>
+      <div>
+        <dt>Expenses this month</dt>
+        <dd id="ov-kpi-expense">$0.00</dd>
+      </div>
+      <div>
+        <dt id="ov-month-label">This month</dt>
+        <dd><span id="ov-net-usd">$0.00</span><br /><span id="ov-net-lbp">0 LBP net</span></dd>
+      </div>
+    </dl>
+  </section>
+  <div class="columns columns--main">
+    <div class="stack">
+      <div class="card chart-card">
+        <div class="field-row">
+          <h2 id="ov-chart-title">Last 6 months</h2>
+          <div class="curr-toggle" id="ov-curr-toggle">
+            <button class="on" data-c="USD">USD</button>
+            <button data-c="LBP">LBP</button>
+          </div>
+        </div>
+        <div class="chart-controls">
+          <div class="chart-presets" id="ov-chart-presets">
+            <button data-count="7" data-unit="day">7 Days</button>
+            <button data-count="30" data-unit="day">30 Days</button>
+            <button class="on" data-count="6" data-unit="month">6 Months</button>
+            <button data-count="12" data-unit="month">12 Months</button>
+            <button data-count="3" data-unit="year">3 Years</button>
+          </div>
+          <div class="range-set">
+            <span>or custom:</span>
+            <input aria-label="Number of periods" id="ov-chart-count" max="60" min="2" type="number" value="6" />
+            <select aria-label="Period" id="ov-chart-unit">
+              <option value="day">Days</option>
+              <option selected="" value="month">Months</option>
+              <option value="year">Years</option>
+            </select>
+          </div>
+        </div>
+        <div class="bars-panel"><div class="bars" id="ov-bars"></div></div>
+        <div class="legend">
+          <span><i class="in"></i>Income + Salary</span><span><i class="out"></i>Expenses</span>
+        </div>
+      </div>
+      <div class="card chart-card">
+        <h2>This week</h2>
+        <div class="bars-panel"><div class="bars ov-week-bars-h" id="ov-week-bars"></div></div>
+        <div class="legend">
+          <span><i class="in"></i>Income + Salary</span><span><i class="out"></i>Expenses</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Recent entries</h2>
+        <div class="mini-list" id="ov-recent"></div>
+      </div>
+      <div class="card">
+        <h2>Income and expenses this month</h2>
+        <div id="ov-vs-bars"></div>
+      </div>
+      <div class="card">
+        <h2>At a glance</h2>
+        <div class="stat-grid" id="ov-insights"></div>
+      </div>
+      <div class="card">
+        <h2>Largest expense categories</h2>
+        <div id="ov-top-cats"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card" id="ov-reminders-card">
+        <h2>Reminders</h2>
+        <p class="hint">
+          Heads-up on bills and subscriptions coming due, and budgets running high. Dismiss one you've handled — it won't come back for that
+          same bill or threshold.
+        </p>
+        <div id="ov-reminders-list"></div>
+      </div>
+      <div class="card" id="ov-bills-card">
+        <h2>Bills</h2>
+        <p class="hint">Daily, monthly, and yearly bills, with whether each has been paid for its current period.</p>
+        <div id="ov-bills-list"></div>
+      </div>
+      <div class="card" id="ov-budgets-card">
+        <h2>Budgets this month</h2>
+        <div id="ov-budgets"></div>
+      </div>
+      <div class="card">
+        <h2>Where the money went</h2>
+        <div id="ov-donut"></div>
+      </div>
+      <div class="card">
+        <h2>Top income sources</h2>
+        <div id="ov-top-income"></div>
+      </div>
+      <div class="card">
+        <h2>Momentum</h2>
+        <div class="stat-grid" id="ov-momentum"></div>
+      </div>
+      <div class="card">
+        <h2>Notable days this month</h2>
+        <div class="stat-grid" id="ov-notable-days"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="ov-activities-card">
+    <h2>This month's activities</h2>
+    <p class="hint">From the Calendar tab — work days, holidays, gym and anything else you've logged this month.</p>
+    <div class="stat-grid" id="ov-activities-grid"></div>
+  </div>
+  <div class="section-head">
+    <h2>Rates and prices</h2>
+    <p>Refreshed every 10 minutes while this page is open</p>
+  </div>
+  <div class="stat-grid live-grid" id="ov-live-grid">
+    <div class="stat-box live" id="ov-kpi-liverate-box">
+      <div class="lbl">
+        Live rate · USD→LBP<button
+          aria-label="Refresh live rate"
+          class="live-refresh-btn"
+          id="ov-liverate-refresh"
+          title="Refresh live rate"
+          type="button"
+        >
+          <svg data-icon="refresh"></svg>
+        </button>
+      </div>
+      <div class="val" id="ov-kpi-liverate">—</div>
+      <div class="sub" id="ov-kpi-liverate-sub">Fetching live rate…</div>
+    </div>
+    <div class="stat-box live" id="ov-kpi-gold-box">
+      <div class="lbl">
+        Live gold · XAU/USD (oz)<button
+          aria-label="Refresh gold price"
+          class="live-refresh-btn"
+          id="ov-gold-refresh"
+          title="Refresh gold price"
+          type="button"
+        >
+          <svg data-icon="refresh"></svg>
+        </button>
+      </div>
+      <div class="val" id="ov-kpi-gold">—</div>
+      <div class="sub" id="ov-kpi-gold-sub">Fetching live price…</div>
+    </div>
+    <div class="stat-box live" id="ov-kpi-fuel95-box">
+      <div class="lbl">
+        95 Octane · Lebanon<button
+          aria-label="Edit fuel prices"
+          class="live-refresh-btn"
+          id="ov-fuel95-edit"
+          title="Edit fuel prices"
+          type="button"
+        >
+          <svg data-icon="edit"></svg>
+        </button>
+      </div>
+      <div class="val" id="ov-kpi-fuel95">—</div>
+      <div class="sub" id="ov-kpi-fuel95-sub">Set your price</div>
+    </div>
+    <div class="stat-box live" id="ov-kpi-fuel98-box">
+      <div class="lbl">
+        98 Octane · Lebanon<button
+          aria-label="Edit fuel prices"
+          class="live-refresh-btn"
+          id="ov-fuel98-edit"
+          title="Edit fuel prices"
+          type="button"
+        >
+          <svg data-icon="edit"></svg>
+        </button>
+      </div>
+      <div class="val" id="ov-kpi-fuel98">—</div>
+      <div class="sub" id="ov-kpi-fuel98-sub">Set your price</div>
+    </div>
+    <div class="stat-box live" id="ov-kpi-fueldiesel-box">
+      <div class="lbl">
+        Diesel · Lebanon<button
+          aria-label="Edit fuel prices"
+          class="live-refresh-btn"
+          id="ov-fueldiesel-edit"
+          title="Edit fuel prices"
+          type="button"
+        >
+          <svg data-icon="edit"></svg>
+        </button>
+      </div>
+      <div class="val" id="ov-kpi-fueldiesel">—</div>
+      <div class="sub" id="ov-kpi-fueldiesel-sub">Set your price</div>
+    </div>
+    <div class="stat-box live" id="ov-kpi-gas-box">
+      <div class="lbl">
+        Cooking gas · Lebanon<button
+          aria-label="Edit fuel prices"
+          class="live-refresh-btn"
+          id="ov-gas-edit"
+          title="Edit fuel prices"
+          type="button"
+        >
+          <svg data-icon="edit"></svg>
+        </button>
+      </div>
+      <div class="val" id="ov-kpi-gas">—</div>
+      <div class="sub" id="ov-kpi-gas-sub">Set your price</div>
+    </div>
+  </div>
+  <div class="columns columns--even">
+    <div class="card" id="ov-converter-card">
+      <h2>Currency converter</h2>
+      <p class="hint">Converts automatically using the current exchange rate. Fetch a live rate or type your own.</p>
+      <div class="conv-row">
+        <div class="field">
+          <label for="conv-amount">Amount</label>
+          <input autocomplete="off" id="conv-amount" inputmode="decimal" placeholder="100" type="text" />
+        </div>
+        <div class="field">
+          <label for="conv-from">From</label>
+          <select id="conv-from">
+            <option value="USD">USD</option>
+            <option value="LBP">LBP</option>
+          </select>
+        </div>
+        <button aria-label="Swap currencies" class="conv-swap-btn" id="conv-swap" title="Swap currencies" type="button">
+          <svg data-icon="move"></svg>
+        </button>
+        <div class="field">
+          <label for="conv-to">To</label>
+          <select id="conv-to">
+            <option value="LBP">LBP</option>
+            <option value="USD">USD</option>
+          </select>
+        </div>
+      </div>
+      <div class="conv-result" id="conv-result">≈ 0 LBP</div>
+      <div class="conv-rate-row">
+        <span id="conv-rate-label">Using rate: 1 USD = 90,000 LBP</span>
+        <button class="btn small quiet" id="conv-live-btn" type="button"><svg data-icon="live"></svg>Get live rate</button>
+      </div>
+      <div class="conv-manual-row" id="conv-manual-row" style="display: none">
+        <div class="field">
+          <label for="conv-manual-rate">Set exchange rate manually (LBP per $1)</label>
+          <input autocomplete="off" id="conv-manual-rate" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
+        </div>
+        <button class="btn small primary" id="conv-manual-apply" type="button">Use this rate</button>
+        <button class="btn small quiet" id="conv-manual-cancel" type="button">Cancel</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn small quiet" id="conv-manual-toggle" type="button">Enter rate manually</button>
+      </div>
+      <div class="status-line" id="conv-live-status" role="status"></div>
+    </div>
+    <details class="card ov-collapsible" id="ov-goldfuel-calc-card">
+      <summary>Gold and fuel calculator</summary>
+      <div class="ov-collapsible-body">
+        <p class="hint">Type in a quantity and get the price, using the live gold rate and the fuel prices saved above.</p>
+        <div class="scope-toggle" id="calc-type-toggle">
+          <button class="on" data-type="gold">Gold</button>
+          <button data-type="fuel">Fuel</button>
+        </div>
+        <div class="conv-row" id="calc-gold-row">
+          <div class="field">
+            <label for="calc-gold-karat">Karat</label>
+            <select id="calc-gold-karat">
+              <option value="k24">24K (pure)</option>
+              <option value="k22">22K</option>
+              <option selected="" value="k21">21K</option>
+              <option value="k18">18K</option>
+              <option value="k14">14K</option>
+              <option value="k10">10K</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="calc-gold-grams">Grams</label>
+            <input autocomplete="off" id="calc-gold-grams" inputmode="decimal" placeholder="e.g. 5" type="text" />
+          </div>
+        </div>
+        <div class="conv-row" id="calc-fuel-row" style="display: none">
+          <div class="field">
+            <label for="calc-fuel-type">Fuel type</label>
+            <select id="calc-fuel-type">
+              <option value="octane95">95 Octane</option>
+              <option value="octane98">98 Octane</option>
+              <option value="diesel">Diesel</option>
+              <option value="gas">Cooking gas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="calc-fuel-qty" id="calc-fuel-qty-label">Liters</label>
+            <input autocomplete="off" id="calc-fuel-qty" inputmode="decimal" placeholder="e.g. 20" type="text" />
+          </div>
+        </div>
+        <div class="conv-result" id="calc-result">≈ $0.00</div>
+        <div class="status-line" id="calc-status" role="status"></div>
+      </div>
+    </details>
+    <details class="card ov-collapsible" id="ov-gold-card">
+      <summary>Gold prices in Lebanon</summary>
+      <div class="ov-collapsible-body">
+        <button aria-label="Refresh gold price" class="btn small quiet" id="ov-gold-card-refresh" title="Refresh gold price" type="button">
+          <svg data-icon="refresh"></svg>Refresh gold price
+        </button>
+        <p class="hint">
+          Live spot price (XAU/USD), converted to the karats and per-gram pricing used in Lebanon, at the current exchange rate.
+        </p>
+        <div class="stat-grid" id="ov-gold-grid">
+          <div class="stat-box">
+            <div class="lbl">Ounce (oz)</div>
+            <div class="val" id="gold-oz-usd">—</div>
+            <div class="sub" id="gold-oz-lbp">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">24K · per gram</div>
+            <div class="val" id="gold-24k-usd">—</div>
+            <div class="sub" id="gold-24k-lbp">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">21K · per gram</div>
+            <div class="val" id="gold-21k-usd">—</div>
+            <div class="sub" id="gold-21k-lbp">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">18K · per gram</div>
+            <div class="val" id="gold-18k-usd">—</div>
+            <div class="sub" id="gold-18k-lbp">—</div>
+          </div>
+        </div>
+        <div class="status-line" id="gold-card-status" role="status">Fetching live price…</div>
+      </div>
+    </details>
+    <details class="card ov-collapsible" id="ov-fuel-card">
+      <summary>Fuel prices in Lebanon</summary>
+      <div class="ov-collapsible-body">
+        <p class="hint">
+          Lebanon's Ministry of Energy &amp; Water sets these weekly and there's no official live feed for them, so this tries a best-effort
+          automatic check against <a href="https://www.thefuelprice.com/Flb/en" rel="noopener" target="_blank">thefuelprice.com</a>, then
+          <a href="https://www.iptgroup.com.lb/ipt/en/our-stations/fuel-prices" rel="noopener" target="_blank">IPT</a>, then
+          <a href="https://www.globalpetrolprices.com/Lebanon/" rel="noopener" target="_blank">globalpetrolprices.com</a> as backups, and
+          falls back to manual entry if all three are unavailable — you can also check
+          <a href="https://en.dgo.gov.lb/prices" rel="noopener" target="_blank">the Ministry's price list</a> yourself and type this week's
+          figures in below.
+        </p>
+        <div class="btn-row">
+          <button class="btn small quiet" id="fuel-live-fetch-btn" type="button"><svg data-icon="refresh"></svg>Check live prices</button>
+          <div class="field">
+            <label for="fuel-source-pref">Source</label>
+            <select id="fuel-source-pref">
+              <option value="auto">Auto (try all, in order)</option>
+              <option value="tfp">thefuelprice.com only</option>
+              <option value="ipt">IPT only</option>
+              <option value="gpp">globalpetrolprices.com only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fuel-proxy-pref">Fetch via</label>
+            <select id="fuel-proxy-pref">
+              <option value="auto">Auto (try all, in order)</option>
+              <option value="jina">Jina Reader (renders JS)</option>
+              <option value="allorigins">AllOrigins</option>
+              <option value="corsproxy">CORSProxy.io</option>
+              <option value="codetabs">CodeTabs</option>
+              <option value="thingproxy">ThingProxy</option>
+            </select>
+          </div>
+        </div>
+        <div class="status-line" id="fuel-live-status" role="status"></div>
+        <div class="conv-row">
+          <div class="field">
+            <label for="fuel-95-lbp">95 Octane (LBP / liter)</label>
+            <input autocomplete="off" id="fuel-95-lbp" inputmode="decimal" placeholder="e.g. 117,350" type="text" />
+          </div>
+          <div class="field">
+            <label for="fuel-98-lbp">98 Octane (LBP / liter)</label>
+            <input autocomplete="off" id="fuel-98-lbp" inputmode="decimal" placeholder="e.g. 120,850" type="text" />
+          </div>
+        </div>
+        <div class="conv-row">
+          <div class="field">
+            <label for="fuel-diesel-lbp">Diesel (LBP / liter)</label>
+            <input autocomplete="off" id="fuel-diesel-lbp" inputmode="decimal" placeholder="e.g. 92,350" type="text" />
+          </div>
+          <div class="field">
+            <label for="fuel-gas-lbp">Cooking gas (LBP / 10kg bottle)</label>
+            <input autocomplete="off" id="fuel-gas-lbp" inputmode="decimal" placeholder="optional" type="text" />
+          </div>
+        </div>
+        <div class="conv-row">
+          <div class="field">
+            <label for="fuel-asof">As of</label>
+            <input id="fuel-asof" type="date" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn small primary" id="fuel-save-btn" type="button">Save prices</button>
+        </div>
+        <div class="status-line" id="fuel-save-status" role="status"></div>
+      </div>
+    </details>
+  </div>
+</div>

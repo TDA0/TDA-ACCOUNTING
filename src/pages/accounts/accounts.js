@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { ACCOUNT_TYPES, accountTypeIcon, accountTypeLabel } from '../../state.js';
 import { $ } from '../../utils/format.js';
@@ -38,11 +39,11 @@ export function renderAccountList(){
       <div class="acct-balance ${balCls}">${fmtByCurrency(bal, a.currency)}</div>
       <div class="acct-actions">
         ${isOpen ? `
-          <button class="btn ghost-teal small acct-edit">✏️ Edit</button>
-          <button class="btn ghost small acct-del">🗑️ Delete</button>
-          <button class="btn icon subtle acct-close" title="Close">✖</button>
+          <button class="btn quiet small acct-edit">Edit</button>
+          <button class="btn danger-quiet small acct-del">Delete</button>
+          <button aria-label="Close" class="btn icon quiet acct-close" title="Close">${icon('close')}</button>
         ` : `
-          <button class="btn icon subtle acct-toggle" title="Edit or delete">✏️</button>
+          <button aria-label="Edit or delete" class="btn icon quiet acct-toggle" title="Edit or delete">${icon('edit')}</button>
         `}
       </div>
     </div>
@@ -62,9 +63,9 @@ export function renderAccountList(){
       const btn = ev.currentTarget;
       if(btn.dataset.confirm !== '1'){
         btn.dataset.confirm = '1';
-        btn.textContent = '⚠️ Confirm?';
+        btn.textContent = 'Confirm?';
         btn.classList.add('confirming');
-        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = '🗑️ Delete'; btn.classList.remove('confirming'); } }, 2500);
+        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
       } else {
         expandedAcct = null;
         deleteAccount(id);
@@ -84,8 +85,8 @@ function startAcctEdit(row, acct){
       <span class="acct-edit-currency">${escapeHtml(acct.currency)} (fixed)</span>
     </div>
     <div class="acct-actions">
-      <button class="btn small brass acct-save">💾 Save</button>
-      <button class="btn small subtle acct-cancel">✖ Cancel</button>
+      <button class="btn small primary acct-save">Save</button>
+      <button class="btn small quiet acct-cancel">Cancel</button>
     </div>
   `;
   row.querySelector('.acct-edit-balance').addEventListener('input', (ev)=>{

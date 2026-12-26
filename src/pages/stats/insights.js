@@ -13,12 +13,12 @@ import { escapeHtml } from '../../utils/amount-input.js';
 // news (green) and a drop is bad (red). Spending keeps the default, where
 // a rise is bad and a drop is good.
 export function pctChangeHtml(curr, prev, higherIsGood, fmtFn){
-  const good = 'var(--green-ok)', bad = 'var(--brick)';
-  if(prev <= 0) return curr > 0 ? '<span style="color:' + (higherIsGood ? good : bad) + ';">▲ +' + (fmtFn || fmtUSD)(curr) + '</span>' : '—';
+  const good = 'trend-good', bad = 'trend-bad';
+  if(prev <= 0) return curr > 0 ? '<span class="' + (higherIsGood ? good : bad) + '">▲ +' + (fmtFn || fmtUSD)(curr) + '</span>' : '—';
   const pct = Math.round(((curr - prev) / prev) * 100);
-  if(pct === 0) return '<span style="color:var(--muted);">flat</span>';
+  if(pct === 0) return '<span class="val-note">flat</span>';
   const up = pct > 0;
-  return `<span style="color:${up === !!higherIsGood ? good : bad};">${up?'▲':'▼'} ${Math.abs(pct)}%</span>`;
+  return `<span class="${up === !!higherIsGood ? good : bad}">${up?'▲':'▼'} ${Math.abs(pct)}%</span>`;
 }
 
 function topCategoryOf(byCat){
@@ -102,9 +102,9 @@ export function extraInsightsHtml(s, prevS, daysInPeriod, list, curr='USD', opts
   // Secondary figures go last so the headline ones (vs previous period, top
   // category, daily average, biggest changes) are what you see first.
   const late = [];
-  boxes.push(`<div class="stat-box"><div class="lbl">Spending vs previous period</div><div class="val" style="font-size:15px;">${pctChangeHtml(relExpense, relExpensePrev, false, fmt)}</div></div>`);
-  boxes.push(`<div class="stat-box"><div class="lbl">Income vs previous period</div><div class="val" style="font-size:15px;">${pctChangeHtml(relInflow, relInflowPrev, true, fmt)}</div></div>`);
-  boxes.push(`<div class="stat-box expense"><div class="lbl">Top spending category</div><div class="val">${top ? escapeHtml(top.name) + '<br><span style="font-size:11.5px;color:var(--muted);font-weight:500;">≈ '+fmt(top[relKey] !== undefined ? top[relKey] : top.relUSD)+'</span>' : '—'}</div></div>`);
+  boxes.push(`<div class="stat-box"><div class="lbl">Spending vs previous period</div><div class="val">${pctChangeHtml(relExpense, relExpensePrev, false, fmt)}</div></div>`);
+  boxes.push(`<div class="stat-box"><div class="lbl">Income vs previous period</div><div class="val">${pctChangeHtml(relInflow, relInflowPrev, true, fmt)}</div></div>`);
+  boxes.push(`<div class="stat-box expense"><div class="lbl">Top spending category</div><div class="val">${top ? escapeHtml(top.name) + '<br><span class="val-note">≈ '+fmt(top[relKey] !== undefined ? top[relKey] : top.relUSD)+'</span>' : '—'}</div></div>`);
   if(daysInPeriod > 1){
     boxes.push(`<div class="stat-box"><div class="lbl">Average daily spending</div><div class="val">≈ ${fmt(relExpense / avgDays)}</div></div>`);
   }
@@ -112,7 +112,7 @@ export function extraInsightsHtml(s, prevS, daysInPeriod, list, curr='USD', opts
     boxes.push(`<div class="stat-box"><div class="lbl">Average monthly spending</div><div class="val">≈ ${fmt(relExpense / monthsInPeriod)}</div></div>`);
   }
   if(usdShare !== null){
-    late.push(`<div class="stat-box"><div class="lbl">Currency split (expenses)</div><div class="val" style="font-size:14px;">${usdShare}% USD · ${100-usdShare}% LBP</div></div>`);
+    late.push(`<div class="stat-box"><div class="lbl">Currency split (expenses)</div><div class="val">${usdShare}% USD · ${100-usdShare}% LBP</div></div>`);
   }
   late.push(`<div class="stat-box"><div class="lbl">Median expense</div><div class="val">${median === null ? '—' : '≈ '+fmt(median)}</div></div>`);
   late.push(`<div class="stat-box"><div class="lbl">Categories used</div><div class="val">${uniqueCats}</div></div>`);
@@ -120,12 +120,12 @@ export function extraInsightsHtml(s, prevS, daysInPeriod, list, curr='USD', opts
   // ---- new insights ----
   const freqCat = topCategoryByFrequency(list);
   if(freqCat){
-    late.push(`<div class="stat-box expense"><div class="lbl">Most frequent expense</div><div class="val">${escapeHtml(freqCat.name)}<br><span style="font-size:11.5px;color:var(--muted);font-weight:500;">${freqCat.count} ${freqCat.count===1?'time':'times'}</span></div></div>`);
+    late.push(`<div class="stat-box expense"><div class="lbl">Most frequent expense</div><div class="val">${escapeHtml(freqCat.name)}<br><span class="val-note">${freqCat.count} ${freqCat.count===1?'time':'times'}</span></div></div>`);
   }
   const mover = biggestMoverCategory(s.expenseByCat, prevS ? prevS.expenseByCat : null, relKey);
   if(mover){
     const up = mover.delta > 0;
-    boxes.push(`<div class="stat-box"><div class="lbl">Biggest category change</div><div class="val" style="font-size:14px;">${escapeHtml(mover.name)}<br><span style="font-size:13px;color:${up?'var(--brick)':'var(--green-ok)'};">${up?'▲':'▼'} ${fmt(Math.abs(mover.delta))}</span></div></div>`);
+    boxes.push(`<div class="stat-box"><div class="lbl">Biggest category change</div><div class="val">${escapeHtml(mover.name)}<br><span class="${up ? 'trend-bad' : 'trend-good'}">${up?'▲':'▼'} ${fmt(Math.abs(mover.delta))}</span></div></div>`);
   }
   if(daysInPeriod > 1){
     const perDay = perDayExpenseTotals(list, relFn);
@@ -134,7 +134,7 @@ export function extraInsightsHtml(s, prevS, daysInPeriod, list, curr='USD', opts
       let bestDate = dates[0];
       dates.forEach(d=>{ if(perDay[d] > perDay[bestDate]) bestDate = d; });
       const bd = new Date(bestDate+'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
-      boxes.push(`<div class="stat-box expense"><div class="lbl">Highest spending day</div><div class="val">${bd}<br><span style="font-size:11.5px;color:var(--muted);font-weight:500;">≈ ${fmt(perDay[bestDate])}</span></div></div>`);
+      boxes.push(`<div class="stat-box expense"><div class="lbl">Highest spending day</div><div class="val">${bd}<br><span class="val-note">≈ ${fmt(perDay[bestDate])}</span></div></div>`);
     }
     // No-spend days only count days that have actually elapsed — a
     // future-dated or still-in-progress period shouldn't get credited
@@ -146,7 +146,7 @@ export function extraInsightsHtml(s, prevS, daysInPeriod, list, curr='USD', opts
       if(periodStart <= elapsedEnd){
         const elapsedDays = Math.round((new Date(elapsedEnd+'T00:00:00') - new Date(periodStart+'T00:00:00'))/86400000) + 1;
         const noSpendDays = elapsedDays - dates.filter(d => d <= elapsedEnd).length;
-        boxes.push(`<div class="stat-box"><div class="lbl">No-spend days</div><div class="val">${noSpendDays} <span style="font-size:11.5px;color:var(--muted);font-weight:500;">of ${elapsedDays}</span></div></div>`);
+        boxes.push(`<div class="stat-box"><div class="lbl">No-spend days</div><div class="val">${noSpendDays} <span class="val-note">of ${elapsedDays}</span></div></div>`);
       }
     }
   }
@@ -156,7 +156,7 @@ export function extraInsightsHtml(s, prevS, daysInPeriod, list, curr='USD', opts
   // comparison would miss.
   if(opts.yoyS){
     const relExpenseYoy = opts.yoyS[curr==='USD'?'expenseRelUSD':'expenseRelLBP'];
-    boxes.push(`<div class="stat-box"><div class="lbl">Spending vs same month last year</div><div class="val" style="font-size:15px;">${pctChangeHtml(relExpense, relExpenseYoy)}</div></div>`);
+    boxes.push(`<div class="stat-box"><div class="lbl">Spending vs same month last year</div><div class="val">${pctChangeHtml(relExpense, relExpenseYoy)}</div></div>`);
   }
 
   boxes.push(...late);
@@ -176,13 +176,13 @@ export function categoryTableHtml(byCat, title, opts){
     return `<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-bar"><i style="width:${Math.max(2, Math.min(100, p)).toFixed(1)}%"></i></span><span class="rpt-share-pct">${label}</span></div></td>`;
   };
   const rows = sorted
-    .map(c => `<tr><td>${escapeHtml(c)}</td><td style="text-align:right;">${fmtUSD(byCat[c].USD)}</td><td style="text-align:right;">${fmtLBP(byCat[c].LBP)}</td>${showShare ? shareCell(byCat[c].relUSD) : ''}</tr>`)
+    .map(c => `<tr><td>${escapeHtml(c)}</td><td class="num">${fmtUSD(byCat[c].USD)}</td><td class="num">${fmtLBP(byCat[c].LBP)}</td>${showShare ? shareCell(byCat[c].relUSD) : ''}</tr>`)
     .join('');
   return `
     <table class="report-table">
-      <thead><tr><th>${title}</th><th style="text-align:right;">USD</th><th style="text-align:right;">LBP</th>${showShare ? '<th class="rpt-share-h">Share</th>' : ''}</tr></thead>
+      <thead><tr><th>${title}</th><th class="num">USD</th><th class="num">LBP</th>${showShare ? '<th class="rpt-share-h">Share</th>' : ''}</tr></thead>
       <tbody>${rows}
-        <tr class="total-row"><td>Total</td><td style="text-align:right;">${fmtUSD(totals.USD)}</td><td style="text-align:right;">${fmtLBP(totals.LBP)}</td>${showShare ? '<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-pct" style="margin-left:auto;">100%</span></div></td>' : ''}</tr>
+        <tr class="total-row"><td>Total</td><td class="num">${fmtUSD(totals.USD)}</td><td class="num">${fmtLBP(totals.LBP)}</td>${showShare ? '<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-pct" style="margin-left:auto;">100%</span></div></td>' : ''}</tr>
       </tbody>
     </table>
   `;
@@ -196,12 +196,12 @@ export function categoryBarsHtml(byCat, title, curr='USD'){
     .sort((a,b)=> b.relUSD - a.relUSD);
   const max = Math.max(1, ...ranked.map(r=> r.relUSD));
   return `
-    <h4 style="font-family:'Fraunces',serif;color:var(--forest);font-size:14px;margin:14px 0 8px;">${title}</h4>
+    <h4>${title}</h4>
     ${ranked.map(r=>{
       const pct = Math.round((r.relUSD / max) * 100);
       return `
         <div class="cat-bar-row">
-          <div class="cbl"><span>${escapeHtml(r.c)}</span><span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:11.5px;">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
+          <div class="cbl"><span>${escapeHtml(r.c)}</span><span class="cbl-amount">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
           <div class="track"><div class="fill" style="width:${pct}%;"></div></div>
         </div>
       `;

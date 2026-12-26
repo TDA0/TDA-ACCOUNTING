@@ -61,15 +61,13 @@ export function renderProfile(){
   $('profile-balance-usd').textContent = fmtUSD(bal.usd) + ' left';
   $('profile-balance-lbp').textContent = fmtLBP(bal.lbp) + ' left';
   const balCard = $('profile-balance-card');
-  balCard.style.background = (bal.usd < 0 || bal.lbp < 0)
-    ? 'linear-gradient(135deg, var(--brick) 0%, #7a332a 100%)'
-    : 'linear-gradient(135deg, var(--forest) 0%, var(--forest-2) 100%)';
+  balCard.classList.toggle('is-negative', bal.usd < 0 || bal.lbp < 0);
   if(state.currentUser){
     const joined = state.currentUser.created_at
       ? new Date(state.currentUser.created_at).toLocaleDateString('en-US', {year:'numeric', month:'long', day:'numeric'})
       : '—';
     info.innerHTML = `
-      ${state.isAdminUser ? `<div class="profile-row"><span class="lbl">Role</span><span class="val"><span class="sync-badge admin">🛠️ Admin</span> <button class="btn small subtle tab-btn" data-tab="admin" id="profile-open-admin-btn" type="button" style="margin-left:8px;">🛠️ Open Admin panel</button></span></div>` : ''}
+      ${state.isAdminUser ? `<div class="profile-row"><span class="lbl">Role</span><span class="val"><span class="sync-badge admin">Admin</span> <button class="btn small quiet tab-btn" data-tab="admin" id="profile-open-admin-btn" type="button">Open Admin panel</button></span></div>` : ''}
       <div class="profile-row"><span class="lbl">Email</span><span class="val">${escapeHtml(state.currentUser.email || '')}</span></div>
       <div class="profile-row"><span class="lbl">Member since</span><span class="val">${joined}</span></div>
       <div class="profile-row"><span class="lbl">Total entries</span><span class="val">${state.entries.length}</span></div>
@@ -77,8 +75,8 @@ export function renderProfile(){
     `;
     actions.innerHTML = `
       <div class="btn-row">
-        <button class="btn ghost-teal" id="btn-change-password">🔒 Change password</button>
-        <button class="btn ghost" id="btn-signout">🚪 Sign out</button>
+        <button class="btn quiet" id="btn-change-password">Change password</button>
+        <button class="btn danger-quiet" id="btn-signout">Sign out</button>
       </div>`;
     $('btn-signout').addEventListener('click', async ()=>{
       await finishPendingSaves();
@@ -93,14 +91,14 @@ export function renderProfile(){
       <div class="profile-row"><span class="lbl">Sync</span><span class="val"><span class="sync-badge local"><span class="dot"></span>This device only</span></span></div>
     `;
     actions.innerHTML = isSupabaseConfigured
-      ? `<p style="font-size:13px;color:var(--muted);margin:0 0 12px;">You're browsing without an account, so your ledger only lives in this browser. Create an account to sync it across your devices.</p>
-         <button class="btn brass" id="btn-goto-signup">✨ Create an account</button>`
-      : `<p style="font-size:13px;color:var(--muted);margin:0;">☁️ Cloud sync isn't turned on for this copy yet — see <b>README.md</b> for the 5-minute free Supabase setup, or keep using it locally on this device.</p>`;
+      ? `<p class="hint">You're browsing without an account, so your ledger only lives in this browser. Create an account to sync it across your devices.</p>
+         <button class="btn primary" id="btn-goto-signup">Create an account</button>`
+      : `<p class="hint">Cloud sync isn't turned on for this copy yet — see <b>README.md</b> for the 5-minute free Supabase setup, or keep using it locally on this device.</p>`;
     if(isSupabaseConfigured){
       $('btn-goto-signup').addEventListener('click', ()=>{
         state.localOnlyMode = false;
         $('main-app').style.display = 'none';
-        $('auth-screen').style.display = 'flex';
+        $('auth-screen').style.display = 'grid';
         setAuthTab('signup');
       });
     }

@@ -46,7 +46,7 @@ function renderCalendarDayGrid(){
     const isToday = dateStr === todayStr;
     const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : '');
     cellsHtml += `
-      <div class="cal-cell${hasData ? ' has-data' : ''}${isToday ? ' today' : ''}" data-date="${dateStr}" data-net="${Number(net)||0}" data-count="${list.length}">
+      <div class="cal-cell${hasData ? ' has-data' : ''}${isToday ? ' today' : ''}" data-date="${dateStr}"${hasData ? ' role="button" tabindex="0"' : ''} data-net="${Number(net)||0}" data-count="${list.length}">
         <span class="cn">${day}</span>
         ${hasData ? `<span class="cv ${valClass}">${calFmt(net, cur)}</span>` : ''}
       </div>
@@ -90,7 +90,7 @@ function renderCalendarMonthGrid(){
     const isCurrent = (y === now.getFullYear() && m === now.getMonth());
     const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : 'zero');
     cellsHtml += `
-      <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-month="${m}" data-net="${Number(net)||0}" data-count="${list.length}">
+      <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-month="${m}"${hasData ? ' role="button" tabindex="0"' : ''} data-net="${Number(net)||0}" data-count="${list.length}">
         <span class="cmn">${MONTH_NAMES[m].slice(0,3)}</span>
         <span class="cmv ${valClass}">${hasData ? calFmt(net, cur) : '—'}</span>
       </div>
@@ -135,7 +135,7 @@ function renderCalendarYearGrid(){
     const isCurrent = y === now.getFullYear();
     const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : 'zero');
     cellsHtml += `
-      <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-year="${y}" data-net="${Number(net)||0}" data-count="${list.length}">
+      <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-year="${y}"${hasData ? ' role="button" tabindex="0"' : ''} data-net="${Number(net)||0}" data-count="${list.length}">
         <span class="cmn">${y}</span>
         <span class="cmv ${valClass}">${hasData ? calFmt(net, cur) : '—'}</span>
       </div>
@@ -168,9 +168,9 @@ function renderCalendarYearGrid(){
 export function renderCalendar(){
   const detail = $('cal-day-detail');
   detail.classList.remove('filled');
-  const hint = calState.scope === 'day' ? '👆 Tap any day to see its full total'
-    : calState.scope === 'month' ? '👆 Tap any month to see its full total'
-    : '👆 Tap any year to see its full total';
+  const hint = calState.scope === 'day' ? 'Tap any day to see its full total'
+    : calState.scope === 'month' ? 'Tap any month to see its full total'
+    : 'Tap any year to see its full total';
   detail.innerHTML = `<span class="cdd-label">${hint}</span>`;
   const total = calState.scope === 'day' ? renderCalendarDayGrid()
     : calState.scope === 'month' ? renderCalendarMonthGrid()

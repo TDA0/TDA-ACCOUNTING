@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
@@ -88,11 +89,11 @@ export function renderBudgetCatList(){
           <span class="budget-item-name">${escapeHtml(b.category)}</span>
           <div class="budget-item-actions">
             ${isOpen ? `
-              <button class="btn ghost-teal small budget-edit">✏️ Edit</button>
-              <button class="btn ghost small budget-del">🗑️ Delete</button>
-              <button class="btn icon subtle budget-close" title="Close">✖</button>
+              <button class="btn quiet small budget-edit">Edit</button>
+              <button class="btn danger-quiet small budget-del">Delete</button>
+              <button aria-label="Close" class="btn icon quiet budget-close" title="Close">${icon('close')}</button>
             ` : `
-              <button class="btn icon subtle budget-toggle" title="Edit or delete">✏️</button>
+              <button aria-label="Edit or delete" class="btn icon quiet budget-toggle" title="Edit or delete">${icon('edit')}</button>
             `}
           </div>
         </div>
@@ -117,9 +118,9 @@ export function renderBudgetCatList(){
       const btn = ev.currentTarget;
       if(btn.dataset.confirm !== '1'){
         btn.dataset.confirm = '1';
-        btn.textContent = '⚠️ Confirm?';
+        btn.textContent = 'Confirm?';
         btn.classList.add('confirming');
-        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = '🗑️ Delete'; btn.classList.remove('confirming'); } }, 2500);
+        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
       } else {
         state.expandedBudgetId = null;
         deleteBudgetCategory(id);
@@ -131,14 +132,14 @@ export function renderBudgetCatList(){
 function startBudgetEdit(row, b){
   const head = row.querySelector('.budget-item-head');
   head.innerHTML = `
-    <div style="display:flex;flex-wrap:wrap;gap:8px;flex:1;align-items:center;">
+    <div class="budget-edit-form">
       <span class="budget-item-name">${escapeHtml(b.category)}</span>
-      <input type="text" inputmode="decimal" autocomplete="off" value="${b.usd ? formatAmountValue(String(b.usd)) : ''}" class="budget-edit-usd" placeholder="USD/month" style="width:100px;">
-      <input type="text" inputmode="decimal" autocomplete="off" value="${b.lbp ? formatAmountValue(String(b.lbp)) : ''}" class="budget-edit-lbp" placeholder="LBP/month" style="width:110px;">
+      <input type="text" inputmode="decimal" autocomplete="off" value="${b.usd ? formatAmountValue(String(b.usd)) : ''}" class="budget-edit-usd" placeholder="USD/month">
+      <input type="text" inputmode="decimal" autocomplete="off" value="${b.lbp ? formatAmountValue(String(b.lbp)) : ''}" class="budget-edit-lbp" placeholder="LBP/month">
     </div>
     <div class="budget-item-actions">
-      <button class="btn small brass budget-save">💾 Save</button>
-      <button class="btn small subtle budget-cancel">✖ Cancel</button>
+      <button class="btn small primary budget-save">Save</button>
+      <button class="btn small quiet budget-cancel">Cancel</button>
     </div>
   `;
   head.querySelector('.budget-edit-usd').addEventListener('input', ev=>{ ev.target.value = formatAmountValue(ev.target.value); });
@@ -207,7 +208,7 @@ export function renderDashboardBudgets(){
   }).join('');
 
   if(!overallUsd && !overallLbp && !catBlocks){
-    wrap.innerHTML = '<div class="budget-empty">No budgets set yet — head to the 🎯 Budgets tab to add one.</div>';
+    wrap.innerHTML = '<div class="budget-empty">No budgets yet. Add one on the Budgets page.</div>';
     return;
   }
 
@@ -232,7 +233,7 @@ export function renderOverviewBills(){
   if(!wrap) return;
   const list = billsActiveAsOf(todayISO());
   if(list.length === 0){
-    wrap.innerHTML = '<div class="budget-empty">No bills yet — head to the 🧾 Bills tab to add one.</div>';
+    wrap.innerHTML = '<div class="budget-empty">No bills yet. Add one on the Bills page.</div>';
     return;
   }
   wrap.innerHTML = list.map(b=>{
@@ -245,9 +246,9 @@ export function renderOverviewBills(){
           <span class="budget-item-name">${escapeHtml(b.name)}</span>
           <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;">
+        <div class="budget-item-foot">
           <span>${amtHtml} · ${billDueLabel(b)}</span>
-          <button class="btn small ${paid?'subtle':'brass'} ov-bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? '↩️ Mark unpaid' : '✅ Mark paid'}</button>
+          <button class="btn small ${paid?'quiet':'primary'} ov-bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? 'Mark unpaid' : 'Mark paid'}</button>
         </div>
       </div>
     `;

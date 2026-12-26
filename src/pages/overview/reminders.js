@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
@@ -30,7 +31,7 @@ function pushBudgetReminder(list, label, currency, cap, spentAmt, monthKey, scop
   const text = st.over
     ? `You've gone over your ${label} budget (${currency}) by ${fmtByCurrency(Math.abs(st.remaining), currency)} this month.`
     : `You've used ${st.pct}% of your ${label} budget (${currency}) this month.`;
-  list.push({ id, icon: st.over ? '🚨' : '🎯', urgent: !!st.over, text });
+  list.push({ id, icon: st.over ? 'warning' : 'budgets', urgent: !!st.over, text });
 }
 // Pure function: reads recurring/budgets/entries + prefs + dismissals,
 // returns the current reminder list. Never mutates anything, so it's
@@ -51,7 +52,7 @@ export function computeReminders(){
       const when = days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
       const amt = fmtByCurrency(rule.amount, rule.currency);
       const label = rule.name || rule.category || 'A recurring payment';
-      list.push({ id, icon:'🔁', urgent: days <= 1, text:`${label} (${amt}) is due ${when}.` });
+      list.push({ id, icon:'recurring', urgent: days <= 1, text:`${label} (${amt}) is due ${when}.` });
     });
 
     billsActiveAsOf(today).forEach(bill=>{
@@ -73,7 +74,7 @@ export function computeReminders(){
       const text = overdue
         ? `${bill.name} (${amt}) is overdue for ${billPeriodLabel(bill)}.`
         : `${bill.name} (${amt}) is due ${when}.`;
-      list.push({ id, icon:'🧾', urgent: overdue || (dueDate === today), text });
+      list.push({ id, icon:'bills', urgent: overdue || (dueDate === today), text });
     });
   }
 
@@ -115,7 +116,7 @@ export function renderReminders(){
   // reminders exist on load, never one toast per reminder.
   if(list.length > 0 && !state.remindersToastedOnce){
     state.remindersToastedOnce = true;
-    toast(list.length === 1 ? '🔔 You have 1 reminder' : `🔔 You have ${list.length} reminders`);
+    toast(list.length === 1 ? 'You have 1 reminder' : `You have ${list.length} reminders`);
   }
 
   const enabledChk = $('rem-toggle-enabled');
@@ -139,9 +140,9 @@ export function renderReminders(){
   }
   wrap.innerHTML = list.map(r => `
     <div class="reminder-item ${r.urgent ? 'urgent' : ''}" data-id="${escapeHtml(r.id)}">
-      <span class="reminder-icon">${r.icon}</span>
+      <span class="reminder-icon">${icon(r.icon)}</span>
       <span class="reminder-text">${escapeHtml(r.text)}</span>
-      <button type="button" class="reminder-dismiss" title="Dismiss">✖</button>
+      <button aria-label="Dismiss" type="button" class="reminder-dismiss" title="Dismiss">${icon('close')}</button>
     </div>
   `).join('');
   wrap.querySelectorAll('.reminder-item').forEach(row=>{

@@ -28,15 +28,15 @@ async function fetchOverviewLiveRate(){
     valEl.textContent = '1 USD = ' + Math.round(rate).toLocaleString('en-US') + ' LBP';
     const now = new Date();
     subEl.textContent = 'Updated ' + now.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
-    subEl.style.color = 'var(--muted)';
+    subEl.dataset.tone = 'muted';
   }catch(e){
     if(lastLiveRateLBP){
       valEl.textContent = '1 USD = ' + Math.round(lastLiveRateLBP).toLocaleString('en-US') + ' LBP';
-      subEl.textContent = '⚠️ Using last known rate — ' + ((e && e.message) || "couldn't refresh");
+      subEl.textContent = 'Using last known rate — ' + ((e && e.message) || "couldn't refresh");
     } else {
-      subEl.textContent = '⚠️ ' + ((e && e.message) || "Couldn't fetch — check your connection");
+      subEl.textContent = '' + ((e && e.message) || "Couldn't fetch — check your connection");
     }
-    subEl.style.color = 'var(--brick)';
+    subEl.dataset.tone = 'bad';
   }finally{
     if(btn) btn.classList.remove('spinning');
   }

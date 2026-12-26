@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { entryRate } from '../../domain/exchange-rate.js';
@@ -132,8 +133,8 @@ export function renderList(){
 
   if(list.length === 0){
     wrap.innerHTML = state.entries.length === 0
-      ? '<div class="empty">📭 No entries yet. Add your first one from the "New Entry" tab.</div>'
-      : '<div class="empty">🔍 No entries match your filters.</div>';
+      ? '<div class="empty">No entries yet. Add your first one from the "New Entry" tab.</div>'
+      : '<div class="empty">No entries match your filters.</div>';
     return;
   }
   // Transfers don't have a spending/income category — instead show
@@ -157,7 +158,7 @@ export function renderList(){
     // rate is frozen on the entry, so this never shifts just because
     // today's rate is different.
     const convertedHtml = !isTransfer
-      ? `<div class="lr-converted" style="font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;margin-top:2px;">≈ ${fmtConverted(e)} @ ${entryRate(e).toLocaleString('en-US')} LBP/$</div>`
+      ? `<div class="lr-converted">≈ ${fmtConverted(e)} @ ${entryRate(e).toLocaleString('en-US')} LBP/$</div>`
       : '';
     return `
     <div class="ledger-row" data-id="${escapeHtml(e.id)}">
@@ -169,13 +170,13 @@ export function renderList(){
       </div>
       <div class="lr-amt ${escapeHtml(e.type)}">${amtHtml}${convertedHtml}</div>
       <div class="lr-actions">
-        ${e.receipt ? `<button class="btn icon subtle view-receipt-btn" data-id="${escapeHtml(e.id)}" title="View receipt">🧾</button>` : ''}
+        ${e.receipt ? `<button aria-label="View receipt" class="btn icon quiet view-receipt-btn" data-id="${escapeHtml(e.id)}" title="View receipt">${icon('bills')}</button>` : ''}
         ${e.id === state.expandedEntryId ? `
-          <button class="btn ghost-teal small edit-btn" data-id="${escapeHtml(e.id)}">✏️ Edit</button>
-          <button class="btn ghost small del-btn" data-id="${escapeHtml(e.id)}">🗑️ Delete</button>
-          <button class="btn icon subtle close-actions-btn" data-id="${escapeHtml(e.id)}" title="Close">✖</button>
+          <button class="btn quiet small edit-btn" data-id="${escapeHtml(e.id)}">Edit</button>
+          <button class="btn danger-quiet small del-btn" data-id="${escapeHtml(e.id)}">Delete</button>
+          <button aria-label="Close" class="btn icon quiet close-actions-btn" data-id="${escapeHtml(e.id)}" title="Close">${icon('close')}</button>
         ` : `
-          <button class="btn icon subtle toggle-actions-btn" data-id="${escapeHtml(e.id)}" title="Edit or delete">✏️</button>
+          <button aria-label="Edit or delete" class="btn icon quiet toggle-actions-btn" data-id="${escapeHtml(e.id)}" title="Edit or delete">${icon('edit')}</button>
         `}
       </div>
     </div>
@@ -212,9 +213,9 @@ export function renderList(){
     btn.addEventListener('click', async ()=>{
       if(btn.dataset.confirm !== '1'){
         btn.dataset.confirm = '1';
-        btn.textContent = '⚠️ Confirm?';
+        btn.textContent = 'Confirm?';
         btn.classList.add('confirming');
-        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = '🗑️ Delete'; btn.classList.remove('confirming'); } }, 2500);
+        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
       } else {
         state.entries = state.entries.filter(e => e.id !== btn.dataset.id);
         state.expandedEntryId = null;
@@ -241,7 +242,7 @@ export function setupEntries() {
     const panel = $('list-filters-panel');
     const willShow = panel.style.display === 'none';
     panel.style.display = willShow ? '' : 'none';
-    $('list-filters-toggle').innerHTML = (willShow ? '🔧 Hide filters' : '🔧 Filters') + '<span id="list-filters-badge" class="filter-badge" style="display:none;">0</span>';
+    $('list-filters-toggle').innerHTML = (willShow ? 'Hide filters' : 'Filters') + '<span id="list-filters-badge" class="filter-badge" style="display:none;">0</span>';
     updateListFilterBadge();
   });
 

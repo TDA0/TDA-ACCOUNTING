@@ -1,0 +1,104 @@
+<div class="panel" id="panel-admin">
+  <header class="page-head">
+    <div>
+      <h1>Admin</h1>
+      <p class="page-sub">Accounts, moderation and announcements. Every action is checked on the server.</p>
+    </div>
+    <div class="btn-row adm-hero-actions">
+      <span class="adm-updated" id="admin-updated"></span>
+      <button class="btn small quiet" id="admin-refresh-users"><svg data-icon="refresh"></svg>Refresh</button>
+      <button class="btn small primary" id="btn-open-notify"><svg data-icon="bell"></svg>New notification</button>
+    </div>
+  </header>
+  <div class="card" id="admin-not-ready" style="display: none">
+    <h2>Admin</h2>
+    <p>
+      Admin tools need the <code>admin-actions</code> Supabase Edge Function deployed on your project (see <b>ADMIN-SETUP.md</b>) and cloud
+      sync turned on. They can't run in local-only mode because managing other people's accounts has to happen on a trusted server, never in
+      the browser.
+    </p>
+  </div>
+  <div class="stat-grid adm-kpis" id="admin-summary-grid"></div>
+  <div class="card adm-card">
+    <div class="card-head card-head--row">
+      <div><h2>Signups — last 6 months</h2></div>
+    </div>
+    <div id="admin-growth-chart"></div>
+  </div>
+  <div class="card adm-card">
+    <div class="card-head card-head--row">
+      <div>
+        <h2>Accounts</h2>
+        <p>Search, filter and open any account to fix its ledger. Press <b>/</b> to jump to search, <b>Enter</b> to search the server.</p>
+      </div>
+      <button class="btn small quiet" id="admin-export-users"><svg data-icon="download"></svg>Export CSV</button>
+    </div>
+    <details class="adm-note">
+      <summary>About passwords</summary>
+      Passwords are one-way hashed — nobody, including Supabase, can read one back, so there is no "reveal" button. Use
+      <b>Log in as user</b> to open a real session without a password, <b>Send reset link</b> for lockouts, or
+      <b>Set new password</b> (inside the account window) to assign one directly.
+    </details>
+    <div class="adm-toolbar">
+      <div class="field">
+        <label for="admin-user-search">Search email or ID</label
+        ><input autocomplete="off" id="admin-user-search" placeholder="name@example.com" type="text" />
+      </div>
+      <div class="field">
+        <label for="admin-user-sort">Sort by</label>
+        <select id="admin-user-sort">
+          <option value="joined-desc">Newest first</option>
+          <option value="joined-asc">Oldest first</option>
+          <option value="entries-desc">Most entries</option>
+          <option value="email-asc">Email A–Z</option>
+          <option value="lastseen-desc">Last active</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="admin-user-filter">Show</label>
+        <select id="admin-user-filter">
+          <option value="all">All accounts</option>
+          <option value="active">Active</option>
+          <option value="banned">Banned</option>
+          <option value="unconfirmed">Unconfirmed</option>
+          <option value="admins">Admins</option>
+          <option value="online">Online now</option>
+        </select>
+      </div>
+    </div>
+    <div class="adm-listhead">
+      <label class="adm-selall"><input id="admin-select-all" type="checkbox" /> <span id="admin-select-all-lbl">Select all</span></label>
+      <span class="adm-count" id="admin-result-count"></span>
+    </div>
+    <div class="adm-bulk" hidden="" id="admin-bulk">
+      <b id="admin-bulk-count"></b>
+      <button class="btn small primary" id="admin-bulk-notify" type="button"><svg data-icon="bell"></svg>Notify</button>
+      <button class="btn small quiet" id="admin-bulk-export" type="button"><svg data-icon="download"></svg>Export CSV</button>
+      <button class="btn small quiet" id="admin-bulk-clear" type="button">Clear</button>
+    </div>
+    <div class="admin-list-box" id="admin-users-list"></div>
+  </div>
+  <div class="card adm-card">
+    <div class="card-head card-head--row">
+      <div>
+        <h2>Sent notifications</h2>
+        <p>Edit a notification to fix a typo or change who sees it (it updates in everyone's inbox), or delete it to pull it back.</p>
+      </div>
+      <button class="btn small quiet" id="admin-notif-refresh"><svg data-icon="refresh"></svg>Refresh</button>
+    </div>
+    <div class="admin-list-box" id="admin-notif-list"></div>
+  </div>
+  <div class="card adm-card">
+    <div class="card-head card-head--row">
+      <div>
+        <h2>Activity log</h2>
+        <p>Admin actions made from this browser (latest 100). Stored locally on this device, not on the server.</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn small quiet" id="admin-log-export" type="button"><svg data-icon="download"></svg>CSV</button>
+        <button class="btn small quiet" id="admin-log-clear" type="button">Clear</button>
+      </div>
+    </div>
+    <div class="admin-list-box" id="admin-log-list"></div>
+  </div>
+</div>

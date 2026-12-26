@@ -1,3 +1,4 @@
+import { icon } from '../icons/icons.js';
 import { state } from '../state.js';
 import { isSupabaseConfigured } from '../config.js';
 import { sharedStore } from '../services/shared-feed.js';
@@ -18,9 +19,9 @@ function notificationApplies(n){
 // "[fixed] ..."). They ignore `targets` completely, so every account —
 // including ones created after the post — sees them.
 const BOARD_KINDS = {
-  update:{ icon:'🆕', label:'Update' },
-  error:{ icon:'⚠️', label:'Known issue' },
-  fixed:{ icon:'✅', label:'Fixed' }
+  update:{ icon:'live', label:'Update' },
+  error:{ icon:'warning', label:'Known issue' },
+  fixed:{ icon:'check', label:'Fixed' }
 };
 function parseBoardPost(n){
   const m = /^\[(update|error|fixed)\]\s*/i.exec((n && n.subject) || '');
@@ -55,7 +56,7 @@ export function renderNotifications(){
   // Same one-toast-not-per-item pattern the reminders bell always used.
   if(total > 0 && !state.notifToastedOnce){
     state.notifToastedOnce = true;
-    toast(total === 1 ? '📨 You have 1 new message' : `📨 You have ${total} new messages`);
+    toast(total === 1 ? 'You have 1 new message' : `You have ${total} new messages`);
   }
 }
 export function renderNotifPopoverList(){
@@ -71,8 +72,8 @@ export function renderNotifPopoverList(){
     const when = n.date ? new Date(n.date).toLocaleString() : '';
     return `
       <div class="reminder-item ${isUnread ? 'urgent' : ''}" data-id="${escapeHtml(n.id)}">
-        <span class="reminder-icon">${isUnread ? '🔵' : '📨'}</span>
-        <span class="reminder-text"><b>${escapeHtml(n.subject || '')}</b><br>${escapeHtml(n.body || '')}${when ? `<br><span style="color:var(--muted);font-size:11px;">${escapeHtml(when)}</span>` : ''}</span>
+        <span class="reminder-icon">${icon(isUnread ? 'bell' : 'message')}</span>
+        <span class="reminder-text"><b>${escapeHtml(n.subject || '')}</b><br>${escapeHtml(n.body || '')}${when ? `<br><span class="val-note">${escapeHtml(when)}</span>` : ''}</span>
       </div>
     `;
   }).join('');
@@ -103,12 +104,12 @@ export function renderUpdatesList(){
     const isUnread = !state.readNotificationIds.includes(n.id);
     return `
       <div class="reminder-item upd-item k-${info.kind} ${info.kind === 'error' ? 'urgent' : ''}" data-id="${escapeHtml(n.id)}">
-        <span class="reminder-icon">${k.icon}</span>
+        <span class="reminder-icon">${icon(k.icon)}</span>
         <span class="reminder-text">
           <span class="upd-kind">${k.label}${isUnread ? ' · new' : ''}</span><br>
           <b>${escapeHtml(info.title)}</b><br>${escapeHtml(n.body || '')}
-          ${when ? `<br><span style="color:var(--muted);font-size:11px;">${escapeHtml(when)}</span>` : ''}
-          ${state.isAdminUser ? `<span class="upd-item-actions"><button type="button" class="upd-edit">✏️ Edit</button><button type="button" class="upd-del">🗑️ Delete</button></span>` : ''}
+          ${when ? `<br><span class="val-note">${escapeHtml(when)}</span>` : ''}
+          ${state.isAdminUser ? `<span class="upd-item-actions"><button type="button" class="upd-edit">Edit</button><button type="button" class="upd-del">Delete</button></span>` : ''}
         </span>
       </div>`;
   }).join('');
@@ -123,7 +124,7 @@ function openUpdCompose(existing){
   $('upd-kind').value = info ? info.kind : 'update';
   $('upd-title').value = info ? info.title : '';
   $('upd-body').value = existing ? (existing.body || '') : '';
-  $('upd-post').textContent = existing ? '💾 Save changes' : '📤 Post';
+  $('upd-post').textContent = existing ? 'Save changes' : 'Post';
 }
 function closeUpdCompose(){
   $('upd-compose').style.display = 'none';

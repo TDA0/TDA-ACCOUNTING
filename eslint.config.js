@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist', 'dist-test', 'node_modules'] },
+  { ignores: ['tests/.*', 'dist', 'dist-test', 'node_modules'] },
   js.configs.recommended,
   {
     files: ['src/**/*.js'],
@@ -13,6 +13,6 @@ export default [
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
     },
   },
-  { files: ['tests/**/*.js', '*.config.js', 'scripts/**/*.js', 'docs/**/*.{js,mjs}'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  { files: ['tests/**/*.js', '*.config.js', 'tests/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ['tests/**/*.js'], languageOptions: { sourceType: 'commonjs' } },
 ];

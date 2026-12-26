@@ -55,7 +55,7 @@ function showBannedLockScreen(info){
   const until = info && info.until ? new Date(info.until).toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}) : null;
   $('banned-lock-reason').textContent = reason ? 'Reason: ' + reason : 'No reason was recorded for this ban.';
   $('banned-lock-until').textContent = until ? ('Banned until ' + until) : 'This ban does not expire.';
-  $('banned-lock-screen').style.display = 'flex';
+  $('banned-lock-screen').style.display = 'grid';
 }
 
 export function setupBanWatch() {

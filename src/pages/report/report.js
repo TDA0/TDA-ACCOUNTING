@@ -19,7 +19,7 @@ function monthSection(y, m, idx){
   const s = computeStats(list);
   return `
     <div class="month-block">
-      <h4>${idx !== null ? `<span class="idx">${idx}</span> ` : ''}${MONTH_NAMES[m]} ${y} <span style="font-family:'Space Mono',monospace;font-size:11.5px;color:var(--muted);font-weight:400;">(${s.count} ${s.count === 1 ? 'entry' : 'entries'})</span></h4>
+      <h4>${idx !== null ? `<span class="idx">${idx}</span> ` : ''}${MONTH_NAMES[m]} ${y} <span style="font-size:11.5px;color:var(--ink-soft);font-weight:400;">(${s.count} ${s.count === 1 ? 'entry' : 'entries'})</span></h4>
       ${reportSummaryHtml(s, list, 'daily', {compact:true})}
       ${categoryTableHtml(s.expenseByCat, 'Expense category', {share:true})}
       ${categoryTableHtml(s.incomeByCat, 'Income category', {share:true})}
@@ -51,7 +51,7 @@ function billsReportSectionHtml(y, mZeroIndexed, withIdx, idxLabel){
     const bucket = (b.paidPeriods && b.paidPeriods[key]) ? 'paid' : 'unpaid';
     totals[cur][bucket] += Number(b.amount) || 0;
   });
-  const heading = withIdx ? `<h3><span class="idx">${idxLabel}</span>Bills</h3>` : `<h5 style="font-family:'Fraunces',serif;color:var(--forest);font-size:13px;margin:14px 0 6px;">Bills</h5>`;
+  const heading = withIdx ? `<h3><span class="idx">${idxLabel}</span>Bills</h3>` : `<h5 style="color:var(--sheet-brand);font-size:13px;margin:14px 0 6px;">Bills</h5>`;
   return `
     <div class="${withIdx ? 'report-section' : ''}">
       ${heading}
@@ -59,7 +59,7 @@ function billsReportSectionHtml(y, mZeroIndexed, withIdx, idxLabel){
         <thead><tr><th>Bill</th><th>Category</th><th>Due</th><th style="text-align:right;">Amount</th><th style="text-align:center;">Status</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      <p style="font-size:12px;color:var(--muted);margin-top:6px;">Unpaid: ${fmtUSD(totals.USD.unpaid)} · ${fmtLBP(totals.LBP.unpaid)} &nbsp;|&nbsp; Paid: ${fmtUSD(totals.USD.paid)} · ${fmtLBP(totals.LBP.paid)}</p>
+      <p style="font-size:12px;color:var(--ink-soft);margin-top:6px;">Unpaid: ${fmtUSD(totals.USD.unpaid)} · ${fmtLBP(totals.LBP.unpaid)} &nbsp;|&nbsp; Paid: ${fmtUSD(totals.USD.paid)} · ${fmtLBP(totals.LBP.paid)}</p>
     </div>
   `;
 }
@@ -108,7 +108,7 @@ function billsYearSummaryHtml(y, withIdx, idxLabel){
       </tr>
     `;
   }).join('');
-  const heading = withIdx ? `<h3><span class="idx">${idxLabel}</span>Bills</h3>` : `<h5 style="font-family:'Fraunces',serif;color:var(--forest);font-size:13px;margin:14px 0 6px;">Bills</h5>`;
+  const heading = withIdx ? `<h3><span class="idx">${idxLabel}</span>Bills</h3>` : `<h5 style="color:var(--sheet-brand);font-size:13px;margin:14px 0 6px;">Bills</h5>`;
   return `
     <div class="${withIdx ? 'report-section' : ''}">
       ${heading}
@@ -129,7 +129,7 @@ function billsCurrentStatusHtml(withIdx, idxLabel){
   if(list.length === 0) return '';
   const now = new Date();
   const rows = list.map(b => billReportRow(b, now.getFullYear(), now.getMonth())).join('');
-  const heading = withIdx ? `<h3><span class="idx">${idxLabel}</span>Bills (current status)</h3>` : `<h5 style="font-family:'Fraunces',serif;color:var(--forest);font-size:13px;margin:14px 0 6px;">Bills (current status)</h5>`;
+  const heading = withIdx ? `<h3><span class="idx">${idxLabel}</span>Bills (current status)</h3>` : `<h5 style="color:var(--sheet-brand);font-size:13px;margin:14px 0 6px;">Bills (current status)</h5>`;
   return `
     <div class="${withIdx ? 'report-section' : ''}">
       ${heading}
@@ -163,7 +163,7 @@ function reportTxCells(e){
     cells[toCur === 'USD' ? 'USD' : 'LBP'] = '+' + fmtBy(toCur, toAmt);
   } else {
     // Same-currency transfer: money just moved, net effect is zero.
-    cells[e.currency === 'USD' ? 'USD' : 'LBP'] = '<span style="color:var(--muted);">⇄ ' + fmtBy(e.currency, e.amount) + '</span>';
+    cells[e.currency === 'USD' ? 'USD' : 'LBP'] = '<span style="color:var(--ink-soft);">⇄ ' + fmtBy(e.currency, e.amount) + '</span>';
   }
   return {
     typeLabel: isExchange ? 'exchange' : 'transfer',
@@ -202,9 +202,9 @@ function reportTrendChartHtml(list, gran){
   return `
     <div class="rpt-chart" style="break-inside:avoid;page-break-inside:avoid;">
     <h4 class="rpt-sub">Income, expenses &amp; net over time <small>in USD</small></h4>
-    <div class="bars report-trend-bars" style="height:150px;border-bottom:1px solid var(--rule);">${cols}</div>
-    <div class="legend" style="justify-content:center;flex-wrap:wrap;"><span><i style="background:var(--green-ok);"></i>Income</span><span><i style="background:var(--brick);"></i>Expenses</span><span><i style="background:var(--teal);"></i>Net</span></div>
-    <p style="font-size:11px;color:var(--muted);text-align:center;margin:6px 0 0;">Shown in USD, converted at each entry's own rate. Transfers and exchanges are not included in the bars.</p>
+    <div class="bars report-trend-bars" style="height:150px;border-bottom:1px solid var(--line);">${cols}</div>
+    <div class="legend" style="justify-content:center;flex-wrap:wrap;"><span><i style="background:var(--in);"></i>Income</span><span><i style="background:var(--out);"></i>Expenses</span><span><i style="background:var(--move);"></i>Net</span></div>
+    <p style="font-size:11px;color:var(--ink-soft);text-align:center;margin:6px 0 0;">Shown in USD, converted at each entry's own rate. Transfers and exchanges are not included in the bars.</p>
     </div>
   `;
 }
@@ -440,8 +440,8 @@ function highlightsHtml(list, s){
   return `
     <div class="highlight-grid">
       <div class="highlight-box"><div class="lbl">Days with activity</div><div class="val">${activeDays}</div></div>
-      <div class="highlight-box"><div class="lbl">Top spending category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topSpend ? escapeHtml(topSpend[0]) : '—'}</div><div class="sub">${topSpend ? '≈ ' + fmtUSD(topSpend[1].relUSD) + (s.expenseRelUSD > 0 ? ' · ' + Math.round(topSpend[1].relUSD / s.expenseRelUSD * 100) + '% of spending' : '') : ''}</div></div>
-      <div class="highlight-box"><div class="lbl">Most frequent category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topCat ? escapeHtml(topCat) : '—'}</div><div class="sub">${topCat ? catCounts[topCat] + (catCounts[topCat] === 1 ? ' entry' : ' entries') : ''}</div></div>
+      <div class="highlight-box"><div class="lbl">Top spending category</div><div class="val">${topSpend ? escapeHtml(topSpend[0]) : '—'}</div><div class="sub">${topSpend ? '≈ ' + fmtUSD(topSpend[1].relUSD) + (s.expenseRelUSD > 0 ? ' · ' + Math.round(topSpend[1].relUSD / s.expenseRelUSD * 100) + '% of spending' : '') : ''}</div></div>
+      <div class="highlight-box"><div class="lbl">Most frequent category</div><div class="val">${topCat ? escapeHtml(topCat) : '—'}</div><div class="sub">${topCat ? catCounts[topCat] + (catCounts[topCat] === 1 ? ' entry' : ' entries') : ''}</div></div>
     </div>
   `;
 }
@@ -659,7 +659,7 @@ export function setupReport() {
       const box = $('rep-summary'), txt = $('rep-summary-text');
       if(!box || !txt) return;
       const scope = $('rep-scope').value;
-      let period = '', warn = false;
+      let period, warn = false;
       if(scope === 'month'){
         const v = $('rep-month').value;
         if(v){ const [y,m] = v.split('-').map(Number); period = MONTH_NAMES[m-1] + ' ' + y; }
@@ -693,7 +693,7 @@ export function setupReport() {
 
   $('btn-generate').addEventListener('click', ()=>{
     const scope = $('rep-scope').value;
-    let html = '';
+    let html;
     const genDate = new Date().toLocaleString('en-US', {year:'numeric', month:'long', day:'numeric', hour:'numeric', minute:'2-digit'});
     $('pdf-preview-wrap').style.display = 'none';
 
@@ -723,9 +723,9 @@ export function setupReport() {
         <div class="report-doc">
           ${reportHead('Monthly Financial Report', `${MONTH_NAMES[m-1]} ${y}`, s.count, genDate, lastDayOfMonthStr(y,m), periodRateLabel(s))}
           <div class="report-section"><h3><span class="idx">1</span>Financial summary</h3>${reportSummaryHtml(s, list, 'daily', {accountsHtml: reportBalanceHtml(monthPeriod(y, m-1), Array.from({length:6}, (_,i)=>{ const d = new Date(y, m-1-(5-i), 1); return monthPeriod(d.getFullYear(), d.getMonth()); }), 'Last 6 months')})}</div>
-          <div class="report-section"><h3><span class="idx">2</span>Highlights</h3>${highlightsHtml(list, s) || '<p style="font-size:13px;color:var(--muted);">No entries recorded this month.</p>'}</div>
+          <div class="report-section"><h3><span class="idx">2</span>Highlights</h3>${highlightsHtml(list, s) || '<p style="font-size:13px;color:var(--ink-soft);">No entries recorded this month.</p>'}</div>
           <div class="report-section"><h3><span class="idx">3</span>By category</h3>
-            ${categoryTableHtml(s.expenseByCat, 'Expense category', {share:true}) || '<p style="font-size:13px;color:var(--muted);">No expenses recorded.</p>'}
+            ${categoryTableHtml(s.expenseByCat, 'Expense category', {share:true}) || '<p style="font-size:13px;color:var(--ink-soft);">No expenses recorded.</p>'}
             ${categoryTableHtml(s.incomeByCat, 'Income category', {share:true})}
           </div>
           <div class="report-section"><h3><span class="idx">4</span>All transactions</h3>
@@ -737,7 +737,7 @@ export function setupReport() {
                 <tr class="total-row"><td colspan="4">Net total (incl. transfers)</td><td style="text-align:right;">${fmtUSD(txTotals.USD)}</td><td style="text-align:right;">${fmtLBP(txTotals.LBP)}</td></tr>
                 ${s.transferCount ? `<tr class="total-row"><td colspan="4">Total transfers sent (${s.transferCount})</td><td style="text-align:right;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferOutLBP)}</td></tr><tr class="total-row"><td colspan="4">Total transfers received</td><td style="text-align:right;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferInLBP)}</td></tr>` : ''}
               </tbody>
-            </table>` : '<p style="font-size:13px;color:var(--muted);">No transactions.</p>'}
+            </table>` : '<p style="font-size:13px;color:var(--ink-soft);">No transactions.</p>'}
           </div>
           ${billsReportSectionHtml(y, m-1, true, '5')}
           ${reportType === 'combined' ? activityReportHtml(y, m-1, genDate) : ''}
@@ -777,7 +777,7 @@ export function setupReport() {
           <div class="report-section"><h3><span class="idx">1</span>Year summary</h3>${reportSummaryHtml(yearStats, filterEntries({year:y}), 'monthly', {accountsHtml: (()=>{ const now = new Date(); const last = (y === now.getFullYear()) ? now.getMonth() : 11; const rs = []; for(let mm=0; mm<=last; mm++) rs.push(monthPeriod(y, mm)); return reportBalanceHtml({label: String(y), start: `${y}-01-01`, end: lastDayOfYearStr(y)}, rs, 'Month by month'); })()})}</div>
           <div class="report-section"><h3><span class="idx">2</span>Statistics by month</h3>${combinedTableHtml(rows, 'Year total')}</div>
           <div class="report-section"><h3><span class="idx">3</span>By category (full year)</h3>
-            ${categoryTableHtml(yearStats.expenseByCat, 'Expense category', {share:true}) || '<p style="font-size:13px;color:var(--muted);">No expenses recorded.</p>'}
+            ${categoryTableHtml(yearStats.expenseByCat, 'Expense category', {share:true}) || '<p style="font-size:13px;color:var(--ink-soft);">No expenses recorded.</p>'}
             ${categoryTableHtml(yearStats.incomeByCat, 'Income category', {share:true})}
           </div>
           ${billsYearSummaryHtml(y, true, '4')}
@@ -796,7 +796,7 @@ export function setupReport() {
           <div class="report-section"><h3><span class="idx">1</span>Overall summary</h3>${reportSummaryHtml(allStats, state.entries, 'yearly', {accountsHtml: reportBalanceHtml({label:'all time', start:null, end:'9999-12-31'}, years.map(yearPeriod), 'Year by year')})}</div>
           ${years.length ? `<div class="report-section"><h3><span class="idx">2</span>Statistics by year</h3>${combinedTableHtml(rows, 'Grand total')}</div>` : ''}
           <div class="report-section"><h3><span class="idx">3</span>By category (all time)</h3>
-            ${categoryTableHtml(allStats.expenseByCat, 'Expense category', {share:true}) || '<p style="font-size:13px;color:var(--muted);">No expenses recorded.</p>'}
+            ${categoryTableHtml(allStats.expenseByCat, 'Expense category', {share:true}) || '<p style="font-size:13px;color:var(--ink-soft);">No expenses recorded.</p>'}
             ${categoryTableHtml(allStats.incomeByCat, 'Income category', {share:true})}
           </div>
           ${billsCurrentStatusHtml(true, '4')}

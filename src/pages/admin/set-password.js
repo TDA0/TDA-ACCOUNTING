@@ -37,6 +37,6 @@ export function setupSetPassword() {
       $('admin-setpw-error').textContent = e.message || "That didn't work — is admin_set_password wired up server-side yet?";
       $('admin-setpw-error').style.display = 'block';
     }
-    btn.disabled = false; btn.textContent = '💾 Set password';
+    btn.disabled = false; btn.textContent = 'Set password';
   });
 }

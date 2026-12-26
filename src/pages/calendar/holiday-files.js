@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
@@ -70,13 +71,13 @@ function renderIcsPreview(){
       <div class="icsprev-row">
         <input type="date" class="icsprev-date" value="${escapeHtml(ev.date)}" data-idx="${i}">
         <input type="text" class="icsprev-name" value="${escapeHtml(ev.name || '')}" placeholder="Holiday name" maxlength="80" data-idx="${i}">
-        <button type="button" class="icsprev-del" data-idx="${i}" title="Remove this holiday">🗑️</button>
+        <button aria-label="Remove this holiday" type="button" class="icsprev-del" data-idx="${i}" title="Remove this holiday">${icon('delete')}</button>
       </div>
     `).join('');
   }
   $('ics-preview-sub').textContent = `${n} holiday${n===1?'':'s'} found in ${pendingIcsFileName}. Review, edit, or remove any before adding them to your calendar.`;
   $('ics-preview-confirm').disabled = n === 0;
-  $('ics-preview-confirm').textContent = n === 0 ? 'Nothing to add' : `✅ Add ${n} holiday${n===1?'':'s'} to calendar`;
+  $('ics-preview-confirm').textContent = n === 0 ? 'Nothing to add' : `Add ${n} holiday${n===1?'':'s'} to calendar`;
 }
 function closeIcsPreview(){
   pendingIcsEvents = null;
@@ -94,7 +95,7 @@ export function openDayActivityModal(dateStr){
   $('day-note-wrap').style.display = rec.note ? '' : 'none';
   $('day-note-toggle').textContent = rec.note ? '– Hide note' : '+ Add a note';
   renderDayActivityOptions();
-  $('modal-day-activity').classList.add('open');
+  openModal('modal-day-activity');
 }
 function renderDayActivityOptions(){
   $('day-activity-list').innerHTML = enabledActivityTypes().map(t => `
@@ -102,9 +103,9 @@ function renderDayActivityOptions(){
       <input type="checkbox" ${state.dayModalSelected.includes(t.id) ? 'checked' : ''}>
       <span class="ic-badge" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</span>
       <span class="nm">${escapeHtml(t.name)}</span>
-      <span class="ck">✔️</span>
+      <span class="ck">${icon('check')}</span>
     </label>
-  `).join('') || '<p style="font-size:13px;color:var(--muted);">Add an activity type below first.</p>';
+  `).join('') || '<p class="hint">Add an activity type below first.</p>';
   $('day-activity-list').querySelectorAll('.day-activity-opt').forEach(opt=>{
     opt.addEventListener('click', (ev)=>{
       ev.preventDefault();
@@ -136,7 +137,7 @@ export function setupHolidayFiles() {
   $('modal-holiday-ics-preview-close') && $('modal-holiday-ics-preview-close').addEventListener('click', closeIcsPreview);
   $('ics-preview-cancel') && $('ics-preview-cancel').addEventListener('click', ()=>{
     const statusEl = $('holiday-ics-status');
-    statusEl.style.color = 'var(--muted)';
+    statusEl.dataset.tone = 'muted';
     statusEl.textContent = 'Import rejected — nothing was added to your calendar.';
     closeIcsPreview();
   });
@@ -182,18 +183,18 @@ export function setupHolidayFiles() {
     pendingIcsEvents = null;
     pendingIcsFileName = '';
     if(ok){
-      statusEl.style.color = 'var(--green-ok)';
+      statusEl.dataset.tone = 'good';
       const extras = [];
       if(alreadyPresent) extras.push(`${alreadyPresent} already on your calendar`);
       if(skippedBadDate) extras.push(`${skippedBadDate} row${skippedBadDate===1?'':'s'} skipped — missing/invalid date`);
-      statusEl.textContent = `✅ Added ${added} holiday${added===1?'':'s'} on your calendar` + (extras.length ? ` (${extras.join(', ')})` : '') + '.';
+      statusEl.textContent = `Added ${added} holiday${added===1?'':'s'} on your calendar` + (extras.length ? ` (${extras.join(', ')})` : '') + '.';
       renderActivityTypeManager();
       renderActivityCalendar();
       renderActivityStats();
       renderOverviewActivities(actCalState.year, actCalState.month);
     } else {
-      statusEl.style.color = 'var(--brick)';
-      statusEl.textContent = '⚠️ Could not save — try again.';
+      statusEl.dataset.tone = 'bad';
+      statusEl.textContent = 'Could not save — try again.';
     }
   });
   $('holiday-ics-btn') && $('holiday-ics-btn').addEventListener('click', ()=>{
@@ -204,18 +205,18 @@ export function setupHolidayFiles() {
     e.target.value = ''; // allow re-selecting the same file later
     if(!file) return;
     const statusEl = $('holiday-ics-status');
-    statusEl.style.color = 'var(--muted)';
+    statusEl.dataset.tone = 'muted';
     statusEl.textContent = 'Reading calendar file…';
     try{
       const raw = await file.text();
       if(!/BEGIN:VCALENDAR/i.test(raw)){
-        statusEl.style.color = 'var(--brick)';
+        statusEl.dataset.tone = 'bad';
         statusEl.textContent = "That doesn't look like a valid .ics calendar file — make sure you downloaded the actual calendar file, not a webpage.";
         return;
       }
       const events = parseIcsHolidays(raw);
       if(!events.length){
-        statusEl.style.color = 'var(--brick)';
+        statusEl.dataset.tone = 'bad';
         statusEl.textContent = 'No dated events were found in that calendar file.';
         return;
       }
@@ -227,8 +228,8 @@ export function setupHolidayFiles() {
       renderIcsPreview();
       openModal('modal-holiday-ics-preview');
     }catch(e){
-      statusEl.style.color = 'var(--brick)';
-      statusEl.textContent = '⚠️ ' + (e.message || 'Could not read that calendar file.');
+      statusEl.dataset.tone = 'bad';
+      statusEl.textContent = '' + (e.message || 'Could not read that calendar file.');
     }
   });
   $('day-note-toggle').addEventListener('click', ()=>{
@@ -246,7 +247,7 @@ export function setupHolidayFiles() {
     }
     const ok = await saveActivityRecords('Day saved');
     if(ok){
-      $('modal-day-activity').classList.remove('open');
+      closeModal('modal-day-activity');
       renderActivityCalendar();
       renderActivityStats();
     }
@@ -256,11 +257,11 @@ export function setupHolidayFiles() {
     delete state.activityRecords[state.dayModalDate];
     const ok = await saveActivityRecords('Day cleared');
     if(ok){
-      $('modal-day-activity').classList.remove('open');
+      closeModal('modal-day-activity');
       renderActivityCalendar();
       renderActivityStats();
     }
   });
-  $('modal-day-activity-close').addEventListener('click', ()=> $('modal-day-activity').classList.remove('open'));
-  $('modal-day-activity').addEventListener('click', (ev)=>{ if(ev.target.id === 'modal-day-activity') $('modal-day-activity').classList.remove('open'); });
+  $('modal-day-activity-close').addEventListener('click', ()=> closeModal('modal-day-activity'));
+  $('modal-day-activity').addEventListener('click', (ev)=>{ if(ev.target.id === 'modal-day-activity') closeModal('modal-day-activity'); });
 }

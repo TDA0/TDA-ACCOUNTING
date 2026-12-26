@@ -23,16 +23,6 @@ function setBellTab(tab){
 // header is full size or shrunk, and on any screen size — centered
 // in the viewport rather than tucked under the bell itself, so it
 // reads as a standalone panel instead of a little corner flyout.
-function positionBellPopover(){
-  const pop = $('bell-popover');
-  if(!pop) return;
-  const headerWrap = document.querySelector('.site-header-sticky');
-  const headerBottom = headerWrap ? Math.max(0, headerWrap.getBoundingClientRect().bottom) : 0;
-  pop.style.top = Math.round(headerBottom + 12) + 'px';
-  pop.style.left = '50%';
-  pop.style.right = 'auto';
-  pop.style.transform = 'translateX(-50%)';
-}
 function onDocClickForBellPopover(ev){
   const pop = $('bell-popover');
   const btn = $('btn-bell');
@@ -48,13 +38,10 @@ function openBellPopover(){
   const btn = $('btn-bell');
   if(!pop) return;
   setBellTab(state.bellActiveTab);
-  positionBellPopover();
   pop.classList.add('open');
   if(btn) btn.setAttribute('aria-expanded', 'true');
   document.addEventListener('click', onDocClickForBellPopover, true);
   document.addEventListener('keydown', onKeydownForBellPopover);
-  window.addEventListener('resize', positionBellPopover);
-  window.addEventListener('scroll', positionBellPopover, {passive:true});
 }
 function closeBellPopover(){
   const pop = $('bell-popover');
@@ -64,8 +51,6 @@ function closeBellPopover(){
   if(btn) btn.setAttribute('aria-expanded', 'false');
   document.removeEventListener('click', onDocClickForBellPopover, true);
   document.removeEventListener('keydown', onKeydownForBellPopover);
-  window.removeEventListener('resize', positionBellPopover);
-  window.removeEventListener('scroll', positionBellPopover);
 }
 
 async function onReminderPrefToggle(key, checkbox){

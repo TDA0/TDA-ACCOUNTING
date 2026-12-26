@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
@@ -42,7 +43,7 @@ export function admRenderLog(){
   if(!log.length){ wrap.innerHTML = '<div class="empty">No admin actions recorded yet.</div>'; return; }
   wrap.innerHTML = log.map(l => `
     <div class="adm-log-row${l.ok ? '' : ' fail'}">
-      <span class="adm-log-ico">${l.ok ? '✓' : '✕'}</span>
+      <span class="adm-log-ico">${icon(l.ok ? 'check' : 'close')}</span>
       <div class="adm-log-main"><b>${escapeHtml(ADM_LABELS[l.action] || l.action)}</b>${l.target ? ' — ' + escapeHtml(l.target) : ''}${l.ok ? '' : `<small>Failed: ${escapeHtml(l.err || 'unknown error')}</small>`}</div>
       <span class="adm-log-t" title="${escapeHtml(new Date(l.t).toLocaleString())}">${admAgo(new Date(l.t).toISOString())}</span>
     </div>`).join('');

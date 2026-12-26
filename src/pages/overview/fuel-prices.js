@@ -263,14 +263,14 @@ async function attemptLiveFuelFetch(manual){
   const sourcesToTry = fuelSourcePref === 'auto' ? FUEL_SOURCES : FUEL_SOURCES.filter(s => s.id === fuelSourcePref);
   let parsed = null, usedLabel = null;
   for(const source of sourcesToTry){
-    if(manual && statusEl){ statusEl.style.color = 'var(--muted)'; statusEl.textContent = '🔄 Checking ' + source.label + '…'; }
+    if(manual && statusEl){ statusEl.dataset.tone = 'muted'; statusEl.textContent = 'Checking ' + source.label + '…'; }
     const html = await fetchFuelPricesHtml(source.url, source.timeoutMs);
     const result = html ? source.parse(html) : null;
     if(result){ parsed = result; usedLabel = source.label; break; }
   }
   if(!parsed){
     await saveFuelPricesSetting();
-    if(manual && statusEl){ statusEl.style.color = 'var(--brick)'; statusEl.textContent = '⚠️ Live check unavailable right now — enter this week\'s prices manually below.'; }
+    if(manual && statusEl){ statusEl.dataset.tone = 'bad'; statusEl.textContent = 'Live check unavailable right now — enter this week\'s prices manually below.'; }
     return false;
   }
   fuelPrices = {
@@ -291,7 +291,7 @@ async function attemptLiveFuelFetch(manual){
     if(fuelPrices.gas) $('fuel-gas-lbp').value = formatAmountValue(String(fuelPrices.gas));
     $('fuel-asof').value = fuelPrices.asOf;
   }
-  if(statusEl){ statusEl.style.color = 'var(--green-ok)'; statusEl.textContent = '✅ Updated live from ' + usedLabel; }
+  if(statusEl){ statusEl.dataset.tone = 'good'; statusEl.textContent = 'Updated live from ' + usedLabel; }
   if(manual) toast('Fuel prices updated live');
   return true;
 }
@@ -303,13 +303,13 @@ export function renderFuelKpis(){
   const asOfLabel = fuelPrices.asOf
     ? 'as of ' + new Date(fuelPrices.asOf + 'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})
     : '';
-  const sourceTag = fuelPrices.source === 'auto' ? ' · 🔄 live' : (fuelPrices.source === 'manual' ? ' · typed' : '');
+  const sourceTag = fuelPrices.source === 'auto' ? ' · live' : (fuelPrices.source === 'manual' ? ' · typed' : '');
   if(fuelPrices.octane95){
     v95.textContent = Math.round(fuelPrices.octane95).toLocaleString('en-US') + ' LBP/L';
     s95.textContent = '≈ ' + fmtUSD(fuelPrices.octane95 / state.currentExchangeRate) + '/L' + (asOfLabel ? ' · ' + asOfLabel : '') + sourceTag;
   } else {
     v95.textContent = '—';
-    s95.textContent = 'Set your price ↓';
+    s95.textContent = 'Set your price';
   }
   if(v98 && s98){
     if(fuelPrices.octane98){
@@ -317,7 +317,7 @@ export function renderFuelKpis(){
       s98.textContent = '≈ ' + fmtUSD(fuelPrices.octane98 / state.currentExchangeRate) + '/L' + (asOfLabel ? ' · ' + asOfLabel : '') + sourceTag;
     } else {
       v98.textContent = '—';
-      s98.textContent = 'Set your price ↓';
+      s98.textContent = 'Set your price';
     }
   }
   if(fuelPrices.diesel){
@@ -325,7 +325,7 @@ export function renderFuelKpis(){
     sD.textContent = '≈ ' + fmtUSD(fuelPrices.diesel / state.currentExchangeRate) + '/L' + (asOfLabel ? ' · ' + asOfLabel : '') + sourceTag;
   } else {
     vD.textContent = '—';
-    sD.textContent = 'Set your price ↓';
+    sD.textContent = 'Set your price';
   }
   const vG = $('ov-kpi-gas'), sG = $('ov-kpi-gas-sub');
   if(vG && sG){
@@ -336,7 +336,7 @@ export function renderFuelKpis(){
       sG.textContent = '≈ ' + fmtUSD(fuelPrices.gas / state.currentExchangeRate) + '/bottle' + (asOfLabel ? ' · ' + asOfLabel : '') + sourceTag;
     } else {
       vG.textContent = '—';
-      sG.textContent = 'Set your price ↓';
+      sG.textContent = 'Set your price';
     }
   }
   renderGoldFuelCalc();
@@ -389,7 +389,7 @@ export function initFuelPricesCard(){
     liveFetchBtn.addEventListener('click', async ()=>{
       liveFetchBtn.disabled = true;
       const original = liveFetchBtn.textContent;
-      liveFetchBtn.textContent = '🔄 Checking…';
+      liveFetchBtn.textContent = 'Checking…';
       await attemptLiveFuelFetch(true);
       liveFetchBtn.disabled = false;
       liveFetchBtn.textContent = original;
@@ -417,8 +417,8 @@ export function initFuelPricesCard(){
     await saveFuelPricesSetting();
     renderFuelKpis();
     const statusEl = $('fuel-save-status');
-    statusEl.style.color = 'var(--green-ok)';
-    statusEl.textContent = '✅ Saved';
+    statusEl.dataset.tone = 'good';
+    statusEl.textContent = 'Saved';
     toast('Fuel prices saved');
   });
 

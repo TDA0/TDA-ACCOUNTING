@@ -1,6 +1,6 @@
 import { state } from '../../state.js';
 import { MAX_RECEIPT_IMAGE_SOURCE_BYTES, MAX_RECEIPT_PDF_BYTES, RECEIPT_IMAGE_MAX_DIM, myProfile } from '../../state.js';
-import { $, todayISO } from '../../utils/format.js';
+import { $, todayISO, setButtonText } from '../../utils/format.js';
 import { escapeHtml, safeDataUrl } from '../../utils/amount-input.js';
 import { accountsToCsv, budgetsToCsv, categoriesToCsv, entriesToCsv, recurringToCsv } from '../../backup/csv.js';
 import { downloadWorkbook } from '../../backup/excel.js';
@@ -50,13 +50,13 @@ export function renderReceiptField(){
   const viewBtn = $('btn-receipt-view');
   const removeBtn = $('btn-receipt-remove');
   if(state.currentReceipt){
-    label.textContent = '🔁 Replace receipt';
+    setButtonText(label, 'Replace receipt');
     nameEl.textContent = state.currentReceipt.name || 'Receipt';
     nameEl.style.display = 'inline-block';
     viewBtn.style.display = 'inline-block';
     removeBtn.style.display = 'inline-block';
   } else {
-    label.textContent = '📎 Attach receipt';
+    setButtonText(label, 'Attach receipt');
     nameEl.textContent = '';
     nameEl.style.display = 'none';
     viewBtn.style.display = 'none';
