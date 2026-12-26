@@ -2,6 +2,7 @@ import { MONTH_NAMES } from '../../state.js';
 import { $, fmtLBP, fmtUSD, isoLocal, todayISO } from '../../utils/format.js';
 import { computeStats, filterEntries, statBoxesHtml } from '../../domain/statistics.js';
 import { byAccountToNamed, categoryBarsHtml, categoryTableHtml, extraInsightsHtml, pctChangeHtml } from './insights.js';
+import { dayGroup, monthGroup, renderBarChart, weekGroup, yearGroup } from '../../components/bar-chart.js';
 import { donutChartHtml, renderWeekdayBreakdown } from '../../components/charts.js';
 import { relLBP, relUSD } from '../../domain/entry-amounts.js';
 
@@ -138,58 +139,34 @@ function renderTrendChart(list, curr){
   const wrap = $('stats-trend-chart');
   if(!wrap) return;
   const spendable = (list||[]).filter(e=> e.type !== 'transfer');
-  if(!spendable.length){
-    wrap.innerHTML = '<div class="empty">No entries for this period yet.</div>';
-    return;
-  }
   const relFn = curr === 'USD' ? relUSD : relLBP;
-  const fmt = curr === 'USD' ? fmtUSD : fmtLBP;
   const buckets = {};
   spendable.forEach(e=>{
     const d = new Date(e.date+'T00:00:00');
-    let key, label;
+    let key, group;
     if(statsTrendGran === 'daily'){
       key = e.date;
-      label = d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+      group = dayGroup(d);
     } else if(statsTrendGran === 'weekly'){
       const wkStart = new Date(d); wkStart.setDate(wkStart.getDate() - wkStart.getDay());
       key = isoLocal(wkStart);
-      label = wkStart.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+      group = weekGroup(wkStart);
     } else if(statsTrendGran === 'monthly'){
-      key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
-      label = MONTH_NAMES[d.getMonth()].slice(0,3) + " '" + String(d.getFullYear()).slice(2);
+      key = isoLocal(d).slice(0, 7);
+      group = monthGroup(d);
     } else {
       key = String(d.getFullYear());
-      label = key;
+      group = yearGroup(key);
     }
-    buckets[key] = buckets[key] || {inc:0, exp:0, label};
-    const val = relFn(e);
-    if(e.type === 'expense') buckets[key].exp += val;
-    else buckets[key].inc += val; // income + salary
+    buckets[key] = buckets[key] || {...group, inc:0, exp:0};
+    buckets[key][e.type === 'expense' ? 'exp' : 'inc'] += relFn(e); // income + salary
   });
-  const sorted = Object.keys(buckets).sort().map(k=>buckets[k]);
-  const max = Math.max(1, ...sorted.map(b=>Math.max(b.inc, b.exp, Math.abs(b.inc - b.exp))));
-  const scrollClass = sorted.length > 14 ? ' chart-scroll' : '';
-  wrap.innerHTML = `
-    <div class="bars${scrollClass}">
-      ${sorted.map(b=>{
-        const incH = Math.max(1, (b.inc/max)*100);
-        const expH = Math.max(1, (b.exp/max)*100);
-        const net = b.inc - b.exp;
-        const netH = Math.max(1, (Math.abs(net)/max)*100);
-        return `
-          <div class="bar-col">
-            <div class="bar-pair">
-              <div class="bar inc" style="height:${incH}%;" title="Income ${fmt(b.inc)}"></div>
-              <div class="bar exp" style="height:${expH}%;" title="Expenses ${fmt(b.exp)}"></div>
-              <div class="bar net${net < 0 ? ' neg' : ''}" style="height:${netH}%;" title="Net ${net < 0 ? '−' : ''}${fmt(Math.abs(net))}"></div>
-            </div>
-            <div class="bl">${b.label}</div>
-          </div>
-        `;
-      }).join('')}
-    </div>
-  `;
+  const groups = Object.keys(buckets).sort().map(k => buckets[k]).map(b => ({...b, values: [b.inc, b.exp, b.inc - b.exp]}));
+  renderBarChart(wrap, {
+    groups,
+    series: [{kind:'inc', name:'Income'}, {kind:'exp', name:'Expenses'}, {kind:'net', name:'Net'}],
+    currency: curr,
+  });
 }
 
 // ---------- always-on month-over-month comparison ----------

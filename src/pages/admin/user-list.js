@@ -10,7 +10,7 @@ import { loginAsUser, openAdminBanModal, signOutUser } from './user-actions.js';
 import { admBulkUI, admSel } from './bulk-actions.js';
 import { adminCall } from './admin-api.js';
 import { admAgo, admDate } from './dates.js';
-import { adminGrowthChartHtml, adminSummaryHtml } from './user-figures.js';
+import { renderSignupsChart, adminSummaryHtml } from './user-figures.js';
 import { openAdminUserModal } from './user-window.js';
 
 function adminBadgeHtml(u){
@@ -64,7 +64,7 @@ export async function renderAdminUsers(serverQuery){
   }
   $('admin-updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   $('admin-summary-grid').innerHTML = adminSummaryHtml(state.adminUsersCache);
-  $('admin-growth-chart').innerHTML = adminGrowthChartHtml(state.adminUsersCache);
+  renderSignupsChart($('admin-growth-chart'), state.adminUsersCache);
   admPaint();
 }
 

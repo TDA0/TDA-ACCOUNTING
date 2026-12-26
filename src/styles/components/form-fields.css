@@ -153,7 +153,8 @@ input[type='checkbox']:not(.switch) {
 .chart-presets button,
 .auth-tabs button {
   position: relative;
-  flex: 1 1 auto;
+  flex: 1 1 0; /* equal widths, unless a longer word needs more room */
+  min-width: max-content;
   min-height: 40px;
   display: inline-flex;
   align-items: center;
@@ -207,21 +208,24 @@ input[type='checkbox']:not(.switch) {
   .scope-toggle {
     flex-wrap: wrap;
   }
-  .type-toggle {
+  /* "Hebdomadaire" leaves no room for the other three beside it. */
+  .type-toggle,
+  #stats-trend-toggle:lang(fr) {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
   .chart-presets {
     display: grid;
-    width: 100%;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
+  .scope-toggle button,
+  .rep-type-toggle button,
   .chart-presets button {
-    grid-column: span 2;
     padding-inline: var(--s1);
   }
-  .chart-presets button:nth-child(n + 4) {
-    grid-column: span 3;
+  .rep-type-toggle button,
+  .type-toggle button {
+    min-width: 0;
   }
 }
 

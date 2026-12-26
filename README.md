@@ -57,6 +57,8 @@ tests/                see tests/README.md
 
 `index.html` stays short: a page's HTML belongs in its folder under `src/pages/`. Inside a page folder, each file covers one part of the page. `bills.js` is the list and `bill-form.js` the form, for example. `npm run lint` fails when a code file grows past 350 lines, or when `domain/`, `utils/` or `components/` imports from a page.
 
+Every bar chart in the app is drawn by `renderBarChart` in `src/components/bar-chart.js`, so they all have the same scale, labels and keyboard use. The report has its own chart, because it is made for paper.
+
 `src/styles/index.css` lists the style files in the order they apply.
 
 Three tags are expanded at build time: `<!-- include src/pages/bills/bills.html -->`, `<svg data-icon="bills"></svg>` and `<svg data-logo></svg>`.

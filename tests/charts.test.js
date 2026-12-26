@@ -1,0 +1,122 @@
+'use strict';
+// The bar charts: every group has a name, the scale fits the amounts, nothing is
+// drawn where there is no money, and the period buttons stand in even rows.
+
+const { test, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { openSample, shutdown, clickIn } = require('./support/app');
+
+after(shutdown);
+
+const phone = { width: 360, height: 800 };
+const pick = (page, unit, count) => clickIn(page, `#ov-chart-presets [data-unit="${unit}"][data-count="${count}"]`);
+const setRange = (page, id, value) => page.evaluate(([i, v]) => {
+  document.getElementById(i).value = v;
+  document.getElementById(i).dispatchEvent(new Event('change', { bubbles: true }));
+}, [id, value]);
+
+// What each group shows: its name, the text under it, the drawn bars and, once selected, the amounts.
+const readChart = (page, id) => page.evaluate((chartId) => {
+  const chart = document.getElementById(chartId);
+  const plot = chart.querySelector('.chart-axis').getBoundingClientRect();
+  return [...chart.querySelectorAll('.bar-col')].map((col) => {
+    col.click();
+    const label = col.querySelector('.bl');
+    const letter = getComputedStyle(label, '::before');
+    return {
+      name: col.getAttribute('aria-label'),
+      label: label.innerText.trim() || (letter.display === 'none' ? '' : letter.content.replaceAll('"', '')),
+      fits: label.scrollWidth <= label.clientWidth + 1,
+      heights: [...col.querySelectorAll('.bar')].map((bar) => bar.getBoundingClientRect().height / plot.height),
+      amounts: [...chart.querySelectorAll('.chart-value b')].map((b) => b.textContent),
+    };
+  });
+}, id);
+const amountOf = (text) => Number(text.replace(/[^\d.-]/g, ''));
+const rowsOf = (page, selector) => page.evaluate((s) => {
+  const rows = {};
+  for (const b of document.querySelectorAll(s)) {
+    const r = b.getBoundingClientRect();
+    (rows[Math.round(r.top)] ||= []).push(Math.round(r.width));
+  }
+  return Object.values(rows);
+}, selector);
+
+for (const lang of ['en', 'ar', 'fr']) {
+  test(`every group of the Overview chart has a name under it (${lang})`, async () => {
+    const { device, page } = await openSample({ lang, viewport: phone, large: true });
+    await clickIn(page, '.tab-btn[data-tab="overview"]');
+    for (const [unit, count] of [['day', 7], ['day', 30], ['month', 6], ['month', 12], ['year', 3]]) {
+      await pick(page, unit, count);
+      const groups = await readChart(page, 'ov-bars');
+      assert.equal(groups.length, count);
+      for (const g of groups) assert.ok(g.label && g.fits, `${count} ${unit}: ${g.name} is named (${g.label})`);
+    }
+    const rows = await rowsOf(page, '#ov-chart-presets button');
+    assert.deepEqual(rows.map((r) => r.length), [3, 3]);
+    assert.ok(Math.max(...rows.flat()) - Math.min(...rows.flat()) <= 1, 'the period buttons are equally wide');
+    assert.deepEqual(page.problems, []);
+    await device.close();
+  });
+}
+
+test('bars match the amounts, and there is no bar without money', async () => {
+  const { device, page } = await openSample({ viewport: phone, large: true });
+  await clickIn(page, '.tab-btn[data-tab="overview"]');
+  for (const currency of ['USD', 'LBP']) {
+    await clickIn(page, `#ov-curr-toggle [data-c="${currency}"]`);
+    await pick(page, 'month', 12);
+    const groups = await readChart(page, 'ov-bars');
+    const [largest] = groups.flatMap((g) => g.amounts.map((a, i) => [amountOf(a), g.heights[i]])).sort((a, b) => b[0] - a[0]);
+    for (const g of groups) g.amounts.forEach((text, i) => {
+      const amount = amountOf(text);
+      if (!amount) assert.equal(g.heights[i], 0, `${g.name}: no bar for ${text}`);
+      else assert.ok(Math.abs(g.heights[i] - amount / largest[0] * largest[1]) < 0.02, `${g.name}: ${text} is drawn to scale`);
+    });
+    assert.ok(largest[1] > 0.5 && largest[1] <= 1.001, 'the scale fits the largest amount');
+  }
+  // The figures the sample ledger adds up to for December.
+  await clickIn(page, '#ov-curr-toggle [data-c="USD"]');
+  const december = (await readChart(page, 'ov-bars')).at(-1);
+  assert.deepEqual([december.name, ...december.amounts], ['December 2026', '$850.00', '$99,072.18']);
+  await device.close();
+});
+
+test('a custom period has its own button and fields', async () => {
+  const { device, page } = await openSample({ viewport: phone });
+  await clickIn(page, '.tab-btn[data-tab="overview"]');
+  const custom = page.locator('#ov-range-custom');
+  assert.equal(await custom.isVisible(), false);
+  await clickIn(page, '#ov-chart-presets button:last-child');
+  assert.equal(await custom.isVisible(), true);
+  await setRange(page, 'ov-chart-count', '24');
+  assert.equal(await page.locator('#ov-chart-title').textContent(), 'Last 24 months');
+  assert.equal(await page.locator('#ov-bars .bar-col').count(), 24);
+  const newest = await page.evaluate(() => {
+    const box = document.querySelector('#ov-bars .chart-scroll').getBoundingClientRect();
+    return document.querySelector('#ov-bars .bar-col:last-of-type').getBoundingClientRect().right <= box.right + 1;
+  });
+  assert.ok(newest, 'a long chart opens at its newest end');
+  await pick(page, 'month', 6);
+  assert.equal(await custom.isVisible(), false);
+  await device.close();
+});
+
+test('on Statistics a loss is drawn below zero, and arrow keys move through the groups', async () => {
+  const { device, page } = await openSample({ viewport: phone, large: true });
+  await clickIn(page, '.tab-btn[data-tab="stats"]');
+  await clickIn(page, '#stats-scope-toggle [data-scope="year"]');
+  await clickIn(page, '#stats-trend-toggle [data-gran="monthly"]');
+  const months = await readChart(page, 'stats-trend-chart');
+  for (const m of months) assert.ok(Math.abs(amountOf(m.amounts[0]) - amountOf(m.amounts[1]) - amountOf(m.amounts[2])) < 0.011, m.name);
+  const below = await page.evaluate(() => [...document.querySelectorAll('#stats-trend-chart .bar-col')].map((col) => {
+    const zero = document.querySelector('#stats-trend-chart .chart-grid.zero').getBoundingClientRect().top;
+    return Math.abs(col.querySelector('.bar.net')?.getBoundingClientRect().top - zero) < 1.5;
+  }));
+  assert.deepEqual(below, months.map((m) => amountOf(m.amounts[2]) < 0));
+  await page.locator('#stats-trend-chart .bar-col[aria-pressed="true"]').press('ArrowLeft');
+  assert.equal(await page.locator('#stats-trend-chart .chart-name').textContent(), months.at(-2).name);
+  const weekday = await page.locator('#stats-weekday .chart-name').textContent();
+  assert.equal(weekday, 'Wednesday', 'the weekday chart starts at the largest');
+  await device.close();
+});

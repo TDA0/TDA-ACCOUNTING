@@ -162,10 +162,21 @@
       text-align: end;
     }
   }
-  /* Twelve month names are too wide for a phone: name every second one. */
+  /* Twelve month names are too wide for a phone: the first letter, or the number in Arabic. */
+  .report-doc:not(.pdf-export) .rpt-labels:has(span:nth-child(8)) [data-letter] {
+    font-size: 0;
+    &::before {
+      content: attr(data-letter);
+      font-size: 11px;
+    }
+    [dir='rtl'] &::before {
+      content: attr(data-digit);
+    }
+  }
+  /* The days of a month: the first and every fifth. */
   .report-doc:not(.pdf-export)
-    .rpt-labels:has(span:nth-child(8)):not(:has(span:nth-child(13)))
-    span:nth-child(odd) {
+    .rpt-labels:has(span:nth-child(28))
+    span:not(:first-child, :nth-child(5n)) {
     visibility: hidden;
   }
   .report-doc:not(.pdf-export) :is(.rpt-cols, .rpt-labels) {
