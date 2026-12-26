@@ -396,8 +396,7 @@ h3 {
 .icsprev-row.rejected input:not([type='checkbox']) {
   opacity: 0.55;
 }
-.icsprev-del,
-.jth-row button {
+.icsprev-del {
   width: 40px;
   height: 40px;
   flex: none;
@@ -408,8 +407,7 @@ h3 {
   background: none;
   color: var(--ink-soft);
 }
-.icsprev-del:hover,
-.jth-row button:hover {
+.icsprev-del:hover {
   background: var(--surface-sunken);
 }
 @media (max-width: 599px) {

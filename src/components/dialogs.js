@@ -2,7 +2,6 @@ import { state } from '../state.js';
 import { BUG_REPORT_EMAIL, SUPPORT_EMAIL } from '../config.js';
 import { $ } from '../utils/format.js';
 import { toast } from './toast.js';
-import { renderJobTitleHistory } from '../pages/profile/profile-data.js';
 
 // ---------- modals ----------
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex="0"]';
@@ -76,13 +75,6 @@ export function setupDialogs() {
     if(ov.id === 'modal-onboarding') return;
     ov.addEventListener('click', (ev)=>{ if(ev.target === ov) closeModal(ov.id); });
   });
-
-  $('btn-jobtitle-history').addEventListener('click', ()=>{
-    state.jthEditingDate = null;
-    renderJobTitleHistory();
-    openModal('modal-jobtitle-history');
-  });
-  $('modal-jobtitle-history-close').addEventListener('click', ()=> closeModal('modal-jobtitle-history'));
 
   $('btn-footer-rules').addEventListener('click', ()=> openModal('modal-rules'));
   $('modal-rules-close').addEventListener('click', ()=> closeModal('modal-rules'));
