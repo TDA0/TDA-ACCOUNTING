@@ -8104,7 +8104,7 @@
       renderFooterStats();
       if(document.activeElement !== $('f-category')) populateCategories($('f-category').value);
       populateRecCategorySelect($('rec-category').value);
-      [['f-account', populateAccountsSelect], ['rec-account', populateRecAccountSelect]].forEach(([id, populate])=>{
+      [['f-account', populateAccountsSelect], ['rec-account', populateRecAccountSelect], ['bill-account', populateBillAccountSelect]].forEach(([id, populate])=>{
         if(document.activeElement !== $(id)) populate($(id).value);
       });
     }, 0);
@@ -8624,13 +8624,24 @@
   // generates two entries for the same bill+period.
   // The payment comes out of the bill's account as set at that moment;
   // changing the bill's account later never moves payments already recorded.
+  // The payment is saved before the bill. If it can't be saved, the bill
+  // goes back to how it was, so it never shows as paid without its payment.
+  const billsBeingSaved = new Set();
   async function toggleBillPaid(id){
+    if(billsBeingSaved.has(id)) return; // a second click while the first is still saving
+    billsBeingSaved.add(id);
+    try{ await changeBillPaid(id); } finally { billsBeingSaved.delete(id); }
+  }
+  async function changeBillPaid(id){
     const b = bills.find(x=>x.id===id);
     if(!b) return;
     const key = billPeriodKey(b);
     if(!b.paidPeriods) b.paidPeriods = {};
     const nowPaid = !b.paidPeriods[key];
     b.paidPeriods[key] = nowPaid;
+    const isPayment = (e) => e.billId === id && e.billPeriod === key;
+    const paymentsBefore = entries.filter(isPayment);
+    let entriesOk = true;
 
     if(nowPaid){
       const already = entries.some(e => e.billId === b.id && e.billPeriod === key);
@@ -8649,12 +8660,27 @@
           billPeriod: key,
           rate: currentExchangeRate
         });
-        await saveEntries();
+        entriesOk = await saveEntries();
       }
     } else {
       const before = entries.length;
       entries = entries.filter(e => !(e.billId === b.id && e.billPeriod === key));
-      if(entries.length !== before) await saveEntries();
+      if(entries.length !== before) entriesOk = await saveEntries();
+    }
+    if(!entriesOk){
+      // A save can also report a problem with some other entry after this
+      // payment did go through, so go by what is actually stored.
+      const synced = lastSynced.get(ENTRIES_KEY);
+      const stored = synced && Array.isArray(synced.value) ? synced.value : [];
+      if(stored.some(isPayment) !== nowPaid){
+        entries = entries.filter(e => !isPayment(e)).concat(paymentsBefore);
+        const current = bills.find(x=>x.id===id); // may have been reloaded meanwhile
+        if(current) current.paidPeriods = {...current.paidPeriods, [key]: !nowPaid};
+        renderBills();
+        renderList();
+        renderOverview();
+        return;
+      }
     }
 
     const ok = await saveBills(nowPaid ? '🧾 Bill paid — added to transactions' : 'Marked unpaid — entry removed');
