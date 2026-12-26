@@ -161,8 +161,19 @@
 .jth-list {
   display: grid;
 }
-.jth-title {
+.jth-job {
   flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.jth-title,
+.jth-time {
+  font-weight: 600;
+}
+.jth-time {
+  font-size: var(--text-sm);
+}
+.jth-title {
   overflow-wrap: anywhere;
 }
 .jth-date {
@@ -172,9 +183,15 @@
 .jth-row-edit {
   flex-wrap: wrap;
 }
-.jth-row-edit input:not([type='checkbox']) {
-  flex: 1 1 140px;
-  width: auto;
+.jth-row-edit .field {
+  flex: 1 1 150px;
+}
+.jth-row-edit .jth-field-title,
+.jth-row-edit .hint {
+  flex-basis: 100%;
+}
+.jth-edit-actions {
+  display: flex;
 }
 
 .setting {

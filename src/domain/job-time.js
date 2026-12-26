@@ -36,3 +36,24 @@ export function formatTimeBetween({ years, months, days }, lang){
   return new Intl.ListFormat(locale, { type: 'unit', style: 'long' }).format(
     parts.map(([n, unit]) => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(n)));
 }
+
+// Title history entries from before dates were kept carry this date.
+export const UNKNOWN_START = '1900-01-01';
+
+// When each job in the title history started and ended: a list of
+// { from, to } matching `history` (sorted by date), or null where the start
+// is not known. A job ends on its own end date, or else when the next one
+// starts; the entry at `current` runs until today. The start date of the
+// current job counts for the first title held in it.
+export function jobPeriods(history, current, jobStartDate, today){
+  const starts = history.map(h => h.date === UNKNOWN_START ? null : h.date);
+  if(jobStartDate){
+    const first = history.findIndex((h, i) => i <= current && h.date >= jobStartDate);
+    starts[first === -1 ? current : first] = jobStartDate;
+  }
+  return history.map((h, i) => {
+    const from = starts[i];
+    const to = i === current ? today : h.endDate || starts[i + 1];
+    return isRealDate(from) && isRealDate(to) && from <= today && from <= to ? { from, to } : null;
+  });
+}
