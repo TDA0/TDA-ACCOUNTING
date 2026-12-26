@@ -11,8 +11,10 @@ export function toast(msg, isErr){
   toastTimer = setTimeout(()=> el.classList.remove('show'), 2200);
   $('save-indicator').textContent = isErr ? 'Save failed — check connection' : 'All changes saved';
   $('save-dot').classList.remove('busy');
+  $('save-dot').classList.toggle('failed', !!isErr);
 }
 export function busySaving(){
   $('save-indicator').textContent = 'Saving…';
+  $('save-dot').classList.remove('failed');
   $('save-dot').classList.add('busy');
 }

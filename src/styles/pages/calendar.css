@@ -54,20 +54,21 @@
 .cal-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-block-start: 1px solid var(--line);
-  border-inline-start: 1px solid var(--line);
+  gap: 1px; /* the grid lines are the background showing through */
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--line);
 }
-.actcal-weekday,
-.cal-weekday,
 .actcal-cell,
 .cal-cell {
-  border-block-end: 1px solid var(--line);
-  border-inline-end: 1px solid var(--line);
+  background: var(--surface);
 }
 .actcal-weekday,
 .cal-weekday {
   padding: var(--s2) 2px;
   overflow: hidden;
+  background: var(--surface-sunken);
   color: var(--ink-soft);
   font-size: var(--text-xs);
   text-align: center;
@@ -84,7 +85,7 @@
 }
 .actcal-cell.empty,
 .cal-cell.empty {
-  background: var(--surface-sunken);
+  background: var(--bg);
 }
 .actcal-cell:not(.empty),
 .cal-cell.has-data,
@@ -147,6 +148,27 @@
   flex-wrap: wrap;
   gap: 3px;
 }
+/* The owner's activity colours, kept in hue but calmed to sit with the design. */
+.actchip,
+.ic-badge,
+.acttype-swatch {
+  --tint: 20%;
+  --edge: 50%;
+  border: 1px solid color-mix(in oklab, var(--c, #7a7358) var(--edge), var(--surface));
+  background: color-mix(in oklab, var(--c, #7a7358) var(--tint), var(--surface));
+}
+@supports (color: oklch(from red l c h)) {
+  .actchip,
+  .ic-badge,
+  .acttype-swatch {
+    border-color: oklch(from var(--c, #7a7358) var(--edge-l, 0.76) min(c, 0.07) h);
+    background: oklch(from var(--c, #7a7358) var(--tint-l, 0.93) min(c, 0.035) h);
+  }
+}
+[data-theme='dark'] :is(.actchip, .ic-badge, .acttype-swatch) {
+  --edge-l: 0.52;
+  --tint-l: 0.34;
+}
 .actchip {
   width: 24px;
   height: 24px;
@@ -179,7 +201,10 @@
 .cmv {
   font-size: var(--text-xs);
   font-weight: 600;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+.zero {
+  color: var(--ink-soft);
 }
 .pos {
   color: var(--in);
@@ -400,15 +425,50 @@ h3 {
   }
   .actcal-cell,
   .cal-cell {
-    padding: 3px;
+    align-items: center;
+    padding: var(--s1) 1px;
+  }
+  .acn,
+  .cn {
+    align-self: center;
+  }
+  .acdots {
+    justify-content: center;
+    gap: 2px;
   }
   .actchip {
-    width: 20px;
-    height: 20px;
-    font-size: 0.6875rem;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    font-size: 0.625rem;
+  }
+  /* The day's window lists every holiday by name. */
+  .actchip-count {
+    display: none;
+  }
+  /* A note is a small mark in the corner, clear of the day number. */
+  .actcal-note-badge {
+    width: 6px;
+    height: 6px;
+    inset-block-start: 3px;
+    inset-inline-end: 3px;
+    border-radius: 50%;
+    background: var(--brand);
+  }
+  .actcal-note-badge .icon {
+    display: none;
+  }
+  .bulk-check {
+    inset-block: auto 2px;
+    inset-inline-end: 2px;
+  }
+  .actcal-weekday,
+  .cal-weekday {
+    font-size: min(0.75rem, 3.6vw);
   }
   .cv {
-    font-size: 0.6875rem;
+    font-size: min(0.6875rem, 3.1vw);
+    letter-spacing: -0.02em;
   }
   /* The day's exact total shows below the calendar when it is tapped. */
   .cv .cents {

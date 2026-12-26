@@ -308,12 +308,24 @@ input[type='checkbox']:not(.switch) {
   color: #ffffff;
 }
 @media (max-width: 480px) {
+  .scope-toggle {
+    flex-wrap: wrap;
+  }
   .type-toggle {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
   .chart-presets {
-    flex-wrap: wrap;
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .chart-presets button {
+    grid-column: span 2;
+    padding-inline: var(--s1);
+  }
+  .chart-presets button:nth-child(n + 4) {
+    grid-column: span 3;
   }
 }
 
@@ -397,8 +409,8 @@ input[type='checkbox']:not(.switch) {
   background: var(--deep);
   color: var(--on-deep);
 }
-.balance.is-negative {
-  background: #6d1f14;
+.is-negative .hval {
+  color: #ffc4ab;
 }
 .hlbl,
 .balance dt {
@@ -415,19 +427,27 @@ input[type='checkbox']:not(.switch) {
 .hsub {
   color: var(--on-deep-soft);
 }
-.is-negative .hlbl,
-.is-negative .hsub {
-  color: #f6d5cf;
-}
 .balance dl {
   display: grid;
   gap: var(--s4);
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
 }
 .balance dd {
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+@media (max-width: 479px) {
+  .balance {
+    padding: var(--s5) var(--s4);
+  }
+  .balance dl > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .actstat-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 @media (min-width: 1200px) {
   .balance:not(.profile-balance) {
@@ -440,7 +460,7 @@ input[type='checkbox']:not(.switch) {
   gap: var(--s1);
 }
 .profile-balance .hval {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
 }
 
 /* ---------- Figures ---------- */
@@ -449,7 +469,7 @@ input[type='checkbox']:not(.switch) {
 .highlight-grid {
   display: grid;
   gap: 1px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -509,35 +529,39 @@ h4 {
   font-weight: 600;
 }
 
-/* ---------- Ledger rows ---------- */
+/* ---------- Ledger rows ----------
+   Phone: name and amount, then tag, date and converted amount. An amount that
+   does not fit beside the name moves to its own line instead of overlapping. */
 .ledger-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
-  grid-template-areas: 'cat amt act' 'tag date act';
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px var(--s3);
+  gap: 6px var(--s2);
   padding-block: var(--s3);
   border-block-end: 1px solid var(--line);
 }
 .ledger-row:last-child {
   border-block-end: 0;
 }
-.ledger-row .lr-cat {
-  grid-area: cat;
+.lr-top,
+.lr-sub {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--s3);
 }
-.ledger-row .lr-tag {
-  grid-area: tag;
-  justify-self: start;
+.lr-top:last-of-type,
+.mini-list .lr-top,
+.mini-list .lr-sub {
+  grid-column: 1 / -1;
 }
-.ledger-row .lr-amt {
-  grid-area: amt;
+.lr-cat {
+  flex: 1 1 7rem;
 }
-.ledger-row .lr-date {
-  grid-area: date;
-  justify-self: end;
-}
-.ledger-row .lr-actions {
-  grid-area: act;
+.lr-actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 .lr-cat .t {
   font-weight: 500;
@@ -553,13 +577,22 @@ h4 {
 .lr-cat .n {
   overflow-wrap: anywhere;
 }
-.lr-converted {
-  white-space: normal;
-}
 .lr-amt {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  margin-inline-start: auto;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: end;
+}
+.lr-amt span {
+  display: inline-block;
+}
+/* "from → to" keeps its order, and its arrow its direction, in Arabic too. */
+[dir='rtl'] .lr-amt.transfer {
+  direction: ltr;
+  text-align: left;
 }
 .lr-amt.income,
 .lr-amt.salary,
@@ -585,23 +618,57 @@ h4 {
   justify-content: flex-end;
   gap: var(--s2);
 }
-/* Rows with written buttons give them their own line on a phone */
-@media (max-width: 699px) {
-  .ledger-row:has(.lr-actions .btn:not(.icon)) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'cat amt' 'tag date' 'act act';
+/* The rows follow the width of their list, not of the screen: a list can sit in a narrow column. */
+#ledger-list,
+#ov-recent,
+#admin-user-entries {
+  container: entries / inline-size;
+}
+#bill-list {
+  container: bills / inline-size;
+}
+/* Rows with written buttons give them their own line where space is short */
+@container (max-width: 599px) {
+  .ledger-row:has(.lr-actions .btn:not(.icon)) :is(.lr-top, .lr-sub, .lr-actions) {
+    grid-column: 1 / -1;
+    grid-row: auto;
   }
 }
-@media (min-width: 700px) {
+/* Entries become one line of columns; bills keep two lines because their names and tags are longer. */
+@container entries (min-width: 600px) {
   .ledger-row {
-    grid-template-columns: 96px 118px minmax(0, 1fr) auto auto;
-    grid-template-areas: 'date tag cat amt act';
-    padding-block: var(--s2);
+    grid-template-columns: 96px 118px minmax(7rem, 1fr) auto auto;
+    grid-template-areas: 'date tag cat amt act' 'date tag cat conv act';
+    gap: 0 var(--s3);
     min-height: 56px;
+    padding-block: var(--s2);
+  }
+  .ledger-row :is(.lr-top, .lr-sub) {
+    display: contents;
+  }
+  .ledger-row .lr-cat {
+    grid-area: cat;
+  }
+  .ledger-row .lr-tag {
+    grid-area: tag;
+    justify-self: start;
+  }
+  .ledger-row .lr-amt {
+    grid-area: amt;
+  }
+  .ledger-row:not(:has(.lr-converted)) .lr-amt {
+    grid-row: 1 / span 2;
+  }
+  .ledger-row .lr-converted {
+    grid-area: conv;
+    justify-self: end;
   }
   .ledger-row .lr-date {
-    justify-self: start;
+    grid-area: date;
     font-size: var(--text-sm);
+  }
+  .ledger-row .lr-actions {
+    grid-area: act;
   }
 }
 .lr-tag,
@@ -648,6 +715,9 @@ h4 {
 .sync-badge.pending {
   background: var(--warn-soft);
   color: var(--warn);
+}
+.sync-badge {
+  white-space: normal;
 }
 .sync-badge.banned {
   background: var(--danger-soft);
@@ -713,11 +783,25 @@ h4 {
 .acttype-name {
   font-weight: 500;
 }
+.acct-body {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s3);
+}
+.acct-body .acct-info {
+  flex-basis: 96px;
+}
 .acct-balance {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: end;
+  margin-inline-start: auto;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.acct-balance.neg {
+.acct-balance.negative {
   color: var(--out);
 }
 .acct-meta,
@@ -738,6 +822,18 @@ h4 {
   width: auto;
   height: auto;
   background: none;
+}
+@media (max-width: 699px) {
+  .rec-item-meta {
+    column-gap: var(--s3);
+  }
+  .rec-item-meta .dot {
+    display: none;
+  }
+}
+.budget-item-head .budget-item-name {
+  flex: 1 1 120px;
+  overflow-wrap: anywhere;
 }
 .rec-item.is-paused .rec-item-icon {
   opacity: 0.55;
@@ -765,6 +861,16 @@ h4 {
 .acct-item:has(.acct-del),
 .rec-item:has(.rec-del) {
   flex-wrap: wrap;
+}
+@media (max-width: 599px) {
+  .acct-item:has(.acct-del) .acct-body,
+  .rec-item:has(.rec-del) .rec-item-main {
+    flex-basis: calc(100% - 60px);
+  }
+  .acct-item:has(.acct-del) .acct-actions,
+  .rec-item:has(.rec-del) .rec-item-actions {
+    flex-basis: 100%;
+  }
 }
 .cat-add-row {
   display: flex;
@@ -945,6 +1051,30 @@ h4 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Many columns on a phone: name every second or third one in full, not all of them cut short. */
+@media (max-width: 699px) {
+  .bars:not(.chart-scroll):has(.bar-col:nth-child(8)) .bl {
+    width: max-content;
+    justify-self: center;
+    overflow: visible;
+  }
+  .bars:not(.chart-scroll):has(.bar-col:nth-child(8)):not(:has(.bar-col:nth-child(13)))
+    .bar-col:nth-last-child(even)
+    .bl,
+  .bars:not(.chart-scroll):has(.bar-col:nth-child(13))
+    .bar-col:not(:nth-last-child(3n + 2))
+    .bl {
+    visibility: hidden;
+  }
+}
+@media (max-width: 479px) {
+  .bl {
+    font-size: min(0.75rem, 3.4vw);
+  }
+  [dir='rtl'] .bars:not(.chart-scroll):has(.bar-col:nth-child(8)) .bl {
+    width: min-content;
+  }
+}
 /* Arabic month names are two words, so they get two lines. */
 [dir='rtl'] .bl {
   min-height: 2lh;
@@ -957,8 +1087,8 @@ h4 {
   gap: var(--s4) var(--s5);
 }
 .donut {
-  width: 168px;
-  height: 168px;
+  width: 10.5rem;
+  height: 10.5rem;
   flex: none;
   display: grid;
   place-items: center;
@@ -966,8 +1096,8 @@ h4 {
   border-radius: 50%;
 }
 .donut-hole {
-  width: 116px;
-  height: 116px;
+  width: 7.5rem;
+  height: 7.5rem;
   display: grid;
   place-content: center;
   padding: var(--s1);
