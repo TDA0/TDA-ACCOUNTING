@@ -45,7 +45,7 @@ export function createTranslator({ names, phrases, dates }, { rtl = false } = {}
   }
   // The changing part of a pattern: a default name, a date, or left as typed.
   function part(s){
-    if(names[s]) return names[s];
+    if(Object.hasOwn(names, s)) return names[s];
     return isDateOnly(s) ? translateDates(s) : s;
   }
   function isDateOnly(s){ return !hasWords(s.replace(DATE_AT_TIME, '$1, ').replace(DATE_WORD, '')); }
@@ -100,7 +100,7 @@ export function createTranslator({ names, phrases, dates }, { rtl = false } = {}
   function translateName(text){
     return text.split(/( → | & )/).map(piece => {
       const found = /^(\s*[^\p{L}\s]*\s*)(.*?)( \((?:USD|LBP)\))?(\s*)$/su.exec(piece);
-      return found && names[found[2]] ? found[1] + names[found[2]] + (found[3] || '') + found[4] : piece;
+      return found && Object.hasOwn(names, found[2]) ? found[1] + names[found[2]] + (found[3] || '') + found[4] : piece;
     }).join('');
   }
   return { translate, translateName };

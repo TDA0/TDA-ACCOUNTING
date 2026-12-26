@@ -1,7 +1,6 @@
 import { state } from '../state.js';
-import { supabaseClient } from '../config.js';
+import { SUPPORT_EMAIL, supabaseClient } from '../config.js';
 import { $ } from '../utils/format.js';
-import { publicAdminCall } from '../pages/admin/admin-api.js';
 
 // ---------- self ban-check (locks a currently-open session out the ---------
 // moment an admin bans the account it belongs to) ----------
@@ -13,6 +12,9 @@ import { publicAdminCall } from '../pages/admin/admin-api.js';
 // that session against the server periodically and on tab focus; the
 // instant the server says "banned", every other button/tab/panel is
 // hidden and replaced with the lock screen below.
+// Shown when the details can't be: signed out, or the lookup failed.
+export const banHelpText = () => `To ask why, or for how long, write to ${SUPPORT_EMAIL}`;
+
 export let isLockedOut = false;
 state.selfBanWatchTimer = null;
 let selfBanWatchVisListenerAdded = false;
@@ -25,8 +27,9 @@ export async function checkIfIAmBanned(){
   try{
     const { error } = await supabaseClient.auth.getUser();
     if(error && /banned/i.test(error.message || '')){
-      const info = await publicAdminCall('get_ban_info', { email: state.currentUser.email });
-      showBannedLockScreen(info || {});
+      // Answers only about the signed-in account, so nobody can look up someone else's ban.
+      const { data } = await supabaseClient.rpc('my_ban_info');
+      showBannedLockScreen(data && data[0]);
     }
   } catch(e){ /* transient network error — never lock someone out over that */ }
   selfBanCheckInFlight = false;
@@ -53,8 +56,8 @@ function showBannedLockScreen(info){
   $('auth-screen').style.display = 'none';
   const reason = info && info.reason ? info.reason : null;
   const until = info && info.until ? new Date(info.until).toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}) : null;
-  $('banned-lock-reason').textContent = reason ? 'Reason: ' + reason : 'No reason was recorded for this ban.';
-  $('banned-lock-until').textContent = until ? ('Banned until ' + until) : 'This ban does not expire.';
+  $('banned-lock-reason').textContent = !info ? banHelpText() : reason ? 'Reason: ' + reason : 'No reason was recorded for this ban.';
+  $('banned-lock-until').textContent = !info ? '' : until ? ('Banned until ' + until) : 'This ban does not expire.';
   $('banned-lock-screen').style.display = 'grid';
 }
 
