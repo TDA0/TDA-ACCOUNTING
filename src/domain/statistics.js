@@ -1,8 +1,8 @@
 import { state } from '../state.js';
 import { fmtLBP, fmtUSD } from '../utils/format.js';
 import { entryRate } from './exchange-rate.js';
-import { relLBP, relUSD } from '../pages/overview/gold-fuel-calculator.js';
 import { escapeHtml } from '../utils/amount-input.js';
+import { relLBP, relUSD } from './entry-amounts.js';
 
 // ---------- filtering & stats computation ----------
 export function filterEntries({year=null, month=null, day=null, start=null, end=null}={}){

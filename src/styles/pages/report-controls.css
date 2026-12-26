@@ -1,4 +1,4 @@
-/* The controls around the report. The A4 sheet itself is in ../report.css */
+/* The controls around the report. The A4 sheet itself is in ../report/ */
 .rep-scope-panel {
   display: grid;
   gap: var(--s4);

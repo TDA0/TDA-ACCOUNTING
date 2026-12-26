@@ -1,13 +1,14 @@
-// The window to check fetched holidays before they are added to the calendar.
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { activityTypeById, saveActivityRecords, saveActivityTypes } from '../../domain/activities.js';
 import { icon } from '../../icons/icons.js';
 import { renderActivityTypeManager } from './activity-types.js';
 import { actCalState, renderActivityCalendar, renderActivityStats } from './calendar.js';
-import { renderOverviewActivities } from '../report/activity-report.js';
 import { state } from '../../state.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { $ } from '../../utils/format.js';
+import { renderOverviewActivities } from '../overview/activities-card.js';
+
+// The window to check fetched holidays before they are added to the calendar.
 
 // Shared by every holiday source. Each row can be
 // individually accepted (checkbox ticked = will be applied), rejected

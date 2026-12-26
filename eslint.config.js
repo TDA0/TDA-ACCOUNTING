@@ -23,9 +23,6 @@ export default [
   },
   // Translations are one long list each.
   { files: ['src/i18n/{ar,fr}.js'], rules: { 'max-lines': 'off' } },
-  // Still to be split.
-  { files: ['src/pages/report/report.js', 'src/pages/overview/{overview,fuel-prices}.js'], rules: { 'max-lines': 'off' } },
-  { files: ['src/domain/statistics.js', 'src/components/charts.js'], rules: { 'no-restricted-imports': 'off' } },
   { files: ['tests/**/*.js', '*.config.js', 'scripts/**/*.js', 'tests/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ['tests/**/*.js'], languageOptions: { sourceType: 'commonjs' } },
 ];

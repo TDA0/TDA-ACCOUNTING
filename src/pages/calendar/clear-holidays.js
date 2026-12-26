@@ -1,11 +1,12 @@
-// Clears holidays for a month, a year or all time.
 import { askConfirm } from '../../components/confirm.js';
 import { countActivityDays, saveActivityRecords } from '../../domain/activities.js';
 import { renderActivityTypeManager } from './activity-types.js';
 import { actCalState, renderActivityCalendar, renderActivityStats } from './calendar.js';
-import { renderOverviewActivities } from '../report/activity-report.js';
 import { MONTH_NAMES, state } from '../../state.js';
 import { $ } from '../../utils/format.js';
+import { renderOverviewActivities } from '../overview/activities-card.js';
+
+// Clears holidays for a month, a year or all time.
 
 function syncHolidayClearUI(){
   const scope = $('holiday-clear-scope').value;
