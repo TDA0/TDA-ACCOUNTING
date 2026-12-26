@@ -1,0 +1,95 @@
+/* ---------- Cards ---------- */
+.card {
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  scroll-margin-block-start: calc(var(--topbar) + var(--s4));
+}
+@media (min-width: 700px) {
+  .card {
+    padding: var(--s5);
+  }
+}
+.card-head p {
+  max-width: 68ch;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.card-head--row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+.empty,
+.budget-empty,
+.jth-empty {
+  padding: var(--s5) var(--s3);
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* Balance band: the one large, saturated area on a page */
+.balance {
+  display: grid;
+  gap: var(--s5);
+  padding: var(--s5);
+  border-radius: var(--radius-l);
+  background: var(--deep);
+  color: var(--on-deep);
+}
+.is-negative .hval {
+  color: #ffc4ab;
+}
+.hlbl,
+.balance dt {
+  color: var(--on-deep-soft);
+  font-size: var(--text-sm);
+}
+.hval {
+  font-size: var(--text-figure);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.hsub {
+  color: var(--on-deep-soft);
+}
+.balance dl {
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+}
+.balance dd {
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 479px) {
+  .balance {
+    padding: var(--s5) var(--s4);
+  }
+  .balance dl > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .actstat-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1200px) {
+  .balance:not(.profile-balance) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: end;
+    padding: var(--s6);
+  }
+}
+.profile-balance {
+  gap: var(--s1);
+}
+.profile-balance .hval {
+  font-size: 1.5rem;
+}

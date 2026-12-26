@@ -1,15 +1,14 @@
 import { icon } from '../../icons/icons.js';
-import { state } from '../../state.js';
-import { ACCOUNTS_KEY, ACCOUNT_TYPES, accountTypeIcon, accountTypeLabel } from '../../state.js';
-import { $ } from '../../utils/format.js';
+import { ACCOUNTS_KEY, ACCOUNT_TYPES, accountTypeIcon, accountTypeLabel, state } from '../../state.js';
+import { $, fmtByCurrency } from '../../utils/format.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { addRecord, onPress } from '../../services/add-record.js';
 import { saveAccounts } from '../../services/records.js';
-import { computeAccountBalance, fmtByCurrency } from '../bills/bills.js';
 import { populateAccountsSelect } from '../entry/entry-form.js';
-import { populateRecAccountSelect } from '../recurring/recurring.js';
 import { renderFooterStats } from '../../layout/footer.js';
+import { computeAccountBalance } from '../../domain/balances.js';
+import { populateRecAccountSelect } from '../recurring/recurring-form.js';
 
 // ---------- account manager ----------
 // id of the account row currently showing its Edit/Delete/✖ actions —

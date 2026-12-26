@@ -1,0 +1,103 @@
+/* ---------- Messages ---------- */
+#toast {
+  position: fixed;
+  z-index: 80;
+  inset-block-end: calc(
+    var(--bottombar) + var(--s4) + env(safe-area-inset-bottom, 0px)
+  );
+  inset-inline: var(--s4);
+  width: fit-content;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 8px;
+  transition:
+    opacity var(--speed),
+    translate var(--speed),
+    visibility var(--speed);
+}
+#toast.show {
+  opacity: 1;
+  visibility: visible;
+  translate: none;
+}
+#toast.err {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+.sync-notice {
+  position: fixed;
+  z-index: 70;
+  inset-block-start: var(--s3);
+  inset-inline: var(--s3);
+  max-width: 560px;
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--warn-soft);
+  color: var(--warn);
+  box-shadow: var(--shadow-pop);
+}
+.rem-badge,
+.filter-badge {
+  min-width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 5px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+.bell-btn .rem-badge {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+}
+.reminder-item {
+  align-items: flex-start;
+}
+.reminder-icon {
+  color: var(--ink-soft);
+  line-height: 0;
+  padding-block-start: 2px;
+}
+.urgent .reminder-icon {
+  color: var(--out);
+}
+.reminder-text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.reminder-dismiss {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-block: -8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+}
+.reminder-dismiss:hover {
+  background: var(--surface-sunken);
+}
+.reminder-dismiss .icon {
+  width: 16px;
+}

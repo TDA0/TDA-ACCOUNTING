@@ -1,0 +1,62 @@
+/* ---------- Bottom bar ---------- */
+.bottom-bar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 20;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+  border-block-start: 1px solid var(--deep-raised);
+  background: var(--deep);
+  color: var(--on-deep);
+}
+.bar-btn {
+  height: var(--bottombar);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-deep-soft);
+  font-size: var(--text-xs);
+}
+.bar-btn .icon {
+  width: 44px;
+  height: 28px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+}
+.bar-btn.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+.bar-btn.active .icon {
+  background: rgb(245 184 46 / 0.16);
+}
+.bar-btn:focus-visible {
+  outline-color: var(--accent);
+  outline-offset: -4px;
+}
+.bar-btn--add {
+  color: var(--on-deep);
+}
+.bar-btn--add .icon {
+  width: 40px;
+  height: 28px;
+  padding: 4px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+@media (max-width: 479px) {
+  .bar-btn {
+    font-size: min(var(--text-xs), 3.4vw);
+  }
+}
+.quick-add-hidden .bar-btn--add {
+  display: none;
+}

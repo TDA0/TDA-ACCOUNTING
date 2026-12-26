@@ -4,10 +4,9 @@ import { $ } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { storedList } from '../../services/add-record.js';
-import { saveBudgets, saveCategories, saveEntries, saveRecurring } from '../../services/records.js';
-import { saveBills } from '../bills/bills.js';
+import { saveBills, saveBudgets, saveCategories, saveEntries, saveRecurring } from '../../services/records.js';
 import { populateCategories } from '../entry/entry-form.js';
-import { populateRecCategorySelect } from '../recurring/recurring.js';
+import { populateRecCategorySelect } from '../recurring/recurring-form.js';
 
 // ---------- category manager ----------
 export function renderCategoryLists(){
