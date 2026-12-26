@@ -13,7 +13,7 @@ import { populateAccountsSelect, populateCategories } from '../pages/entry/entry
 import { renderDashboardBudgets } from '../pages/overview/budgets-card.js';
 import { renderOverview } from '../pages/overview/overview.js';
 import { renderReminders } from '../pages/overview/reminders.js';
-import { renderJobTime } from '../pages/profile/job-history.js';
+import { renderJobs } from '../pages/profile/jobs.js';
 import { populateRecAccountSelect, populateRecCategorySelect } from '../pages/recurring/recurring-form.js';
 import { renderRecurringList } from '../pages/recurring/recurring.js';
 import { renderCalendar } from '../pages/stats/calendar-overview.js';
@@ -58,7 +58,7 @@ export function scheduleSyncRender(){
     renderReminders();
     renderNotifications();
     renderFooterStats();
-    renderJobTime();
+    renderJobs();
     if(document.activeElement !== $('f-category')) populateCategories($('f-category').value);
     populateRecCategorySelect($('rec-category').value);
     [['f-account', populateAccountsSelect], ['rec-account', populateRecAccountSelect], ['bill-account', populateBillAccountSelect]].forEach(([id, populate])=>{

@@ -1,13 +1,12 @@
 import { myProfile, state } from '../../state.js';
 import { isSupabaseConfigured, supabaseClient } from '../../config.js';
 import { finishPendingSaves } from '../../services/storage.js';
-import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
+import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { totalBalance } from '../../domain/balances.js';
-import { currentJobTitle } from './profile-data.js';
 import { renderGreeting } from '../../layout/greeting.js';
 import { openChangePasswordModal, setAuthTab } from '../auth/auth.js';
-import { renderJobTime, renderJobTitleHistory } from './job-history.js';
+import { renderJobs } from './jobs.js';
 import { renderAvatar } from './profile-photo.js';
 
 // ---------- profile ----------
@@ -16,12 +15,7 @@ export function renderProfile(){
   const actions = $('profile-account-actions');
   $('profile-username').value = myProfile.username || '';
   renderGreeting();
-  $('profile-jobtitle').value = currentJobTitle();
-  $('profile-jobtitle-date').value = todayISO();
-  $('profile-jobstart').value = myProfile.jobStartDate || '';
-  $('profile-jobstart').max = todayISO();
-  renderJobTime();
-  renderJobTitleHistory();
+  renderJobs();
   renderAvatar();
 
   const bal = totalBalance(state.entries);

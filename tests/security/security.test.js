@@ -122,7 +122,7 @@ test('no screen of an account runs code hidden in its saved data', async () => {
   assert.deepEqual(pageErrors, [], 'every screen rendered to the end');
   // Open the per-row editors, pickers and pop-ups that only render on demand.
   for(const selector of ['.toggle-actions-btn', '.budget-toggle', '.budget-edit', '.acct-toggle', '.acct-edit', '.cat-toggle', '.cat-edit', '.rec-open', '.bill-edit-btn',
-    '.jth-edit', '.acttype-edit', '.actcal-cell.today', '.cal-cell.has-data', '.view-receipt-btn', '#btn-bell', '[data-bell-tab]', '#btn-fab-quickadd']){
+    '.job-edit', '.acttype-edit', '.actcal-cell.today', '.cal-cell.has-data', '.view-receipt-btn', '#btn-bell', '[data-bell-tab]', '#btn-fab-quickadd']){
     const count = await page.evaluate(s => document.querySelectorAll(s).length, selector);
     for(let i = 0; i < count; i++) await page.evaluate(([s, n]) => { const el = document.querySelectorAll(s)[n]; if(el) el.click(); }, [selector, i]);
     await assertClean(page, selector);
