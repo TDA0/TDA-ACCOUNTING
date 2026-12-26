@@ -11,7 +11,7 @@ import { askConfirm } from '../../components/confirm.js';
 
 // ---------- admin: activity log (local to this browser) ----------
 const ADM_LOG_KEY = 'tda_admin_log';
-const ADM_QUIET = new Set(['whoami','list_users','get_user_data','get_ban_info']);
+const ADM_QUIET = new Set(['whoami','list_users','get_user_data']);
 const ADM_LABELS = {ban_user:'Banned user',unban_user:'Unbanned user',sign_out_user:'Signed user out',impersonate_user:'Logged in as user',
   wipe_user_data:'Cleared user data',delete_user:'Deleted account',set_admin:'Changed admin role',admin_set_password:'Set password',
   resend_confirmation:'Resent confirmation email',save_user_entries:'Edited ledger entries',send_notification:'Sent notification',

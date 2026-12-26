@@ -10,7 +10,7 @@ import { getOnlineUserIds } from '../../services/presence.js';
 import { deleteUserAccount, loginAsUser, openAdminBanModal, resendConfirmationEmail, signOutUser, toggleUserAdmin, wipeUserData } from './user-actions.js';
 import { adminCall } from './activity-log.js';
 import { admBulkUI, admSel } from './bulk-actions.js';
-import { renderAdminUserEntries } from './user-entries.js';
+import { renderAdminUserEntries, setAdminUserEntries, clearAdminUserEntries } from './user-entries.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
 import { renderProfile } from '../profile/profile.js';
@@ -267,13 +267,13 @@ export async function openAdminUserModal(u){
   });
   $('admin-user-summary').innerHTML = '<div class="stat-box"><div class="lbl">Loading</div><div class="val">…</div></div>';
   $('admin-user-entries').innerHTML = '';
+  clearAdminUserEntries();
   resetAdminEntryForm();
   openModal('modal-admin-user');
   try{
     const res = await adminCall('get_user_data', { userId: u.id });
     if(myReq !== admModalReq) return;   // a different account was opened meanwhile
-    state.adminTargetEntries = (res && res.entries) || [];
-    state.adminSavedEntries = JSON.parse(JSON.stringify(state.adminTargetEntries));
+    setAdminUserEntries((res && res.entries) || [], res && res.entriesUpdatedAt);
     const s = computeStats(state.adminTargetEntries);
     $('admin-user-summary').innerHTML = statBoxesHtml(s);
     renderAdminUserEntries();
