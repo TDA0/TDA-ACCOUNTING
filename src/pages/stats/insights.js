@@ -34,7 +34,7 @@ function topCategoryOf(byCat){
 // dominate the total while rarely occurring (one big annual payment), or
 // occur constantly while adding up to little (frequent small buys).
 function topCategoryByFrequency(list){
-  const counts = {};
+  const counts = Object.create(null);
   (list||[]).filter(e=>e.type==='expense').forEach(e=>{ counts[e.category] = (counts[e.category]||0) + 1; });
   const cats = Object.keys(counts);
   if(!cats.length) return null;
@@ -214,7 +214,7 @@ export function categoryBarsHtml(byCat, title, curr='USD'){
 // category breakdown, so it can be dropped straight into
 // donutChartHtml/categoryTableHtml/categoryBarsHtml without new chart code.
 export function byAccountToNamed(byAccount){
-  const out = {};
+  const out = Object.create(null);
   Object.keys(byAccount).forEach(id=>{
     const name = accountNameOf(id === '_none' ? null : id);
     out[name] = out[name] || {USD:0,LBP:0,relUSD:0,relLBP:0};
