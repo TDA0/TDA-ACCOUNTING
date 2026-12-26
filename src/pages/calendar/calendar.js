@@ -2,6 +2,7 @@ import { askConfirm } from '../../components/confirm.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { MONTH_NAMES } from '../../state.js';
+import { addRecord, onPress } from '../../services/add-record.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
@@ -262,14 +263,13 @@ export function setupCalendar() {
     renderActivityCalendar();
   });
 
-  $('acttype-add').addEventListener('click', async ()=>{
+  onPress('acttype-add', async ()=>{
     const name = $('acttype-name').value.trim();
     const icon = $('acttype-icon').value.trim() || '⭐';
     const color = $('acttype-color').value || '#2F6478';
     if(!name){ toast('Enter an activity name', true); return; }
-    const id = 'custom-' + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
-    state.activityTypes.push({id, icon, name, color, enabled:true});
-    await saveActivityTypes('Activity type added');
+    const ok = await addRecord('activity', 'activityTypes', v => v, { icon, name, color, enabled:true }, ()=> saveActivityTypes('Activity type added'));
+    if(!ok) return;
     $('acttype-name').value = '';
     $('acttype-icon').value = '';
     renderActivityTypeManager();

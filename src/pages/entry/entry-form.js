@@ -1,9 +1,10 @@
 import { showPage } from '../../layout/navigation.js';
-import { state } from '../../state.js';
+import { ENTRIES_KEY, state } from '../../state.js';
 import { $, todayISO, setButtonText } from '../../utils/format.js';
 import { entryRate, saveExchangeRateSetting } from '../../domain/exchange-rate.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
+import { addRecord, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
 import { renderReceiptField } from './receipts.js';
 
@@ -182,6 +183,7 @@ export function resetForm(forceFullReset){
   const lastAccount = $('f-account') ? $('f-account').value : null;
 
   state.editingId = null;
+  forgetUnsaved('entry');
   $('add-form-title').textContent = 'New Entry';
   setButtonText($('btn-add'), 'Add Entry');
   $('btn-cancel-edit').style.display = 'none';
@@ -304,11 +306,7 @@ async function saveTransfer(){
     const ok = await saveEntries('Transfer updated');
     if(ok) resetForm(true);
   } else {
-    state.entries.push({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
-      ...payload
-    });
-    const ok = await saveEntries('Transfer saved');
+    const ok = await addRecord('entry', ENTRIES_KEY, v => v, payload, ()=> saveEntries('Transfer saved'));
     if(ok) resetForm(false);
   }
 }
@@ -334,7 +332,7 @@ export function setupEntryForm() {
 
   $('f-amount').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter'){ ev.preventDefault(); $('btn-add').click(); } });
 
-  $('btn-add').addEventListener('click', async ()=>{
+  onPress('btn-add', async ()=>{
     if(state.currentType === 'transfer'){
       await saveTransfer();
       return;
@@ -367,11 +365,9 @@ export function setupEntryForm() {
       // new ones: correcting a 2019 entry must not bring back a 2019 rate.
       if(ok) resetForm(true);
     } else {
-      state.entries.push({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+      const ok = await addRecord('entry', ENTRIES_KEY, v => v, {
         date, type: state.currentType, currency, amount, category, note, accountId, rate, receipt: state.currentReceipt
-      });
-      const ok = await saveEntries('Entry saved');
+      }, ()=> saveEntries('Entry saved'));
       if(ok){
         state.currentExchangeRate = rate;
         saveExchangeRateSetting();

@@ -57,6 +57,7 @@ The logo is drawn once, in `src/icons/logo.js`. After changing it, run `npm run 
 
 - **Saved data on screen** goes through `escapeHtml` (text and attributes), `safeDataUrl` (photos, receipts) or `safeColor` (colours). Amounts go through `fmtUSD` and `fmtLBP`.
 - **A new saved list** must be added to `syncedDocs`, so changes from another device are merged. When loading fails, call `markLoadFailed`; never reset the data. When saving fails, call `saveFailed`.
+- **A form that adds a record** uses `addRecord` and `onPress` from `services/add-record.js`, so a retry or a double press never stores it twice.
 - **Exchange rates** are stored on each entry. Changing today's rate never changes past entries.
 - **Notifications** are read only through the `my_notifications()` database function.
 
