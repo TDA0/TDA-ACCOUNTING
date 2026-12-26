@@ -1,9 +1,9 @@
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
-import { $ } from '../../utils/format.js';
+import { $, setButtonText } from '../../utils/format.js';
 import { toast } from '../../components/toast.js';
 import { lastReportName } from './report.js';
-import { PDF_BTN_LABEL, PDF_CANVAS_SCALE, PDF_DL_LABEL, PDF_JPEG_QUALITY, createPdfFrame, layoutPdfReport, makePdfSheet, nextFrame, pdfGeometry } from './pdf.js';
+import { PDF_BTN_LABEL, PDF_DL_LABEL, PDF_JPEG_QUALITY, createPdfFrame, layoutPdfReport, makePdfSheet, nextFrame, pdfCanvasScale, pdfGeometry } from './pdf.js';
 
 // ---------- preview pager ----------
 function showPdfPage(n){
@@ -126,7 +126,7 @@ export function setupPreview() {
     state.pdfJob++;
     const b = $('btn-pdf');
     b.disabled = false;
-    b.textContent = PDF_BTN_LABEL;
+    setButtonText(b, PDF_BTN_LABEL);
   });
 
   $('btn-pdf').addEventListener('click', async ()=>{
@@ -136,14 +136,14 @@ export function setupPreview() {
     const job = ++state.pdfJob;
     const alive = () => job === state.pdfJob;
     btn.disabled = true;
-    btn.textContent = 'Preparing PDF…';
+    setButtonText(btn, 'Preparing PDF…');
     let jsPDF, html2canvas;
     try{
       [{ jsPDF }, { default: html2canvas }] = await Promise.all([import('jspdf'), import('html2canvas')]);
     }catch(e){
       toast('PDF engine failed to load — check your connection', true);
       btn.disabled = false;
-      btn.textContent = PDF_BTN_LABEL;
+      setButtonText(btn, PDF_BTN_LABEL);
       return;
     }
 
@@ -178,7 +178,7 @@ export function setupPreview() {
         const imgs = Array.from(sheet.querySelectorAll('img'));
         await Promise.all(imgs.map(i => (i.decode ? i.decode().catch(()=>{}) : Promise.resolve())));
         const canvas = await html2canvas(sheet, {
-          scale: PDF_CANVAS_SCALE, useCORS: true, backgroundColor: '#ffffff', logging: false,
+          scale: pdfCanvasScale(ctx.pages), useCORS: true, backgroundColor: '#ffffff', logging: false,
           windowWidth: g.framePxW, windowHeight: g.framePxH, scrollX: 0, scrollY: 0
         });
         sheet.remove();
@@ -194,7 +194,7 @@ export function setupPreview() {
         setPdfDownloadBusy('Preparing PDF… ' + (k + 1) + '/' + ctx.pages);
         if(k === 0){
           btn.disabled = false;
-          btn.textContent = PDF_BTN_LABEL;
+          setButtonText(btn, PDF_BTN_LABEL);
           $('pdf-preview-wrap').scrollIntoView({behavior:'smooth', block:'start'});
         }
       }
@@ -218,7 +218,7 @@ export function setupPreview() {
       if(frame && frame.parentNode) frame.parentNode.removeChild(frame);
       if(alive()){
         btn.disabled = false;
-        btn.textContent = PDF_BTN_LABEL;
+        setButtonText(btn, PDF_BTN_LABEL);
       }
     }
   });
