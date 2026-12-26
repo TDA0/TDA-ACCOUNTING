@@ -1,0 +1,180 @@
+<div class="panel" id="panel-tracker">
+  <header class="page-head">
+    <div>
+      <h1>Calendar</h1>
+      <p class="page-sub">Tap a day to mark work, gym, days off and more.</p>
+    </div>
+  </header>
+  <div class="card">
+    <div class="entry-body">
+      <div class="actcal-controls">
+        <div class="actcal-nav">
+          <button aria-label="Previous month" class="cal-nav-btn" id="actcal-prev" type="button"><svg data-icon="previous"></svg></button>
+          <span class="cal-title" id="actcal-title"></span>
+          <button aria-label="Next month" class="cal-nav-btn" id="actcal-next" type="button"><svg data-icon="next"></svg></button>
+        </div>
+        <div class="btn-row">
+          <button class="btn small quiet" id="actcal-bulk-toggle" type="button">Select multiple days</button>
+          <button class="btn small quiet" id="actcal-today" type="button">Today</button>
+        </div>
+      </div>
+      <div class="actcal-bulk-bar" id="actcal-bulk-bar" style="display: none">
+        <span id="actcal-bulk-count">0 days selected</span>
+        <div class="btn-row">
+          <button class="btn small quiet" id="actcal-bulk-selectall" type="button">Select all this month</button>
+          <button class="btn small quiet" id="actcal-bulk-clear" type="button">Clear</button>
+          <button class="btn small primary" id="actcal-bulk-apply" type="button">Apply activity to selected</button>
+          <button class="btn small quiet" id="actcal-bulk-cancel" type="button">Done</button>
+        </div>
+      </div>
+      <div class="actcal-grid" id="actcal-grid-wrap"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <h2>This month and year</h2>
+      <p>Totals from the days you marked.</p>
+    </div>
+    <div class="entry-body">
+      <div class="actstat-grid" id="actstat-grid"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <h2>Gym</h2>
+      <p>From the days you marked as gym.</p>
+    </div>
+    <div class="entry-body">
+      <div class="actstat-grid" id="gymstat-grid"></div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button aria-controls="acttype-card" aria-expanded="false" class="btn quiet disclosure" id="acttype-toggle" type="button">
+      Activity types
+    </button>
+    <button aria-controls="holiday-card" aria-expanded="false" class="btn quiet disclosure" id="holiday-toggle" type="button">
+      Public holidays
+    </button>
+  </div>
+  <div class="card" id="acttype-card" style="display: none">
+    <div class="card-head">
+      <h2>Activity types</h2>
+      <p>The tags you can put on a day. Change their icon, name or colour.</p>
+    </div>
+    <div class="entry-body">
+      <div class="acttype-manager" id="acttype-list"></div>
+      <div class="tracker-add-section">
+        <h3 class="tracker-add-title">Add an activity type</h3>
+        <div class="field-row acttype-fields">
+          <div class="field acttype-field-icon">
+            <label for="acttype-icon">Icon</label>
+            <input id="acttype-icon" maxlength="4" placeholder="⭐" type="text" />
+          </div>
+          <div class="field">
+            <label for="acttype-name">Name</label>
+            <input id="acttype-name" placeholder="e.g. Errands" type="text" />
+          </div>
+          <div class="field acttype-field-color">
+            <label for="acttype-color">Color</label>
+            <input id="acttype-color" type="color" value="#2F6478" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="acttype-add" type="button"><svg data-icon="add"></svg>Add activity type</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="holiday-card" style="display: none">
+    <div class="card-head">
+      <h2>Public holidays</h2>
+      <p>Add a country's public holidays to your calendar. Days you already marked keep their activities.</p>
+    </div>
+    <div class="entry-body">
+      <div class="field-row">
+        <div class="field">
+          <label for="holiday-api-source">Source</label>
+          <select id="holiday-api-source">
+            <option value="auto">Automatic (built-in for Lebanon)</option>
+            <option value="nager">Nager.Date (free, no key)</option>
+            <option value="calendarific">Calendarific (free key required)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="holiday-country">Country</label>
+          <select id="holiday-country">
+            <option value="LB">Lebanon</option>
+            <option value="US">United States</option>
+            <option value="GB">United Kingdom</option>
+            <option value="FR">France</option>
+            <option value="CA">Canada</option>
+            <option value="AU">Australia</option>
+            <option value="AE">UAE</option>
+            <option value="SA">Saudi Arabia</option>
+            <option value="EG">Egypt</option>
+            <option value="JO">Jordan</option>
+            <option value="DE">Germany</option>
+            <option value="IN">India</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="holiday-year">Year</label>
+          <input id="holiday-year" placeholder="2026" type="number" />
+        </div>
+      </div>
+      <div class="field-row" id="holiday-calendarific-key-row" style="display: none">
+        <div class="field">
+          <label for="holiday-calendarific-key">Calendarific API key</label>
+          <div class="pw-field">
+            <input autocomplete="off" id="holiday-calendarific-key" placeholder="Paste your free API key" type="password" />
+            <button aria-label="Show API key" class="pw-eye-btn" id="holiday-calendarific-key-toggle" type="button">
+              <svg data-icon="eye"></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <p class="tracker-hint" id="holiday-calendarific-hint" style="display: none">
+            The free key covers more than 230 countries and stays on this device. Get one at
+            <a href="https://calendarific.com/signup" target="_blank" rel="noopener" translate="no">calendarific.com/signup</a>
+          </p>
+      <div class="btn-row">
+        <button class="btn primary" id="holiday-load-btn" type="button"><svg data-icon="live"></svg>Load holidays</button>
+      </div>
+      <div class="status-line" id="holiday-status" role="status"></div>
+      <div class="tracker-divider"><span>Or</span></div>
+      <p class="tracker-hint">Country or year not listed? Import a calendar file (.ics) instead. It works for any country. Free files:
+            <a href="https://www.google.com/calendar" target="_blank" rel="noopener" translate="no">Google Calendar</a>,
+            <a href="https://www.officeholidays.com/" target="_blank" rel="noopener" translate="no">officeholidays.com</a>,
+            <a href="https://www.calendarlabs.com/ical-calendar/holidays" target="_blank" rel="noopener" translate="no">calendarlabs.com</a></p>
+      <div class="btn-row">
+        <input accept=".ics,text/calendar" id="holiday-ics-file" style="display: none" type="file" />
+        <button class="btn quiet" id="holiday-ics-btn" type="button">Import from calendar file (.ics)</button>
+      </div>
+      <div class="status-line" id="holiday-ics-status" role="status"></div>
+      <div class="tracker-divider"><span>Clear</span></div>
+      <p class="tracker-hint">Removes the Holiday mark and its name. Other activities on those days are kept.</p>
+      <div class="field-row">
+        <div class="field">
+          <label for="holiday-clear-scope">Scope</label>
+          <select id="holiday-clear-scope">
+            <option value="all">All holidays</option>
+            <option value="year">A specific year</option>
+            <option value="month">A specific month</option>
+          </select>
+        </div>
+        <div class="field" id="holiday-clear-year-row" style="display: none">
+          <label for="holiday-clear-year">Year</label>
+          <input id="holiday-clear-year" placeholder="2026" type="number" />
+        </div>
+        <div class="field" id="holiday-clear-month-row" style="display: none">
+          <label for="holiday-clear-month">Month</label>
+          <select id="holiday-clear-month"></select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn quiet" id="holiday-clear-btn" type="button">Clear holidays</button>
+      </div>
+      <div class="status-line" id="holiday-clear-status" role="status"></div>
+    </div>
+  </div>
+</div>

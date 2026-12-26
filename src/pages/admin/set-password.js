@@ -1,0 +1,42 @@
+import { state } from '../../state.js';
+import { $ } from '../../utils/format.js';
+import { toast } from '../../components/toast.js';
+import { adminCall } from './activity-log.js';
+import { closeModal, openModal } from '../../components/dialogs.js';
+
+export function setupSetPassword() {
+  // ---------- admin: set a user's password directly ----------
+  // Requires an `admin_set_password` action added to your admin-actions
+  // Edge Function (server-side, using supabase.auth.admin.updateUserById —
+  // see the note in the chat reply for the snippet). This never reads the
+  // old password; it just assigns a new one.
+  $('admin-btn-set-password').addEventListener('click', ()=>{
+    if(!state.adminTargetUser) return;
+    $('admin-setpw-sub').textContent = `For ${state.adminTargetUser.email || state.adminTargetUser.id}`;
+    $('admin-setpw-value').value = '';
+    $('admin-setpw-error').style.display = 'none';
+    openModal('modal-admin-setpw');
+  });
+  $('modal-admin-setpw-close').addEventListener('click', ()=> closeModal('modal-admin-setpw'));
+  $('admin-setpw-cancel').addEventListener('click', ()=> closeModal('modal-admin-setpw'));
+  $('admin-setpw-submit').addEventListener('click', async ()=>{
+    const pw = $('admin-setpw-value').value;
+    $('admin-setpw-error').style.display = 'none';
+    if(pw.length < 6){
+      $('admin-setpw-error').textContent = 'Password must be at least 6 characters.';
+      $('admin-setpw-error').style.display = 'block';
+      return;
+    }
+    const btn = $('admin-setpw-submit');
+    btn.disabled = true; btn.textContent = 'Setting…';
+    try{
+      await adminCall('admin_set_password', { userId: state.adminTargetUser.id, password: pw });
+      toast('Password updated for ' + (state.adminTargetUser.email || state.adminTargetUser.id));
+      closeModal('modal-admin-setpw');
+    } catch(e){
+      $('admin-setpw-error').textContent = e.message || "That did not work. Try again.";
+      $('admin-setpw-error').style.display = 'block';
+    }
+    btn.disabled = false; btn.textContent = 'Set password';
+  });
+}

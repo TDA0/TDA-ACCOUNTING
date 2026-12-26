@@ -1,0 +1,71 @@
+<div class="auth-screen" id="auth-screen">
+  <div class="auth-brand on-deep">
+    <span class="brand"><svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f5b82e" /><path d="M8 9.500h16M16 9.500V24M10 17h4M18 17h4M18 21h4" stroke="#1d1a05" stroke-width="2.600" stroke-linecap="round" fill="none" /></svg><span translate="no">TDA Accounting</span></span>
+    <div>
+      <p class="auth-brand__title">Know where your money goes</p>
+      <p>Spending and income in USD and LBP, on every device.</p>
+    </div>
+  </div>
+  <div class="auth-card">
+    <h1>Welcome</h1>
+    <p class="lead">Sign in to sync your ledger across devices</p>
+    <div class="auth-tabs">
+      <button class="auth-tab-btn active" data-authtab="login" type="button">Log In</button>
+      <button class="auth-tab-btn" data-authtab="signup" type="button">Sign Up</button>
+    </div>
+    <div class="ban-notice" id="auth-ban-notice" role="alert" style="display: none"></div>
+    <div class="auth-error" id="auth-error" role="alert" style="display: none"></div>
+    <div class="field">
+      <label for="auth-email">Email</label>
+      <input autocomplete="email" id="auth-email" placeholder="you@example.com" type="email" />
+    </div>
+    <div class="field">
+      <label for="auth-password">Password</label>
+      <div class="pw-field">
+        <input autocomplete="current-password" id="auth-password" placeholder="At least 6 characters" type="password" />
+        <button aria-label="Show password" class="pw-eye-btn" id="auth-password-toggle" type="button"><svg data-icon="eye"></svg></button>
+      </div>
+    </div>
+    <div id="auth-forgot-row">
+      <button class="link-btn" id="btn-forgot-password" type="button">Forgot password?</button>
+    </div>
+    <button class="btn primary" id="auth-submit">Log In</button>
+    <div class="auth-divider">or</div>
+    <button class="btn quiet" id="auth-skip">Continue without an account (this device only)</button>
+    <p class="auth-note" id="auth-config-note" style="display: none">
+      Cloud sync isn't set up yet. Add your Supabase project URL and key in the code (see README.md), or continue without an account and
+      your data will stay on this device.
+    </p>
+  </div>
+</div>
+<div class="auth-screen" id="banned-lock-screen" style="display: none">
+  <div class="auth-card banned-lock-card">
+    <p class="eyebrow">Account status</p>
+    <h1>You've been banned</h1>
+    <p class="lead">You no longer have access to this account.</p>
+    <div class="ban-notice">
+      <p class="bn-reason" id="banned-lock-reason">No reason was recorded for this ban.</p>
+      <p class="bn-until" id="banned-lock-until">This ban does not expire.</p>
+    </div>
+    <button class="btn danger" id="banned-lock-logout" type="button"><svg data-icon="signout"></svg>Log out</button>
+  </div>
+</div>
+<div
+  aria-describedby="load-error-text"
+  aria-labelledby="load-error-title"
+  class="auth-screen load-error-screen"
+  id="load-error-screen"
+  role="alertdialog"
+  style="display: none"
+>
+  <div class="auth-card">
+    <p class="eyebrow">Connection problem</p>
+    <h1 id="load-error-title">Your data couldn't be loaded</h1>
+    <p class="lead" id="load-error-text">Nothing has been changed or deleted. Check your connection, then try again.</p>
+    <button class="btn primary" id="load-error-retry" type="button"><svg data-icon="refresh"></svg>Try again</button>
+  </div>
+</div>
+<div class="sync-notice" hidden="" id="sync-notice" role="alert">
+  <span id="sync-notice-text"></span>
+  <button class="btn small quiet" id="sync-notice-close" type="button">Got it</button>
+</div>

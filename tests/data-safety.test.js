@@ -3,7 +3,7 @@ const { test, describe, beforeEach, afterEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { FakeSupabase } = require('./support/fake-supabase');
 const {
-  openDevice, shutdown, visible, submitLogin, ready, login, submitForm, clickIn, textOf, until, pause, ORIGIN,
+  openDevice, shutdown, visible, submitLogin, ready, login, submitForm, clickIn, textOf, until, pause,
 } = require('./support/app');
 
 const ALICE = 'alice@example.test';

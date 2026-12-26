@@ -1,0 +1,50 @@
+<nav class="side-nav on-deep no-print" id="nav-tabs" aria-label="Pages">
+  <div class="side-nav__head">
+    <button type="button" class="brand" id="btn-brand-home" aria-label="TDA Accounting, go to New entry">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#f5b82e" />
+        <path
+          d="M8 9.500h16M16 9.500V24M10 17h4M18 17h4M18 21h4"
+          stroke="#1d1a05"
+          stroke-width="2.600"
+          stroke-linecap="round"
+          fill="none"
+        /></svg
+      ><span translate="no">TDA Accounting</span>
+    </button>
+    <button type="button" class="btn icon drawer-only" id="btn-menu-close" aria-label="Close menu"><svg data-icon="close"></svg></button>
+  </div>
+  <div class="nav-group">
+    <p class="nav-group__label">Daily</p>
+    <button type="button" class="tab-btn" data-tab="overview"><svg data-icon="overview"></svg><span class="tab-lbl">Overview</span></button>
+    <button type="button" class="tab-btn active" data-tab="add"><svg data-icon="add"></svg><span class="tab-lbl">New entry</span></button>
+    <button type="button" class="tab-btn" data-tab="list"><svg data-icon="entries"></svg><span class="tab-lbl">Entries</span></button>
+    <button type="button" class="tab-btn" data-tab="tracker"><svg data-icon="calendar"></svg><span class="tab-lbl">Calendar</span></button>
+  </div>
+  <div class="nav-group">
+    <p class="nav-group__label">Planning</p>
+    <button type="button" class="tab-btn" data-tab="accounts"><svg data-icon="accounts"></svg><span class="tab-lbl">Accounts</span></button>
+    <button type="button" class="tab-btn" data-tab="budgets"><svg data-icon="budgets"></svg><span class="tab-lbl">Budgets</span></button>
+    <button type="button" class="tab-btn" data-tab="bills"><svg data-icon="bills"></svg><span class="tab-lbl">Bills</span></button>
+    <button type="button" class="tab-btn" data-tab="recurring">
+      <svg data-icon="recurring"></svg><span class="tab-lbl">Recurring</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="categories">
+      <svg data-icon="categories"></svg><span class="tab-lbl">Categories</span>
+    </button>
+  </div>
+  <div class="nav-group">
+    <p class="nav-group__label">Insight</p>
+    <button type="button" class="tab-btn" data-tab="stats"><svg data-icon="stats"></svg><span class="tab-lbl">Statistics</span></button>
+    <button type="button" class="tab-btn" data-tab="report"><svg data-icon="report"></svg><span class="tab-lbl">Print report</span></button>
+  </div>
+  <div class="nav-group">
+    <p class="nav-group__label">You</p>
+    <button type="button" class="tab-btn" data-tab="profile" id="nav-profile-tab">
+      <span class="nav-profile-slot" id="nav-profile-slot"><svg data-icon="profile"></svg><span class="tab-lbl">Profile</span></span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="settings"><svg data-icon="settings"></svg><span class="tab-lbl">Settings</span></button>
+    <button type="button" class="tab-btn" data-tab="admin" id="nav-admin-tab" hidden><svg data-icon="admin"></svg><span class="tab-lbl">Admin</span></button>
+  </div>
+</nav>
+<div class="nav-backdrop no-print" id="nav-backdrop"></div>

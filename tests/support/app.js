@@ -1,16 +1,14 @@
 'use strict';
-// Opens the real index.html in a browser with every network request answered
-// locally: the page itself from disk, supabase-js from node_modules, the
-// database from FakeSupabase. Any other request is refused.
+// Opens the built site in a browser with every network request answered
+// locally: the site's files from disk, the database from FakeSupabase. Any other request is refused.
 
-const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..', '..');
-// INDEX_HTML lets the same tests run against another copy of the page.
-const PAGE = process.env.INDEX_HTML || path.join(ROOT, 'index.html');
-const SUPABASE_JS = path.join(ROOT, 'node_modules/@supabase/supabase-js/dist/umd/supabase.js');
+// The built site, exactly as it is published. SITE_DIR points the tests at another build.
+const SITE = process.env.SITE_DIR || path.join(ROOT, 'dist');
+const { siteFile } = require('./site-files');
 const ORIGIN = 'http://tda.test';
 const CORS = {
   'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
@@ -25,8 +23,8 @@ const launch = async () => (browser ||= await chromium.launch({
 const shutdown = async () => { if (browser) await browser.close(); browser = null; };
 
 // One device: its own browser profile. Call newTab() again for a second tab.
-async function openDevice(server, { localStorage = {} } = {}) {
-  const context = await (await launch()).newContext();
+async function openDevice(server, { localStorage = {}, viewport } = {}) {
+  const context = await (await launch()).newContext(viewport ? { viewport } : {});
   context.setDefaultTimeout(10000);
   await context.addInitScript((items) => {
     if (sessionStorage.getItem('test-seeded')) return;
@@ -37,8 +35,7 @@ async function openDevice(server, { localStorage = {} } = {}) {
   await context.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.origin === ORIGIN) return route.fulfill({ contentType: 'text/html', body: fs.readFileSync(PAGE, 'utf8') });
-    if (url.pathname.includes('@supabase/supabase-js')) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(SUPABASE_JS, 'utf8') });
+    if (url.origin === ORIGIN) return route.fulfill(siteFile(SITE, url.pathname));
     if (url.hostname.endsWith('.supabase.co')) {
       const reply = await server.handle({
         method: request.method(), url: request.url(), headers: await request.allHeaders(), body: request.postData(),
@@ -56,13 +53,31 @@ async function openDevice(server, { localStorage = {} } = {}) {
     async newTab() {
       const page = await context.newPage();
       page.problems = [];
+      page.consoleErrors = [];
       page.on('pageerror', (e) => page.problems.push(e.message));
+      page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|ERR_BLOCKED|Failed to load resource/.test(m.text())) page.consoleErrors.push(m.text()); });
       page.on('dialog', (d) => d.accept());
       await page.goto(ORIGIN + '/');
       return page;
     },
     close: () => context.close(),
   };
+}
+
+// Opens the site without an account, holding the sample ledger.
+async function openSample({ lang = 'en', viewport, storage = {} } = {}) {
+  const { SAMPLE_DATE, sampleStorage } = require('./sample-data');
+  const device = await openDevice({ handle: async () => ({ status: 500, body: {} }) }, {
+    viewport,
+    localStorage: { ...sampleStorage, 'accounting:appLanguage': JSON.stringify({ lang }), ...storage },
+  });
+  const page = await device.newTab();
+  await page.clock.setFixedTime(new Date(SAMPLE_DATE));
+  await page.reload();
+  await clickIn(page, '#auth-skip');
+  await until(() => page.evaluate((l) => document.documentElement.lang === l
+    && document.getElementById('profile-info').textContent.trim() !== '', lang), 'the site in ' + lang);
+  return { device, page };
 }
 
 const visible = (page, id) => page.locator('#' + id).isVisible();
@@ -113,4 +128,4 @@ async function until(check, what, ms = 8000) {
 }
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-module.exports = { openDevice, shutdown, visible, submitLogin, ready, login, submitForm, clickIn, textOf, until, pause, ORIGIN };
+module.exports = { openDevice, openSample, shutdown, visible, submitLogin, ready, login, submitForm, clickIn, textOf, until, pause, ORIGIN };

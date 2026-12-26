@@ -1,0 +1,168 @@
+/* Overview: the balance band and shared charts live in components.css */
+.chart-card,
+.bars-panel {
+  display: grid;
+  gap: var(--s4);
+}
+.chart-card > .field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+.range-set {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.range-set input:not([type='checkbox']) {
+  width: 72px;
+}
+.range-set select {
+  width: auto;
+}
+.mini-list .ledger-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'cat amt' 'tag date';
+}
+.mini-list .ledger-row .lr-date {
+  justify-self: end;
+}
+@media (min-width: 700px) {
+  .mini-list .ledger-row {
+    grid-template-columns: 96px 100px minmax(0, 1fr) auto;
+    grid-template-areas: 'date tag cat amt';
+  }
+  .mini-list .ledger-row .lr-date {
+    justify-self: start;
+  }
+}
+.live-grid .lbl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.live-refresh-btn:not(.btn) {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin: -6px -10px -6px 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+}
+[dir='rtl'] .live-refresh-btn:not(.btn) {
+  margin: -6px 0 -6px -10px;
+}
+.live-refresh-btn:not(.btn):hover {
+  background: var(--surface-sunken);
+}
+.live-refresh-btn .icon {
+  width: 16px;
+  height: 16px;
+}
+.live-refresh-btn.btn {
+  justify-self: start;
+}
+.spinning .icon {
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.live-grid .sub {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.conv-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s2) var(--s3);
+}
+.conv-row > .field {
+  flex: 1 1 0;
+}
+.conv-swap-btn {
+  width: var(--control);
+  height: var(--control);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+}
+.conv-swap-btn:hover {
+  background: var(--surface-sunken);
+}
+.conv-result {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.conv-rate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+  font-size: var(--text-sm);
+}
+.conv-manual-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s3);
+}
+.conv-manual-row .field {
+  flex: 1 1 200px;
+}
+.ov-collapsible {
+  display: block;
+}
+.ov-collapsible > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.ov-collapsible > summary::-webkit-details-marker {
+  display: none;
+}
+.ov-collapsible > summary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  margin-block-end: 4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.ov-collapsible[open] > summary::after {
+  margin-block: 4px 0;
+  rotate: 225deg;
+}
+.ov-collapsible-body {
+  display: grid;
+  gap: var(--s4);
+  padding-block-start: var(--s4);
+}

@@ -1,0 +1,120 @@
+<div class="panel" id="panel-settings">
+  <header class="page-head">
+    <div>
+      <h1>Settings</h1>
+      <p class="page-sub">Language, display, reminders and your data.</p>
+    </div>
+  </header>
+  <div class="columns columns--even">
+    <div class="stack">
+      <section class="card">
+        <div class="card-head">
+          <h2>Display and language</h2>
+          <p>Dark mode and the Add button are saved on this device.</p>
+        </div>
+        <div>
+          <div class="setting">
+            <div>
+              <label class="setting__name" for="setting-language">Language</label>
+              <p class="hint">Used for menus, pages and messages</p>
+            </div>
+            <select id="setting-language">
+              <option value="en">English</option>
+              <option lang="ar" value="ar">العربية</option>
+              <option lang="fr" value="fr">Français</option>
+            </select>
+          </div>
+          <div class="setting">
+            <div>
+              <label class="setting__name" for="setting-darkmode-toggle">Dark mode</label>
+              <p class="hint">Easier on the eyes at night</p>
+            </div>
+            <input class="switch" id="setting-darkmode-toggle" role="switch" type="checkbox" />
+          </div>
+          <div class="setting">
+            <div>
+              <label class="setting__name" for="setting-quickadd-toggle">Quick Add button</label>
+              <p class="hint">Show the Add button on every screen</p>
+            </div>
+            <input class="switch" id="setting-quickadd-toggle" role="switch" type="checkbox" />
+          </div>
+        </div>
+      </section>
+      <section class="card" id="ov-default-rate-card">
+        <div class="card-head">
+          <h2>Default exchange rate</h2>
+          <p class="hint">Fills in new entries and transfers. Past entries keep their own rate.</p>
+        </div>
+        <div class="conv-rate-row">
+          <span id="default-rate-current">Current default: 1 USD = 90,000 LBP</span>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="default-rate-input">Set manually (LBP per $1)</label>
+            <input autocomplete="off" id="default-rate-input" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn small primary" id="default-rate-save" type="button">Save as default</button>
+          <button class="btn small quiet" id="default-rate-live" type="button"><svg data-icon="live"></svg>Use live rate</button>
+        </div>
+        <div class="status-line" id="default-rate-status" role="status"></div>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="card" id="settings-reminders">
+        <div class="card-head">
+          <h2>Reminders</h2>
+          <p>They appear under the bell and on the overview.</p>
+        </div>
+        <div>
+          <div class="setting">
+            <div>
+              <label class="setting__name" for="rem-toggle-enabled">Reminders</label>
+              <p class="hint">Turn all reminders on or off</p>
+            </div>
+            <input class="switch" id="rem-toggle-enabled" role="switch" type="checkbox" />
+          </div>
+          <div class="setting">
+            <div>
+              <label class="setting__name" for="rem-toggle-bills">Bills and recurring</label>
+              <p class="hint">Three days before something is due</p>
+            </div>
+            <input class="switch" id="rem-toggle-bills" role="switch" type="checkbox" />
+          </div>
+          <div class="setting">
+            <div>
+              <label class="setting__name" for="rem-toggle-budgets">Budget limits</label>
+              <p class="hint">From 80% of a budget</p>
+            </div>
+            <input class="switch" id="rem-toggle-budgets" role="switch" type="checkbox" />
+          </div>
+        </div>
+      </section>
+      <div class="card">
+        <h2>Backup &amp; restore</h2>
+        <p class="hint">A restore only adds what you do not already have. It never deletes or changes anything.</p>
+        <h3 class="backup-group-label">Export</h3>
+        <div class="btn-row">
+          <button class="btn small primary" id="btn-export-full-backup"><svg data-icon="download"></svg>Full backup (JSON)</button>
+          <button class="btn small quiet" id="btn-export-my-csv"><svg data-icon="download"></svg>Transactions (CSV)</button>
+          <button class="btn small quiet" id="btn-export-categories-csv"><svg data-icon="download"></svg>Categories (CSV)</button>
+          <button class="btn small quiet" id="btn-export-accounts-csv"><svg data-icon="download"></svg>Accounts (CSV)</button>
+          <button class="btn small quiet" id="btn-export-budgets-csv"><svg data-icon="download"></svg>Budgets (CSV)</button>
+          <button class="btn small quiet" id="btn-export-recurring-csv"><svg data-icon="download"></svg>Recurring (CSV)</button>
+          <button class="btn small quiet" id="btn-export-excel"><svg data-icon="download"></svg>Everything (Excel .xlsx)</button>
+        </div>
+        <p class="hint">
+          The full backup is the only file that holds everything, and the only one you can restore. Transfers are included in the
+          transactions file.
+        </p>
+        <h3 class="backup-group-label">Restore</h3>
+        <div class="btn-row">
+          <label class="btn small quiet" for="backup-import-input"><svg data-icon="upload"></svg>Choose backup file (JSON)</label>
+          <input accept="application/json,.json" class="visually-hidden" id="backup-import-input" type="file" />
+        </div>
+        <p class="hint">You see what will be added before anything is imported. Restoring the same file twice is safe.</p>
+      </div>
+    </div>
+  </div>
+</div>
