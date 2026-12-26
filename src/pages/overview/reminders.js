@@ -1,11 +1,11 @@
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
-import { $, todayISO } from '../../utils/format.js';
+import { $, fmtByCurrency, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { saveDismissedReminders } from '../../services/records.js';
-import { billDueDateForPeriod, billPeriodKey, billPeriodLabel, billsActiveAsOf, fmtByCurrency } from '../bills/bills.js';
-import { computeBudgetStatus, currentMonthExpenseTotals } from '../budgets/budgets.js';
+import { billDueDateForPeriod, billPeriodKey, billPeriodLabel, billsActiveAsOf } from '../../domain/bill-periods.js';
+import { computeBudgetStatus, currentMonthExpenseTotals } from '../../domain/budget-status.js';
 
 // ---------- reminders ----------
 function addDaysISO(iso, n){

@@ -1,7 +1,7 @@
 import { state } from '../state.js';
 import { isSupabaseConfigured } from '../config.js';
 import { $, fmtLBP, fmtUSD } from '../utils/format.js';
-import { totalBalance } from '../pages/bills/bills.js';
+import { totalBalance } from '../domain/balances.js';
 
 // ---------- footer live stats strip ----------
 export function renderFooterStats(){

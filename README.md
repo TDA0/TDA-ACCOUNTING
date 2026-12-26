@@ -37,17 +37,27 @@ src/
   state.js            the data every page shares
   config.js           Supabase address, contact addresses
   pages/<page>/       one folder per page: its HTML and its code
-  layout/             menu, header, footer, phone bar
+  layout/             menu, header, footer and its windows, phone bar
   notifications/      reminders, notifications, updates
-  components/         dialogs, confirmations, messages, charts
-  domain/             balances, exchange rates, statistics (no page code)
-  services/           storage and sync, sign-in checks, records
+  components/         dialogs, confirmations, messages, charts, password toggle
+  domain/             the rules: balances, bill periods, budgets, exchange rates, statistics
+  services/           storage and sync, sign-in checks, records, recurring payments
   backup/             CSV, Excel, full backup, restore
   i18n/               languages
-  icons/, styles/     icons and logo; design tokens, components, page styles, report print styles
+  icons/              icons and logo
+  utils/              formatting, safe output, amount fields
+  styles/             tokens.css and base.css, then:
+    components/       one file per element: buttons, cards, tables, dialogs
+    layout/           page frame, menu, bottom bar, footer
+    pages/            styles used by one page
+    report.css        printed report
 supabase/           server function and database changes
 tests/                see tests/README.md
 ```
+
+`index.html` stays short: a page's HTML belongs in its folder under `src/pages/`. Inside a page folder, each file covers one part of the page. `bills.js` is the list and `bill-form.js` the form, for example. `npm run lint` fails when a code file grows past 320 lines, or when `domain/`, `utils/` or `components/` imports from a page.
+
+`src/styles/index.css` lists the style files in the order they apply.
 
 Three tags are expanded at build time: `<!-- include src/pages/bills/bills.html -->`, `<svg data-icon="bills"></svg>` and `<svg data-logo></svg>`.
 
