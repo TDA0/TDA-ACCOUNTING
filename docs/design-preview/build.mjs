@@ -11,7 +11,7 @@ writeFileSync(process.argv[2], `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>TDA Accounting design</title>
-<meta name="claude:search" content="Interactive design preview of an accounting app for tracking spending and income in USD and LBP. Click through the overview, new entry, entries, budgets, calendar, admin and sign-in screens in English, Arabic or French, light or dark. Deep green navigation, white panels and marigold highlights. All figures are samples.">
+<meta name="claude:search" content="Interactive design preview of an accounting app for tracking spending and income in USD and LBP. Click through the overview, new entry, entries, budgets, calendar, settings, admin and sign-in screens in English, Arabic or French, light or dark. Deep green navigation, white panels and marigold highlights. All figures are samples.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
 <style>
