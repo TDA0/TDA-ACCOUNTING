@@ -1,0 +1,101 @@
+<div class="panel" id="panel-report">
+  <header class="page-head no-print">
+    <div>
+      <h1>Print report</h1>
+      <p class="page-sub">Build an A4 report, then download it as a PDF or print it.</p>
+    </div>
+  </header>
+  <div class="card no-print">
+    <p class="field-label">Report content</p>
+    <div aria-label="Report content" class="rep-type-toggle" id="rep-type-toggle" role="group">
+      <button aria-pressed="true" class="on" data-reptype="financial" type="button">Financial</button>
+      <button aria-pressed="false" data-reptype="activity" type="button">Calendar &amp; Activity</button>
+      <button aria-pressed="false" data-reptype="combined" type="button"><svg data-icon="report"></svg>Combined</button>
+    </div>
+    <div class="rep-scope-panel">
+      <p class="field-label">Scope &amp; period</p>
+      <div aria-label="Quick periods" class="rep-quick" id="rep-quick" role="group">
+        <button class="rep-chip" data-quick="this-month" type="button">This month</button>
+        <button class="rep-chip" data-quick="last-month" type="button">Last month</button>
+        <button class="rep-chip" data-quick="this-year" type="button">This year</button>
+        <button class="rep-chip" data-quick="all" type="button">All time</button>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="rep-scope">Scope</label>
+          <select class="scope-input" id="rep-scope">
+            <option value="month">Single month</option>
+            <option value="multi">Multiple months</option>
+            <option value="year">Full year (every month)</option>
+            <option value="all">All time</option>
+          </select>
+        </div>
+        <div class="field" id="rep-orientation-wrap">
+          <label for="rep-orientation">Page orientation</label>
+          <select class="scope-input" id="rep-orientation">
+            <option value="portrait">A4 Portrait</option>
+            <option value="landscape">A4 Landscape</option>
+          </select>
+        </div>
+        <div class="field" id="rep-month-wrap">
+          <label for="rep-month">Month</label>
+          <input class="scope-input" id="rep-month" type="month" />
+        </div>
+        <div class="field" id="rep-year-wrap" style="display: none">
+          <label for="rep-year">Year</label>
+          <input class="scope-input" id="rep-year" placeholder="2026" type="number" />
+        </div>
+      </div>
+      <div id="rep-multi-wrap" style="display: none">
+        <div class="field">
+          <label for="rep-multi-year">Year</label>
+          <input class="scope-input" id="rep-multi-year" placeholder="2026" type="number" />
+        </div>
+        <p class="field-label">Select months</p>
+        <div class="month-grid" id="rep-month-grid"></div>
+      </div>
+    </div>
+    <div aria-live="polite" class="rep-summary" id="rep-summary" role="status">
+      <span class="rs-label">Report to generate</span>
+      <span class="rs-text" id="rep-summary-text"></span>
+    </div>
+    <div class="rep-actions">
+      <button class="btn primary" id="btn-generate"><svg data-icon="report"></svg>Generate Report</button>
+      <button class="btn quiet" id="btn-pdf" style="display: none"><svg data-icon="download"></svg>Preview &amp; Download PDF</button>
+      <button class="btn quiet" id="btn-print" style="display: none"><svg data-icon="report"></svg>Print (choose any printer)</button>
+    </div>
+    <p class="hint printer-note">
+      Print opens your device's print window, where you can pick any printer it knows, including Wi-Fi and Bluetooth ones.
+    </p>
+  </div>
+  <div id="reportOutput"></div>
+  <div class="card no-print" id="pdf-preview-wrap">
+    <div class="card-head">
+      <h2>PDF preview</h2>
+      <p>Exactly what the downloaded file contains.</p>
+    </div>
+    <div class="pdf-pager-toolbar">
+      <div class="pdf-pager-nav">
+        <button aria-label="Previous page" class="pdf-nav-btn" id="btn-pdf-prev" type="button"><svg data-icon="previous"></svg></button>
+        <span class="pdf-page-label" id="pdf-page-label">Page 1 / 1</span>
+        <button aria-label="Next page" class="pdf-nav-btn" id="btn-pdf-next" type="button"><svg data-icon="next"></svg></button>
+      </div>
+      <button aria-label="Enlarge preview" class="pdf-zoom-btn" id="btn-pdf-zoom" title="Enlarge" type="button">
+        <svg data-icon="expand"></svg>
+      </button>
+    </div>
+    <div id="pdf-pages-wrap">
+      <img alt="Report page" id="pdf-page-img" style="display: none" />
+      <div class="pdf-pending" id="pdf-page-pending">Rendering page…</div>
+    </div>
+    <div aria-label="Report pages" class="pdf-thumbs" id="pdf-thumbs" role="tablist"></div>
+    <p class="pdf-meta" id="pdf-meta"></p>
+    <p class="pdf-fallback-note" id="pdf-fallback-note" style="display: none">
+      The preview couldn't be built in this browser — use Print below, or try Preview &amp; Download PDF again.
+    </p>
+    <div class="rep-actions">
+      <a class="btn primary" download="accounting-report.pdf" href="#" id="btn-download-pdf">Download PDF</a>
+      <button class="btn quiet" id="btn-print-from-preview"><svg data-icon="report"></svg>Print this PDF</button>
+    </div>
+  </div>
+</div>

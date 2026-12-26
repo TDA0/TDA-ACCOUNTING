@@ -1,0 +1,199 @@
+/* Admin */
+.adm-updated,
+.adm-count,
+.adm-note {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.adm-note summary {
+  min-height: 32px;
+  color: var(--link);
+  cursor: pointer;
+}
+.adm-toolbar {
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+.adm-listhead,
+.adm-selall,
+.adm-bulk,
+.notify-bunch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+.adm-listhead {
+  justify-content: space-between;
+}
+.adm-selall,
+.notify-bunch-row {
+  min-height: 40px;
+  cursor: pointer;
+}
+.adm-bulk {
+  padding: var(--s3);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.admin-user-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  padding-block: var(--s3);
+  border-block-end: 1px solid var(--line);
+}
+.admin-user-row:last-child {
+  border-block-end: 0;
+}
+.admin-user-row.is-sel {
+  background: var(--surface-hover);
+}
+.au-left {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.au-avatar {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--deep);
+  color: var(--on-deep);
+  font-weight: 600;
+}
+.au-avatar.is-banned {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.adm-on {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: #1fa07c;
+}
+.au-email {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.au-meta {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.au-body {
+  margin-block-start: var(--s1);
+  overflow-wrap: anywhere;
+}
+.au-ban-reason {
+  color: var(--danger);
+  font-size: var(--text-xs);
+}
+.adm-menu-wrap {
+  position: relative;
+}
+.adm-menu {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 10;
+  min-width: 210px;
+  display: grid;
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.adm-menu button {
+  min-height: 40px;
+  padding-inline: var(--s3);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  text-align: start;
+}
+.adm-menu button:hover {
+  background: var(--surface-sunken);
+}
+.adm-menu .danger {
+  color: var(--danger);
+}
+.adm-more {
+  width: 100%;
+  margin-block-start: var(--s3);
+}
+.adm-skel {
+  height: 60px;
+  margin-block-end: var(--s2);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.adm-bv {
+  position: absolute;
+  inset-block-start: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.bar-pair:has(.adm-bv) {
+  position: relative;
+}
+.adm-log-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding-block: var(--s2);
+  border-block-end: 1px solid var(--line);
+}
+.adm-log-main {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.adm-log-main small {
+  display: block;
+  color: var(--danger);
+}
+.adm-log-ico {
+  color: var(--in);
+  line-height: 0;
+}
+.fail .adm-log-ico {
+  color: var(--danger);
+}
+.adm-log-t {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.notify-bunch-list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding-inline: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.notify-bunch-toolbar {
+  display: flex;
+  gap: var(--s4);
+}
+.notify-bunch-toolbar button {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+}
+.nb-email {
+  overflow-wrap: anywhere;
+}

@@ -1,15 +1,20 @@
 # Tests
 
 `npm ci` once, then `npm test`. Needs Node 22 and Playwright's Chromium (`npx playwright install chromium`).
+`npm test` builds the site first. To run one file again without building: `node --test tests/pages.test.js`.
 
-`data-safety.test.js` opens the real `index.html` in a browser and checks that saved records are never lost or mixed:
-a failed load, a change of user in the same tab, and two devices changing the same data.
+| File | What it checks |
+| --- | --- |
+| `pages.test.js` | Every page on phone, tablet and computer in three languages: opens, fits, labels, clean console |
+| `languages.test.js` | Nothing stays in English in Arabic, and languages never change saved data |
+| `files.test.js` | PDF report, Excel, CSV and full backup downloads |
+| `data-safety.test.js` | Saved records are never lost or mixed: failed load, change of user, two devices |
+| `money-figures.test.js` | Balances, opening balances, exchange rates, bill payments, recurring rules |
+| `money-saving.test.js` | The same records reach the database correctly, also with a failed save |
+| `security/` | Saved text never runs as code, and emails are not shared between users |
 
-`money-figures.test.js` checks balances, opening balances, exchange rates, bill payments and recurring rules, using data kept in the browser.
-`money-saving.test.js` checks that the same records reach the database correctly, also with two devices or a failed save.
+Every request is answered inside the test process, so the live database is never contacted. `support/fake-supabase.js` is the
+database for most tests; the security tests have their own stand-in and use a second build in `dist-test/`.
+`support/sample-data.js` is a made-up ledger.
 
-`security/` checks that saved text can never run as code and that emails are not shared between users.
-
-Every request is answered inside the test process. The data-safety database is `support/fake-supabase.js` and the security tests have their own stand-in, so the live one is never contacted.
-
-To run the tests against another copy of the page: `INDEX_HTML=/path/to/index.html npm test`.
+To test another build: `SITE_DIR=/path/to/dist node --test tests/pages.test.js`.

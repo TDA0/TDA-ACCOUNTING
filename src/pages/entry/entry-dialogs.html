@@ -1,0 +1,39 @@
+<div class="modal-overlay" id="modal-quickadd">
+  <div aria-labelledby="qa-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-quickadd-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="qa-title">Quick Add</h2>
+    <p class="modal-sub">Amount, category, done — this skips straight to saving.</p>
+    <div class="qa-type-toggle" id="qa-type-toggle">
+      <button class="qa-expense on" data-qatype="expense" type="button">Expense</button>
+      <button class="qa-income" data-qatype="income" type="button"><svg data-icon="add"></svg>Income</button>
+    </div>
+    <div class="qa-amount-row">
+      <select aria-label="Currency" id="qa-currency">
+        <option value="USD">USD</option>
+        <option value="LBP">LBP</option>
+      </select>
+      <input aria-label="Amount" autocomplete="off" id="qa-amount" inputmode="decimal" placeholder="0.00" type="text" />
+    </div>
+    <p class="qa-section-label">Category</p>
+    <div class="qa-chip-grid" id="qa-category-grid"></div>
+    <p class="qa-section-label">Account <span>(optional)</span></p>
+    <div class="qa-acct-row" id="qa-account-row"></div>
+    <button class="qa-note-toggle" id="qa-note-toggle" type="button">+ Add a note</button>
+    <div class="field" id="qa-note-wrap" style="display: none">
+      <input aria-label="Note" id="qa-note" placeholder="e.g. groceries at Spinneys" type="text" />
+    </div>
+    <button class="btn primary qa-save-btn" id="qa-save" type="button">Save Expense</button>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-receipt-view">
+  <div aria-labelledby="receipt-view-title" aria-modal="true" class="modal-box modal-box-wide" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-receipt-view-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="receipt-view-title">Receipt</h2>
+    <p class="modal-sub" id="receipt-view-name"></p>
+    <div id="receipt-view-body"></div>
+    <div class="btn-row">
+      <a class="btn quiet" download="" id="receipt-view-download">Download</a>
+      <button class="btn quiet" id="receipt-view-close-btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
