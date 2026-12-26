@@ -12,19 +12,22 @@ const INDEX = process.env.TDA_INDEX || path.join(__dirname, '..', '..', 'index.h
 function installFakeSupabase({ user, kv, notifications, admin, users, userEntries }){
   window.__calls = [];
   window.__tracked = [];
+  window.__rpcs = [];
+  window.__tables = [];
   const answers = {
     whoami: () => ({ isAdmin: !!admin }),
     list_users: () => ({ users }),
     get_user_data: () => ({ entries: userEntries })
   };
   const query = (table) => {
+    window.__tables.push(table);
     let key = null;
     const saved = async () => ({ data: [{ updated_at: '2026-01-01T00:00:00+00:00' }], error: null });
     const q = {
       select: () => q,
       order: () => q,
       eq: (col, value) => { if(col === 'key') key = value; return q; },
-      limit: async () => ({ data: table === 'notifications' ? notifications : [], error: null }),
+      limit: async () => ({ data: [], error: null }),
       maybeSingle: async () => ({ data: key in kv ? { value: kv[key] } : null, error: null }),
       // index.html saves with insert(row).select() or update(row).eq(…).select().
       insert: (row) => { kv[row.key] = row.value; return { select: saved }; },
@@ -39,6 +42,7 @@ function installFakeSupabase({ user, kv, notifications, admin, users, userEntrie
   window.__presence = presence;
   const client = {
     from: query,
+    rpc: async (name) => { window.__rpcs.push(name); return { data: name === 'my_notifications' ? notifications : null, error: null }; },
     functions: {
       invoke: async (_name, { body }) => {
         window.__calls.push(body);
