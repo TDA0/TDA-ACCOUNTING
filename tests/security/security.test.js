@@ -178,7 +178,8 @@ test('activity colours cannot smuggle in other styling', async () => {
   const styles = await page.$$eval('#acttype-list .acttype-swatch', els => els.map(x => x.getAttribute('style')));
   assert.ok(styles.length >= 2);
   assert.ok(!styles[0].includes('position') && !styles[0].includes('url('));
-  assert.equal(styles[1], 'background:#2F6478');
+  assert.equal(styles[1], '--c:#2F6478');
+  assert.equal(styles[0], '--c:#7a7358', 'an unsafe colour falls back to the neutral one');
 });
 
 test('the online list shares no email, and admins still see who is online', async () => {

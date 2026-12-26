@@ -29,14 +29,16 @@ export function renderAccountList(){
     return `
     <div class="acct-item" data-id="${escapeHtml(a.id)}">
       <div class="acct-icon" aria-hidden="true">${accountTypeIcon(a.type)}</div>
-      <div class="acct-info">
-        <div class="acct-name" data-saved>${escapeHtml(a.name)}</div>
-        <div class="acct-meta">
-          <span class="acct-type-badge">${accountTypeLabel(a.type)}</span>
-          <span>${escapeHtml(a.currency)}</span>
+      <div class="acct-body">
+        <div class="acct-info">
+          <div class="acct-name" data-saved>${escapeHtml(a.name)}</div>
+          <div class="acct-meta">
+            <span class="acct-type-badge">${accountTypeLabel(a.type)}</span>
+            <span>${escapeHtml(a.currency)}</span>
+          </div>
         </div>
+        <div class="acct-balance ${balCls}">${fmtByCurrency(bal, a.currency)}</div>
       </div>
-      <div class="acct-balance ${balCls}">${fmtByCurrency(bal, a.currency)}</div>
       <div class="acct-actions">
         ${isOpen ? `
           <button class="btn quiet small acct-edit">Edit</button>
