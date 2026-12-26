@@ -5,6 +5,8 @@ import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amou
 import { toast } from '../../components/toast.js';
 import { addRecord, onPress } from '../../services/add-record.js';
 import { saveAccounts } from '../../services/records.js';
+import { startingBalanceFor } from '../../domain/link-entries.js';
+import { renderLinkCard, setupLinkEntries } from './link-entries.js';
 import { populateAccountsSelect } from '../entry/entry-form.js';
 import { renderFooterStats } from '../../layout/footer.js';
 import { computeAccountBalance } from '../../domain/balances.js';
@@ -16,6 +18,7 @@ import { populateRecAccountSelect } from '../recurring/recurring-form.js';
 let expandedAcct = null;
 
 export function renderAccountList(){
+  renderLinkCard();
   const wrap = $('acct-list');
   if(!wrap) return;
   if(state.accounts.length === 0){
@@ -81,9 +84,10 @@ function startAcctEdit(row, acct){
   row.innerHTML = `
     <div class="acct-icon" aria-hidden="true">${accountTypeIcon(acct.type)}</div>
     <div class="acct-edit-form">
-      <input type="text" value="${escapeHtml(acct.name)}" class="acct-edit-name" placeholder="Account name">
-      <select class="acct-edit-type">${typeOptions}</select>
-      <input type="text" inputmode="text" autocomplete="off" value="${formatAmountValue(String(acct.startingBalance), true)}" class="acct-edit-balance" placeholder="Starting balance">
+      <label class="field"><span>Name</span><input type="text" value="${escapeHtml(acct.name)}" class="acct-edit-name" placeholder="Account name"></label>
+      <label class="field"><span>Type</span><select class="acct-edit-type">${typeOptions}</select></label>
+      <label class="field"><span>Starting balance</span><input type="text" inputmode="text" autocomplete="off" value="${formatAmountValue(String(acct.startingBalance), true)}" class="acct-edit-balance" placeholder="Starting balance"></label>
+      <label class="field"><span>Balance now</span><input type="text" inputmode="text" autocomplete="off" class="acct-edit-now" placeholder="0.00"></label>
       <span class="acct-edit-currency">${escapeHtml(acct.currency)} (fixed)</span>
     </div>
     <div class="acct-actions">
@@ -91,8 +95,16 @@ function startAcctEdit(row, acct){
       <button class="btn small quiet acct-cancel">Cancel</button>
     </div>
   `;
-  row.querySelector('.acct-edit-balance').addEventListener('input', (ev)=>{
-    ev.target.value = formatAmountValue(ev.target.value, true);
+  // Two ways to say the same thing: what the account started with, or what is
+  // in it now. Typing one fills in the other; the starting balance is saved.
+  const start = row.querySelector('.acct-edit-balance'), now = row.querySelector('.acct-edit-now');
+  const amount = (n) => formatAmountValue(String(Math.round(n * 100) / 100), true);
+  const showNow = ()=>{ now.value = amount(computeAccountBalance({...acct, startingBalance: rawAmountNumber(start.value) || 0})); };
+  showNow();
+  start.addEventListener('input', ()=>{ start.value = formatAmountValue(start.value, true); showNow(); });
+  now.addEventListener('input', ()=>{
+    now.value = formatAmountValue(now.value, true);
+    start.value = amount(startingBalanceFor(acct, rawAmountNumber(now.value) || 0));
   });
   row.querySelector('.acct-cancel').addEventListener('click', ()=>{ expandedAcct = null; renderAccountList(); });
   row.querySelector('.acct-save').addEventListener('click', ()=>{
@@ -134,6 +146,7 @@ async function deleteAccount(id){
 }
 
 export function setupAccounts() {
+  setupLinkEntries();
   onPress('acct-add-btn', async ()=>{
     const name = $('acct-new-name').value.trim();
     const type = $('acct-new-type').value;

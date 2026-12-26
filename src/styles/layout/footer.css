@@ -50,11 +50,15 @@
   text-decoration: underline;
 }
 @media (max-width: 599px) {
-  .footer-stats,
   .footer-links {
     width: 100%;
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+  /* Two in a row; a long balance takes more room, or a row of its own */
+  .footer-stats > div {
+    flex: 1 1 40%;
+    min-width: min-content;
   }
   .footer-links button {
     text-align: start;
