@@ -13,6 +13,6 @@ export default [
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
     },
   },
-  { files: ['tests/**/*.js', '*.config.js', 'tests/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  { files: ['tests/**/*.js', '*.config.js', 'scripts/**/*.js', 'tests/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ['tests/**/*.js'], languageOptions: { sourceType: 'commonjs' } },
 ];
