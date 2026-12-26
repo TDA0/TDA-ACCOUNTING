@@ -1,0 +1,30 @@
+/* ---------- Tables ---------- */
+.table-scroll {
+  overflow-x: auto;
+}
+.table th,
+.table td,
+.report-table th,
+.report-table td {
+  padding: var(--s2) var(--s3);
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+}
+.table th,
+.report-table th {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.report-table .num,
+.table .num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.report-table .center {
+  text-align: center;
+}
+.strong,
+.report-table .total-row {
+  font-weight: 600;
+}

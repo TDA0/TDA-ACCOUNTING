@@ -1,25 +1,10 @@
-import { state } from '../state.js';
-import { ACCOUNTS_KEY, BILLS_KEY, BUDGETS_KEY, CATS_KEY, ENTRIES_KEY, NOTIF_READ_KEY, PROFILE_KEY, RECURRING_KEY, REMINDERS_DISMISSED_KEY, REMINDER_PREFS_KEY, myProfile } from '../state.js';
+import { ACCOUNTS_KEY, BILLS_KEY, BUDGETS_KEY, CATS_KEY, ENTRIES_KEY, NOTIF_READ_KEY, PROFILE_KEY, RECURRING_KEY, REMINDERS_DISMISSED_KEY, REMINDER_PREFS_KEY, myProfile, state } from '../state.js';
 import { markLoadFailed, saveFailed, store } from './storage.js';
 import { isPlainObject } from './combine-changes.js';
 import { sharedStore } from './shared-feed.js';
 import { $ } from '../utils/format.js';
 import { busySaving, toast } from '../components/toast.js';
-import { populateBillAccountSelect, renderBills } from '../pages/bills/bills.js';
-import { renderBudgetCatList, renderDashboardBudgets } from '../pages/budgets/budgets.js';
-import { renderReminders } from '../pages/overview/reminders.js';
-import { applyProfile, renderJobTime } from '../pages/profile/profile-data.js';
-import { renderNotifications } from '../notifications/inbox.js';
-import { populateAccountsSelect, populateCategories } from '../pages/entry/entry-form.js';
-import { renderList } from '../pages/entries/entries.js';
-import { renderCategoryLists } from '../pages/categories/categories.js';
-import { renderAccountList } from '../pages/accounts/accounts.js';
-import { populateRecAccountSelect, populateRecCategorySelect, renderRecurringList } from '../pages/recurring/recurring.js';
-import { renderCalendar } from '../pages/stats/calendar-overview.js';
-import { renderOverview } from '../pages/overview/overview.js';
-import { renderFooterStats } from '../layout/footer.js';
-import { renderActivityTypeManager } from '../pages/calendar/calendar.js';
-import { renderTracker } from '../pages/calendar/day-dialogs.js';
+import { applyProfile } from '../pages/profile/profile-data.js';
 
 // ---------- storage: what each saved key holds ----------
 // read() is exactly what gets saved for a key, apply() puts a saved value
@@ -77,52 +62,6 @@ export const syncedDocs = {
   activityTypes: { label: 'activity types', read: () => state.activityTypes, apply: applyActivityTypes },
   activityRecords: { label: 'calendar', read: () => state.activityRecords, apply: applyActivityRecords }
 };
-
-// Shows data that just arrived from another device, without disturbing a
-// form that is being filled in.
-let syncRenderTimer = null;
-export function scheduleSyncRender(){
-  clearTimeout(syncRenderTimer);
-  syncRenderTimer = setTimeout(()=>{
-    // An item open for editing may have been deleted on the other device.
-    // Its form then turns into a new item, so saving it again keeps it.
-    if(state.editingId && !state.entries.some(e => e.id === state.editingId)){
-      state.editingId = null;
-      $('add-form-title').textContent = 'New Entry';
-      $('btn-add').textContent = 'Add Entry';
-    }
-    if(state.editingBillId && !state.bills.some(b => b.id === state.editingBillId)){
-      state.editingBillId = null;
-      $('bill-form-title').textContent = 'New bill';
-      $('btn-bill-add').textContent = 'Add bill';
-    }
-    if(state.editingRecurringId && !state.recurring.some(r => r.id === state.editingRecurringId)){
-      state.editingRecurringId = null;
-      $('rec-form-title').textContent = 'New recurring transaction';
-      $('btn-rec-add').textContent = 'Add recurring transaction';
-    }
-    renderList();
-    renderOverview();
-    renderRecurringList();
-    renderCategoryLists();
-    renderAccountList();
-    renderBills();
-    renderBudgetCatList();
-    renderDashboardBudgets();
-    renderActivityTypeManager();
-    renderCalendar();
-    renderTracker();
-    renderReminders();
-    renderNotifications();
-    renderFooterStats();
-    renderJobTime();
-    if(document.activeElement !== $('f-category')) populateCategories($('f-category').value);
-    populateRecCategorySelect($('rec-category').value);
-    [['f-account', populateAccountsSelect], ['rec-account', populateRecAccountSelect], ['bill-account', populateBillAccountSelect]].forEach(([id, populate])=>{
-      if(document.activeElement !== $(id)) populate($(id).value);
-    });
-  }, 0);
-}
 
 // ---------- storage: entries ----------
 export async function loadEntries(){
@@ -294,4 +233,24 @@ export async function saveRecurring(successMsg){
 
 export function setupRecords() {
   $('sync-notice-close').addEventListener('click', ()=>{ $('sync-notice').hidden = true; });
+}
+
+// ---------- storage: bills ----------
+export async function loadBills(){
+  try{
+    const res = await store.get(BILLS_KEY);
+    applyBills(res && res.value ? JSON.parse(res.value) : []);
+  }catch(e){ markLoadFailed(BILLS_KEY); }
+}
+export async function saveBills(successMsg){
+  busySaving();
+  try{
+    const res = await store.set(BILLS_KEY, JSON.stringify(state.bills));
+    if(!res){ toast('Could not save', true); return false; }
+    if(successMsg) toast(successMsg); else { $('save-indicator').textContent='All changes saved'; $('save-dot').classList.remove('busy'); }
+    return true;
+  }catch(e){
+    saveFailed(e, 'Could not save');
+    return false;
+  }
 }

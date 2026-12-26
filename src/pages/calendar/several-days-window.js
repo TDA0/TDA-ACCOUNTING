@@ -1,3 +1,4 @@
+// The window that sets the same activities on several selected days.
 import { askConfirm } from '../../components/confirm.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { icon } from '../../icons/icons.js';
@@ -6,9 +7,8 @@ import { $ } from '../../utils/format.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { enabledActivityTypes, saveActivityRecords } from '../../domain/activities.js';
-import { actCalState, bulkSelectedDates, renderActivityCalendar, renderActivityStats, renderActivityTypeManager, updateBulkBar } from './calendar.js';
+import { bulkSelectedDates, renderActivityCalendar, renderActivityStats, updateBulkBar } from './calendar.js';
 
-// ---------- bulk activity modal (apply one set of activities to every selected day) ----------
 function openBulkActivityModal(){
   if(bulkSelectedDates.size === 0){ toast('Select at least one day first', true); return; }
   state.bulkModalSelected = [];
@@ -20,6 +20,7 @@ function openBulkActivityModal(){
   renderBulkActivityOptions();
   openModal('modal-bulk-activity');
 }
+
 function renderBulkActivityOptions(){
   $('bulk-activity-list').innerHTML = enabledActivityTypes().map(t => `
     <label class="day-activity-opt${state.bulkModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}">
@@ -41,13 +42,7 @@ function renderBulkActivityOptions(){
   });
 }
 
-export function renderTracker(){
-  renderActivityCalendar();
-  renderActivityStats();
-  renderActivityTypeManager();
-}
-
-export function setupDayDialogs() {
+export function setupSeveralDaysWindow() {
   $('actcal-bulk-apply').addEventListener('click', openBulkActivityModal);
   $('bulk-note-toggle').addEventListener('click', ()=>{
     const showing = $('bulk-note-wrap').style.display !== 'none';
@@ -100,21 +95,4 @@ export function setupDayDialogs() {
   });
   $('modal-bulk-activity-close').addEventListener('click', ()=> closeModal('modal-bulk-activity'));
   $('modal-bulk-activity').addEventListener('click', (ev)=>{ if(ev.target.id === 'modal-bulk-activity') closeModal('modal-bulk-activity'); });
-
-  $('actcal-prev').addEventListener('click', ()=>{
-    actCalState.month -= 1;
-    if(actCalState.month < 0){ actCalState.month = 11; actCalState.year -= 1; }
-    renderActivityCalendar(); renderActivityStats();
-  });
-  $('actcal-next').addEventListener('click', ()=>{
-    actCalState.month += 1;
-    if(actCalState.month > 11){ actCalState.month = 0; actCalState.year += 1; }
-    renderActivityCalendar(); renderActivityStats();
-  });
-  $('actcal-today').addEventListener('click', ()=>{
-    const now = new Date();
-    actCalState.year = now.getFullYear();
-    actCalState.month = now.getMonth();
-    renderActivityCalendar(); renderActivityStats();
-  });
 }

@@ -1,63 +1,16 @@
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
-import { escapeHtml, safeColor } from '../../utils/amount-input.js';
-import { activityTypeById, dayRecord, enabledActivityTypes, saveActivityRecords, saveActivityTypes } from '../../domain/activities.js';
+import { escapeHtml } from '../../utils/amount-input.js';
+import { activityTypeById, saveActivityRecords, saveActivityTypes } from '../../domain/activities.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
-import { actCalState, renderActivityCalendar, renderActivityStats, renderActivityTypeManager } from './calendar.js';
-import { mergeHolidayNote } from './holidays.js';
+import { actCalState, renderActivityCalendar, renderActivityStats } from './calendar.js';
 import { renderOverviewActivities } from '../report/activity-report.js';
+import { renderActivityTypeManager } from './activity-types.js';
+import { parseIcsHolidays } from './ics-file.js';
+import { mergeHolidayNote } from './review-holidays.js';
 
 // ---------- public holidays: import from .ics calendar file ----------
-// Fallback for countries the free Nager/nagerholidays API doesn't cover
-// (e.g. Lebanon). Works entirely offline: parses a standard iCalendar
-// (.ics) file — the kind you get by subscribing to/exporting a "Holidays
-// in <country>" calendar from Google Calendar, Outlook, officeholidays.com
-// or calendarlabs.com — and stamps the built-in 'holiday' activity onto
-// each event date found in it. Same merge behavior as the API loader:
-// activities already logged on a day are kept.
-function unfoldIcsLines(raw){
-  // RFC 5545 line folding: a line that starts with a space or tab is a
-  // continuation of the previous line and must be joined to it.
-  const rawLines = raw.split(/\r\n|\n|\r/);
-  const lines = [];
-  for(const line of rawLines){
-    if((line.startsWith(' ') || line.startsWith('\t')) && lines.length){
-      lines[lines.length-1] += line.slice(1);
-    } else {
-      lines.push(line);
-    }
-  }
-  return lines;
-}
-function parseIcsHolidays(raw){
-  const lines = unfoldIcsLines(raw);
-  const events = [];
-  let cur = null;
-  for(const line of lines){
-    const trimmed = line.trim();
-    const trimmedUpper = trimmed.toUpperCase();
-    if(trimmedUpper === 'BEGIN:VEVENT'){ cur = {}; continue; }
-    if(trimmedUpper === 'END:VEVENT'){ if(cur && cur.date) events.push(cur); cur = null; continue; }
-    if(!cur) continue;
-    const idx = trimmed.indexOf(':');
-    if(idx === -1) continue;
-    const propRaw = trimmed.slice(0, idx);
-    const value = trimmed.slice(idx+1);
-    const prop = propRaw.split(';')[0].toUpperCase();
-    if(prop === 'DTSTART'){
-      // Matches "20260101" (all-day) or "20260101T000000Z" (timed) —
-      // either way we only need the calendar date portion.
-      const m = value.match(/^(\d{4})(\d{2})(\d{2})/);
-      if(m) cur.date = `${m[1]}-${m[2]}-${m[3]}`;
-    } else if(prop === 'SUMMARY'){
-      // Unescape the handful of iCalendar escape sequences that show up
-      // in holiday names (commas, semicolons, literal backslashes).
-      cur.name = value.replace(/\\n/gi,' ').replace(/\\,/g,',').replace(/\\;/g,';').replace(/\\\\/g,'\\');
-    }
-  }
-  return events;
-}
 let pendingIcsEvents = null; // array of {date, name} under review, editable before commit
 let pendingIcsFileName = '';
 
@@ -83,39 +36,6 @@ function closeIcsPreview(){
   pendingIcsEvents = null;
   pendingIcsFileName = '';
   closeModal('modal-holiday-ics-preview');
-}
-
-export function openDayActivityModal(dateStr){
-  state.dayModalDate = dateStr;
-  const rec = dayRecord(dateStr) || {activities:[], note:''};
-  state.dayModalSelected = (rec.activities || []).slice();
-  const d = new Date(dateStr + 'T00:00:00');
-  $('day-modal-datelabel').textContent = d.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
-  $('day-note').value = rec.note || '';
-  $('day-note-wrap').style.display = rec.note ? '' : 'none';
-  $('day-note-toggle').textContent = rec.note ? '– Hide note' : '+ Add a note';
-  renderDayActivityOptions();
-  openModal('modal-day-activity');
-}
-function renderDayActivityOptions(){
-  $('day-activity-list').innerHTML = enabledActivityTypes().map(t => `
-    <label class="day-activity-opt${state.dayModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}">
-      <input type="checkbox" ${state.dayModalSelected.includes(t.id) ? 'checked' : ''}>
-      <span class="ic-badge" style="--c:${safeColor(t.color)}" data-saved>${escapeHtml(t.icon)}</span>
-      <span class="nm" data-saved>${escapeHtml(t.name)}</span>
-      <span class="ck">${icon('check')}</span>
-    </label>
-  `).join('') || '<p class="hint">Add an activity type below first.</p>';
-  $('day-activity-list').querySelectorAll('.day-activity-opt').forEach(opt=>{
-    opt.addEventListener('click', (ev)=>{
-      ev.preventDefault();
-      const id = opt.dataset.id;
-      if(state.dayModalSelected.includes(id)) state.dayModalSelected = state.dayModalSelected.filter(x=>x!==id);
-      else state.dayModalSelected.push(id);
-      opt.classList.toggle('checked', state.dayModalSelected.includes(id));
-      opt.querySelector('input').checked = state.dayModalSelected.includes(id);
-    });
-  });
 }
 
 export function setupHolidayFiles() {
@@ -232,36 +152,4 @@ export function setupHolidayFiles() {
       statusEl.textContent = '' + (e.message || 'Could not read that calendar file.');
     }
   });
-  $('day-note-toggle').addEventListener('click', ()=>{
-    const showing = $('day-note-wrap').style.display !== 'none';
-    $('day-note-wrap').style.display = showing ? 'none' : '';
-    $('day-note-toggle').textContent = showing ? '+ Add a note' : '– Hide note';
-  });
-  $('day-activity-save').addEventListener('click', async ()=>{
-    if(!state.dayModalDate) return;
-    const note = $('day-note').value.trim();
-    if(state.dayModalSelected.length === 0 && !note){
-      delete state.activityRecords[state.dayModalDate];
-    } else {
-      state.activityRecords[state.dayModalDate] = {activities: state.dayModalSelected.slice(), note};
-    }
-    const ok = await saveActivityRecords('Day saved');
-    if(ok){
-      closeModal('modal-day-activity');
-      renderActivityCalendar();
-      renderActivityStats();
-    }
-  });
-  $('day-activity-clear').addEventListener('click', async ()=>{
-    if(!state.dayModalDate) return;
-    delete state.activityRecords[state.dayModalDate];
-    const ok = await saveActivityRecords('Day cleared');
-    if(ok){
-      closeModal('modal-day-activity');
-      renderActivityCalendar();
-      renderActivityStats();
-    }
-  });
-  $('modal-day-activity-close').addEventListener('click', ()=> closeModal('modal-day-activity'));
-  $('modal-day-activity').addEventListener('click', (ev)=>{ if(ev.target.id === 'modal-day-activity') closeModal('modal-day-activity'); });
 }

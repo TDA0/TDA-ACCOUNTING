@@ -1,12 +1,13 @@
-import { state } from '../../state.js';
+import { myProfile, state } from '../../state.js';
 import { isSupabaseConfigured, supabaseClient } from '../../config.js';
-import { myProfile } from '../../state.js';
 import { finishPendingSaves } from '../../services/storage.js';
 import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
-import { totalBalance } from '../bills/bills.js';
-import { currentJobTitle, renderAvatar, renderJobTime, renderJobTitleHistory } from './profile-data.js';
+import { currentJobTitle } from './profile-data.js';
 import { openChangePasswordModal, setAuthTab } from '../auth/auth.js';
+import { totalBalance } from '../../domain/balances.js';
+import { renderJobTime, renderJobTitleHistory } from './job-history.js';
+import { renderAvatar } from './profile-photo.js';
 
 // ---------- profile ----------
 // ---------- header greeting ----------
