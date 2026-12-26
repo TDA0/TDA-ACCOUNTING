@@ -7,6 +7,7 @@ import { billReportRow, billsActiveAsOf, dailyBillReportStats, monthKeyFor, open
 import { jobTitleAsOf } from '../profile/profile-data.js';
 import { computeStats, filterEntries } from '../../domain/statistics.js';
 import { categoryTableHtml } from '../stats/insights.js';
+import { logoTile } from '../../icons/logo.js';
 import { activityReportHtml, activityYearReportHtml } from './activity-report.js';
 
 // ---------- report tab ----------
@@ -491,7 +492,7 @@ function periodRateLabel(s){
 function reportHead(title, sub, count, genDate, asOfDate, rateLabel){
   return `
     <div class="report-letterhead">
-      <div class="lh-name" translate="no">TDA Accounting</div>
+      <div class="lh-name" translate="no">${logoTile({ size: 22, className: 'lh-logo' })}TDA Accounting</div>
       <div class="lh-tagline">Personal Financial Statement</div>
     </div>
     <div class="report-head">
