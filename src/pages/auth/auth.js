@@ -4,7 +4,7 @@ import { isSupabaseConfigured, supabaseClient } from '../../config.js';
 import { $ } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
-import { publicAdminCall } from '../admin/admin-api.js';
+import { banHelpText } from '../../services/ban-watch.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { enterApp } from '../../app.js';
 
@@ -36,20 +36,15 @@ function showAuthError(msg){
   el.style.display = 'block';
 }
 
-async function showBanNoticeIfApplicable(email, rawMessage){
-  // Supabase itself refuses sign-in for a banned account, so the error
-  // text is already the tell — we just dress it up with the reason and
-  // expiry that the admin set (stored in the account's own metadata).
+function showBanNoticeIfApplicable(rawMessage){
+  // Supabase itself refuses sign-in for a banned account. The reason and
+  // the end date are not shown here: nobody has proved who they are yet.
   if(!/banned/i.test(rawMessage || '')) return false;
-  const info = await publicAdminCall('get_ban_info', { email });
   const el = $('auth-ban-notice');
   $('auth-error').style.display = 'none';
-  const reason = info && info.reason ? info.reason : null;
-  const until = info && info.until ? new Date(info.until).toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}) : null;
   el.innerHTML = `
     <p class="bn-title">This account is banned</p>
-    <p class="bn-reason">${reason ? 'Reason: ' + escapeHtml(reason) : "No reason was recorded for this ban."}</p>
-    <p class="bn-until">${until ? 'Banned until ' + until : 'This ban does not expire.'}</p>
+    <p class="bn-reason">${escapeHtml(banHelpText())}</p>
   `;
   el.style.display = 'block';
   return true;
@@ -114,7 +109,7 @@ export function setupAuth() {
         }
       }
     } catch(e){
-      const handled = authTab === 'login' && await showBanNoticeIfApplicable(email, e.message);
+      const handled = authTab === 'login' && showBanNoticeIfApplicable(e.message);
       if(!handled) showAuthError(e.message || 'Something went wrong. Try again.');
     }
     btn.disabled = false;
