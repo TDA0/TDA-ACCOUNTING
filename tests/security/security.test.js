@@ -197,3 +197,14 @@ test('the online list shares no email, and admins still see who is online', asyn
   const online = await admin.$$eval('.admin-user-row', rows => rows.filter(r => r.querySelector('.adm-on')).map(r => r.dataset.id));
   assert.deepEqual(online.sort(), ['me', 'u1']);
 });
+
+test('the inbox asks the database for this account only, never the whole table', async () => {
+  const { page } = await openApp(browser, { notifications: [
+    { id: 'n1', subject: 'Hello', body: 'For me', targets: ['me@example.test'], created_at: TODAY }
+  ] });
+  await page.evaluate(() => { document.getElementById('btn-bell').click(); document.querySelector('[data-bell-tab="notifications"]').click(); });
+  assert.match(await page.textContent('#notif-popover-list'), /Hello/);
+  const used = await page.evaluate(() => ({ rpcs: window.__rpcs, tables: window.__tables }));
+  assert.ok(used.rpcs.includes('my_notifications'));
+  assert.ok(!used.tables.includes('notifications'));
+});
