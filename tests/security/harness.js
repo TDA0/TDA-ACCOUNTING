@@ -19,13 +19,19 @@ function installFakeSupabase({ user, kv, notifications, admin, users, userEntrie
   };
   const query = (table) => {
     let key = null;
+    const saved = async () => ({ data: [{ updated_at: '2026-01-01T00:00:00+00:00' }], error: null });
     const q = {
       select: () => q,
       order: () => q,
       eq: (col, value) => { if(col === 'key') key = value; return q; },
       limit: async () => ({ data: table === 'notifications' ? notifications : [], error: null }),
       maybeSingle: async () => ({ data: key in kv ? { value: kv[key] } : null, error: null }),
-      upsert: async (row) => { kv[row.key] = row.value; return { error: null }; }
+      // index.html saves with insert(row).select() or update(row).eq(…).select().
+      insert: (row) => { kv[row.key] = row.value; return { select: saved }; },
+      update: (row) => {
+        const u = { eq: (col, value) => { if(col === 'key') kv[value] = row.value; return u; }, is: () => u, select: saved };
+        return u;
+      }
     };
     return q;
   };
