@@ -74,6 +74,13 @@ test('Overview greets by name, changes on the next visit and follows the clock',
   await device.close();
 });
 
+test('a phone shows the greeting on the page the site opens on', async () => {
+  const { device, page } = await openSample({ viewport: { width: 360, height: 740 } });
+  assert.equal(await page.locator('#panel-add [data-greeting]').isVisible(), true);
+  assert.match(await page.locator('#panel-add [data-greeting]').textContent(), /, Test user!$/);
+  await device.close();
+});
+
 test('without a username the greeting stands on its own', async () => {
   const { device, page } = await openSample({ storage: profile('') });
   assert.match((await shown(page)).greeting, /^[A-Z][A-Za-z ]+!$/);
@@ -85,6 +92,6 @@ test('the username is shown as typed, never run or translated', async () => {
   const { device, page } = await openSample({ lang: 'ar', storage: profile(name) });
   await until(async () => (await shown(page)).greeting.includes(name), 'the name');
   assert.match((await shown(page)).greeting, /^[^A-Za-z]+، </);
-  assert.equal(await page.evaluate(() => window.ran || document.querySelectorAll('#ov-greeting img, #header-greeting img').length), 0);
+  assert.equal(await page.evaluate(() => window.ran || document.querySelectorAll('[data-greeting] img').length), 0);
   await device.close();
 });
