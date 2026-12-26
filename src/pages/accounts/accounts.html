@@ -8,6 +8,38 @@
       <svg data-icon="add"></svg>Add account
     </button>
   </header>
+  <div class="card" id="link-card" hidden>
+    <div class="card-head"><h2>Entries without an account</h2></div>
+    <div id="link-undo-row" hidden>
+      <p>The entries are linked. You can take this back until you close or reload the site.</p>
+      <div class="btn-row"><button class="btn quiet" id="link-undo" type="button">Undo linking</button></div>
+    </div>
+    <div id="link-form">
+      <p>These count in your total balance, but not in the accounts below. Choose the account they belong to.</p>
+      <div class="field-row">
+        <div class="field" id="link-row-USD">
+          <label for="link-to-USD">USD entries</label>
+          <select id="link-to-USD"></select>
+          <span class="hint" id="link-count-USD"></span>
+        </div>
+        <div class="field" id="link-row-LBP">
+          <label for="link-to-LBP">LBP entries</label>
+          <select id="link-to-LBP"></select>
+          <span class="hint" id="link-count-LBP"></span>
+        </div>
+      </div>
+      <label class="keep-chk" id="link-deleted-row"
+        ><input checked id="link-deleted" type="checkbox" /> <span>Include entries from deleted accounts</span>
+        <span id="link-deleted-count"></span
+      ></label>
+      <div id="link-preview"></div>
+      <p class="hint"><span>Your total balance stays</span> <b id="link-total"></b></p>
+      <div class="btn-row">
+        <button class="btn primary" id="link-apply" type="button">Link entries</button>
+        <button class="btn quiet" id="link-backup" type="button">Download a backup first</button>
+      </div>
+    </div>
+  </div>
   <div class="columns columns--main">
     <div class="card">
       <div class="entry-body">
