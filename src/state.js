@@ -1,3 +1,4 @@
+import { icon } from './icons/icons.js';
 /* Values that more than one part of the app reads and changes. */
 export const state = {};
 
@@ -18,8 +19,8 @@ export const ACCOUNT_TYPES = [
   {value:'other', label:'Other'}
 ];
 export const accountTypeLabel = (v) => (ACCOUNT_TYPES.find(t=>t.value===v) || ACCOUNT_TYPES[4]).label;
-const ACCOUNT_ICONS = { cash:'💵', bank:'🏦', credit_card:'💳', digital_wallet:'📱', other:'🗂️' };
-export const accountTypeIcon = (v) => ACCOUNT_ICONS[v] || ACCOUNT_ICONS.other;
+const ACCOUNT_ICONS = { cash:'cash', bank:'accounts', credit_card:'card', digital_wallet:'phone', other:'folder' };
+export const accountTypeIcon = (v) => icon(ACCOUNT_ICONS[v] || ACCOUNT_ICONS.other);
 // Budgets: one optional overall monthly cap (USD/LBP) plus any number of
 // per-category monthly caps. Both are pure numbers per currency — actual
 // spend against them is always computed fresh from real entries at

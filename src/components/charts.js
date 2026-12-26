@@ -3,7 +3,8 @@ import { relUSD } from '../pages/overview/gold-fuel-calculator.js';
 import { escapeHtml } from '../utils/amount-input.js';
 
 // ---------- donut / circle charts ----------
-const DONUT_COLORS = ['#1E3D32','#A9803F','#2F6478','#9C4438','#3E6B4F','#C9A96A','#7a7358','#28503F','#5B8FA8','#B5651D','#6b4d8f','#c9636a'];
+// Eight validated hues in a fixed order (see tokens.css), then a neutral grey for "Other".
+const DONUT_COLORS = ['var(--cat-1)','var(--cat-2)','var(--cat-3)','var(--cat-4)','var(--cat-5)','var(--cat-6)','var(--cat-7)','var(--cat-8)','var(--cat-other)'];
 
 export function donutChartHtml(byCat, opts={}){
   const curr = opts.curr || 'USD';
@@ -60,7 +61,7 @@ export function renderWeekdayBreakdown(list){
   }
   const max = Math.max(1, ...totals);
   wrap.innerHTML = `
-    <div class="bars" style="height:110px;">
+    <div class="bars bars--short">
       ${dayNames.map((d,i)=>{
         const h = Math.max(1, (totals[i]/max)*100);
         return `

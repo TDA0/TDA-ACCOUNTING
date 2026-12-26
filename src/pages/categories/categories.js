@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
@@ -33,11 +34,11 @@ function renderCategoryList(kind){
       <span class="cat-item-name">${escapeHtml(name)}</span>
       <div class="cat-actions">
         ${isOpen ? `
-          <button class="btn ghost-teal small cat-edit">✏️ Edit</button>
-          <button class="btn ghost small cat-del">🗑️ Delete</button>
-          <button class="btn icon subtle cat-close" title="Close">✖</button>
+          <button class="btn quiet small cat-edit">Edit</button>
+          <button class="btn danger-quiet small cat-del">Delete</button>
+          <button aria-label="Close" class="btn icon quiet cat-close" title="Close">${icon('close')}</button>
         ` : `
-          <button class="btn icon subtle cat-toggle" title="Edit or delete">✏️</button>
+          <button aria-label="Edit or delete" class="btn icon quiet cat-toggle" title="Edit or delete">${icon('edit')}</button>
         `}
       </div>
     </div>
@@ -56,9 +57,9 @@ function renderCategoryList(kind){
       const btn = ev.currentTarget;
       if(btn.dataset.confirm !== '1'){
         btn.dataset.confirm = '1';
-        btn.textContent = '⚠️ Confirm?';
+        btn.textContent = 'Confirm?';
         btn.classList.add('confirming');
-        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = '🗑️ Delete'; btn.classList.remove('confirming'); } }, 2500);
+        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
       } else {
         expandedCat = null;
         deleteCategory(kind, name);
@@ -71,8 +72,8 @@ function startCatEdit(row, kind, oldName){
   row.innerHTML = `
     <input type="text" value="${escapeHtml(oldName)}" class="cat-edit-input">
     <div class="cat-actions">
-      <button class="btn small brass cat-save">💾 Save</button>
-      <button class="btn small subtle cat-cancel">✖ Cancel</button>
+      <button class="btn small primary cat-save">Save</button>
+      <button class="btn small quiet cat-cancel">Cancel</button>
     </div>
   `;
   const input = row.querySelector('.cat-edit-input');

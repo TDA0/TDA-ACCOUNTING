@@ -1,7 +1,7 @@
 import { state } from '../../state.js';
 import { isSupabaseConfigured } from '../../config.js';
 import { sharedStore } from '../../services/shared-feed.js';
-import { $ } from '../../utils/format.js';
+import { $, setButtonText } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { adminCall } from './activity-log.js';
@@ -19,7 +19,7 @@ function showNotifyError(msg){
 }
 
 function updateNotifyRecipientCount(){
-  let n = 0;
+  let n;
   if(notifyTarget === 'specific') n = $('notify-specific-email').value.trim() ? 1 : 0;
   else if(notifyTarget === 'all') n = state.adminUsersCache.filter(u=>u.email).length;
   else n = $('notify-bunch-list').querySelectorAll('input:checked').length;
@@ -29,7 +29,7 @@ function updateNotifyRecipientCount(){
 export async function openAdminNotifyModal(existing, preselectIds){
   $('notify-error').style.display = 'none';
   $('notify-edit-id').value = existing ? existing.id : '';
-  $('notify-modal-title').textContent = existing ? '✏️ Edit notification' : '🔔 Send a notification';
+  $('notify-modal-title').textContent = existing ? 'Edit notification' : 'Send a notification';
   $('notify-modal-sub').style.display = existing ? 'none' : '';
   $('notify-edit-note').style.display = existing ? '' : 'none';
   $('notify-subject').value = existing ? (existing.subject || '') : '';
@@ -75,7 +75,7 @@ export async function openAdminNotifyModal(existing, preselectIds){
     $('notify-bunch-list').querySelectorAll('input[type=checkbox]').forEach(cb=>{ cb.checked = preselectIds.includes(cb.dataset.id); });
   }
   $('notify-config-note').style.display = isSupabaseConfigured ? '' : '';
-  $('notify-send').textContent = existing ? '💾 Save changes' : '📤 Send';
+  setButtonText($('notify-send'), existing ? 'Save changes' : 'Send');
   // Delete only ever makes sense once a notification already exists —
   // composing a brand-new one has nothing to delete yet.
   $('notify-delete').style.display = existing ? '' : 'none';
@@ -111,7 +111,7 @@ export function setupSendNotification() {
   $('notify-delete').addEventListener('click', async ()=>{
     const id = $('notify-edit-id').value;
     if(!id) return;
-    if(!(await admConfirm('Delete notification?', 'It will disappear from everyone\'s inbox.', '🗑️ Delete'))) return;
+    if(!(await admConfirm('Delete notification?', 'It will disappear from everyone\'s inbox.', 'Delete'))) return;
     const btn = $('notify-delete');
     const original = btn.textContent;
     btn.disabled = true; btn.textContent = 'Deleting…';
@@ -135,7 +135,7 @@ export function setupSendNotification() {
     const body = $('notify-body').value.trim();
     if(!subject || !body){ showNotifyError('Write a subject and a message.'); return; }
 
-    let targets = [];
+    let targets;
     if(notifyTarget === 'specific'){
       const email = $('notify-specific-email').value.trim();
       if(!email){ showNotifyError('Enter a user email.'); return; }

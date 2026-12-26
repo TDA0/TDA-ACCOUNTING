@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { MONTH_NAMES } from '../../state.js';
 import { store } from '../../services/storage.js';
@@ -186,15 +187,15 @@ function renderHolidayPreview(){
         <input type="checkbox" class="icsprev-check" data-idx="${i}" ${h.include ? 'checked' : ''} title="${h.include ? 'Included — will be applied' : 'Rejected — will be skipped'}">
         <input type="date" class="icsprev-date" value="${escapeHtml(h.date)}" data-idx="${i}">
         <input type="text" class="icsprev-name" value="${escapeHtml(h.name || '')}" placeholder="Holiday name" maxlength="80" data-idx="${i}">
-        <button type="button" class="icsprev-del" data-idx="${i}" title="Remove this holiday">🗑️</button>
+        <button aria-label="Remove this holiday" type="button" class="icsprev-del" data-idx="${i}" title="Remove this holiday">${icon('delete')}</button>
       </div>
     `).join('');
   }
   $('holiday-preview-sub').textContent = n === 0
     ? `No holidays left to review for ${pendingApiHolidayYear}.`
-    : `${n} holiday${n===1?'':'s'} found for ${pendingApiHolidayYear} — ${nIncluded} selected. Edit any date or name, tick/untick to apply or reject, or remove a row with 🗑️.`;
+    : `${n} holiday${n===1?'':'s'} found for ${pendingApiHolidayYear} — ${nIncluded} selected. Edit any date or name, tick/untick to apply or reject, or remove a row.`;
   $('holiday-preview-confirm').disabled = nIncluded === 0;
-  $('holiday-preview-confirm').textContent = nIncluded === 0 ? 'Nothing selected' : `✅ Apply ${nIncluded} holiday${nIncluded===1?'':'s'}`;
+  $('holiday-preview-confirm').textContent = nIncluded === 0 ? 'Nothing selected' : `Apply ${nIncluded} holiday${nIncluded===1?'':'s'}`;
 }
 function closeHolidayPreview(){
   pendingApiHolidays = null;
@@ -226,7 +227,7 @@ export function setupHolidays() {
     const statusEl = $('holiday-status');
     const btn = $('holiday-load-btn');
     btn.disabled = true;
-    statusEl.style.color = 'var(--muted)';
+    statusEl.dataset.tone = 'muted';
     statusEl.textContent = 'Fetching holidays…';
     try{
       let holidays;
@@ -242,7 +243,7 @@ export function setupHolidays() {
         holidays = country === 'LB' ? getLebanonHolidays(year) : await fetchHolidaysFromNager(country, year);
       }
       if(!Array.isArray(holidays) || holidays.length === 0){
-        statusEl.style.color = 'var(--brick)';
+        statusEl.dataset.tone = 'bad';
         statusEl.textContent = 'No holiday data found for that country/year.';
         return;
       }
@@ -254,8 +255,8 @@ export function setupHolidays() {
       renderHolidayPreview();
       openModal('modal-holiday-preview');
     }catch(e){
-      statusEl.style.color = 'var(--brick)';
-      statusEl.textContent = (e && e.isKnown) ? e.message : '⚠️ ' + (e.message || 'Could not fetch holidays — check your connection and try again.');
+      statusEl.dataset.tone = 'bad';
+      statusEl.textContent = (e && e.isKnown) ? e.message : '' + (e.message || 'Could not fetch holidays — check your connection and try again.');
     }finally{
       btn.disabled = false;
     }
@@ -295,7 +296,7 @@ export function setupHolidays() {
   $('modal-holiday-preview-close') && $('modal-holiday-preview-close').addEventListener('click', closeHolidayPreview);
   $('holiday-preview-cancel') && $('holiday-preview-cancel').addEventListener('click', ()=>{
     const statusEl = $('holiday-status');
-    statusEl.style.color = 'var(--muted)';
+    statusEl.dataset.tone = 'muted';
     statusEl.textContent = 'Rejected — nothing was added to your calendar.';
     closeHolidayPreview();
   });
@@ -342,18 +343,18 @@ export function setupHolidays() {
     btn.textContent = original;
     closeHolidayPreview();
     if(ok){
-      statusEl.style.color = 'var(--green-ok)';
+      statusEl.dataset.tone = 'good';
       const extras = [];
       if(alreadyPresent) extras.push(`${alreadyPresent} already on your calendar`);
       if(skippedBadDate) extras.push(`${skippedBadDate} row${skippedBadDate===1?'':'s'} skipped — missing/invalid date`);
-      statusEl.textContent = `✅ Marked ${added} holiday${added===1?'':'s'} on your calendar for ${year}` + (extras.length ? ` (${extras.join(', ')})` : '') + '.';
+      statusEl.textContent = `Marked ${added} holiday${added===1?'':'s'} on your calendar for ${year}` + (extras.length ? ` (${extras.join(', ')})` : '') + '.';
       renderActivityTypeManager();
       renderActivityCalendar();
       renderActivityStats();
       renderOverviewActivities(actCalState.year, actCalState.month);
     } else {
-      statusEl.style.color = 'var(--brick)';
-      statusEl.textContent = '⚠️ Could not save — try again.';
+      statusEl.dataset.tone = 'bad';
+      statusEl.textContent = 'Could not save — try again.';
     }
   });
 
@@ -377,7 +378,7 @@ export function setupHolidays() {
     if(scope !== 'all'){
       filterYear = parseInt($('holiday-clear-year').value, 10);
       if(!Number.isFinite(filterYear)){
-        statusEl.style.color = 'var(--brick)';
+        statusEl.dataset.tone = 'bad';
         statusEl.textContent = 'Enter a year first.';
         return;
       }
@@ -386,7 +387,7 @@ export function setupHolidays() {
 
     const n = countActivityDays('holiday', {year: filterYear, month: filterMonth});
     if(n === 0){
-      statusEl.style.color = 'var(--muted)';
+      statusEl.dataset.tone = 'muted';
       statusEl.textContent = 'No holidays found for that range.';
       return;
     }
@@ -414,15 +415,15 @@ export function setupHolidays() {
     const ok = await saveActivityRecords(`Cleared ${cleared} holiday${cleared===1?'':'s'}`);
     btn.disabled = false;
     if(ok){
-      statusEl.style.color = 'var(--green-ok)';
-      statusEl.textContent = `✅ Removed the Holiday tag and name from ${cleared} day${cleared===1?'':'s'}.`;
+      statusEl.dataset.tone = 'good';
+      statusEl.textContent = `Removed the Holiday tag and name from ${cleared} day${cleared===1?'':'s'}.`;
       renderActivityTypeManager();
       renderActivityCalendar();
       renderActivityStats();
       renderOverviewActivities(actCalState.year, actCalState.month);
     } else {
-      statusEl.style.color = 'var(--brick)';
-      statusEl.textContent = '⚠️ Could not save — try again.';
+      statusEl.dataset.tone = 'bad';
+      statusEl.textContent = 'Could not save — try again.';
     }
   });
 }

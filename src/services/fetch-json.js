@@ -11,7 +11,7 @@
 //  - a clear, specific error instead of letting callers guess from a
 //    generic "Failed to fetch"
 export async function fetchJsonRobust(url, {timeoutMs = 10000, retries = 1} = {}){
-  let lastErr = null;
+  let lastErr;
   for(let attempt = 0; attempt <= retries; attempt++){
     const controller = new AbortController();
     const timer = setTimeout(()=> controller.abort(), timeoutMs);

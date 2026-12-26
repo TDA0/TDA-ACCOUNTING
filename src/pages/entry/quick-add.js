@@ -51,8 +51,8 @@ function qaRenderAccounts(){
 function qaSetType(type){
   qaType = type;
   $('qa-type-toggle').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.qatype===type));
-  $('qa-title').textContent = type === 'expense' ? '⚡ Quick Add Expense' : '⚡ Quick Add Income';
-  $('qa-save').textContent = type === 'expense' ? '✅ Save Expense' : '✅ Save Income';
+  $('qa-title').textContent = type === 'expense' ? 'Quick Add Expense' : 'Quick Add Income';
+  $('qa-save').textContent = type === 'expense' ? 'Save Expense' : 'Save Income';
   qaCategory = null;
   qaRenderCategories();
 }

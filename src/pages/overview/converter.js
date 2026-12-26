@@ -80,7 +80,7 @@ async function fetchLiveRate(){
   const statusEl = $('conv-live-status');
   const btn = $('conv-live-btn');
   btn.disabled = true;
-  statusEl.style.color = 'var(--muted)';
+  statusEl.dataset.tone = 'muted';
   statusEl.textContent = 'Fetching live rate…';
   try{
     const data = await fetchJsonRobust('https://open.er-api.com/v6/latest/USD');
@@ -90,8 +90,8 @@ async function fetchLiveRate(){
     convManualRate = rate;
     renderConverter();
     const stamp = data.time_last_update_utc ? ' (' + data.time_last_update_utc + ')' : '';
-    statusEl.style.color = 'var(--green-ok)';
-    statusEl.innerHTML = `✅ Live rate: 1 USD = ${Math.round(rate).toLocaleString('en-US')} LBP${escapeHtml(stamp)} — <a href="#" id="conv-live-save" style="color:var(--forest);font-weight:700;">save as default rate</a>`;
+    statusEl.dataset.tone = 'good';
+    statusEl.innerHTML = `Live rate: 1 USD = ${Math.round(rate).toLocaleString('en-US')} LBP${escapeHtml(stamp)} — <a href="#" id="conv-live-save">save as default rate</a>`;
     const saveLink = $('conv-live-save');
     if(saveLink) saveLink.addEventListener('click', async (ev)=>{
       ev.preventDefault();
@@ -102,8 +102,8 @@ async function fetchLiveRate(){
       toast('Default exchange rate updated');
     });
   }catch(e){
-    statusEl.style.color = 'var(--brick)';
-    statusEl.textContent = '⚠️ ' + ((e && e.message) || 'Could not fetch a live rate') + ' — check your connection, or enter one manually.';
+    statusEl.dataset.tone = 'bad';
+    statusEl.textContent = '' + ((e && e.message) || 'Could not fetch a live rate') + ' — check your connection, or enter one manually.';
   }finally{
     btn.disabled = false;
   }

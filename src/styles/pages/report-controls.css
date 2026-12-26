@@ -1,0 +1,64 @@
+/* The controls around the report. The A4 sheet itself is in ../report.css */
+.rep-scope-panel {
+  display: grid;
+  gap: var(--s4);
+}
+.rep-quick,
+.month-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.rep-chip,
+.month-chip {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: none;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  cursor: pointer;
+}
+.rep-chip:hover,
+.month-chip:hover {
+  background: var(--surface-hover);
+}
+.rep-chip.on {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.rep-summary {
+  display: grid;
+  gap: 2px;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.rs-label {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.rs-text {
+  font-weight: 600;
+}
+.pdf-pager-toolbar,
+.pdf-pager-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.pdf-page-label,
+.pdf-meta,
+.pdf-fallback-note {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+#pdf-preview-wrap {
+  display: none;
+}

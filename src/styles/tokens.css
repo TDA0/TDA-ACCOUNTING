@@ -47,10 +47,24 @@
   /* Chart marks */
   --chart-in: #007a59;
   --chart-out: #e4703a;
+  --chart-net: #2b559b;
   --chart-track: #dde7e1;
 
+  /* Categories in charts: fixed order, checked for colour-blind separation. Grey is "Other". */
+  --cat-1: #257de0;
+  --cat-2: #f47230;
+  --cat-3: #00b894;
+  --cat-4: #f2a600;
+  --cat-5: #ee7fac;
+  --cat-6: #008a17;
+  --cat-7: #6a4ce2;
+  --cat-8: #ec4647;
+  --cat-other: #8a9891;
+
   /* Type: one family covers Latin and Arabic, so all three languages match */
-  --font: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font:
+    'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system,
+    'Segoe UI', sans-serif;
   --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
@@ -78,10 +92,11 @@
 
   --sidebar: 236px;
   --topbar: 56px;
+  --page-max: 1240px;
   --bottombar: 60px;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #0c1512;
   --surface: #14211c;
@@ -111,6 +126,16 @@
   --warn-soft: #3d3010;
   --chart-in: #1fa07c;
   --chart-out: #e0703c;
+  --chart-net: #8fb0ea;
   --chart-track: #24372f;
+  --cat-1: #338ced;
+  --cat-2: #e76624;
+  --cat-3: #00a888;
+  --cat-4: #d28e05;
+  --cat-5: #e24d8b;
+  --cat-6: #0aac23;
+  --cat-7: #9887ef;
+  --cat-8: #eb6263;
+  --cat-other: #7c8c84;
   --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
 }

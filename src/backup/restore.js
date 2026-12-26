@@ -162,28 +162,28 @@ function renderImportPreview(parsed){
   const settingsCount = Object.keys(p.profileFill).length + Object.keys(p.settingsFill).length;
   const totalNew = rows.reduce((s,r)=> s + r[1], 0) + (p.overall ? 1 : 0) + settingsCount;
   $('import-preview-body').innerHTML = `
-    <table style="width:100%;border-collapse:collapse;font-size:13px;">
-      <thead><tr style="text-align:left;border-bottom:1px solid var(--rule);">
-        <th style="padding:6px 4px;">Item</th><th style="padding:6px 4px;">Will import</th><th style="padding:6px 4px;">Already have</th>
+    <table class="table">
+      <thead><tr>
+        <th>Item</th><th>Will import</th><th>Already have</th>
       </tr></thead>
       <tbody>
-        ${rows.map(r => `<tr style="border-bottom:1px solid var(--rule);"><td style="padding:6px 4px;">${r[0]}</td><td style="padding:6px 4px;">${r[1]}</td><td style="padding:6px 4px;color:var(--muted);">${r[2]}</td></tr>`).join('')}
+        ${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}
       </tbody>
     </table>
     ${p.overall
-      ? `<p style="font-size:12px;color:var(--muted);margin-top:10px;">Your overall budget cap isn't set yet, so it will be filled in from this backup (${fmtUSD(p.overall.usd)} / ${fmtLBP(p.overall.lbp)}).</p>`
-      : `<p style="font-size:12px;color:var(--muted);margin-top:10px;">Your overall budget cap won't be touched.</p>`
+      ? `<p class="hint">Your overall budget cap isn't set yet, so it will be filled in from this backup (${fmtUSD(p.overall.usd)} / ${fmtLBP(p.overall.lbp)}).</p>`
+      : `<p class="hint">Your overall budget cap won't be touched.</p>`
     }
     ${settingsCount > 0
-      ? `<p style="font-size:12px;color:var(--muted);margin-top:6px;">${settingsCount} profile/setting field${settingsCount===1?'':'s'} (only the ones you haven't set yet — username, photo, job title, exchange rate, fuel prices, language, or reminder preferences) will be filled in too.</p>`
+      ? `<p class="hint">${settingsCount} profile/setting field${settingsCount===1?'':'s'} (only the ones you haven't set yet — username, photo, job title, exchange rate, fuel prices, language, or reminder preferences) will be filled in too.</p>`
       : ''
     }
-    <p style="font-size:12.5px;color:var(--forest-2);font-weight:600;margin-top:10px;">
+    <p class="hint">
       ${totalNew === 0 ? 'Nothing new to import — everything in this backup is already in your account.' : `${totalNew} item${totalNew===1?'':'s'} will be added. Nothing already in your account will be changed or removed.`}
     </p>
   `;
   $('import-preview-confirm').disabled = totalNew === 0;
-  $('import-preview-confirm').textContent = totalNew === 0 ? 'Nothing to import' : `✅ Import ${totalNew} item${totalNew===1?'':'s'}`;
+  $('import-preview-confirm').textContent = totalNew === 0 ? 'Nothing to import' : `Import ${totalNew} item${totalNew===1?'':'s'}`;
   openModal('modal-import-preview');
 }
 

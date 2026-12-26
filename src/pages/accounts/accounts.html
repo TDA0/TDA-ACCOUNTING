@@ -1,0 +1,51 @@
+<div class="panel" id="panel-accounts">
+  <header class="page-head">
+    <div>
+      <h1>Accounts</h1>
+      <p class="page-sub">Balances come from the starting balance plus every entry linked to the account.</p>
+    </div>
+    <button class="btn quiet phone-only" data-field="acct-new-name" data-jump="acct-add-title" type="button">
+      <svg data-icon="add"></svg>Add account
+    </button>
+  </header>
+  <div class="columns columns--main">
+    <div class="card">
+      <div class="entry-body">
+        <div class="acct-item-list" id="acct-list"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2 id="acct-add-title">Add an account</h2></div>
+      <div class="field-row">
+        <div class="field">
+          <label for="acct-new-name">Name</label>
+          <input id="acct-new-name" placeholder="e.g. Main Bank" type="text" />
+        </div>
+        <div class="field">
+          <label for="acct-new-type">Type</label>
+          <select id="acct-new-type">
+            <option value="cash">Cash</option>
+            <option value="bank">Bank</option>
+            <option value="credit_card">Credit Card</option>
+            <option value="digital_wallet">Digital Wallet</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="acct-new-currency">Currency</label>
+          <select id="acct-new-currency">
+            <option value="USD">USD</option>
+            <option value="LBP">LBP</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="acct-new-balance">Starting balance</label>
+          <input autocomplete="off" id="acct-new-balance" inputmode="text" placeholder="0.00" type="text" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="acct-add-btn"><svg data-icon="add"></svg>Add account</button>
+      </div>
+    </div>
+  </div>
+</div>

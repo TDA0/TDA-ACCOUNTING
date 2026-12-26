@@ -1,0 +1,72 @@
+<div class="modal-overlay" id="modal-day-activity">
+  <div aria-labelledby="day-modal-datelabel" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-day-activity-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 class="day-modal-datelabel" id="day-modal-datelabel"></h2>
+    <p class="modal-sub">Select everything that applies to this day.</p>
+    <div class="day-activity-list" id="day-activity-list"></div>
+    <button class="qa-note-toggle" id="day-note-toggle" type="button">+ Add a note</button>
+    <div class="field" id="day-note-wrap" style="display: none">
+      <input aria-label="Note for this day" id="day-note" placeholder="Optional note for this day" type="text" />
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="day-activity-save" type="button">Save Day</button>
+      <button class="btn danger-quiet" id="day-activity-clear" type="button">Clear Day</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-bulk-activity">
+  <div aria-labelledby="bulk-modal-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-bulk-activity-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="bulk-modal-title">Apply to selected days</h2>
+    <p class="modal-sub" id="bulk-modal-sub"></p>
+    <div class="day-activity-list" id="bulk-activity-list"></div>
+    <button class="qa-note-toggle" id="bulk-note-toggle" type="button">+ Add a note</button>
+    <div class="field" id="bulk-note-wrap" style="display: none">
+      <input aria-label="Note for the selected days" id="bulk-note" placeholder="Optional note for all selected days" type="text" />
+    </div>
+    <p class="qa-section-label">How to apply</p>
+    <div class="field">
+      <select aria-label="How to apply" id="bulk-apply-mode">
+        <option value="add">Add to whatever's already on each day</option>
+        <option value="replace">Replace each day's activities with this</option>
+      </select>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="bulk-activity-save" type="button">Apply to selected days</button>
+      <button class="btn danger-quiet" id="bulk-activity-clear" type="button">Clear selected days</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-holiday-ics-preview">
+  <div aria-labelledby="holiday-ics-preview-title" aria-modal="true" class="modal-box modal-box-wide" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-holiday-ics-preview-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="holiday-ics-preview-title">Holidays found in calendar file</h2>
+    <p class="modal-sub" id="ics-preview-sub"></p>
+    <div class="icsprev-list" id="ics-preview-list"></div>
+    <p>Edit any date or name, or remove a row with. Nothing is added to your calendar until you confirm below.</p>
+    <div class="btn-row">
+      <button class="btn primary" id="ics-preview-confirm">Add to calendar</button>
+      <button class="btn quiet" id="ics-preview-cancel" type="button">Reject</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-holiday-preview">
+  <div aria-labelledby="holiday-preview-title" aria-modal="true" class="modal-box modal-box-wide" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-holiday-preview-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="holiday-preview-title">Holidays found online</h2>
+    <p class="modal-sub" id="holiday-preview-sub"></p>
+    <div class="btn-row">
+      <button class="btn small quiet" id="holiday-preview-selectall" type="button">Select all</button>
+      <button class="btn small quiet" id="holiday-preview-selectnone" type="button">Select none</button>
+    </div>
+    <div class="icsprev-list" id="holiday-preview-list"></div>
+    <p>
+      Uncheck a holiday to reject it, edit its date or name, or remove it entirely with. Nothing is added to your calendar until you apply
+      below.
+    </p>
+    <div class="btn-row">
+      <button class="btn primary" id="holiday-preview-confirm">Apply selected</button>
+      <button class="btn quiet" id="holiday-preview-cancel" type="button">Reject all</button>
+    </div>
+  </div>
+</div>

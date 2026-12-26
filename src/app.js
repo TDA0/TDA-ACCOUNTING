@@ -147,7 +147,7 @@ async function bootstrap(){
         if(state.onlineChannel){ try{ state.onlineChannel.unsubscribe(); }catch(e){} state.onlineChannel = null; }
         $('main-app').style.display = 'none';
         $('banned-lock-screen').style.display = 'none';
-        $('auth-screen').style.display = 'flex';
+        $('auth-screen').style.display = 'grid';
         setAuthTab('login');
         // Reload to drop this account's data from the page before anyone
         // else can log in. "Return to admin" does its own reload.

@@ -1,0 +1,94 @@
+<div class="panel" id="panel-list">
+  <header class="page-head">
+    <div>
+      <h1>Entries</h1>
+      <p class="page-sub">Search, filter, edit or delete what you have recorded.</p>
+    </div>
+  </header>
+  <div class="card">
+    <div class="entry-body">
+      <div class="list-toolbar">
+        <div class="field-row entry-grid-2">
+          <div class="field">
+            <label for="list-search">Search</label>
+            <input id="list-search" placeholder="Category, amount, currency, note, or date" type="text" />
+          </div>
+          <div class="field">
+            <label for="list-sort">Sort by</label>
+            <select id="list-sort">
+              <option value="newest">Newest first</option>
+              <option value="recent">Recently added first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="amount-high">Highest amount</option>
+              <option value="amount-low">Lowest amount</option>
+            </select>
+          </div>
+        </div>
+        <div class="list-toolbar-actions">
+          <button class="btn small quiet" id="list-filters-toggle" type="button">
+            <svg data-icon="filter"></svg>Filters<span class="filter-badge" id="list-filters-badge" style="display: none">0</span>
+          </button>
+          <span class="list-count-chip" id="list-summary"></span>
+        </div>
+      </div>
+      <div id="list-filters-panel" style="display: none">
+        <div class="field-row entry-grid-3">
+          <div class="field">
+            <label for="list-date-start">From date</label>
+            <input id="list-date-start" type="date" />
+          </div>
+          <div class="field">
+            <label for="list-date-end">To date</label>
+            <input id="list-date-end" type="date" />
+          </div>
+          <div class="field">
+            <label for="list-type-filter">Type</label>
+            <select id="list-type-filter">
+              <option value="">All types</option>
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+              <option value="salary">Salary</option>
+              <option value="transfer">Transfer</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row entry-grid-3">
+          <div class="field">
+            <label for="list-category-filter">Category</label>
+            <select id="list-category-filter">
+              <option value="">All categories</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="list-account-filter">Account</label>
+            <select id="list-account-filter">
+              <option value="">All accounts</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="list-currency-filter">Currency</label>
+            <select id="list-currency-filter">
+              <option value="">All currencies</option>
+              <option value="USD">USD</option>
+              <option value="LBP">LBP</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row entry-grid-2">
+          <div class="field">
+            <label for="list-amount-min">Min amount (≈ USD)</label>
+            <input autocomplete="off" id="list-amount-min" inputmode="decimal" placeholder="0.00" type="text" />
+          </div>
+          <div class="field">
+            <label for="list-amount-max">Max amount (≈ USD)</label>
+            <input autocomplete="off" id="list-amount-max" inputmode="decimal" placeholder="0.00" type="text" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn small quiet" id="list-clear-filter" type="button"><svg data-icon="refresh"></svg>Clear all filters</button>
+        </div>
+      </div>
+      <div id="ledger-list"></div>
+    </div>
+  </div>
+</div>

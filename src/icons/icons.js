@@ -31,9 +31,30 @@ export const ICONS = {
   work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
   gym: 'M8 12h8M5 8v8M8 6.500v11M16 6.500v11M19 8v8',
   dayOff: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400',
+  edit: 'M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500',
+  close: 'M6 6l12 12M18 6L6 18',
+  delete: 'M5 7h14M9.500 7V4h5v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5',
+  note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 9h7M8.500 12.500h4',
+  eye: 'M2.500 12c2-4 5.500-6 9.500-6s7.500 2 9.500 6c-2 4-5.500 6-9.500 6s-7.500-2-9.500-6zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  eyeOff: 'M4 4l16 16M9.500 6.300A10 10 0 0 1 12 6c4 0 7.500 2 9.500 6a13 13 0 0 1-3 3.700M6.500 8A12 12 0 0 0 2.500 12c2 4 5.500 6 9.500 6a10 10 0 0 0 4-.800M10 10a3 3 0 0 0 4 4',
+  bellOff: 'M4 4l16 16M8 6.500A6 6 0 0 1 18 10.500V14M6 10.500V16l-2 2h13M10 21h4',
+  refresh: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6',
+  expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.500M12 7.800h.01',
+  live: 'M13 3L5 14h6l-1 7 8-11h-6z',
+  camera: 'M4 8h4l1.500-3h5L16 8h4v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',
+  send: 'M4 12l16-8-5 16-3.500-6.500zM11.500 13.500L20 4',
+  upload: 'M12 15V4M7.500 8.500L12 4l4.500 4.500M4 20h16',
+  signout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  message: 'M4 5h16v14H4zM4 6.500l8 6.500 8-6.500',
+  cash: 'M3 7h18v10H3zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM6 10v4M18 10v4',
+  card: 'M3 6h18v12H3zM3 10h18M6.500 14.500h4',
+  phone: 'M8 3h8v18H8zM11 18h2',
+  folder: 'M3 6h6l2 2.500h10V19H3z',
+  shield: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
 };
 
-const DIRECTIONAL = new Set(['previous', 'next', 'entries']);
+const DIRECTIONAL = new Set(['previous', 'next', 'entries', 'signout', 'send']);
 
 export function icon(name) {
   const path = ICONS[name];

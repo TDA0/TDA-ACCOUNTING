@@ -1,0 +1,93 @@
+<div class="panel" id="panel-stats">
+  <header class="page-head">
+    <div>
+      <h1>Statistics</h1>
+      <p class="page-sub">Totals, trends and patterns for any period.</p>
+    </div>
+    <div class="curr-toggle" id="stats-curr-toggle">
+      <button class="on" data-c="USD">USD</button>
+      <button data-c="LBP">LBP</button>
+    </div>
+  </header>
+  <div class="card">
+    <div class="stats-toolbar">
+      <div class="scope-toggle" id="stats-scope-toggle">
+        <button class="on" data-scope="day">Day</button>
+        <button data-scope="month">Month</button>
+        <button data-scope="year">Year</button>
+        <button data-scope="range">Date Range</button>
+      </div>
+      <div class="field-row">
+        <div class="field" id="stats-day-wrap">
+          <label for="stats-day">Date</label>
+          <input id="stats-day" type="date" />
+        </div>
+        <div class="field" id="stats-month-wrap" style="display: none">
+          <label for="stats-month">Month</label>
+          <input id="stats-month" type="month" />
+        </div>
+        <div class="field" id="stats-year-wrap" style="display: none">
+          <label for="stats-year">Year</label>
+          <input id="stats-year" placeholder="2026" type="number" />
+        </div>
+        <div class="field" id="stats-range-start-wrap" style="display: none">
+          <label for="stats-range-start">From</label>
+          <input id="stats-range-start" type="date" />
+        </div>
+        <div class="field" id="stats-range-end-wrap" style="display: none">
+          <label for="stats-range-end">To</label>
+          <input id="stats-range-end" type="date" />
+        </div>
+      </div>
+    </div>
+    <div id="stats-output"></div>
+  </div>
+  <div class="card" id="stats-mom-card">
+    <h2>This month and last month</h2>
+    <div id="stats-mom-output"></div>
+  </div>
+  <div class="card" id="stats-trend-card">
+    <h2>Spending over time</h2>
+    <div class="scope-toggle" id="stats-trend-toggle">
+      <button class="on" data-gran="daily">Daily</button>
+      <button data-gran="weekly">Weekly</button>
+      <button data-gran="monthly">Monthly</button>
+      <button data-gran="yearly">Yearly</button>
+    </div>
+    <div id="stats-trend-chart"></div>
+    <div class="legend">
+      <span><i class="in"></i>Income</span><span><i class="out"></i>Expenses</span><span><i class="net"></i>Net</span>
+    </div>
+  </div>
+  <div class="card" id="stats-weekday-card">
+    <h2>Spending by weekday</h2>
+    <div id="stats-weekday"></div>
+  </div>
+  <div class="card">
+    <h2>Calendar totals</h2>
+    <div class="cal-toolbar">
+      <button aria-label="Previous" class="cal-nav-btn" id="cal-prev" type="button"><svg data-icon="previous"></svg></button>
+      <div class="cal-title" id="cal-title">—</div>
+      <button aria-label="Next" class="cal-nav-btn" id="cal-next" type="button"><svg data-icon="next"></svg></button>
+    </div>
+    <div class="cal-controls">
+      <div class="scope-toggle" id="cal-scope-toggle">
+        <button class="on" data-calscope="day">By Day</button>
+        <button data-calscope="month">By Month</button>
+        <button data-calscope="year">By Year</button>
+      </div>
+      <div class="curr-toggle" id="cal-curr-toggle">
+        <button class="on" data-c="USD">USD</button>
+        <button data-c="LBP">LBP</button>
+      </div>
+    </div>
+    <div id="cal-grid-wrap"></div>
+    <div class="cal-day-detail" id="cal-day-detail">
+      <span class="cdd-label">Tap any day to see its full total</span>
+    </div>
+    <div class="cal-total-row">
+      <span>Total</span>
+      <span id="cal-total-val">$0.00</span>
+    </div>
+  </div>
+</div>

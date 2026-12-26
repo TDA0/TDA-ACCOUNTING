@@ -18,8 +18,8 @@ const MM_PX = 96 / 25.4;
 // pixel snapping can let the top hairline of the *next* page's first element
 // peek in above the footer.
 const PDF_EDGE_GAP_PX = 8;
-export const PDF_BTN_LABEL = '⬇️ Preview & Download PDF';
-export const PDF_DL_LABEL = '⬇️ Download PDF';
+export const PDF_BTN_LABEL = 'Preview & Download PDF';
+export const PDF_DL_LABEL = 'Download PDF';
 
 state.pdfJob = 0;          // bumped to cancel a build that is still running
 state.pdfPages = [];       // rendered page images (data URLs), index = page - 1
@@ -68,9 +68,7 @@ export function createPdfFrame(g){
 async function pdfFontsReady(doc){
   try{
     if(!doc.fonts) return;
-    const wanted = ["400 12px 'Work Sans'", "500 12px 'Work Sans'", "600 12px 'Work Sans'", "700 12px 'Work Sans'",
-                    "400 12px 'Space Mono'", "700 12px 'Space Mono'",
-                    "400 12px 'Fraunces'", "600 12px 'Fraunces'", "700 12px 'Fraunces'"];
+    const wanted = [400, 500, 600, 700].flatMap(w => [`${w} 12px 'IBM Plex Sans'`, `${w} 12px 'IBM Plex Sans Arabic'`]);
     const all = Promise.all(wanted.map(f => doc.fonts.load(f).catch(() => {}))).then(() => doc.fonts.ready);
     await Promise.race([all, new Promise(r => setTimeout(r, 5000))]);
   }catch(_e){}

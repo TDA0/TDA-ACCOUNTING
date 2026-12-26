@@ -28,12 +28,12 @@ export async function renderAdminNotifList(){
           <div>
             <div class="au-email">${escapeHtml(n.subject || '(no subject)')}</div>
             <div class="au-meta">${escapeHtml(targets)}${when ? ' · ' + escapeHtml(when) : ''}</div>
-            <div class="au-meta" style="font-family:'Work Sans',sans-serif;color:var(--ink);margin-top:4px;">${escapeHtml(n.body || '')}</div>
+            <div class="au-body">${escapeHtml(n.body || '')}</div>
           </div>
         </div>
         <div class="au-actions">
-          <button class="btn small ghost-teal admin-notif-edit" type="button">✏️ Edit</button>
-          <button class="btn small ghost admin-notif-delete" type="button">🗑️ Delete</button>
+          <button class="btn small quiet admin-notif-edit" type="button">Edit</button>
+          <button class="btn small danger-quiet admin-notif-delete" type="button">Delete</button>
         </div>
       </div>
     `;
@@ -48,7 +48,7 @@ export async function renderAdminNotifList(){
   wrap.querySelectorAll('.admin-notif-delete').forEach(btn=>{
     btn.addEventListener('click', async ()=>{
       const id = btn.closest('.admin-user-row').dataset.id;
-      if(!(await admConfirm('Delete notification?', 'It will disappear from everyone\'s inbox.', '🗑️ Delete'))) return;
+      if(!(await admConfirm('Delete notification?', 'It will disappear from everyone\'s inbox.', 'Delete'))) return;
       try{
         if(isSupabaseConfigured) await adminCall('delete_notification', { id });
         await sharedStore.deleteNotification(id);

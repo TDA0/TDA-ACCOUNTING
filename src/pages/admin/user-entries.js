@@ -1,5 +1,5 @@
 import { state } from '../../state.js';
-import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
+import { $, fmtLBP, fmtUSD, todayISO, setButtonText } from '../../utils/format.js';
 import { entryRate } from '../../domain/exchange-rate.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
@@ -24,8 +24,8 @@ export function renderAdminUserEntries(){
       </div>
       <div class="lr-amt ${escapeHtml(e.type)}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
       <div class="lr-actions">
-        <button class="btn ghost-teal small admin-entry-edit" data-id="${escapeHtml(e.id)}">✏️ Edit</button>
-        <button class="btn ghost small admin-entry-del" data-id="${escapeHtml(e.id)}">🗑️ Delete</button>
+        <button class="btn quiet small admin-entry-edit" data-id="${escapeHtml(e.id)}">Edit</button>
+        <button class="btn danger-quiet small admin-entry-del" data-id="${escapeHtml(e.id)}">Delete</button>
       </div>
     </div>
   `).join('');
@@ -34,7 +34,7 @@ export function renderAdminUserEntries(){
       const entry = state.adminTargetEntries.find(e=>e.id===btn.dataset.id);
       if(!entry) return;
       state.adminEditingId = entry.id;
-      $('admin-e-save').textContent = '💾 Update entry';
+      setButtonText($('admin-e-save'), 'Update entry');
       $('admin-e-cancel-edit').style.display = 'inline-block';
       $('admin-e-date').value = entry.date;
       $('admin-e-type').value = entry.type;
@@ -51,9 +51,9 @@ export function renderAdminUserEntries(){
       const b = ev.currentTarget;
       if(b.dataset.confirm !== '1'){
         b.dataset.confirm = '1';
-        b.textContent = '⚠️ Confirm?';
+        b.textContent = 'Confirm?';
         b.classList.add('confirming');
-        setTimeout(()=>{ if(b){ b.dataset.confirm='0'; b.textContent='🗑️ Delete'; b.classList.remove('confirming'); } }, 2500);
+        setTimeout(()=>{ if(b){ b.dataset.confirm='0'; b.textContent='Delete'; b.classList.remove('confirming'); } }, 2500);
         return;
       }
       state.adminTargetEntries = state.adminTargetEntries.filter(e => e.id !== b.dataset.id);

@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { isSupabaseConfigured, supabaseClient } from '../../config.js';
 import { $ } from '../../utils/format.js';
@@ -15,14 +16,14 @@ export function wirePasswordToggle(btnId, inputId){
   btn.addEventListener('click', ()=>{
     const showing = input.type === 'text';
     input.type = showing ? 'password' : 'text';
-    btn.textContent = showing ? '👁️' : '🙈';
+    btn.innerHTML = icon(showing ? 'eye' : 'eyeOff');
     btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
   });
 }
 export function setAuthTab(tab){
   authTab = tab;
   document.querySelectorAll('.auth-tab-btn').forEach(b=> b.classList.toggle('active', b.dataset.authtab === tab));
-  $('auth-submit').textContent = tab === 'login' ? '🔑 Log In' : '✨ Sign Up';
+  $('auth-submit').textContent = tab === 'login' ? 'Log In' : 'Sign Up';
   $('auth-password').setAttribute('autocomplete', tab === 'login' ? 'current-password' : 'new-password');
   $('auth-error').style.display = 'none';
   $('auth-forgot-row').style.display = tab === 'login' ? 'block' : 'none';
@@ -46,7 +47,7 @@ async function showBanNoticeIfApplicable(email, rawMessage){
   const reason = info && info.reason ? info.reason : null;
   const until = info && info.until ? new Date(info.until).toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}) : null;
   el.innerHTML = `
-    <p class="bn-title">⛔ This account is banned</p>
+    <p class="bn-title">This account is banned</p>
     <p class="bn-reason">${reason ? 'Reason: ' + escapeHtml(reason) : "No reason was recorded for this ban."}</p>
     <p class="bn-until">${until ? 'Banned until ' + until : 'This ban does not expire.'}</p>
   `;
@@ -55,13 +56,11 @@ async function showBanNoticeIfApplicable(email, rawMessage){
 }
 
 // ---------- change / set new password ----------
-let isRecoveryFlow = false;
 export function openChangePasswordModal(isRecovery){
-  isRecoveryFlow = !!isRecovery;
   $('change-password-error').style.display = 'none';
   $('change-password-new').value = '';
   $('change-password-confirm').value = '';
-  $('change-password-title').textContent = isRecovery ? '🔑 Set a new password' : '🔒 Change password';
+  $('change-password-title').textContent = isRecovery ? 'Set a new password' : 'Change password';
   $('change-password-sub').textContent = isRecovery
     ? "You're resetting your password — choose a new one to finish."
     : 'Choose a new password for your account.';
@@ -94,7 +93,6 @@ export function setupAuth() {
     }
 
     const btn = $('auth-submit');
-    const original = btn.textContent;
     btn.disabled = true;
     btn.textContent = authTab === 'login' ? 'Logging in…' : 'Signing up…';
 
@@ -201,7 +199,6 @@ export function setupAuth() {
       if(error) throw error;
       closeModal('modal-change-password');
       toast('Password updated');
-      isRecoveryFlow = false;
     } catch(e){
       $('change-password-error').textContent = e.message || 'Something went wrong. Try again.';
       $('change-password-error').style.display = 'block';

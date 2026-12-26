@@ -47,14 +47,14 @@ export function renderGoldFuelCalc(){
     const karat = $('calc-gold-karat').value;
     if(!lastGoldPriceUSD){
       resultEl.textContent = '≈ $0.00';
-      statusEl.textContent = '⚠️ Live gold price not available yet';
-      statusEl.style.color = 'var(--brick)';
+      statusEl.textContent = 'Live gold price not available yet';
+      statusEl.dataset.tone = 'bad';
       return;
     }
     if(!grams || grams <= 0){
       resultEl.textContent = '≈ $0.00';
       statusEl.textContent = 'Enter a weight in grams';
-      statusEl.style.color = 'var(--muted)';
+      statusEl.dataset.tone = 'muted';
       return;
     }
     const perGramUSD = (lastGoldPriceUSD / 31.1034768) * GOLD_KARATS[karat];
@@ -62,7 +62,7 @@ export function renderGoldFuelCalc(){
     const totalLBP = totalUSD * state.currentExchangeRate;
     resultEl.textContent = '≈ ' + fmtUSD(totalUSD) + ' · ' + Math.round(totalLBP).toLocaleString('en-US') + ' LBP';
     statusEl.textContent = grams + 'g of ' + karat.replace('k','') + 'K at ' + fmtUSD(perGramUSD) + '/g';
-    statusEl.style.color = 'var(--muted)';
+    statusEl.dataset.tone = 'muted';
   } else {
     const fuelType = $('calc-fuel-type').value;
     const qty = rawAmountNumber($('calc-fuel-qty').value);
@@ -70,21 +70,21 @@ export function renderGoldFuelCalc(){
     const isGas = fuelType === 'gas';
     if(!unitPriceLBP){
       resultEl.textContent = '≈ $0.00';
-      statusEl.textContent = '⚠️ Set the ' + FUEL_LABELS[fuelType] + ' price in the card above';
-      statusEl.style.color = 'var(--brick)';
+      statusEl.textContent = 'Set the ' + FUEL_LABELS[fuelType] + ' price in the card above';
+      statusEl.dataset.tone = 'bad';
       return;
     }
     if(!qty || qty <= 0){
       resultEl.textContent = '≈ $0.00';
       statusEl.textContent = isGas ? 'Enter a number of bottles' : 'Enter a quantity in liters';
-      statusEl.style.color = 'var(--muted)';
+      statusEl.dataset.tone = 'muted';
       return;
     }
     const totalLBP = unitPriceLBP * qty;
     const totalUSD = totalLBP / state.currentExchangeRate;
     resultEl.textContent = '≈ ' + fmtUSD(totalUSD) + ' · ' + Math.round(totalLBP).toLocaleString('en-US') + ' LBP';
     statusEl.textContent = qty + (isGas ? ' bottle(s) of ' : 'L of ') + FUEL_LABELS[fuelType];
-    statusEl.style.color = 'var(--muted)';
+    statusEl.dataset.tone = 'muted';
   }
 }
 // USD-equivalent of an entry's original amount, using THAT entry's own

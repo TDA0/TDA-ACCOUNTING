@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { MONTH_NAMES } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
@@ -58,10 +59,10 @@ export function renderActivityCalendar(){
     // A note is no longer shown as its own activity-style chip in the
     // dots row — instead a small 📝 pen badge sits in the cell's top
     // right corner, separate from the actual activity icons.
-    const noteBadge = (rec && rec.note) ? `<span class="actcal-note-badge" title="${escapeHtml(rec.note)}">📝</span>` : '';
+    const noteBadge = (rec && rec.note) ? `<span class="actcal-note-badge" title="${escapeHtml(rec.note)}">${icon('note')}</span>` : '';
     html += `
-      <div class="actcal-cell${isToday ? ' today' : ''}${isSelected ? ' bulk-selected' : ''}" data-date="${dateStr}">
-        <span class="bulk-check">✅</span>
+      <div class="actcal-cell${isToday ? ' today' : ''}${isSelected ? ' bulk-selected' : ''}" data-date="${dateStr}" role="button" tabindex="0">
+        <span class="bulk-check">${icon('check')}</span>
         ${noteBadge}
         <span class="acn">${day}</span>
         <div class="acdots">${chips}${more}</div>
@@ -92,7 +93,7 @@ export function updateBulkBar(){
 
 function setBulkSelectMode(on){
   bulkSelectMode = on;
-  $('actcal-bulk-toggle').textContent = on ? '✖️ Cancel selection' : '☑️ Select multiple days';
+  $('actcal-bulk-toggle').textContent = on ? 'Cancel selection' : 'Select multiple days';
   $('actcal-bulk-toggle').classList.toggle('active', on);
   $('actcal-bulk-bar').style.display = on ? 'flex' : 'none';
   if(!on) bulkSelectedDates.clear();
@@ -101,7 +102,7 @@ function setBulkSelectMode(on){
 }
 
 export function renderActivityStats(){
-  const y = actCalState.year, m = actCalState.month, now = new Date();
+  const y = actCalState.year, m = actCalState.month;
   const workM = countActivityDays('work', {year:y, month:m});
   const workY = countActivityDays('work', {year:y});
   const offM = countActivityDays('dayoff', {year:y, month:m});
@@ -113,8 +114,8 @@ export function renderActivityStats(){
     <div class="actstat-box dayoff"><div class="lbl">Days off (this month)</div><div class="val">${offM}</div></div>
     <div class="actstat-box"><div class="lbl">Work days (${y})</div><div class="val">${workY}</div></div>
     <div class="actstat-box dayoff"><div class="lbl">Days off (${y})</div><div class="val">${offY}</div></div>
-    <div class="actstat-box"><div class="lbl">🎉 Holidays (this month)</div><div class="val">${holM}</div></div>
-    <div class="actstat-box"><div class="lbl">🎉 Holidays (${y})</div><div class="val">${holY}</div></div>
+    <div class="actstat-box"><div class="lbl">Holidays (this month)</div><div class="val">${holM}</div></div>
+    <div class="actstat-box"><div class="lbl">Holidays (${y})</div><div class="val">${holY}</div></div>
   `;
   const gymM = countActivityDays('gym', {year:y, month:m});
   const gymY = countActivityDays('gym', {year:y});
@@ -122,7 +123,7 @@ export function renderActivityStats(){
   $('gymstat-grid').innerHTML = `
     <div class="actstat-box gym"><div class="lbl">Gym days (this month)</div><div class="val">${gymM}</div></div>
     <div class="actstat-box gym"><div class="lbl">Gym days (${y})</div><div class="val">${gymY}</div></div>
-    <div class="actstat-box gym"><div class="lbl">Current streak</div><div class="val">${streaks.current}🔥</div></div>
+    <div class="actstat-box gym"><div class="lbl">Current streak</div><div class="val">${streaks.current}</div></div>
     <div class="actstat-box gym"><div class="lbl">Longest streak</div><div class="val">${streaks.longest}</div></div>
     <div class="actstat-box"><div class="lbl">Days without gym</div><div class="val">${streaks.daysWithout === null ? '—' : streaks.daysWithout}</div></div>
   `;
@@ -140,7 +141,7 @@ export function renderActivityTypeManager(){
         <div class="acttype-row acttype-row-editing" data-id="${escapeHtml(t.id)}">
           <div class="acttype-edit-form">
             <div class="field-row">
-              <div class="field" style="max-width:64px;">
+              <div class="field">
                 <label>Icon</label>
                 <input type="text" class="acttype-edit-icon" value="${escapeHtml(t.icon)}" maxlength="4">
               </div>
@@ -148,15 +149,15 @@ export function renderActivityTypeManager(){
                 <label>Name</label>
                 <input type="text" class="acttype-edit-name" value="${escapeHtml(t.name)}">
               </div>
-              <div class="field" style="max-width:64px;">
+              <div class="field">
                 <label>Color</label>
-                <input type="color" class="acttype-edit-color" value="${safeColor(t.color)}" style="padding:3px;height:41px;">
+                <input type="color" class="acttype-edit-color" value="${safeColor(t.color)}">
               </div>
             </div>
-            <div class="acttype-actions" style="margin-top:8px;">
-              <button type="button" class="acttype-save" title="Save">✅ Save</button>
-              <button type="button" class="acttype-delete" title="Delete">🗑️ Delete</button>
-              <button type="button" class="acttype-close" title="Leave edit mode">✖️</button>
+            <div class="acttype-actions">
+              <button type="button" class="acttype-save" title="Save">Save</button>
+              <button type="button" class="acttype-delete" title="Delete">Delete</button>
+              <button aria-label="Leave edit mode" type="button" class="acttype-close" title="Leave edit mode">${icon('close')}</button>
             </div>
           </div>
         </div>
@@ -167,12 +168,12 @@ export function renderActivityTypeManager(){
       <div class="acttype-swatch" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</div>
       <div class="acttype-name">${escapeHtml(t.name)}</div>
       <div class="acttype-actions">
-        <button type="button" class="acttype-toggle" title="${t.enabled === false ? 'Enable' : 'Disable'}">${t.enabled === false ? '🚫' : '✅'}</button>
-        <button type="button" class="acttype-edit" title="Edit">✏️</button>
+        <button type="button" class="acttype-toggle" title="${t.enabled === false ? 'Enable' : 'Disable'}">${t.enabled === false ? 'Off' : 'On'}</button>
+        <button aria-label="Edit" type="button" class="acttype-edit" title="Edit">${icon('edit')}</button>
       </div>
     </div>
   `;
-  }).join('') || '<p style="font-size:13px;color:var(--muted);">No activity types yet.</p>';
+  }).join('') || '<p class="hint">No activity types yet.</p>';
 
   $('acttype-list').querySelectorAll('.acttype-row').forEach(row=>{
     const id = row.dataset.id;
@@ -232,7 +233,6 @@ export function setupCalendar() {
     const card = $('holiday-card');
     const show = card.style.display === 'none';
     card.style.display = show ? '' : 'none';
-    $('holiday-toggle').textContent = show ? '🎉 Public Holidays ▴' : '🎉 Public Holidays ▾';
     $('holiday-toggle').setAttribute('aria-expanded', show ? 'true' : 'false');
     if(show) card.scrollIntoView({behavior:'smooth', block:'nearest'});
   });
@@ -241,7 +241,6 @@ export function setupCalendar() {
     const card = $('acttype-card');
     const show = card.style.display === 'none';
     card.style.display = show ? '' : 'none';
-    $('acttype-toggle').textContent = show ? '🏷️ Activity Types ▴' : '🏷️ Activity Types ▾';
     $('acttype-toggle').setAttribute('aria-expanded', show ? 'true' : 'false');
     if(show) card.scrollIntoView({behavior:'smooth', block:'nearest'});
   });

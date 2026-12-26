@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { toast } from '../../components/toast.js';
@@ -50,7 +51,7 @@ const pdfZoomBtn = $('btn-pdf-zoom');
 function setPdfZoom(on){
   $('pdf-preview-wrap').classList.toggle('pdf-zoomed', on);
   document.body.classList.toggle('pdf-zoom-lock', on);
-  pdfZoomBtn.textContent = on ? '✕' : '⛶';
+  pdfZoomBtn.innerHTML = icon(on ? 'close' : 'expand');
   pdfZoomBtn.setAttribute('aria-label', on ? 'Minimize preview' : 'Enlarge preview');
   pdfZoomBtn.title = on ? 'Minimize' : 'Enlarge';
   $('pdf-pages-wrap').scrollTop = 0;
@@ -77,7 +78,7 @@ function setPdfDownloadReady(url, name){
 // app stays covered until a retry has loaded everything.
 export function waitForLoadRetry(){
   $('main-app').inert = true;
-  $('load-error-screen').style.display = 'flex';
+  $('load-error-screen').style.display = 'grid';
   $('load-error-retry').focus();
   return new Promise(resolve => {
     $('load-error-retry').addEventListener('click', ()=>{
@@ -162,7 +163,7 @@ export function setupPreview() {
       document.querySelector('.pdf-pager-toolbar').style.display = 'flex';
       $('pdf-fallback-note').style.display = 'none';
       showPdfPage(1);
-      setPdfDownloadBusy('⏳ Preparing PDF… 0/' + ctx.pages);
+      setPdfDownloadBusy('Preparing PDF… 0/' + ctx.pages);
 
       const orient = g.landscape ? 'landscape' : 'portrait';
       const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: orient, compress: true });
@@ -190,7 +191,7 @@ export function setupPreview() {
         state.pdfPages[k] = dataUrl;
         renderPdfThumbs();
         if(state.pdfPageNum === k + 1) showPdfPage(k + 1);
-        setPdfDownloadBusy('⏳ Preparing PDF… ' + (k + 1) + '/' + ctx.pages);
+        setPdfDownloadBusy('Preparing PDF… ' + (k + 1) + '/' + ctx.pages);
         if(k === 0){
           btn.disabled = false;
           btn.textContent = PDF_BTN_LABEL;
@@ -210,7 +211,7 @@ export function setupPreview() {
           document.querySelector('.pdf-pager-toolbar').style.display = 'none';
           $('pdf-fallback-note').style.display = 'block';
         }
-        setPdfDownloadBusy('⬇️ Download unavailable');
+        setPdfDownloadBusy('Download unavailable');
         toast('Could not build the PDF', true);
       }
     }finally{

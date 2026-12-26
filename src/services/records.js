@@ -88,18 +88,18 @@ export function scheduleSyncRender(){
     // Its form then turns into a new item, so saving it again keeps it.
     if(state.editingId && !state.entries.some(e => e.id === state.editingId)){
       state.editingId = null;
-      $('add-form-title').textContent = '📝 New Entry';
-      $('btn-add').textContent = '➕ Add Entry';
+      $('add-form-title').textContent = 'New Entry';
+      $('btn-add').textContent = 'Add Entry';
     }
     if(state.editingBillId && !state.bills.some(b => b.id === state.editingBillId)){
       state.editingBillId = null;
-      $('bill-form-title').textContent = '🧾 New bill';
-      $('btn-bill-add').textContent = '➕ Add bill';
+      $('bill-form-title').textContent = 'New bill';
+      $('btn-bill-add').textContent = 'Add bill';
     }
     if(state.editingRecurringId && !state.recurring.some(r => r.id === state.editingRecurringId)){
       state.editingRecurringId = null;
-      $('rec-form-title').textContent = '🔁 New recurring transaction';
-      $('btn-rec-add').textContent = '➕ Add recurring transaction';
+      $('rec-form-title').textContent = 'New recurring transaction';
+      $('btn-rec-add').textContent = 'Add recurring transaction';
     }
     renderList();
     renderOverview();
