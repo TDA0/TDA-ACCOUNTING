@@ -1,8 +1,31 @@
-<div class="modal-overlay" id="modal-jobtitle-history">
-  <div aria-labelledby="jobtitle-history-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
-    <button aria-label="Close" class="modal-close" id="modal-jobtitle-history-close" type="button"><svg data-icon="close"></svg></button>
-    <h2 id="jobtitle-history-title">Job title history</h2>
-    <p class="modal-sub">Every job title you have had and how long you had it. To add an old job, save its title on your profile with the date you started.</p>
-    <div id="jobtitle-history"></div>
+<div class="modal-overlay" id="modal-job">
+  <div aria-labelledby="job-dialog-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-job-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="job-dialog-title"></h2>
+    <p class="modal-sub" id="job-dialog-sub"></p>
+    <form class="job-form" id="job-form" novalidate>
+      <div class="field">
+        <label for="job-title" id="job-title-label">Job title</label>
+        <input id="job-title" maxlength="60" placeholder="e.g. Freelance Designer" type="text" />
+      </div>
+      <div class="job-dates">
+        <div class="field">
+          <label for="job-start">Start date</label>
+          <input id="job-start" type="date" />
+        </div>
+        <div class="field">
+          <label for="job-end">End date (optional)</label>
+          <input aria-describedby="job-end-hint" id="job-end" type="date" />
+        </div>
+      </div>
+      <p class="hint" id="job-end-hint">Leave the end date empty if you still work there. When you add your next job, this one ends by itself.</p>
+      <div id="job-changes"></div>
+      <button class="btn small quiet job-change-add" id="btn-job-change-add" type="button"><svg data-icon="add"></svg>Add a title change</button>
+      <div class="btn-row">
+        <button class="btn primary" id="btn-job-save" type="submit">Save job</button>
+        <button class="btn quiet" id="btn-job-cancel" type="button">Cancel</button>
+        <button class="btn danger-quiet" id="btn-job-delete" type="button">Delete job</button>
+      </div>
+    </form>
   </div>
 </div>
