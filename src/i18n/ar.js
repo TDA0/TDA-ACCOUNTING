@@ -765,6 +765,7 @@ export const phrases = {
   'Opening your email app…': 'جارٍ فتح تطبيق البريد…',
   'Save failed — check connection': 'تعذّر الحفظ، تحقق من الاتصال',
   'Saving…': 'جارٍ الحفظ…',
+  'The last entry is still being saved. Try again in a moment': 'ما زال حفظ المعاملة الأخيرة جاريًا. أعد المحاولة بعد قليل',
   'Could not save activity types': 'تعذّر حفظ أنواع الأنشطة',
   'Could not save': 'تعذّر الحفظ',
   'Saved': 'تم الحفظ',
