@@ -10,6 +10,7 @@ let page = 'overview';
 let query = '';
 let filter = 'all';
 let calendarMonth = 11;
+const settings = { quickAdd: true, reminders: true, bills: true, budgets: true, rate: '89,500' };
 
 const RATE = 89500;
 const OPENING = 1840;
@@ -47,7 +48,7 @@ const NAV = [
   ['daily', ['overview', 'add', 'entries', 'calendar']],
   ['planning', ['accounts', 'budgets', 'bills', 'recurring', 'categories']],
   ['insight', ['stats', 'report']],
-  ['you', ['profile', 'admin', 'login']],
+  ['you', ['profile', 'settings', 'admin', 'login']],
 ];
 const navIcon = (key) => icon(key === 'login' ? 'profile' : key);
 const current = (key) => (key === page ? ' aria-current="page"' : '');
@@ -96,7 +97,25 @@ const meter = (name, used, cap) => {
     <div>${over ? `<span class="badge badge--danger">${money(used - cap)} ${t('over')}</span>` : `<span class="field__hint">${money(cap - used)} ${t('left')}</span>`}</div></div>`;
 };
 
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+const setting = (id, name, hint, control) => `<div class="setting"><label for="${id}"><span class="setting__name">${t(name)}</span>${hint ? `<span class="field__hint">${t(hint)}</span>` : ''}</label>${control}</div>`;
+const toggle = (id, name, hint, on, off = false) => setting(id, name, hint, `<input class="switch" type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>`);
+const LANG_OPTIONS = '<option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option>';
+
 const PAGES = {
+  settings() {
+    const files = ['entries', 'categories', 'accounts', 'budgets', 'recurring'].map((k) => `<option>${t(k)} (CSV)</option>`).join('');
+    return `${head('settings')}<div class="columns columns--even"><div class="columns">
+      <section class="panel"><h2>${t('s_display')}</h2><div>${setting('set-lang', 'language', 's_langHint', `<select class="input" id="set-lang">${LANG_OPTIONS}</select>`)}
+        ${toggle('set-dark', 'dark', 's_darkHint', isDark())}${toggle('set-quickAdd', 's_quick', 's_quickHint', settings.quickAdd)}</div><p class="field__hint">${t('s_device')}</p></section>
+      <section class="panel"><h2>${t('s_reminders')}</h2><div>${toggle('set-reminders', 's_remOn', '', settings.reminders)}${toggle('set-bills', 's_remBills', '', settings.bills, !settings.reminders)}${toggle('set-budgets', 's_remBudgets', '', settings.budgets, !settings.reminders)}</div></section>
+    </div><div class="columns">
+      <form class="panel" id="rate-form" novalidate><h2>${t('s_rate')}</h2>${field('set-rate', 'rate', `<input class="input" id="set-rate" inputmode="decimal" dir="ltr" value="${settings.rate}" aria-describedby="set-rate-hint set-rate-error">`, `<p class="field__hint" id="set-rate-hint">${t('s_rateHint')}</p><p class="field__error" id="set-rate-error" hidden>${t('s_rateError')}</p>`)}
+        <div class="form-actions"><button class="btn">${t('s_saveRate')}</button><button class="btn btn--quiet" type="button" data-note>${t('s_live')}</button></div></form>
+      <section class="panel"><h2>${t('s_backup')}</h2><p class="field__hint">${t('s_backupHint')}</p><div class="form-actions"><button class="btn" data-note>${icon('download')}${t('s_full')}</button><button class="btn btn--quiet" data-note>${t('s_restore')}</button></div>
+        ${field('set-export', 's_export', `<select class="input" id="set-export"><option>${t('s_everything')}</option>${files}</select>`)}<div class="form-actions"><button class="btn btn--quiet" data-note>${icon('download')}${t('s_download')}</button></div></section>
+    </div></div>`;
+  },
   overview() {
     const balance = OPENING + monthIn - monthOut;
     const cats = Object.keys(BUDGETS).map((c) => [c, spent(c)]).sort((a, b) => b[1] - a[1]);
@@ -118,7 +137,7 @@ const PAGES = {
       <div class="form-grid">${field('category', 'category', `<select class="input" id="category">${options(Object.keys(BUDGETS))}</select>`)}
       ${field('date', 'date', '<input class="input" id="date" type="date" value="2026-12-26">')}
       ${field('account', 'account', `<select class="input" id="account">${options(['Cash', 'Bank'])}</select>`)}
-      ${field('rate', 'rate', '<input class="input" id="rate" inputmode="decimal" value="89,500" dir="ltr" aria-describedby="rate-hint">', `<p class="field__hint" id="rate-hint">${t('rateHint')}</p>`)}</div>
+      ${field('rate', 'rate', `<input class="input" id="rate" inputmode="decimal" value="${settings.rate}" dir="ltr" aria-describedby="rate-hint">`, `<p class="field__hint" id="rate-hint">${t('rateHint')}</p>`)}</div>
       ${field('note', 'note', `<input class="input" id="note" placeholder="${t('notePh')}">`)}
       <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="keep" style="width:20px;height:20px;accent-color:var(--brand)">${t('keep')}</label>
       <div class="form-actions"><button class="btn">${t('save')}</button><button class="btn btn--quiet" type="reset">${t('clear')}</button><button class="btn btn--quiet" type="button" data-note>${icon('attach')}${t('attach')}</button></div></form>`;
@@ -165,15 +184,18 @@ const toast = document.getElementById('toast');
 function render() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  const dark = document.documentElement.dataset.theme === 'dark';
-  document.getElementById('bar').innerHTML = `<span>${t('previewNote')}</span><label>${t('language')} <select id="lang"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option></select></label><button id="theme">${dark ? t('light') : t('dark')}</button>`;
+  document.getElementById('bar').innerHTML = `<span>${t('previewNote')}</span><label>${t('language')} <select id="lang">${LANG_OPTIONS}</select></label><button id="theme">${isDark() ? t('light') : t('dark')}</button>`;
   document.getElementById('lang').value = lang;
-  const bottom = ['overview', 'entries', 'add', 'budgets'];
+  const focused = document.activeElement?.id;
+  const bottom = ['overview', 'entries', ...(settings.quickAdd ? ['add'] : []), 'budgets'];
   root.innerHTML = page === 'login' ? loginHtml() : `<a class="skip-link" href="#content">${t('skip')}</a><div class="app">
     <header class="topbar on-deep">${brand()}<span class="save-state" role="img" aria-label="${t('saved')}">${icon('check')}</span><button class="btn btn--icon" data-note aria-label="${t('alerts')}">${icon('bell')}</button></header>
     <nav class="side-nav on-deep" aria-label="${t('menu')}">${brand()}<div>${navHtml()}</div>${saved()}</nav>
     <main class="page" id="content" tabindex="-1">${PAGES[page] ? PAGES[page]() : planned(page)}</main>
     <nav class="bottom-nav" aria-label="${t('menu')}">${bottom.map((k) => `<button data-go="${k}"${k === 'add' ? ' class="bottom-nav__add"' : ''}${current(k)}>${icon(k)}${t(k === 'add' ? 'addShort' : k)}</button>`).join('')}<button id="more" aria-haspopup="dialog">${icon('menu')}${t('menu')}</button></nav></div>`;
+  const picker = document.getElementById('set-lang');
+  if (picker) picker.value = lang;
+  if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
   sheet.setAttribute('aria-label', t('menu'));
   sheet.innerHTML = `<div style="display:flex;justify-content:flex-end"><button class="nav-item" style="width:auto" id="close-sheet">${t('close')}</button></div>${navHtml()}`;
 }
@@ -206,8 +228,15 @@ document.addEventListener('click', (event) => {
   } else if ('note' in el.dataset) say(t('addedMsg'));
 });
 document.addEventListener('change', (event) => {
-  if (event.target.id === 'lang') {
+  const { id, checked } = event.target;
+  if (id === 'lang' || id === 'set-lang') {
     lang = event.target.value;
+    render();
+  } else if (id === 'set-dark') {
+    document.documentElement.dataset.theme = checked ? 'dark' : 'light';
+    render();
+  } else if (id.startsWith('set-') && event.target.type === 'checkbox') {
+    settings[id.slice(4)] = checked;
     render();
   } else if (event.target.name === 'filter') {
     filter = event.target.value;
@@ -222,11 +251,13 @@ document.addEventListener('input', (event) => {
 });
 document.addEventListener('submit', (event) => {
   event.preventDefault();
-  if (event.target.id !== 'entry-form') return say(t('addedMsg'));
-  const input = document.getElementById('amount');
+  const field = { 'entry-form': 'amount', 'rate-form': 'set-rate' }[event.target.id];
+  if (!field) return say(t('addedMsg'));
+  const input = document.getElementById(field);
   const bad = !(Number(input.value.replace(/,/g, '')) > 0);
   input.setAttribute('aria-invalid', bad);
-  document.getElementById('amount-error').hidden = !bad;
+  document.getElementById(`${field}-error`).hidden = !bad;
+  if (!bad && field === 'set-rate') settings.rate = Number(input.value.replace(/,/g, '')).toLocaleString('en-US');
   if (bad) input.focus();
   else say(t('addedMsg'));
 });
