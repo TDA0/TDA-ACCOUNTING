@@ -1,5 +1,6 @@
 import { state } from '../state.js';
-import { myProfile } from '../state.js';
+import { ACCOUNTS_KEY, BILLS_KEY, BUDGETS_KEY, CATS_KEY, ENTRIES_KEY, PROFILE_KEY, RECURRING_KEY, myProfile } from '../state.js';
+import { revertToStored } from '../services/storage.js';
 import { $, LBP_PER_USD, fmtLBP, fmtUSD } from '../utils/format.js';
 import { saveExchangeRateSetting } from '../domain/exchange-rate.js';
 import { applyTranslations, isLanguage, saveLanguageSetting } from '../i18n/index.js';
@@ -249,15 +250,22 @@ export function setupRestore() {
     if(p.settingsFill.reminderPrefs){ state.reminderPrefs = p.settingsFill.reminderPrefs; }
 
     let ok = true;
-    if(p.newEntries.length) ok = (await saveEntries('Transactions restored')) && ok;
-    if(p.newAccounts.length) ok = (await saveAccounts('Accounts restored')) && ok;
-    if(p.newRecurring.length) ok = (await saveRecurring('Recurring rules restored')) && ok;
-    if(p.newBills.length) ok = (await saveBills('Bills restored')) && ok;
-    if(p.newActivityTypes.length) ok = (await saveActivityTypes('Activity types restored')) && ok;
-    if(p.newActivityDates.length) ok = (await saveActivityRecords('Calendar tracker restored')) && ok;
-    if(p.newExpenseCats.length || p.newIncomeCats.length) ok = (await saveCategories('Categories restored')) && ok;
-    if(p.newBudgetCats.length || p.overall) ok = (await saveBudgets('Budgets restored')) && ok;
-    if(profileChanged) ok = (await saveProfile('Profile restored')) && ok;
+    // A part that can't be saved is taken off the page again. Otherwise the
+    // next try would count it as already there and leave it out.
+    const saveOrRevert = async (key, saving) => {
+      if(await saving) return;
+      ok = false;
+      revertToStored(key);
+    };
+    if(p.newEntries.length) await saveOrRevert(ENTRIES_KEY, saveEntries('Transactions restored'));
+    if(p.newAccounts.length) await saveOrRevert(ACCOUNTS_KEY, saveAccounts('Accounts restored'));
+    if(p.newRecurring.length) await saveOrRevert(RECURRING_KEY, saveRecurring('Recurring rules restored'));
+    if(p.newBills.length) await saveOrRevert(BILLS_KEY, saveBills('Bills restored'));
+    if(p.newActivityTypes.length) await saveOrRevert('activityTypes', saveActivityTypes('Activity types restored'));
+    if(p.newActivityDates.length) await saveOrRevert('activityRecords', saveActivityRecords('Calendar tracker restored'));
+    if(p.newExpenseCats.length || p.newIncomeCats.length) await saveOrRevert(CATS_KEY, saveCategories('Categories restored'));
+    if(p.newBudgetCats.length || p.overall) await saveOrRevert(BUDGETS_KEY, saveBudgets('Budgets restored'));
+    if(profileChanged) await saveOrRevert(PROFILE_KEY, saveProfile('Profile restored'));
     if(p.settingsFill.exchangeRate){ await saveExchangeRateSetting(); }
     if(p.settingsFill.fuelPrices){ await saveFuelPricesSetting(); }
     if(p.settingsFill.language){ await saveLanguageSetting(); }

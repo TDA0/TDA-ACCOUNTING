@@ -33,6 +33,7 @@ class FakeSupabase {
     this.writes = []; // every kv_store write that was accepted
     this.tokenLifetime = 3600; // seconds
     this.fail = null; // ({ method, key, userId }) => 'error' | 'offline' | falsy
+    this.loseReply = null; // ({ key, userId }) => true to store a write but drop the connection before answering
     this.beforeWrite = null; // async ({ key, userId }) => void
     this.counter = 0;
   }
@@ -153,6 +154,7 @@ class FakeSupabase {
       if (this.rows.has(id) && !merge) {
         return { status: 409, body: { code: '23505', message: 'duplicate key value violates unique constraint' } };
       }
+      if (this.loseReply && this.loseReply({ key, userId })) { this.put(id, json); return 'offline'; }
       return { status: 201, body: wantsRows ? [pick(this.put(id, json))] : (this.put(id, json), undefined) };
     }
     if (method === 'PATCH') {
@@ -162,6 +164,7 @@ class FakeSupabase {
         || (version === 'is.null' ? row.updated_at === null : version.slice(3) === row.updated_at));
       if (!matches) return { status: 200, body: [] };
       const saved = this.put(id, json);
+      if (this.loseReply && this.loseReply({ key, userId })) return 'offline';
       return { status: 200, body: wantsRows ? [pick(saved)] : undefined };
     }
     return { status: 405, body: { message: 'fake database: ' + method } };
