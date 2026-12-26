@@ -100,7 +100,7 @@ class FakeSupabase {
     const json = body ? JSON.parse(body) : null;
     if (pathname.startsWith('/auth/v1/')) return this.auth(method, pathname.slice(9), searchParams, headers, json);
     if (pathname === '/rest/v1/kv_store') return this.kvStore(method, searchParams, headers, json);
-    if (pathname === '/rest/v1/notifications') return { status: 200, body: [] };
+    if (pathname === '/rest/v1/rpc/my_notifications') return { status: 200, body: [] };
     if (pathname.startsWith('/functions/v1/')) return { status: 403, body: { error: 'Not an admin' } };
     return { status: 404, body: { message: 'fake database: no route for ' + pathname } };
   }
