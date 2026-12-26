@@ -119,6 +119,15 @@ main {
   justify-content: space-between;
   gap: var(--s3) var(--s5);
 }
+.page-date {
+  margin-block-end: var(--s1);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+:lang(fr) .greeting-mark {
+  margin-inline-start: 0.2em;
+}
 .page-sub {
   max-width: 68ch;
   margin-block-start: var(--s1);
@@ -450,7 +459,11 @@ body.menu-open {
     gap: var(--s3);
     font-weight: 500;
   }
-  .hdr-greeting-time {
+  /* Overview shows the greeting itself. */
+  body:has(#panel-overview.active) .greeting__text {
+    display: none;
+  }
+  .greeting__clock {
     color: var(--ink-soft);
     font-weight: 400;
   }
