@@ -12560,7 +12560,7 @@
             amount: rule.amount,
             category: rule.category,
             note: rule.name || '',
-            accountId: rule.accountId || null,
+            accountId: recAccountMismatch(rule) ? null : (rule.accountId || null),
             recurringId: rule.id,
             occurrenceDate: rule.nextDate,
             // Frozen at generation time, same as a manual entry — a rate
@@ -12600,17 +12600,27 @@
     if(selectedCat && list.includes(selectedCat)) sel.value = selectedCat;
   }
 
+  // Only accounts in the rule's own currency are offered: an entry changes
+  // its account as-is, never converted.
   function populateRecAccountSelect(selectedId){
     const sel = $('rec-account');
     if(!sel) return;
     sel.innerHTML = '<option value="">No account</option>';
-    accounts.forEach(a=>{
+    const list = accounts.filter(a => a.currency === $('rec-currency').value);
+    list.forEach(a=>{
       const opt = document.createElement('option');
       opt.value = a.id;
       opt.textContent = `${a.name} (${a.currency})`;
       sel.appendChild(opt);
     });
-    sel.value = (selectedId && accounts.some(a=>a.id===selectedId)) ? selectedId : '';
+    sel.value = (selectedId && list.some(a=>a.id===selectedId)) ? selectedId : '';
+  }
+  // True for an older rule saved in one currency on an account in the other.
+  // The rule itself is left as saved, but its new entries go to no account:
+  // taking 100 USD off an LBP account as 100 LBP would corrupt its balance.
+  function recAccountMismatch(rule){
+    const a = accounts.find(x => x.id === rule.accountId);
+    return !!a && a.currency !== rule.currency;
   }
 
   function renderRecurringList(){
@@ -12646,6 +12656,7 @@
             <span class="dot">·</span>
             <span>${FREQ_LABEL[r.frequency] || r.frequency}</span>
             ${acct ? `<span class="dot">·</span><span>${escapeHtml(acct)}</span>` : ''}
+            ${recAccountMismatch(r) ? `<span class="rec-mismatch" style="color:var(--brick);">⚠️ Different currency, so new entries go to no account. Edit to choose another.</span>` : ''}
             <span class="dot">·</span>
             <span class="next">${r.active ? 'Next ' + r.nextDate : 'Paused'}${r.endDate ? ' · Ends ' + r.endDate : ''}</span>
           </div>
@@ -12719,9 +12730,9 @@
     $('rec-name').value = rule.name || '';
     setRecType(rule.type);
     populateRecCategorySelect(rule.category);
-    populateRecAccountSelect(rule.accountId || null);
     $('rec-frequency').value = rule.frequency;
     $('rec-currency').value = rule.currency;
+    populateRecAccountSelect(rule.accountId || null);
     $('rec-amount').value = formatAmountValue(String(rule.amount));
     $('rec-start').value = rule.startDate;
     $('rec-end').value = rule.endDate || '';
@@ -12747,6 +12758,7 @@
     setRecType('expense');
   }
   $('btn-rec-cancel-edit').addEventListener('click', resetRecurringForm);
+  $('rec-currency').addEventListener('change', ()=> populateRecAccountSelect($('rec-account').value));
 
   $('btn-rec-add').addEventListener('click', async ()=>{
     const name = $('rec-name').value.trim();
