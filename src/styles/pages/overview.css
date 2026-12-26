@@ -28,21 +28,17 @@
 .range-set select {
   width: auto;
 }
-.mini-list .ledger-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'cat amt' 'tag date';
+#ov-bars {
+  height: 156px;
 }
-.mini-list .ledger-row .lr-date {
-  justify-self: end;
+#ov-week-bars {
+  height: 92px;
 }
-@media (min-width: 700px) {
-  .mini-list .ledger-row {
-    grid-template-columns: 96px 100px minmax(0, 1fr) auto;
-    grid-template-areas: 'date tag cat amt';
-  }
-  .mini-list .ledger-row .lr-date {
-    justify-self: start;
-  }
+[dir='rtl'] #ov-bars {
+  height: 178px;
+}
+[dir='rtl'] #ov-week-bars {
+  height: 108px;
 }
 .live-grid .lbl {
   display: flex;
