@@ -11,7 +11,7 @@ export function setButtonText(button, text){
 export const isoLocal = (d) => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 export const todayISO = () => isoLocal(new Date());
 // Fallback LBP-per-USD rate, used ONLY for entries saved before per-entry
-// exchange rates existed (see entryRate() below). It never affects any
+// exchange rates existed (see entryRate() in domain/exchange-rate.js). It never affects any
 // entry that carries its own .rate, and it is never written back onto
 // old entries — it just lets legacy data keep rendering as it always has.
 export const LBP_PER_USD = 90000;
@@ -23,3 +23,5 @@ export const fmtUSD = (n) => {
   return (neg ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 };
 export const fmtLBP = (n) => (Number(n)||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' LBP';
+
+export function fmtByCurrency(n, currency){ return currency === 'LBP' ? fmtLBP(n) : fmtUSD(n); }

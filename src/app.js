@@ -12,32 +12,36 @@ import { initFuelPricesCard, loadFuelPricesSetting, loadFuelProxyPref, loadFuelS
 import { initGoldFuelCalculator } from './pages/overview/gold-fuel-calculator.js';
 import { formatAmountValue } from './utils/amount-input.js';
 import { busySaving, toast } from './components/toast.js';
-import { loadAccounts, loadBudgets, loadCategories, loadDismissedReminders, loadEntries, loadInboxNotifications, loadReadNotificationIds, loadRecurring, loadReminderPrefs } from './services/records.js';
+import { loadAccounts, loadBills, loadBudgets, loadCategories, loadDismissedReminders, loadEntries, loadInboxNotifications, loadReadNotificationIds, loadRecurring, loadReminderPrefs } from './services/records.js';
 import { loadActivityRecords, loadActivityTypes } from './domain/activities.js';
-import { loadBills, migrateLegacyEntriesToAccounts, renderBills, resetBillForm } from './pages/bills/bills.js';
+import { renderBills } from './pages/bills/bills.js';
 import { renderBudgets } from './pages/budgets/budgets.js';
 import { renderReminders } from './pages/overview/reminders.js';
 import { loadProfile } from './pages/profile/profile-data.js';
 import { showOnboardingModal } from './pages/onboarding/onboarding.js';
 import { renderReceiptField } from './pages/entry/receipts.js';
 import { startPresenceTracking } from './services/presence.js';
-import { checkAdminAccess } from './pages/admin/user-list.js';
 import { admImpBanner, switchingAccount } from './pages/admin/view-as-banner.js';
 import { renderNotifyBell } from './notifications/bell.js';
 import { renderNotifications, startNotifPoll } from './notifications/inbox.js';
 import { populateAccountsSelect, populateCategories } from './pages/entry/entry-form.js';
 import { renderList } from './pages/entries/entries.js';
-import { populateRecAccountSelect, populateRecCategorySelect, processRecurringTransactions, renderRecurringList } from './pages/recurring/recurring.js';
+import { renderRecurringList } from './pages/recurring/recurring.js';
 import { renderCalendar } from './pages/stats/calendar-overview.js';
 import { renderOverview } from './pages/overview/overview.js';
 import { renderFooterStats } from './layout/footer.js';
 import { loadHolidayApiSettings } from './pages/calendar/holidays.js';
-import { renderTracker } from './pages/calendar/day-dialogs.js';
 import { waitForLoadRetry } from './pages/report/preview.js';
 import { initAppSettings } from './layout/display-settings.js';
 import { checkIfIAmBanned, isLockedOut, startSelfBanWatch } from './services/ban-watch.js';
 import { renderProfile } from './pages/profile/profile.js';
 import { openChangePasswordModal, setAuthTab } from './pages/auth/auth.js';
+import { checkAdminAccess } from './pages/admin/admin-access.js';
+import { resetBillForm } from './pages/bills/bill-form.js';
+import { renderTracker } from './pages/calendar/tracker.js';
+import { populateRecAccountSelect, populateRecCategorySelect } from './pages/recurring/recurring-form.js';
+import { migrateLegacyEntriesToAccounts } from './services/migrate-accounts.js';
+import { processRecurringTransactions } from './services/run-recurring.js';
 
 // ---------- init ----------
 async function init(){
