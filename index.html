@@ -6468,7 +6468,7 @@
     const neg = v <= -0.005;
     return (neg ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
   };
-  const fmtLBP = (n) => (n||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' LBP';
+  const fmtLBP = (n) => (Number(n)||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' LBP';
 
   // ---------- shared helper for all live-data API calls ----------
   // Every "live" fetch in this file (exchange rate, gold spot, holidays)
@@ -6820,7 +6820,7 @@
       renderConverter();
       const stamp = data.time_last_update_utc ? ' (' + data.time_last_update_utc + ')' : '';
       statusEl.style.color = 'var(--green-ok)';
-      statusEl.innerHTML = `✅ Live rate: 1 USD = ${Math.round(rate).toLocaleString('en-US')} LBP${stamp} — <a href="#" id="conv-live-save" style="color:var(--forest);font-weight:700;">save as default rate</a>`;
+      statusEl.innerHTML = `✅ Live rate: 1 USD = ${Math.round(rate).toLocaleString('en-US')} LBP${escapeHtml(stamp)} — <a href="#" id="conv-live-save" style="color:var(--forest);font-weight:700;">save as default rate</a>`;
       const saveLink = $('conv-live-save');
       if(saveLink) saveLink.addEventListener('click', async (ev)=>{
         ev.preventDefault();
@@ -7559,7 +7559,13 @@
   attachAmountFormatter('qa-amount');
   attachAmountFormatter('f-to-amount');
   attachAmountFormatter('default-rate-input');
-  const escapeHtml = (s) => (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const escapeHtml = (s) => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // Saved data can hold anything, so it goes through one of these before it is
+  // put into HTML: escapeHtml for text and attributes, safeDataUrl for photos
+  // and receipts (embedded files only, never a link or script), safeColor for
+  // colours used in a style attribute.
+  const safeDataUrl = (u) => /^data:/i.test(String(u||'')) ? String(u) : '';
+  const safeColor = (c) => /^#[0-9a-f]{3,8}$/i.test(String(c||'')) ? String(c) : '#7a7358';
   if($('footer-year')) $('footer-year').textContent = new Date().getFullYear();
 
   // ---------- CSV export ----------
@@ -8143,9 +8149,9 @@
   function billDueLabel(b){
     if(b.frequency === 'daily') return 'Daily · due every day';
     if(b.frequency === 'yearly'){
-      return (b.dueMonth && b.dueDay) ? `Yearly · due ${MONTH_NAMES[b.dueMonth-1]} ${b.dueDay}` : 'Yearly · no due date set';
+      return (b.dueMonth && b.dueDay) ? `Yearly · due ${MONTH_NAMES[b.dueMonth-1]} ${escapeHtml(b.dueDay)}` : 'Yearly · no due date set';
     }
-    return b.dueDay ? `Monthly · due day ${b.dueDay}` : 'Monthly · no due day set';
+    return b.dueDay ? `Monthly · due day ${escapeHtml(b.dueDay)}` : 'Monthly · no due day set';
   }
   // The actual calendar date (YYYY-MM-DD) this bill's *current* period is
   // due on, used to drive reminders. Clamps the configured due day to
@@ -8240,7 +8246,7 @@
       `;
     }
     return `
-      <div class="ledger-row" data-billid="${b.id}">
+      <div class="ledger-row" data-billid="${escapeHtml(b.id)}">
         <div class="lr-date">${dueHtml}</div>
         <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
         <div class="lr-cat">
@@ -8250,9 +8256,9 @@
         </div>
         <div class="lr-amt expense">${amtHtml}</div>
         <div class="lr-actions">
-          <button class="btn small ${paid?'subtle':'brass'} bill-toggle-btn" data-id="${b.id}">${paid ? '↩️ Mark unpaid' : '✅ Mark paid'}</button>
-          <button class="btn icon subtle bill-edit-btn" data-id="${b.id}" title="Edit">✏️</button>
-          <button class="btn icon subtle bill-del-btn" data-id="${b.id}" title="Delete">🗑️</button>
+          <button class="btn small ${paid?'subtle':'brass'} bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? '↩️ Mark unpaid' : '✅ Mark paid'}</button>
+          <button class="btn icon subtle bill-edit-btn" data-id="${escapeHtml(b.id)}" title="Edit">✏️</button>
+          <button class="btn icon subtle bill-del-btn" data-id="${escapeHtml(b.id)}" title="Delete">🗑️</button>
         </div>
       </div>
     `;
@@ -8619,7 +8625,7 @@
       const stLbp = computeBudgetStatus(b.lbp, spent.lbp);
       const isOpen = expandedBudgetId === b.id;
       return `
-        <div class="budget-item" data-id="${b.id}">
+        <div class="budget-item" data-id="${escapeHtml(b.id)}">
           <div class="budget-item-head">
             <span class="budget-item-name">${escapeHtml(b.category)}</span>
             <div class="budget-item-actions">
@@ -8814,14 +8820,14 @@
       const paid = !!(b.paidPeriods && b.paidPeriods[key]);
       const amtHtml = fmtByCurrency(b.amount, b.currency);
       return `
-        <div class="budget-item" data-billid="${b.id}">
+        <div class="budget-item" data-billid="${escapeHtml(b.id)}">
           <div class="budget-item-head">
             <span class="budget-item-name">${escapeHtml(b.name)}</span>
             <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;">
             <span>${amtHtml} · ${billDueLabel(b)}</span>
-            <button class="btn small ${paid?'subtle':'brass'} ov-bill-toggle-btn" data-id="${b.id}">${paid ? '↩️ Mark unpaid' : '✅ Mark paid'}</button>
+            <button class="btn small ${paid?'subtle':'brass'} ov-bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? '↩️ Mark unpaid' : '✅ Mark paid'}</button>
           </div>
         </div>
       `;
@@ -9066,7 +9072,7 @@
       }
       return `
         <li class="jth-row" data-date="${escapeHtml(h.date)}">
-          <span class="jth-date">${h.date === '1900-01-01' ? 'Since always' : h.date}</span>
+          <span class="jth-date">${h.date === '1900-01-01' ? 'Since always' : escapeHtml(h.date)}</span>
           <span class="jth-title">${escapeHtml(h.title) || '<span style="color:var(--muted);">(blank)</span>'}</span>
           ${isCurrent ? '<span class="jth-current">Current</span>' : ''}
           <button class="jth-edit" type="button" title="Edit this entry" data-edit-date="${escapeHtml(h.date)}">✏️</button>
@@ -9127,8 +9133,8 @@
   }
   function renderAvatar(){
     const circle = $('avatar-circle');
-    if(myProfile.avatar){
-      circle.innerHTML = `<img src="${myProfile.avatar}" alt="Profile photo">`;
+    if(safeDataUrl(myProfile.avatar)){
+      circle.innerHTML = `<img src="${escapeHtml(safeDataUrl(myProfile.avatar))}" alt="Profile photo">`;
     } else {
       const initial = (myProfile.username || (currentUser && currentUser.email) || '?').trim().charAt(0).toUpperCase();
       circle.innerHTML = '';
@@ -9140,8 +9146,8 @@
     const slot = $('nav-profile-slot');
     if(!slot) return;
     const label = escapeHtml(myProfile.username) || 'Profile';
-    slot.innerHTML = myProfile.avatar
-      ? `<img src="${myProfile.avatar}" alt=""><span class="tab-lbl">${label}</span>`
+    slot.innerHTML = safeDataUrl(myProfile.avatar)
+      ? `<img src="${escapeHtml(safeDataUrl(myProfile.avatar))}" alt=""><span class="tab-lbl">${label}</span>`
       : `<span class="tab-ic">👤</span><span class="tab-lbl">${label}</span>`;
   }
   $('avatar-input').addEventListener('change', (ev)=>{
@@ -9351,15 +9357,16 @@
     $('receipt-view-name').textContent = receipt.name || 'Receipt';
     const isPdf = (receipt.type || '').includes('pdf') || /\.pdf$/i.test(receipt.name || '');
     const body = $('receipt-view-body');
+    const src = safeDataUrl(receipt.dataUrl);
     // sandbox (no allow-scripts/allow-same-origin) is defense-in-depth: the
     // "PDF" label comes from the file's name/type at upload time, which a
     // renamed file can spoof, so this stops a disguised HTML file from ever
     // running script even if a browser's PDF viewer treats it as markup.
     body.innerHTML = isPdf
-      ? `<iframe src="${receipt.dataUrl}" title="Receipt PDF" sandbox=""></iframe>`
-      : `<img src="${receipt.dataUrl}" alt="Receipt">`;
+      ? `<iframe src="${escapeHtml(src)}" title="Receipt PDF" sandbox=""></iframe>`
+      : `<img src="${escapeHtml(src)}" alt="Receipt">`;
     const dl = $('receipt-view-download');
-    dl.href = receipt.dataUrl;
+    dl.href = src;
     dl.setAttribute('download', receipt.name || 'receipt');
     openModal('modal-receipt-view');
   }
@@ -9728,7 +9735,7 @@
     });
     onlineChannel.subscribe(async (status)=>{
       if(status === 'SUBSCRIBED'){
-        await onlineChannel.track({ email: currentUser.email || '', online_at: new Date().toISOString() });
+        await onlineChannel.track({ online_at: new Date().toISOString() });
       }
     });
   }
@@ -10000,7 +10007,7 @@
     const total = list.length;
     const banned = list.filter(u=>u.banned).length;
     const unconfirmed = list.filter(u=> u.email_confirmed_at === false || u.email_confirmed_at === null).length;
-    const totalEntries = list.reduce((n,u)=> n + (u.entryCount||0), 0);
+    const totalEntries = list.reduce((n,u)=> n + (Number(u.entryCount)||0), 0);
     const onlineIds = new Set(getOnlineUserIds());
     const onlineCount = list.filter(u=>onlineIds.has(u.id)).length;
     const now = new Date();
@@ -10020,7 +10027,7 @@
       <div class="stat-box income"><div class="lbl">New this month</div><div class="val">${newMonth}</div></div>
       <div class="stat-box"><div class="lbl">Total entries (all users)</div><div class="val">${totalEntries}</div></div>
       <div class="stat-box"><div class="lbl">Avg entries / user</div><div class="val">${avgEntries}</div></div>
-      <div class="stat-box"><div class="lbl">Most active user</div><div class="val" style="font-size:13px;">${mostActive && mostActive.entryCount ? escapeHtml(mostActive.email||mostActive.id) + '<br><span style="font-size:11px;color:var(--muted);">'+mostActive.entryCount+' entries</span>' : '—'}</div></div>
+      <div class="stat-box"><div class="lbl">Most active user</div><div class="val" style="font-size:13px;">${mostActive && mostActive.entryCount ? escapeHtml(mostActive.email||mostActive.id) + '<br><span style="font-size:11px;color:var(--muted);">'+(Number(mostActive.entryCount)||0)+' entries</span>' : '—'}</div></div>
     `;
   }
 
@@ -10266,7 +10273,7 @@
           <div class="au-avatar${u.banned ? ' is-banned' : ''}">${escapeHtml((u.email||'?').charAt(0).toUpperCase())}${on ? '<i class="adm-on" title="Online now"></i>' : ''}</div>
           <div>
             <div class="au-email">${escapeHtml(u.email || '(no email)')}${self ? ' <span class="adm-you">You</span>' : ''} ${adminBadgeHtml(u)}</div>
-            <div class="au-meta">Joined ${admDate(u.created_at)} · Active ${admAgo(u.last_sign_in_at)} · ${u.entryCount ?? 0} entries</div>
+            <div class="au-meta">Joined ${admDate(u.created_at)} · Active ${admAgo(u.last_sign_in_at)} · ${Number(u.entryCount)||0} entries</div>
             ${u.banned && u.ban_reason ? `<div class="au-ban-reason">“${escapeHtml(u.ban_reason)}”${u.ban_until ? ' · until ' + admDate(u.ban_until) : ' · forever'}</div>` : ''}
           </div>
         </div>
@@ -11092,13 +11099,13 @@
     const list = adminTargetEntries.slice().sort((a,b)=> String(b.date||'').localeCompare(String(a.date||'')));
     wrap.innerHTML = list.map(e => `
       <div class="ledger-row" data-id="${escapeHtml(e.id)}">
-        <div class="lr-date">${e.date}</div>
-        <span class="lr-tag ${e.type}">${e.type}</span>
+        <div class="lr-date">${escapeHtml(e.date)}</div>
+        <span class="lr-tag ${escapeHtml(e.type)}">${escapeHtml(e.type)}</span>
         <div class="lr-cat">
           <div class="t">${escapeHtml(e.category)}</div>
           ${e.note ? `<div class="n">${escapeHtml(e.note)}</div>` : ''}
         </div>
-        <div class="lr-amt ${e.type}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
+        <div class="lr-amt ${escapeHtml(e.type)}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
         <div class="lr-actions">
           <button class="btn ghost-teal small admin-entry-edit" data-id="${escapeHtml(e.id)}">✏️ Edit</button>
           <button class="btn ghost small admin-entry-del" data-id="${escapeHtml(e.id)}">🗑️ Delete</button>
@@ -11757,7 +11764,7 @@
   function qaRenderAccounts(){
     if(qaAccountId && !accounts.some(a=>a.id===qaAccountId)) qaAccountId = '';
     const chips = [`<button type="button" class="qa-acct-chip${!qaAccountId?' on':''}" data-acct="">No account</button>`]
-      .concat(accounts.map(a => `<button type="button" class="qa-acct-chip${a.id===qaAccountId?' on':''}" data-acct="${a.id}">${escapeHtml(a.name)}</button>`));
+      .concat(accounts.map(a => `<button type="button" class="qa-acct-chip${a.id===qaAccountId?' on':''}" data-acct="${escapeHtml(a.id)}">${escapeHtml(a.name)}</button>`));
     $('qa-account-row').innerHTML = chips.join('');
     $('qa-account-row').querySelectorAll('.qa-acct-chip').forEach(chip=>{
       chip.addEventListener('click', ()=>{
@@ -11967,7 +11974,7 @@
     const acctIds = new Set(accounts.map(a=>a.id));
     entries.forEach(e=>{ if(e.accountId) acctIds.add(e.accountId); if(e.toAccountId) acctIds.add(e.toAccountId); });
     const acctOptions = ['<option value="">All accounts</option>', '<option value="_none">No account</option>']
-      .concat(Array.from(acctIds).map(id => `<option value="${id}">${escapeHtml(accountNameOf(id))}</option>`));
+      .concat(Array.from(acctIds).map(id => `<option value="${escapeHtml(id)}">${escapeHtml(accountNameOf(id))}</option>`));
     acctSel.innerHTML = acctOptions.join('');
     if(prevAcct && (prevAcct === '_none' || acctIds.has(prevAcct))) acctSel.value = prevAcct;
   }
@@ -12102,21 +12109,21 @@
         : '';
       return `
       <div class="ledger-row" data-id="${escapeHtml(e.id)}">
-        <div class="lr-date">${e.date}</div>
-        <span class="lr-tag ${e.type}">${isTransfer ? 'transfer' : e.type}</span>
+        <div class="lr-date">${escapeHtml(e.date)}</div>
+        <span class="lr-tag ${escapeHtml(e.type)}">${isTransfer ? 'transfer' : escapeHtml(e.type)}</span>
         <div class="lr-cat">
           <div class="t">${titleHtml}</div>
           ${e.note ? `<div class="n">${escapeHtml(e.note)}</div>` : ''}
         </div>
-        <div class="lr-amt ${e.type}">${amtHtml}${convertedHtml}</div>
+        <div class="lr-amt ${escapeHtml(e.type)}">${amtHtml}${convertedHtml}</div>
         <div class="lr-actions">
-          ${e.receipt ? `<button class="btn icon subtle view-receipt-btn" data-id="${e.id}" title="View receipt">🧾</button>` : ''}
+          ${e.receipt ? `<button class="btn icon subtle view-receipt-btn" data-id="${escapeHtml(e.id)}" title="View receipt">🧾</button>` : ''}
           ${e.id === expandedEntryId ? `
             <button class="btn ghost-teal small edit-btn" data-id="${escapeHtml(e.id)}">✏️ Edit</button>
             <button class="btn ghost small del-btn" data-id="${escapeHtml(e.id)}">🗑️ Delete</button>
-            <button class="btn icon subtle close-actions-btn" data-id="${e.id}" title="Close">✖</button>
+            <button class="btn icon subtle close-actions-btn" data-id="${escapeHtml(e.id)}" title="Close">✖</button>
           ` : `
-            <button class="btn icon subtle toggle-actions-btn" data-id="${e.id}" title="Edit or delete">✏️</button>
+            <button class="btn icon subtle toggle-actions-btn" data-id="${escapeHtml(e.id)}" title="Edit or delete">✏️</button>
           `}
         </div>
       </div>
@@ -12366,13 +12373,13 @@
       const bal = computeAccountBalance(a);
       const balCls = bal < 0 ? 'negative' : (bal > 0 ? 'positive' : '');
       return `
-      <div class="acct-item" data-id="${a.id}">
+      <div class="acct-item" data-id="${escapeHtml(a.id)}">
         <div class="acct-icon" aria-hidden="true">${accountTypeIcon(a.type)}</div>
         <div class="acct-info">
           <div class="acct-name">${escapeHtml(a.name)}</div>
           <div class="acct-meta">
             <span class="acct-type-badge">${accountTypeLabel(a.type)}</span>
-            <span>${a.currency}</span>
+            <span>${escapeHtml(a.currency)}</span>
           </div>
         </div>
         <div class="acct-balance ${balCls}">${fmtByCurrency(bal, a.currency)}</div>
@@ -12421,7 +12428,7 @@
         <input type="text" value="${escapeHtml(acct.name)}" class="acct-edit-name" placeholder="Account name">
         <select class="acct-edit-type">${typeOptions}</select>
         <input type="text" inputmode="text" autocomplete="off" value="${formatAmountValue(String(acct.startingBalance), true)}" class="acct-edit-balance" placeholder="Starting balance">
-        <span class="acct-edit-currency">${acct.currency} (fixed)</span>
+        <span class="acct-edit-currency">${escapeHtml(acct.currency)} (fixed)</span>
       </div>
       <div class="acct-actions">
         <button class="btn small brass acct-save">💾 Save</button>
@@ -12642,7 +12649,7 @@
         ? `<span class="lr-tag income">active</span>`
         : `<span class="lr-tag paused">paused</span>`;
       return `
-      <div class="rec-item${r.active ? '' : ' is-paused'}" data-id="${r.id}">
+      <div class="rec-item${r.active ? '' : ' is-paused'}" data-id="${escapeHtml(r.id)}">
         <div class="rec-item-icon" aria-hidden="true">${r.type === 'expense' ? '📉' : '📈'}</div>
         <div class="rec-item-main">
           <div class="rec-item-title-row">
@@ -12650,15 +12657,15 @@
             ${statusHtml}
           </div>
           <div class="rec-item-meta">
-            <span class="amt ${r.type}">${amtHtml}</span>
+            <span class="amt ${escapeHtml(r.type)}">${amtHtml}</span>
             <span class="dot">·</span>
             <span>${escapeHtml(r.category)}</span>
             <span class="dot">·</span>
-            <span>${FREQ_LABEL[r.frequency] || r.frequency}</span>
+            <span>${FREQ_LABEL[r.frequency] || escapeHtml(r.frequency)}</span>
             ${acct ? `<span class="dot">·</span><span>${escapeHtml(acct)}</span>` : ''}
             ${recAccountMismatch(r) ? `<span class="rec-mismatch" style="color:var(--brick);">⚠️ Different currency, so new entries go to no account. Edit to choose another.</span>` : ''}
             <span class="dot">·</span>
-            <span class="next">${r.active ? 'Next ' + r.nextDate : 'Paused'}${r.endDate ? ' · Ends ' + r.endDate : ''}</span>
+            <span class="next">${r.active ? 'Next ' + escapeHtml(r.nextDate) : 'Paused'}${r.endDate ? ' · Ends ' + escapeHtml(r.endDate) : ''}</span>
           </div>
         </div>
         <div class="rec-item-actions">
@@ -13587,7 +13594,7 @@
       const isToday = dateStr === todayStr;
       const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : '');
       cellsHtml += `
-        <div class="cal-cell${hasData ? ' has-data' : ''}${isToday ? ' today' : ''}" data-date="${dateStr}" data-net="${net}" data-count="${list.length}">
+        <div class="cal-cell${hasData ? ' has-data' : ''}${isToday ? ' today' : ''}" data-date="${dateStr}" data-net="${Number(net)||0}" data-count="${list.length}">
           <span class="cn">${day}</span>
           ${hasData ? `<span class="cv ${valClass}">${calFmt(net, cur)}</span>` : ''}
         </div>
@@ -13631,7 +13638,7 @@
       const isCurrent = (y === now.getFullYear() && m === now.getMonth());
       const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : 'zero');
       cellsHtml += `
-        <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-month="${m}" data-net="${net}" data-count="${list.length}">
+        <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-month="${m}" data-net="${Number(net)||0}" data-count="${list.length}">
           <span class="cmn">${MONTH_NAMES[m].slice(0,3)}</span>
           <span class="cmv ${valClass}">${hasData ? calFmt(net, cur) : '—'}</span>
         </div>
@@ -13676,7 +13683,7 @@
       const isCurrent = y === now.getFullYear();
       const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : 'zero');
       cellsHtml += `
-        <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-year="${y}" data-net="${net}" data-count="${list.length}">
+        <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-year="${y}" data-net="${Number(net)||0}" data-count="${list.length}">
           <span class="cmn">${y}</span>
           <span class="cmv ${valClass}">${hasData ? calFmt(net, cur) : '—'}</span>
         </div>
@@ -13982,7 +13989,7 @@
         const pct = Math.round((r.relUSD / max) * 100);
         return `
           <div class="cat-bar-row">
-            <div class="cbl"><span>${r.c}</span><span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:11.5px;">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
+            <div class="cbl"><span>${escapeHtml(r.c)}</span><span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:11.5px;">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
             <div class="track"><div class="fill" style="width:${pct}%;"></div></div>
           </div>
         `;
@@ -14002,7 +14009,7 @@
         const pct = Math.round((r.relUSD / maxInc) * 100);
         return `
           <div class="cat-bar-row">
-            <div class="cbl"><span>${r.c}</span><span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:11.5px;">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
+            <div class="cbl"><span>${escapeHtml(r.c)}</span><span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:11.5px;">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
             <div class="track"><div class="fill" style="width:${pct}%;background:var(--green-ok);"></div></div>
           </div>
         `;
@@ -14051,10 +14058,10 @@
     } else {
       $('ov-recent').innerHTML = recent.map(e=>`
         <div class="ledger-row">
-          <div class="lr-date">${e.date}</div>
-          <span class="lr-tag ${e.type}">${e.type}</span>
+          <div class="lr-date">${escapeHtml(e.date)}</div>
+          <span class="lr-tag ${escapeHtml(e.type)}">${escapeHtml(e.type)}</span>
           <div class="lr-cat"><div class="t">${escapeHtml(e.category)}</div></div>
-          <div class="lr-amt ${e.type}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
+          <div class="lr-amt ${escapeHtml(e.type)}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
         </div>
       `).join('');
     }
@@ -14121,7 +14128,7 @@
         // on the chip itself so it's visible at a glance without hovering.
         const holidayNames = (id === 'holiday' && rec && rec.note) ? rec.note.split(/\s*&\s*/).filter(Boolean) : [];
         const title = (id === 'holiday' && rec && rec.note) ? `${t.name}: ${rec.note}` : t.name;
-        const chip = `<span class="actchip" style="background:${t.color}" title="${escapeHtml(title)}"><span class="ic">${t.icon}</span></span>`;
+        const chip = `<span class="actchip" style="background:${safeColor(t.color)}" title="${escapeHtml(title)}"><span class="ic">${escapeHtml(t.icon)}</span></span>`;
         if(holidayNames.length > 1){
           return `<span class="actchip-wrap" title="${escapeHtml(title)}">${chip}<span class="actchip-count">${holidayNames.length}</span></span>`;
         }
@@ -14244,7 +14251,7 @@
     $('acttype-list').innerHTML = activityTypes.map(t => {
       if(t.id === editingActTypeId){
         return `
-          <div class="acttype-row acttype-row-editing" data-id="${t.id}">
+          <div class="acttype-row acttype-row-editing" data-id="${escapeHtml(t.id)}">
             <div class="acttype-edit-form">
               <div class="field-row">
                 <div class="field" style="max-width:64px;">
@@ -14257,7 +14264,7 @@
                 </div>
                 <div class="field" style="max-width:64px;">
                   <label>Color</label>
-                  <input type="color" class="acttype-edit-color" value="${t.color}" style="padding:3px;height:41px;">
+                  <input type="color" class="acttype-edit-color" value="${safeColor(t.color)}" style="padding:3px;height:41px;">
                 </div>
               </div>
               <div class="acttype-actions" style="margin-top:8px;">
@@ -14270,8 +14277,8 @@
         `;
       }
       return `
-      <div class="acttype-row${t.enabled === false ? ' disabled' : ''}" data-id="${t.id}">
-        <div class="acttype-swatch" style="background:${t.color}">${t.icon}</div>
+      <div class="acttype-row${t.enabled === false ? ' disabled' : ''}" data-id="${escapeHtml(t.id)}">
+        <div class="acttype-swatch" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</div>
         <div class="acttype-name">${escapeHtml(t.name)}</div>
         <div class="acttype-actions">
           <button type="button" class="acttype-toggle" title="${t.enabled === false ? 'Enable' : 'Disable'}">${t.enabled === false ? '🚫' : '✅'}</button>
@@ -14572,7 +14579,7 @@
       listEl.innerHTML = pendingApiHolidays.map((h, i) => `
         <div class="icsprev-row${h.include ? '' : ' rejected'}">
           <input type="checkbox" class="icsprev-check" data-idx="${i}" ${h.include ? 'checked' : ''} title="${h.include ? 'Included — will be applied' : 'Rejected — will be skipped'}">
-          <input type="date" class="icsprev-date" value="${h.date}" data-idx="${i}">
+          <input type="date" class="icsprev-date" value="${escapeHtml(h.date)}" data-idx="${i}">
           <input type="text" class="icsprev-name" value="${escapeHtml(h.name || '')}" placeholder="Holiday name" maxlength="80" data-idx="${i}">
           <button type="button" class="icsprev-del" data-idx="${i}" title="Remove this holiday">🗑️</button>
         </div>
@@ -14821,7 +14828,7 @@
     } else {
       listEl.innerHTML = pendingIcsEvents.map((ev, i) => `
         <div class="icsprev-row">
-          <input type="date" class="icsprev-date" value="${ev.date}" data-idx="${i}">
+          <input type="date" class="icsprev-date" value="${escapeHtml(ev.date)}" data-idx="${i}">
           <input type="text" class="icsprev-name" value="${escapeHtml(ev.name || '')}" placeholder="Holiday name" maxlength="80" data-idx="${i}">
           <button type="button" class="icsprev-del" data-idx="${i}" title="Remove this holiday">🗑️</button>
         </div>
@@ -14964,9 +14971,9 @@
   }
   function renderDayActivityOptions(){
     $('day-activity-list').innerHTML = enabledActivityTypes().map(t => `
-      <label class="day-activity-opt${dayModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${t.id}">
+      <label class="day-activity-opt${dayModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}">
         <input type="checkbox" ${dayModalSelected.includes(t.id) ? 'checked' : ''}>
-        <span class="ic-badge" style="background:${t.color}">${t.icon}</span>
+        <span class="ic-badge" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</span>
         <span class="nm">${escapeHtml(t.name)}</span>
         <span class="ck">✔️</span>
       </label>
@@ -15029,9 +15036,9 @@
   }
   function renderBulkActivityOptions(){
     $('bulk-activity-list').innerHTML = enabledActivityTypes().map(t => `
-      <label class="day-activity-opt${bulkModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${t.id}">
+      <label class="day-activity-opt${bulkModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}">
         <input type="checkbox" ${bulkModalSelected.includes(t.id) ? 'checked' : ''}>
-        <span class="ic-badge" style="background:${t.color}">${t.icon}</span>
+        <span class="ic-badge" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</span>
         <span class="nm">${escapeHtml(t.name)}</span>
         <span class="ck">✔️</span>
       </label>
@@ -15146,8 +15153,8 @@
       // of implying it's a day count like every other activity type.
       const unit = t.id === 'holiday' ? `holiday${n===1?'':'s'}` : `day${n===1?'':'s'}`;
       return `
-      <div class="stat-box" style="border-left-color:${t.color};">
-        <div class="lbl">${t.icon} ${escapeHtml(t.name)}</div>
+      <div class="stat-box" style="border-left-color:${safeColor(t.color)};">
+        <div class="lbl">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
         <div class="val">${n} ${unit}</div>
       </div>
     `;
@@ -15158,8 +15165,8 @@
     return `
       <div class="actcal-summary-grid">
         ${activityTypes.map(t => `
-          <div class="stat-box" style="border-left-color:${t.color};">
-            <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);font-weight:700;margin-bottom:4px;">${t.icon} ${escapeHtml(t.name)}</div>
+          <div class="stat-box" style="border-left-color:${safeColor(t.color)};">
+            <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);font-weight:700;margin-bottom:4px;">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
             <div style="font-family:'Space Mono',monospace;font-weight:700;font-size:17px;color:var(--forest);">${stats[t.id]||0}</div>
           </div>
         `).join('')}
@@ -15181,7 +15188,7 @@
       const acts = (rec && rec.activities) || [];
       const chips = acts.map(id=>{
         const t = activityTypeById(id);
-        return t ? `<div class="pdchip">${t.icon} ${escapeHtml(t.name)}</div>` : '';
+        return t ? `<div class="pdchip">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>` : '';
       }).join('');
       // The note (e.g. a holiday's name, or several joined with " & ")
       // gets a small 📝 badge in the cell's top-right corner — matching
@@ -15222,7 +15229,7 @@
       <table class="report-table">
         <thead><tr><th>Activity</th>${MONTH_NAMES.map(n=>`<th style="text-align:right;">${n.slice(0,3)}</th>`).join('')}<th style="text-align:right;">Year</th></tr></thead>
         <tbody>
-          ${rows.map(r => `<tr><td>${r.t.icon} ${escapeHtml(r.t.name)}</td>${r.months.map(v=>`<td style="text-align:right;">${v||''}</td>`).join('')}<td style="text-align:right;font-weight:700;">${countActivityInstances(r.t.id, {year:y})}</td></tr>`).join('')}
+          ${rows.map(r => `<tr><td>${escapeHtml(r.t.icon)} ${escapeHtml(r.t.name)}</td>${r.months.map(v=>`<td style="text-align:right;">${v||''}</td>`).join('')}<td style="text-align:right;font-weight:700;">${countActivityInstances(r.t.id, {year:y})}</td></tr>`).join('')}
         </tbody>
       </table>
     `;
@@ -15730,7 +15737,7 @@
       <div class="highlight-grid">
         <div class="highlight-box"><div class="lbl">Days with activity</div><div class="val">${activeDays}</div></div>
         <div class="highlight-box"><div class="lbl">Top spending category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topSpend ? escapeHtml(topSpend[0]) : '—'}</div><div class="sub">${topSpend ? '≈ ' + fmtUSD(topSpend[1].relUSD) + (s.expenseRelUSD > 0 ? ' · ' + Math.round(topSpend[1].relUSD / s.expenseRelUSD * 100) + '% of spending' : '') : ''}</div></div>
-        <div class="highlight-box"><div class="lbl">Most frequent category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topCat || '—'}</div><div class="sub">${topCat ? catCounts[topCat] + (catCounts[topCat] === 1 ? ' entry' : ' entries') : ''}</div></div>
+        <div class="highlight-box"><div class="lbl">Most frequent category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topCat ? escapeHtml(topCat) : '—'}</div><div class="sub">${topCat ? catCounts[topCat] + (catCounts[topCat] === 1 ? ' entry' : ' entries') : ''}</div></div>
       </div>
     `;
   }
@@ -15748,9 +15755,9 @@
     if(!name) return '';
     const title = escapeHtml(jobTitleAsOf(asOfDate || todayISO()));
     const initial = (myProfile.username || (currentUser && currentUser.email) || '?').trim().charAt(0).toUpperCase();
-    const avatarHtml = myProfile.avatar
-      ? `<img src="${myProfile.avatar}" alt="">`
-      : (initial || '?');
+    const avatarHtml = safeDataUrl(myProfile.avatar)
+      ? `<img src="${escapeHtml(safeDataUrl(myProfile.avatar))}" alt="">`
+      : escapeHtml(initial || '?');
     return `
       <div class="report-user-block">
         <div class="ru-avatar">${avatarHtml}</div>
@@ -15954,7 +15961,7 @@
             <table class="report-table tx-table">
               <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Note</th><th style="text-align:right;">USD</th><th style="text-align:right;">LBP</th></tr></thead>
               <tbody>
-                ${list.map(e=>{ const c = reportTxCells(e); return `<tr><td data-type="${c.typeLabel}${e.note?' · '+escapeHtml(e.note).replace(/"/g,'&quot;'):''}">${e.date}</td><td style="text-transform:capitalize;">${c.typeLabel}</td><td>${c.catHtml}</td><td>${e.note?escapeHtml(e.note):''}</td><td style="text-align:right;">${c.usd}</td><td style="text-align:right;">${c.lbp}</td></tr>`; }).join('')}
+                ${list.map(e=>{ const c = reportTxCells(e); return `<tr><td data-type="${c.typeLabel}${e.note?' · '+escapeHtml(e.note).replace(/"/g,'&quot;'):''}">${escapeHtml(e.date)}</td><td style="text-transform:capitalize;">${c.typeLabel}</td><td>${c.catHtml}</td><td>${e.note?escapeHtml(e.note):''}</td><td style="text-align:right;">${c.usd}</td><td style="text-align:right;">${c.lbp}</td></tr>`; }).join('')}
                 <tr class="total-row"><td colspan="4">Net total (incl. transfers)</td><td style="text-align:right;">${fmtUSD(txTotals.USD)}</td><td style="text-align:right;">${fmtLBP(txTotals.LBP)}</td></tr>
                 ${s.transferCount ? `<tr class="total-row"><td colspan="4">Total transfers sent (${s.transferCount})</td><td style="text-align:right;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferOutLBP)}</td></tr><tr class="total-row"><td colspan="4">Total transfers received</td><td style="text-align:right;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferInLBP)}</td></tr>` : ''}
               </tbody>
