@@ -1,14 +1,15 @@
-// The list of activity types and its form.
 import { askConfirm } from '../../components/confirm.js';
 import { toast } from '../../components/toast.js';
 import { activityTypeById, saveActivityTypes } from '../../domain/activities.js';
 import { icon } from '../../icons/icons.js';
 import { actCalState, renderActivityCalendar } from './calendar.js';
-import { renderOverviewActivities } from '../report/activity-report.js';
 import { addRecord, onPress } from '../../services/add-record.js';
 import { state } from '../../state.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
 import { $ } from '../../utils/format.js';
+import { renderOverviewActivities } from '../overview/activities-card.js';
+
+// The list of activity types and its form.
 
 // Which activity type row (if any) is currently expanded into its
 // inline edit form. Only one row can be in edit mode at a time — opening
