@@ -21,15 +21,21 @@
             <button class="btn small danger-quiet" id="btn-avatar-remove" type="button">Remove photo</button>
           </div>
         </div>
-        <div class="profile-hero-meta">
-          <span class="profile-hero-label">Current job title</span>
-          <span class="profile-hero-name" id="profile-jobtitle-current-display">—</span>
-          <div class="profile-jobtime" id="profile-jobtime" hidden>
-            <span class="profile-hero-label">Time in this job</span>
-            <span class="profile-jobtime-value" id="profile-jobtime-value" translate="no"></span>
-          </div>
-          <button class="profile-hero-history-btn" id="btn-jobtitle-history" type="button">Job title history</button>
+        <div class="profile-hero-meta" id="profile-current-job" hidden>
+          <span class="profile-hero-label">Current job</span>
+          <span class="profile-hero-name" id="profile-job-title" translate="no"></span>
+          <span class="profile-hero-time" id="profile-job-time" translate="no"></span>
         </div>
+      </div>
+      <div class="card" id="jobs-card">
+        <div class="card-head card-head--row">
+          <div>
+            <h2>Jobs</h2>
+            <p>Reports show the job title you had at the time.</p>
+          </div>
+          <button class="btn small primary" id="btn-job-add" type="button"><svg data-icon="add"></svg>Add job</button>
+        </div>
+        <div id="job-list"></div>
       </div>
       <div class="card">
         <h2>Details</h2>
@@ -42,35 +48,6 @@
             <button class="btn small primary" id="btn-username-save" type="button">Save username</button>
           </div>
         </div>
-        <div class="field-row field-row--save">
-          <div class="field">
-            <label for="profile-jobtitle">Job title</label>
-            <input id="profile-jobtitle" maxlength="60" placeholder="e.g. Freelance Designer" type="text" />
-          </div>
-          <div class="field">
-            <label for="profile-jobtitle-date">Effective from</label>
-            <input id="profile-jobtitle-date" type="date" />
-          </div>
-          <div class="field">
-            <button class="btn small primary" id="btn-jobtitle-save" type="button">Save job title</button>
-          </div>
-        </div>
-        <p class="profile-section-hint">
-          Reports use whichever job title was in effect on the dates they cover, so a report for an old period keeps your old title even
-          after you update it here. Back-date "Effective from" if you're logging a title change that already happened.
-        </p>
-        <div class="field-row field-row--save">
-          <div class="field">
-            <label for="profile-jobstart">Job start date</label>
-            <input aria-describedby="profile-jobstart-hint" id="profile-jobstart" type="date" />
-          </div>
-          <div class="field">
-            <button class="btn small primary" id="btn-jobstart-save" type="button">Save start date</button>
-          </div>
-        </div>
-        <p class="profile-section-hint" id="profile-jobstart-hint">
-          The day you started at your current job. Your profile then shows how long you have been there. Clear the date to hide it.
-        </p>
         <div id="profile-info"></div>
       </div>
     </div>

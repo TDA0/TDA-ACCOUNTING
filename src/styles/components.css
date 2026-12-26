@@ -677,7 +677,6 @@ h4 {
 .list-count-chip,
 .bill-asof-chip,
 .cat-group-count,
-.jth-current,
 .adm-you {
   display: inline-flex;
   align-items: center;
@@ -729,7 +728,6 @@ h4 {
 .acct-item,
 .cat-item,
 .acttype-row,
-.jth-row,
 .profile-row,
 .setting,
 .reminder-item {
@@ -744,7 +742,6 @@ h4 {
 .acct-item:last-child,
 .cat-item:last-child,
 .acttype-row:last-child,
-.jth-row:last-child,
 .profile-row:last-child,
 .setting:last-child,
 .reminder-item:last-child {
