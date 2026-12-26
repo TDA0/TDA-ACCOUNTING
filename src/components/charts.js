@@ -1,5 +1,6 @@
 import { $, fmtLBP, fmtUSD } from '../utils/format.js';
 import { escapeHtml } from '../utils/amount-input.js';
+import { renderBarChart } from './bar-chart.js';
 import { relUSD } from '../domain/entry-amounts.js';
 
 // ---------- donut / circle charts ----------
@@ -37,7 +38,7 @@ export function donutChartHtml(byCat, opts={}){
   return `
     <div class="donut-wrap">
       <div class="donut" style="background:conic-gradient(${stops});">
-        <div class="donut-hole"><div class="dh-total">${fmt(total)}</div><div class="dh-lbl">${opts.centerLabel || 'total'}</div></div>
+        <div class="donut-hole"><div class="dh-total${fmt(total).length > 13 ? ' dh-total--long' : ''}">${fmt(total)}</div><div class="dh-lbl">${opts.centerLabel || 'total'}</div></div>
       </div>
       <div class="donut-legend">${legend}</div>
     </div>
@@ -47,30 +48,16 @@ export function donutChartHtml(byCat, opts={}){
 export function renderWeekdayBreakdown(list){
   const wrap = $('stats-weekday');
   if(!wrap) return;
-  const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const totals = [0,0,0,0,0,0,0];
-  let any = false;
   list.filter(e=>e.type==='expense').forEach(e=>{
-    const dow = new Date(e.date+'T00:00:00').getDay();
-    totals[dow] += relUSD(e);
-    any = true;
+    totals[new Date(e.date+'T00:00:00').getDay()] += relUSD(e);
   });
-  if(!any){
-    wrap.innerHTML = '<div class="empty">No expenses in this period yet.</div>';
-    return;
-  }
-  const max = Math.max(1, ...totals);
-  wrap.innerHTML = `
-    <div class="bars bars--short">
-      ${dayNames.map((d,i)=>{
-        const h = Math.max(1, (totals[i]/max)*100);
-        return `
-          <div class="bar-col">
-            <div class="bar-pair"><div class="bar exp" style="height:${h}%;" title="${d}: ${fmtUSD(totals[i])}"></div></div>
-            <div class="bl">${d}</div>
-          </div>
-        `;
-      }).join('')}
-    </div>
-  `;
+  renderBarChart(wrap, {
+    groups: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
+      .map((name, i) => ({ name, label: name.slice(0, 3), values: [totals[i]] })),
+    series: [{ kind: 'exp', name: 'Expenses' }],
+    currency: 'USD',
+    startAt: 'largest',
+    empty: 'No expenses in this period yet.',
+  });
 }

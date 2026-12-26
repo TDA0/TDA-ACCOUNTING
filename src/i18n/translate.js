@@ -18,7 +18,7 @@ const SAME_EVERYWHERE = /\b(?:LBP|USD|PDF|CSV|A4|TDA|JSON|Excel|ID|[KLg])\b/g;
 const PLAIN_PART = `((?:[^A-Za-z]|LBP|USD|\\b(?:${M}|${W})\\b)+?)`;
 const SEPARATORS = [' | ', ' · ', ' — ', ' – '];
 // Amounts, percentages and dates in digits: read left to right in every language.
-const AMOUNT = /\d[\d,]*–\d[\d,]* LBP|1 USD = [\d,]+ LBP|1\$ = [\d,]+(?: LBP)?|\d{4}-\d{2}(?:-\d{2})?|(?<![\d-])[-−+]?(?:\$[\d,]+(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?:%(?: USD| LBP)?| LBP(?:\/[$L])?))|(?<![\d-])[-−+]\d[\d,]*(?:\.\d+)?/g;
+const AMOUNT = /\d[\d,]*–\d[\d,]* LBP|1 USD = [\d,]+ LBP|1\$ = [\d,]+(?: LBP)?|\d{4}-\d{2}(?:-\d{2})?|(?<![\d-])[-−+]?(?:\$[\d,]+(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?:%(?: USD| LBP)?| LBP(?:\/[$L])?))|(?<![\d-])[-−+]\d[\d,]*(?:\.\d+)?(?:[KMB]\b)?/g;
 
 const hasWords = (s) => /[A-Za-z]{2}|e\.g\./.test(s.replace(SAME_EVERYWHERE, ''));
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
