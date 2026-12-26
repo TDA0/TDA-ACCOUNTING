@@ -159,9 +159,9 @@ test('report balances include opening balances, and opening plus change equals c
   await page.selectOption('#rep-scope', 'all');
   await page.click('#btn-generate');
   assert.equal(num(await text(page, '#reportOutput .rpt-hero-usd')), 1250);
-  const side = await page.$$eval('#reportOutput .rpt-hero-side > div', (rows) => rows.map((r) => r.textContent));
-  assert.match(side.find((r) => r.startsWith('Start of period')), /\$1,000\.00/);
-  assert.match(side.find((r) => r.startsWith('Change over the period')), /\+\$250\.00/);
+  const statement = await page.$$eval('#reportOutput .rpt-flow tbody tr', (rows) => rows.map((r) => r.textContent));
+  assert.match(statement.find((r) => r.startsWith('Start of period')), /\$1,000\.00/);
+  assert.match(statement.find((r) => r.startsWith('Change over the period')), /\+\$250\.00/);
 
   await page.selectOption('#rep-scope', 'month');
   await page.fill('#rep-month', '2025-05');
@@ -170,6 +170,32 @@ test('report balances include opening balances, and opening plus change equals c
   // Months before the first entry are still skipped.
   const months = await page.$$eval('#reportOutput .rpt-bal-table .ra-name', (c) => c.map((x) => x.textContent));
   assert.deepEqual(months, ['Mar 2025', 'Apr 2025', 'May 2025']);
+});
+
+test('the statement on a report adds up, also when a month in between is left out', async (t) => {
+  const page = await openApp(t, {
+    accounts: [account('usd1', 'USD', 1000), account('lbp1', 'LBP', 0)],
+    entries: [
+      entry('e1', 'income', 'USD', 300, { accountId: 'usd1', date: '2025-01-10' }),
+      entry('e2', 'expense', 'USD', 40, { accountId: 'usd1', date: '2025-02-02' }),
+      entry('e3', 'expense', 'USD', 60, { accountId: 'usd1', date: '2025-03-02' }),
+      entry('e4', 'transfer', 'USD', 100, { accountId: 'usd1', toAccountId: 'lbp1', toCurrency: 'LBP', toAmount: 8950000, date: '2025-03-05' }),
+    ],
+  });
+  await tab(page, 'report');
+  await page.selectOption('#rep-scope', 'multi');
+  await page.fill('#rep-multi-year', '2025');
+  await page.click('#rep-month-grid .month-chip:nth-child(1)');
+  await page.click('#rep-month-grid .month-chip:nth-child(3)');
+  await page.click('#btn-generate');
+  const rows = await page.$$eval('#reportOutput .rpt-flow:first-of-type tbody tr', (list) => list.slice(0, 8).map((r) => [...r.cells].map((c) => c.textContent)));
+  const usd = Object.fromEntries(rows.map((r) => [r[0].split(' ·')[0], num(r[1])]));
+  assert.deepEqual(usd, {
+    'Start of period': 1000, 'Income & salary': 300, Expenses: -60, Net: 240, 'Transfers & exchanges': -100,
+    'Months not selected': -40, 'Change over the period': 100, 'Balance still available': 1100,
+  });
+  const lbp = rows.map((r) => num(r[2]));
+  assert.deepEqual([lbp[4], lbp[6], lbp[7]], [8950000, 8950000, 8950000]);
 });
 
 test('editing an old entry keeps the default exchange rate', async (t) => {
