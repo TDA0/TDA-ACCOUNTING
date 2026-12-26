@@ -7,6 +7,7 @@ import { failedLoads, lastSynced, markLoadFailed, saveFailed, store } from '../.
 import { $, fmtLBP, fmtUSD, todayISO, setButtonText } from '../../utils/format.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { busySaving, toast } from '../../components/toast.js';
+import { addRecord, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { applyBills, loadAccounts, saveAccounts, saveEntries } from '../../services/records.js';
 import { renderOverviewBills } from '../budgets/budgets.js';
 import { renderReminders } from '../overview/reminders.js';
@@ -333,6 +334,7 @@ function updateBillFormFieldsVisibility(){
   if(dueDayLabel) dueDayLabel.textContent = freq === 'yearly' ? 'Day of month' : 'Due day of month';
 }
 export function resetBillForm(){
+  forgetUnsaved('bill');
   state.editingBillId = null;
   if($('bill-form-title')) $('bill-form-title').textContent = 'New bill';
   if($('btn-bill-add')) setButtonText($('btn-bill-add'), 'Add bill');
@@ -466,7 +468,7 @@ export function setupBills() {
   if($('bill-frequency')) $('bill-frequency').addEventListener('change', updateBillFormFieldsVisibility);
   if($('bill-currency')) $('bill-currency').addEventListener('change', ()=> populateBillAccountSelect($('bill-account').value));
   if($('btn-bill-cancel-edit')) $('btn-bill-cancel-edit').addEventListener('click', resetBillForm);
-  if($('btn-bill-add')) $('btn-bill-add').addEventListener('click', async ()=>{
+  onPress('btn-bill-add', async ()=>{
     const name = $('bill-name').value.trim();
     if(!name){ toast('Enter a bill name', true); return; }
     const amount = rawAmountNumber($('bill-amount').value);
@@ -489,12 +491,10 @@ export function setupBills() {
       const ok = await saveBills('Bill updated');
       if(ok){ resetBillForm(); renderBills(); renderOverviewBills(); renderReminders(); }
     } else {
-      state.bills.push({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+      const ok = await addRecord('bill', BILLS_KEY, v => v, {
         name, frequency, dueDay, dueMonth, currency, amount, category, accountId,
         createdAt: todayISO(), paidPeriods: {}
-      });
-      const ok = await saveBills('Bill added');
+      }, ()=> saveBills('Bill added'));
       if(ok){ resetBillForm(); renderBills(); renderOverviewBills(); renderReminders(); }
     }
   });
