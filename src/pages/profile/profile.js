@@ -5,7 +5,7 @@ import { finishPendingSaves } from '../../services/storage.js';
 import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { totalBalance } from '../bills/bills.js';
-import { currentJobTitle, renderAvatar, renderJobTitleHistory } from './profile-data.js';
+import { currentJobTitle, renderAvatar, renderJobTime, renderJobTitleHistory } from './profile-data.js';
 import { renderGreeting } from '../../layout/greeting.js';
 import { openChangePasswordModal, setAuthTab } from '../auth/auth.js';
 
@@ -17,6 +17,9 @@ export function renderProfile(){
   renderGreeting();
   $('profile-jobtitle').value = currentJobTitle();
   $('profile-jobtitle-date').value = todayISO();
+  $('profile-jobstart').value = myProfile.jobStartDate || '';
+  $('profile-jobstart').max = todayISO();
+  renderJobTime();
   renderJobTitleHistory();
   renderAvatar();
 
