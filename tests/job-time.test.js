@@ -13,9 +13,18 @@ beforeEach(() => { server = new FakeSupabase(); alice = server.addUser(ALICE); }
 after(shutdown);
 
 const openProfile = (page) => clickIn(page, '.tab-btn[data-tab="profile"]');
-const saveStart = (page, date) => submitForm(page, { 'profile-jobstart': date }, 'btn-jobstart-save');
-const shownTime = (page) => page.evaluate(() => document.getElementById('profile-jobtime').hidden ? null : document.getElementById('profile-jobtime-value').textContent);
-const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('accounting:profile')).jobStartDate);
+const withJobs = (jobTitleHistory, more) => ({ 'accounting:profile': JSON.stringify({ username: 'T', avatar: '', jobTitle: '', jobTitleHistory, ...more }) });
+const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('accounting:profile')));
+// The jobs as shown: [title, time, is it the current one], newest first.
+const shown = (page) => page.evaluate(() => [...document.querySelectorAll('.job-row')].map((row) =>
+  [row.querySelector('.job-name span').textContent, row.querySelector('.job-time')?.textContent ?? null, !!row.querySelector('.sync-badge')]));
+const toastText = (page) => textOf(page, '#toast');
+const dialogOpen = (page) => page.locator('#modal-job').isVisible();
+async function saveJob(page, fields) {
+  for (const [id, value] of Object.entries(fields)) await page.fill('#' + id, value);
+  await page.click('#btn-job-save');
+}
+const saved = (page) => until(async () => !(await dialogOpen(page)), 'the job to be saved');
 
 test('years, months and days follow the calendar', () => {
   const between = (from, to) => { const t = jobTime.timeBetween(from, to); return t && [t.years, t.months, t.days]; };
@@ -31,107 +40,187 @@ test('years, months and days follow the calendar', () => {
   assert.equal(jobTime.isRealDate('<b>'), false);
 });
 
-test('each old job ends when the next one starts, or on its own end date', () => {
-  const periods = (history, current, start) => jobTime.jobPeriods(history, current, start, '2026-12-26').map((p) => p && [p.from, p.to]);
-  const [clerk, manager, designer] = [{ date: '2015-03-01' }, { date: '2019-06-01' }, { date: '2023-10-21' }];
-  assert.deepEqual(periods([clerk, manager, designer], 2), [['2015-03-01', '2019-06-01'], ['2019-06-01', '2023-10-21'], ['2023-10-21', '2026-12-26']]);
-  assert.deepEqual(periods([{ ...clerk, endDate: '2018-01-01' }, manager], 1), [['2015-03-01', '2018-01-01'], ['2019-06-01', '2026-12-26']]);
-  assert.deepEqual(periods([clerk, { date: '2026-12-26' }], 1, '2023-10-21'), [['2015-03-01', '2023-10-21'], ['2023-10-21', '2026-12-26']],
-    'a title entered late still counts from the job start date');
-  assert.deepEqual(periods([clerk, designer, { date: '2025-01-01' }], 2, '2023-10-21'),
-    [['2015-03-01', '2023-10-21'], ['2023-10-21', '2025-01-01'], ['2025-01-01', '2026-12-26']], 'a promotion keeps its own date');
-  assert.deepEqual(periods([{ date: '1900-01-01' }, manager], 1), [null, ['2019-06-01', '2026-12-26']], 'an unknown start gives no time');
-  assert.deepEqual(periods([manager, { date: '2027-02-01' }], 0), [['2019-06-01', '2026-12-26'], null], 'a job that has not started');
-  assert.deepEqual(periods([{ date: '<b>' }, { date: '2019-06-01', endDate: 'x' }, designer], 2), [null, null, ['2023-10-21', '2026-12-26']], 'damaged dates give no time');
+test('jobs are worked out from what is already saved', () => {
+  const read = (history, start) => jobTime.readJobs(history, start, '2026-12-26').map((j) => [j.title, j.start, j.end, j.isCurrent]);
+  const e = (date, title, more) => ({ date, title, ...more });
+  const [clerk, manager, designer] = [e('2015-03-01', 'Clerk'), e('2019-06-01', 'Manager'), e('2023-10-21', 'Designer')];
+  assert.deepEqual(read([clerk, manager, designer]), [['Clerk', '2015-03-01', '2019-06-01', false], ['Manager', '2019-06-01', '2023-10-21', false], ['Designer', '2023-10-21', '2026-12-26', true]]);
+  assert.deepEqual(read([{ ...clerk, endDate: '2018-01-01' }, manager])[0], ['Clerk', '2015-03-01', '2018-01-01', false]);
+  assert.deepEqual(read([clerk, e('2026-12-26', 'Designer')], '2023-10-21'), [['Clerk', '2015-03-01', '2023-10-21', false], ['Designer', '2023-10-21', '2026-12-26', true]],
+    'a title saved late still counts from the job start date');
+  assert.deepEqual(read([clerk, designer, e('2025-01-01', 'Lead')], '2023-10-21')[1], ['Lead', '2023-10-21', '2026-12-26', true], 'a promotion does not restart the time');
+  assert.deepEqual(read([designer, e('2026-12-01', 'Designer'), e('2026-12-26', 'Designer')]), [['Designer', '2023-10-21', '2026-12-26', true]], 'the same title saved again is one job');
+  assert.deepEqual(read([e('1900-01-01', 'Designer'), e('2026-12-26', 'Designer')], '2023-10-21'), [['Designer', '2023-10-21', '2026-12-26', true]]);
+  assert.deepEqual(read([e('1900-01-01', 'Clerk'), manager])[0], ['Clerk', null, '2019-06-01', false], 'an unknown start stays unknown');
+  assert.deepEqual(read([manager, e('2027-02-01', 'Lead')]), [['Manager', '2019-06-01', '2026-12-26', true], ['Lead', '2027-02-01', null, false]], 'a job that has not started');
+  assert.equal(jobTime.readJobs([e('<b>', 'x'), e('2019-06-01', 'y', { endDate: 'x' })], undefined, '2026-12-26').some((j) => j.time), false, 'damaged dates give no time');
+  assert.deepEqual(read([], '2023-10-21'), []);
 });
 
-test('the job title history shows the time in each old job, and an end date can be set', async () => {
-  const profile = { username: 'T', avatar: '', jobTitle: '', jobTitleHistory: [{ date: '2015-03-01', title: 'Clerk' }, { date: '2023-10-21', title: 'Designer' }] };
-  const { device, page } = await openSample({ storage: { 'accounting:profile': JSON.stringify(profile) } });
+test('saving a job keeps every title a report showed for the other jobs', () => {
+  const titleOn = (history, day) => (history.findLast((h) => h.date <= day) || history[0]).title;
+  const cases = [
+    [[{ date: '2015-03-01', title: 'Clerk' }, { date: '2025-05-01', title: 'Designer' }, { date: '2026-01-01', title: 'Lead' }], '2023-10-21'],
+    [[{ date: '1900-01-01', title: 'Designer' }, { date: '2026-12-26', title: 'Designer' }], '2023-10-21'],
+    [[{ date: '2015-03-01', title: 'Clerk', endDate: '2016-01-01' }, { date: '2019-06-01', title: 'Clerk' }], undefined],
+  ];
+  for (const [history, start] of cases) {
+    const jobs = jobTime.readJobs(history, start, '2026-12-26');
+    const entries = jobTime.jobEntries(jobs);
+    for (let year = 2010; year <= 2026; year++) for (const day of ['-01-15', '-07-15']) assert.equal(titleOn(entries, year + day), titleOn(history, year + day));
+    const show = (list) => list.map((j) => [j.title, j.start, j.end, j.isCurrent]);
+    assert.deepEqual(show(jobTime.readJobs(entries, undefined, '2026-12-26')), show(jobs), 'and reads back as the same jobs');
+  }
+});
+
+test('opening the page changes nothing that is saved', async () => {
+  const { device, page } = await openSample({ storage: withJobs([{ date: '2015-03-01', title: 'Clerk' }, { date: '2026-12-26', title: 'Designer' }], { jobStartDate: '2023-10-21' }) });
+  const before = await stored(page);
   await openProfile(page);
-  await clickIn(page, '#btn-jobtitle-history');
-  const times = () => page.locator('.jth-time').allTextContents();
-  assert.deepEqual(await times(), ['3 years, 2 months, 5 days', '8 years, 7 months, 20 days']);
-  const setEnd = async (date) => {
-    if (!await page.locator('.jth-edit-end').count()) await page.locator('.jth-row', { hasText: 'Clerk' }).locator('.jth-edit').click();
-    await page.fill('.jth-edit-end', date);
-    await page.click('.jth-save');
-  };
-  const history = () => page.evaluate(() => JSON.parse(localStorage.getItem('accounting:profile')).jobTitleHistory);
-  await setEnd('2014-01-01');
-  assert.deepEqual(await history(), profile.jobTitleHistory, 'an end before the start is refused');
-  await setEnd('2020-03-01');
-  await until(async () => (await history())[0].endDate === '2020-03-01', 'the end date to be saved');
-  assert.deepEqual(await times(), ['3 years, 2 months, 5 days', '5 years']);
-  await setEnd('');
-  await until(async () => !('endDate' in (await history())[0]), 'the end date to go');
+  assert.deepEqual(await shown(page), [['Designer', '3 years, 2 months, 5 days', true], ['Clerk', '8 years, 7 months, 20 days', false]]);
+  assert.equal(await textOf(page, '#profile-job-title'), 'Designer');
+  assert.equal(await textOf(page, '#profile-job-time'), '3 years, 2 months, 5 days');
+  assert.deepEqual(await stored(page), before);
+  await device.close();
+});
+
+test('adding a job ends the one before it, and an older job goes in its place', async () => {
+  const { device, page } = await openSample({ storage: withJobs([]) });
+  await openProfile(page);
+  assert.equal(await page.locator('#profile-current-job').isVisible(), false);
+  await page.click('#btn-job-add');
+  await saveJob(page, { 'job-title': 'Manager' });
+  assert.equal(await toastText(page), 'Enter the start date', 'today is never filled in');
+  await saveJob(page, { 'job-start': '2027-01-01' });
+  assert.equal(await toastText(page), 'The start date cannot be in the future');
+  await saveJob(page, { 'job-start': '2019-06-01' });
+  await saved(page);
+  await page.click('#btn-job-add');
+  await saveJob(page, { 'job-title': 'Designer', 'job-start': '2023-10-21' });
+  await saved(page);
+  await page.click('#btn-job-add');
+  await saveJob(page, { 'job-title': 'Clerk', 'job-start': '2015-03-01', 'job-end': '2014-01-01' });
+  assert.equal(await toastText(page), 'The end date is before the start date');
+  await saveJob(page, { 'job-end': '2018-03-01' });
+  await saved(page);
+  assert.deepEqual(await shown(page), [['Designer', '3 years, 2 months, 5 days', true], ['Manager', '4 years, 4 months, 20 days', false], ['Clerk', '3 years', false]]);
+  assert.deepEqual((await stored(page)).jobTitleHistory.map((h) => [h.date, h.title, h.endDate]),
+    [['2015-03-01', 'Clerk', '2018-03-01'], ['2019-06-01', 'Manager', undefined], ['2023-10-21', 'Designer', undefined]]);
+  assert.equal((await stored(page)).jobTitle, 'Designer');
+  await page.click('#btn-job-add');
+  await saveJob(page, { 'job-title': 'Other', 'job-start': '2023-10-21' });
+  assert.match(await toastText(page), /overlap another job/);
+  await page.click('#btn-job-cancel');
+
+  await page.locator('.job-edit').first().click();
+  await page.click('#btn-job-delete');
+  await page.click('#confirm-ok');
+  await saved(page);
+  assert.deepEqual((await shown(page))[0].filter((v, i) => i !== 1), ['Manager', true], 'the job before it is the current one again');
   assert.deepEqual(page.problems, []);
   await device.close();
 });
 
-test('the start date is saved, shown after a reload, and can be cleared', async () => {
-  const { device, page } = await openSample();
+test('a title change keeps the time in the job running, also after the next job', async () => {
+  const { device, page } = await openSample({ storage: withJobs([{ date: '2023-10-21', title: 'Designer' }]) });
   await openProfile(page);
-  assert.equal(await shownTime(page), null, 'nothing is shown before a date is entered');
-  await saveStart(page, '2027-01-01');
-  assert.equal(await stored(page), undefined, 'a future date is refused');
-  await saveStart(page, '2023-10-21');
-  await until(async () => (await stored(page)) === '2023-10-21', 'the date to be saved');
-  assert.equal(await shownTime(page), '3 years, 2 months, 5 days');
+  await page.click('.job-title-changed');
+  await page.fill('.job-change-title', 'Lead');
+  await page.click('#btn-job-save');
+  assert.match(await toastText(page), /Fill in the new title/);
+  await page.fill('.job-change-date', '2020-01-01');
+  await page.click('#btn-job-save');
+  assert.match(await toastText(page), /must be in order/);
+  await page.fill('.job-change-date', '2025-01-01');
+  await page.click('#btn-job-save');
+  await saved(page);
+  assert.deepEqual(await shown(page), [['Lead', '3 years, 2 months, 5 days', true]]);
+  assert.match(await textOf(page, '.job-earlier'), /Designer/);
+  await page.click('#btn-job-add');
+  await saveJob(page, { 'job-title': 'Director', 'job-start': '2026-10-21' });
+  await saved(page);
+  assert.deepEqual(await shown(page), [['Director', '2 months, 5 days', true], ['Lead', '3 years', false]]);
+  await device.close();
+});
 
-  await page.reload();
-  await clickIn(page, '#auth-skip');
-  await until(async () => (await shownTime(page)) !== null, 'the time after a reload');
+test('an end date ends the current job', async () => {
+  const { device, page } = await openSample({ storage: withJobs([{ date: '2023-10-21', title: 'Designer' }]) });
   await openProfile(page);
-  assert.equal(await page.inputValue('#profile-jobstart'), '2023-10-21');
-  await saveStart(page, '');
-  await until(async () => (await stored(page)) === undefined, 'the date to go');
-  assert.equal(await shownTime(page), null);
-  assert.deepEqual(page.problems, []);
+  await page.click('.job-edit');
+  await saveJob(page, { 'job-end': '2025-10-21' });
+  await saved(page);
+  assert.deepEqual(await shown(page), [['Designer', '2 years', false]]);
+  assert.equal(await page.locator('#profile-current-job').isVisible(), false);
   await device.close();
 });
 
 for (const [lang, expected] of [['ar', '3 سنوات، وشهران، و5 أيام'], ['fr', '3 ans, 2 mois et 5 jours']]) {
-  test(`the time is worded in the chosen language (${lang})`, async () => {
-    const profile = { username: 'T', avatar: '', jobTitle: '', jobTitleHistory: [], jobStartDate: '2023-10-21' };
-    const { device, page } = await openSample({ lang, storage: { 'accounting:profile': JSON.stringify(profile) } });
+  test(`the jobs and their dialog are in the chosen language (${lang})`, async () => {
+    const { device, page } = await openSample({ lang, storage: withJobs([{ date: '1900-01-01', title: '7' }, { date: '2019-06-01', title: '8' }, { date: '2023-10-21', title: '9' }, { date: '2025-01-01', title: '10', sameJob: true }]) });
     await openProfile(page);
-    assert.equal((await shownTime(page)).replace(/\s/g, ' '), expected); // French uses non-breaking spaces
+    assert.equal((await textOf(page, '#profile-job-time')).replace(/\s/g, ' '), expected); // French uses non-breaking spaces
+    // Every wording is looked up in the dictionary, so none may be left as written in the code.
+    const words = async () => (await page.locator('#jobs-card').innerText()) + ' ' + (await page.locator('#modal-job').innerText());
+    await page.click('.job-title-changed');
+    const editing = await words();
+    await page.click('#btn-job-cancel');
+    await page.click('#btn-job-add');
+    assert.doesNotMatch(editing + await words(), /\b(job|title|start|end|before|current|today|save|cancel|delete|remove|changed|edit|not|leave|the)\b/i);
     await device.close();
   });
 }
 
-test('a date saved on one device survives a profile change on another', async () => {
+test('a job saved on one device survives a profile change on another', async () => {
   server.seed(alice.id, { profile: { username: 'Alice', avatar: 'data:,', notifyOptIn: false, jobTitle: '', jobTitleHistory: [] } });
   const [phone, computer] = [await openDevice(server), await openDevice(server)];
   const onPhone = await login(phone, ALICE);
   const onComputer = await login(computer, ALICE);
-  await saveStart(onPhone, '2023-10-21');
-  await until(() => server.value(alice.id, 'profile').jobStartDate === '2023-10-21', 'the phone to save');
+  await openProfile(onPhone);
+  await onPhone.click('#btn-job-add');
+  await saveJob(onPhone, { 'job-title': 'Designer', 'job-start': '2023-10-21' });
+  await until(() => server.value(alice.id, 'profile').jobTitle === 'Designer', 'the phone to save');
   await submitForm(onComputer, { 'profile-username': 'Alice B' }, 'btn-username-save');
   await until(() => server.value(alice.id, 'profile').username === 'Alice B', 'the computer to save');
-  assert.equal(server.value(alice.id, 'profile').jobStartDate, '2023-10-21');
-  await until(async () => (await shownTime(onComputer)) !== null, 'the time on the computer');
+  assert.deepEqual(server.value(alice.id, 'profile').jobTitleHistory, [{ date: '2023-10-21', title: 'Designer', sameJob: false }]);
+  await until(async () => (await shown(onComputer)).length === 1, 'the job on the computer');
   assert.equal(await textOf(onComputer, '#sync-notice-text'), '');
   await phone.close();
   await computer.close();
 });
 
-test('a full backup holds the date, and restoring fills it in only when it is missing', async () => {
-  const profile = (jobStartDate) => ({ 'accounting:profile': JSON.stringify({ username: 'T', avatar: '', jobTitle: '', jobTitleHistory: [], jobStartDate }) });
-  const first = await openSample({ storage: profile('2023-10-21') });
-  const [download] = await Promise.all([first.page.waitForEvent('download'), clickIn(first.page, '#btn-export-full-backup')]);
-  const file = await download.path();
-  assert.equal(JSON.parse(require('node:fs').readFileSync(file, 'utf8')).data.profile.jobStartDate, '2023-10-21');
+test('a job that could not be saved is not shown as saved, and stays in the dialog', async () => {
+  server.seed(alice.id, { profile: { username: 'Alice', avatar: 'data:,', jobTitle: '', jobTitleHistory: [{ date: '2019-06-01', title: 'Manager' }], jobStartDate: '2019-01-01' } });
+  const device = await openDevice(server);
+  const page = await login(device, ALICE);
+  await openProfile(page);
+  const before = server.value(alice.id, 'profile');
+  server.fail = (r) => r.method !== 'GET' && r.key === 'profile' && 'error';
+  await page.click('#btn-job-add');
+  await saveJob(page, { 'job-title': 'Designer', 'job-start': '2023-10-21' });
+  await until(async () => /Could not save/.test(await toastText(page)), 'the message');
+  assert.equal(await dialogOpen(page), true);
+  assert.deepEqual((await shown(page)).map((job) => job[0]), ['Manager']);
+  assert.deepEqual(server.value(alice.id, 'profile'), before);
+  server.fail = null;
+  await page.click('#btn-job-save');
+  await saved(page);
+  assert.deepEqual((await shown(page)).map((job) => job[0]), ['Designer', 'Manager']);
+  await device.close();
+});
 
-  for (const [before, expected] of [[undefined, '2023-10-21'], ['2020-01-01', '2020-01-01']]) {
-    const { device, page } = await openSample({ storage: { ...profile(before), 'accounting:entries': '[]' } });
-    await page.setInputFiles('#backup-import-input', { name: 'backup.json', mimeType: 'application/json', buffer: require('node:fs').readFileSync(file) });
+test('full backups: old ones still restore, and a corrected start date is not undone', async () => {
+  const backup = (profile) => Buffer.from(JSON.stringify({ schema: 'tda-accounting-backup', app: 'TDA Accounting', exportedAt: '2026-12-01T00:00:00Z', version: 1, data: { profile } }));
+  const old = { username: 'T', jobTitle: 'Designer', jobTitleHistory: [{ date: '2015-03-01', title: 'Clerk' }, { date: '2024-01-01', title: 'Designer' }], jobStartDate: '2023-10-21' };
+  for (const [here, expected] of [
+    [[], [['Designer', '3 years, 2 months, 5 days', true], ['Clerk', '8 years, 7 months, 20 days', false]]],
+    [[{ date: '2022-12-26', title: 'Designer', sameJob: false }], [['Designer', '4 years', true], ['Clerk', '7 years, 9 months, 25 days', false]]],
+  ]) {
+    const { device, page } = await openSample({ storage: withJobs(here) });
+    await page.setInputFiles('#backup-import-input', { name: 'backup.json', mimeType: 'application/json', buffer: backup(old) });
     await until(() => page.locator('#modal-import-preview').isVisible(), 'the preview');
     await clickIn(page, '#import-preview-confirm');
     await until(async () => !(await page.locator('#modal-import-preview').isVisible()), 'the restore');
-    assert.equal(await stored(page), expected);
+    assert.deepEqual(await shown(page), expected);
     await device.close();
   }
-  await first.device.close();
 });

@@ -57,20 +57,6 @@ export function jobTitleAsOf(dateStr){
 export function currentJobTitle(){
   return jobTitleAsOf(todayISO());
 }
-export function upsertJobTitleHistory(dateStr, title, endDate){
-  const hist = myProfile.jobTitleHistory;
-  const existing = hist.find(h=> h.date === dateStr);
-  const entry = existing || {date:dateStr};
-  entry.title = title;
-  if(endDate) entry.endDate = endDate;
-  else if(endDate === '') delete entry.endDate; // not given: keep it
-  if(!existing) hist.push(entry);
-  sortJobTitleHistory();
-  myProfile.jobTitle = currentJobTitle();
-}
-// Which history entry (by original date) is currently open for inline
-// editing in the history modal, if any.
-state.jthEditingDate = null;
 export async function saveProfile(successMsg){
   busySaving();
   try{
