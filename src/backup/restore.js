@@ -9,6 +9,7 @@ import { BACKUP_SCHEMA } from './full-backup.js';
 import { toast } from '../components/toast.js';
 import { saveAccounts, saveBudgets, saveCategories, saveEntries, saveRecurring, saveReminderPrefs } from '../services/records.js';
 import { saveActivityRecords, saveActivityTypes } from '../domain/activities.js';
+import { isRealDate } from '../domain/job-time.js';
 import { renderBills, saveBills } from '../pages/bills/bills.js';
 import { renderBudgets } from '../pages/budgets/budgets.js';
 import { saveProfile, sortJobTitleHistory } from '../pages/profile/profile-data.js';
@@ -97,6 +98,7 @@ function processBackupFile(parsed){
     if(!myProfile.username && incomingProfile.username) profileFill.username = incomingProfile.username;
     if(!myProfile.avatar && incomingProfile.avatar) profileFill.avatar = incomingProfile.avatar;
     if(!myProfile.jobTitle && incomingProfile.jobTitle) profileFill.jobTitle = incomingProfile.jobTitle;
+    if(!myProfile.jobStartDate && isRealDate(incomingProfile.jobStartDate)) profileFill.jobStartDate = incomingProfile.jobStartDate;
   }
   const settingsFill = {};
   if(incomingSettings){
@@ -240,6 +242,7 @@ export function setupRestore() {
     if(p.profileFill.username){ myProfile.username = p.profileFill.username; profileChanged = true; }
     if(p.profileFill.avatar){ myProfile.avatar = p.profileFill.avatar; profileChanged = true; }
     if(p.profileFill.jobTitle && !myProfile.jobTitle){ myProfile.jobTitle = p.profileFill.jobTitle; profileChanged = true; }
+    if(p.profileFill.jobStartDate){ myProfile.jobStartDate = p.profileFill.jobStartDate; profileChanged = true; }
     if(p.settingsFill.exchangeRate){ state.currentExchangeRate = p.settingsFill.exchangeRate; }
     if(p.settingsFill.fuelPrices){
       Object.assign(fuelPrices, p.settingsFill.fuelPrices);
