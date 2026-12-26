@@ -6,52 +6,15 @@ import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { totalBalance } from '../bills/bills.js';
 import { currentJobTitle, renderAvatar, renderJobTitleHistory } from './profile-data.js';
+import { renderGreeting } from '../../layout/greeting.js';
 import { openChangePasswordModal, setAuthTab } from '../auth/auth.js';
 
 // ---------- profile ----------
-// ---------- header greeting ----------
-// Picks a time-of-day appropriate phrase at random from a small pool
-// (so it doesn't say the exact same thing every visit), pairs it with
-// the user's name, and shows the current clock time in small text
-// next to it. The phrase itself is only re-rolled when the greeting
-// is re-rendered (login, profile load, username change) — the clock
-// portion alone ticks forward on its own timer below.
-const HEADER_GREETING_POOLS = {
-  morning: ['Good morning', 'Morning', 'Rise and shine', 'Hello, early bird'],
-  afternoon: ['Good afternoon', 'Afternoon', 'Hey there'],
-  evening: ['Good evening', 'Evening', 'Hi there'],
-  night: ['Up late?', 'Still awake?', 'Burning the midnight oil?', 'Night owl mode']
-};
-let headerGreetingTimer = null;
-function pickHeaderGreeting(hour){
-  let pool;
-  if(hour >= 5 && hour < 12) pool = HEADER_GREETING_POOLS.morning;
-  else if(hour >= 12 && hour < 17) pool = HEADER_GREETING_POOLS.afternoon;
-  else if(hour >= 17 && hour < 21) pool = HEADER_GREETING_POOLS.evening;
-  else pool = HEADER_GREETING_POOLS.night;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-function renderHeaderGreeting(){
-  const el = $('header-eyebrow');
-  if(!el) return;
-  const now = new Date();
-  const name = (myProfile.username || (state.currentUser && state.currentUser.email ? state.currentUser.email.split('@')[0] : '') || '').trim();
-  const phrase = pickHeaderGreeting(now.getHours());
-  const text = name ? `<span>${phrase}${phrase.endsWith('?') ? '' : ','}</span> <bdi translate="no">${escapeHtml(name)}</bdi>` : phrase;
-  const time = now.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-  el.innerHTML = `<span class="hdr-greeting-text">${text}</span><span class="hdr-greeting-time">${time}</span>`;
-  if(headerGreetingTimer) clearInterval(headerGreetingTimer);
-  headerGreetingTimer = setInterval(()=>{
-    const timeEl = el.querySelector('.hdr-greeting-time');
-    if(timeEl) timeEl.textContent = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-  }, 30000);
-}
-
 export function renderProfile(){
   const info = $('profile-info');
   const actions = $('profile-account-actions');
   $('profile-username').value = myProfile.username || '';
-  renderHeaderGreeting();
+  renderGreeting();
   $('profile-jobtitle').value = currentJobTitle();
   $('profile-jobtitle-date').value = todayISO();
   renderJobTitleHistory();
