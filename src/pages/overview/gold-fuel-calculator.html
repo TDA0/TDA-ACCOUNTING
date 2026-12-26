@@ -1,0 +1,44 @@
+<details class="card ov-collapsible" id="ov-goldfuel-calc-card">
+  <summary>Gold and fuel calculator</summary>
+  <div class="ov-collapsible-body">
+    <p class="hint">Type in a quantity and get the price, using the live gold rate and the fuel prices saved above.</p>
+    <div class="scope-toggle" id="calc-type-toggle">
+      <button class="on" data-type="gold">Gold</button>
+      <button data-type="fuel">Fuel</button>
+    </div>
+    <div class="conv-row" id="calc-gold-row">
+      <div class="field">
+        <label for="calc-gold-karat">Karat</label>
+        <select id="calc-gold-karat">
+          <option value="k24">24K (pure)</option>
+          <option value="k22">22K</option>
+          <option selected="" value="k21">21K</option>
+          <option value="k18">18K</option>
+          <option value="k14">14K</option>
+          <option value="k10">10K</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="calc-gold-grams">Grams</label>
+        <input autocomplete="off" id="calc-gold-grams" inputmode="decimal" placeholder="e.g. 5" type="text" />
+      </div>
+    </div>
+    <div class="conv-row" id="calc-fuel-row" style="display: none">
+      <div class="field">
+        <label for="calc-fuel-type">Fuel type</label>
+        <select id="calc-fuel-type">
+          <option value="octane95">95 Octane</option>
+          <option value="octane98">98 Octane</option>
+          <option value="diesel">Diesel</option>
+          <option value="gas">Cooking gas</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="calc-fuel-qty" id="calc-fuel-qty-label">Liters</label>
+        <input autocomplete="off" id="calc-fuel-qty" inputmode="decimal" placeholder="e.g. 20" type="text" />
+      </div>
+    </div>
+    <div class="conv-result" id="calc-result">≈ $0.00</div>
+    <div class="status-line" id="calc-status" role="status"></div>
+  </div>
+</details>

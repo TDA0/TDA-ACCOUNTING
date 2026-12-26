@@ -8,9 +8,6 @@ import { saveBudgets } from '../../services/records.js';
 import { computeBudgetStatus, currentMonthExpenseTotals } from '../../domain/budget-status.js';
 import { renderDashboardBudgets } from '../overview/budgets-card.js';
 
-// The Overview page still imports this from here.
-export { renderDashboardBudgets } from '../overview/budgets-card.js';
-
 // ---------- budgeting ----------
 export function budgetLineHtml(currency, st){
   const barClass = st.over ? 'over' : (st.pct >= 90 ? 'warn' : '');

@@ -1,9 +1,9 @@
 import { MONTH_NAMES } from '../../state.js';
 import { $, fmtLBP, fmtUSD, isoLocal, todayISO } from '../../utils/format.js';
-import { relLBP, relUSD } from '../overview/gold-fuel-calculator.js';
 import { computeStats, filterEntries, statBoxesHtml } from '../../domain/statistics.js';
 import { byAccountToNamed, categoryBarsHtml, categoryTableHtml, extraInsightsHtml, pctChangeHtml } from './insights.js';
 import { donutChartHtml, renderWeekdayBreakdown } from '../../components/charts.js';
+import { relLBP, relUSD } from '../../domain/entry-amounts.js';
 
 // ---------- stats tab ----------
 let statsScope = 'day';

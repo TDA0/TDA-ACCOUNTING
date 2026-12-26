@@ -1,6 +1,6 @@
 import { $, fmtLBP, fmtUSD } from '../utils/format.js';
-import { relUSD } from '../pages/overview/gold-fuel-calculator.js';
 import { escapeHtml } from '../utils/amount-input.js';
+import { relUSD } from '../domain/entry-amounts.js';
 
 // ---------- donut / circle charts ----------
 // Eight validated hues in a fixed order (see tokens.css), then a neutral grey for "Other".

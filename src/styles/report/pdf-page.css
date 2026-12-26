@@ -1,0 +1,68 @@
+/* ---------- One PDF page ---------- */
+.pdf-sheet {
+  position: relative;
+  overflow: hidden;
+}
+.pdf-sheet-clip {
+  position: absolute;
+  overflow: hidden;
+}
+.pdf-sheet .report-doc,
+.pdf-sheet .rpt-cover {
+  background: transparent;
+}
+.pdf-export .rpt-cover {
+  padding-top: 0;
+}
+.pdf-export .rpt-brand {
+  display: none; /* drawn by the page itself, see .pdf-sheet-head */
+}
+.pdf-sheet-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: var(--deep);
+}
+.pdf-sheet-head,
+.pdf-sheet-foot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+.pdf-sheet-head {
+  top: 8mm;
+  padding-bottom: 2mm;
+  border-bottom: 1px solid var(--line);
+}
+.pdf-sheet-head > :first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.pdf-sheet-head svg {
+  display: block;
+  flex: none;
+}
+.pdf-sheet-head--cover {
+  border-color: transparent;
+  color: var(--on-deep-soft);
+}
+.pdf-sheet-head--cover > :first-child {
+  color: var(--on-deep);
+  font-size: 13px;
+}
+.pdf-sheet-foot {
+  bottom: 6mm;
+}
+.pdf-pgbreak {
+  display: block;
+}
