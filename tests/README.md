@@ -10,6 +10,7 @@
 | `greeting.test.js` | The Overview greeting suits the time and language, and shows the username as plain text |
 | `files.test.js` | PDF report, Excel, CSV and full backup downloads |
 | `data-safety.test.js` | Saved records are never lost or mixed: failed load, change of user, two devices |
+| `adding-records.test.js` | Every Add form stores a record exactly once: failed save and retry, lost reply, double press |
 | `money-figures.test.js` | Balances, opening balances, exchange rates, bill payments, recurring rules |
 | `job-time.test.js` | Time in the current and old jobs: calendar maths, saving, languages, two devices, backup |
 | `money-saving.test.js` | The same records reach the database correctly, also with a failed save |

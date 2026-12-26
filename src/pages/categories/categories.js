@@ -1,8 +1,9 @@
 import { icon } from '../../icons/icons.js';
-import { state } from '../../state.js';
+import { CATS_KEY, state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
+import { storedList } from '../../services/add-record.js';
 import { saveBudgets, saveCategories, saveEntries, saveRecurring } from '../../services/records.js';
 import { saveBills } from '../bills/bills.js';
 import { populateCategories } from '../entry/entry-form.js';
@@ -132,7 +133,13 @@ async function addCategory(kind){
     return;
   }
   arr.push(name);
-  const ok = await saveCategories('Category added');
+  let ok = await saveCategories('Category added');
+  if(!ok){
+    // Take the name off the page again, unless it did get stored.
+    const lists = kind === 'expense' ? 'EXPENSE_CATS' : 'INCOME_CATS';
+    ok = storedList(CATS_KEY, v => v[kind]).includes(name);
+    if(!ok) state[lists] = state[lists].filter(c => c !== name);
+  }
   if(ok){
     inputEl.value = '';
     renderCategoryLists();
