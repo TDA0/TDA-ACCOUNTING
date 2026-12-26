@@ -31,7 +31,7 @@ npm run dev
 
 ```
 index.html            page shell; pulls in the HTML files below
-public/               icon and web manifest
+public/               web manifest and app icons (made by `npm run icons`)
 src/
   main.js, app.js     start-up order, loading the account's data
   state.js            the data every page shares
@@ -44,17 +44,20 @@ src/
   services/           storage and sync, sign-in checks, records
   backup/             CSV, Excel, full backup, restore
   i18n/               languages
-  icons/, styles/     icons; design tokens, components, page styles, report print styles
+  icons/, styles/     icons and logo; design tokens, components, page styles, report print styles
 supabase/           server function and database changes
 tests/                see tests/README.md
 ```
 
-Two tags are expanded at build time: `<!-- include src/pages/bills/bills.html -->` and `<svg data-icon="bills"></svg>`.
+Three tags are expanded at build time: `<!-- include src/pages/bills/bills.html -->`, `<svg data-icon="bills"></svg>` and `<svg data-logo></svg>`.
+
+The logo is drawn once, in `src/icons/logo.js`. After changing it, run `npm run icons` and commit the files it writes to `public/`.
 
 ## Rules to keep
 
 - **Saved data on screen** goes through `escapeHtml` (text and attributes), `safeDataUrl` (photos, receipts) or `safeColor` (colours). Amounts go through `fmtUSD` and `fmtLBP`.
 - **A new saved list** must be added to `syncedDocs`, so changes from another device are merged. When loading fails, call `markLoadFailed`; never reset the data. When saving fails, call `saveFailed`.
+- **A form that adds a record** uses `addRecord` and `onPress` from `services/add-record.js`, so a retry or a double press never stores it twice.
 - **Exchange rates** are stored on each entry. Changing today's rate never changes past entries.
 - **Notifications** are read only through the `my_notifications()` database function.
 

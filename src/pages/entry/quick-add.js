@@ -1,3 +1,5 @@
+import { isRunning, onPress } from '../../services/add-record.js';
+import { finishPendingSaves } from '../../services/storage.js';
 import { state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
@@ -88,13 +90,16 @@ export function setupQuickAdd() {
 
   $('qa-amount').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter'){ ev.preventDefault(); $('qa-save').click(); } });
 
-  $('qa-save').addEventListener('click', ()=>{
+  onPress('qa-save', async ()=>{
     const amount = rawAmountNumber($('qa-amount').value);
     if(!amount || amount <= 0){
       toast('Enter an amount greater than 0', true);
       $('qa-amount').focus();
       return;
     }
+    // Both share one form, so let an entry that is still being saved finish.
+    if(isRunning('btn-add')) await finishPendingSaves();
+    if(isRunning('btn-add')){ toast('The last entry is still being saved. Try again in a moment', true); return; }
     resetForm(true);
     setType(qaType);
     $('f-date').value = todayISO();
