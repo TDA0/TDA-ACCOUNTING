@@ -153,3 +153,31 @@
 .cat-group-count {
   color: var(--ink-soft);
 }
+
+/* Linking entries to accounts */
+#link-form,
+#link-undo-row {
+  display: grid;
+  gap: var(--s4);
+}
+#link-form[hidden],
+#link-undo-row[hidden] {
+  display: none;
+}
+.link-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s4);
+  padding-block: var(--s2);
+  border-block-end: 1px solid var(--line);
+}
+.link-preview-row .acct-name {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+.link-figure {
+  flex: 1 1 210px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
