@@ -1,0 +1,116 @@
+/* Design tokens: the only place colours, sizes and type are defined.
+   Components read the semantic names below and never a raw colour. */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg: #f3f6f3;
+  --surface: #ffffff;
+  --surface-sunken: #eaf0ec;
+  --surface-hover: #f3f7f4;
+  --line: #d5dfd9;
+  --line-strong: #75877e; /* control outlines: 3:1 against --surface */
+
+  /* Text */
+  --ink: #11211a;
+  --ink-soft: #4b5e55;
+  --link: #0f5c45;
+
+  /* Brand: evergreen carries navigation and the balance, marigold marks "add" and "you are here" */
+  --brand: #0f5c45;
+  --brand-hover: #0b4836;
+  --on-brand: #ffffff;
+  --deep: #0b3529;
+  --deep-raised: #164a3a;
+  --on-deep: #ffffff;
+  --on-deep-soft: #b9d0c6;
+  --accent: #f5b82e;
+  --accent-hover: #e6a617;
+  --on-accent: #1d1a05;
+
+  /* Money direction. Always paired with a sign or a word, never colour alone. */
+  --in: #0a6b51;
+  --in-soft: #dcf1e9;
+  --out: #a83c10;
+  --out-soft: #fbe6dc;
+  --move: #2b559b;
+  --move-soft: #e2eaf8;
+
+  /* Status */
+  --danger: #b3261e;
+  --danger-hover: #93201a;
+  --danger-soft: #fbe5e3;
+  --on-danger: #ffffff;
+  --warn: #7a5200;
+  --warn-soft: #fdf0cd;
+
+  /* Chart marks */
+  --chart-in: #007a59;
+  --chart-out: #e4703a;
+  --chart-track: #dde7e1;
+
+  /* Type: one family covers Latin and Arabic, so all three languages match */
+  --font: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: clamp(1.5rem, 1.3rem + 0.9vw, 1.9rem);
+  --text-figure: clamp(2.25rem, 1.7rem + 2.6vw, 3.5rem);
+
+  /* Space: a 4px scale */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  --radius-s: 6px;
+  --radius: 10px;
+  --radius-l: 16px;
+  --radius-full: 999px;
+
+  --control: 44px;
+  --shadow-pop: 0 12px 32px rgb(9 30 22 / 0.18);
+  --speed: 140ms;
+
+  --sidebar: 236px;
+  --topbar: 56px;
+  --bottombar: 60px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c1512;
+  --surface: #14211c;
+  --surface-sunken: #1b2c25;
+  --surface-hover: #192821;
+  --line: #2a3d35;
+  --line-strong: #71897e;
+  --ink: #e9f1ed;
+  --ink-soft: #a5b8af;
+  --link: #7fd3b6;
+  --brand: #7fd3b6;
+  --brand-hover: #9ae0c8;
+  --on-brand: #06231a;
+  --deep: #0a2a20;
+  --deep-raised: #154234;
+  --in: #74d3b2;
+  --in-soft: #143a2e;
+  --out: #ffa67e;
+  --out-soft: #44261a;
+  --move: #a3c1f5;
+  --move-soft: #1f2f4d;
+  --danger: #ffaaa2;
+  --danger-hover: #ffc1bb;
+  --danger-soft: #472120;
+  --on-danger: #3b0906;
+  --warn: #f3cb6b;
+  --warn-soft: #3d3010;
+  --chart-in: #1fa07c;
+  --chart-out: #e0703c;
+  --chart-track: #24372f;
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
+}

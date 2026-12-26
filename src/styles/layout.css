@@ -1,0 +1,191 @@
+/* App frame. Phone first: 56px top bar and a bottom bar.
+   From 1000px the bottom bar is replaced by a full-height side menu. */
+.app {
+  min-height: 100dvh;
+}
+.topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  height: var(--topbar);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding-inline: var(--s4) var(--s2);
+  background: var(--deep);
+  color: var(--on-deep);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-weight: 600;
+  font-size: var(--text-lg);
+}
+.brand__mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.save-state {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--text-xs);
+  color: var(--on-deep-soft);
+}
+/* Pages fill the space beside the menu and never stretch their rows */
+.page {
+  width: 100%;
+  align-content: start;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: var(--s5) var(--s4) calc(var(--bottombar) + var(--s6) + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  gap: var(--s5);
+}
+.page__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3) var(--s4);
+}
+.columns {
+  display: grid;
+  gap: var(--s5);
+  align-items: start;
+}
+.side-nav {
+  display: none;
+}
+.bottom-nav {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--surface);
+  border-block-start: 1px solid var(--line);
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+}
+.bottom-nav button {
+  height: var(--bottombar);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.bottom-nav [aria-current="page"] {
+  color: var(--brand);
+  font-weight: 600;
+}
+.bottom-nav .bottom-nav__add {
+  color: var(--ink);
+}
+.bottom-nav__add .icon {
+  width: 40px;
+  height: 28px;
+  padding: 4px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.nav-group + .nav-group {
+  margin-block-start: var(--s4);
+}
+.nav-group__label {
+  padding: 0 var(--s3) var(--s1);
+  font-size: var(--text-xs);
+  color: var(--on-deep-soft);
+}
+.nav-item {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding-inline: var(--s3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--on-deep);
+  text-align: start;
+  transition: background var(--speed);
+}
+.nav-item:hover {
+  background: var(--deep-raised);
+}
+.nav-item[aria-current="page"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+/* Phone and tablet menu sheet: all pages, grouped, opened from "More" */
+.nav-sheet {
+  width: min(100%, 520px);
+  max-width: none;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  padding: var(--s5) var(--s4);
+  border: 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  background: var(--deep);
+  color: var(--on-deep);
+}
+.nav-sheet .nav-item {
+  min-height: var(--control);
+}
+.nav-sheet::backdrop,
+.dialog::backdrop {
+  background: rgb(4 18 13 / 0.55);
+}
+@media (min-width: 700px) {
+  .page {
+    padding-inline: var(--s5);
+  }
+  .columns--even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1000px) {
+  .app {
+    display: grid;
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+  }
+  .topbar,
+  .bottom-nav {
+    display: none;
+  }
+  .side-nav {
+    position: sticky;
+    inset-block-start: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+    padding: var(--s5) var(--s3) var(--s4);
+    background: var(--deep);
+    color: var(--on-deep);
+  }
+  .side-nav .brand {
+    padding-inline: var(--s3);
+  }
+  .side-nav .save-state {
+    margin: auto 0 0;
+    padding-inline: var(--s3);
+  }
+  .page {
+    padding: var(--s6);
+  }
+  .columns--main {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  }
+}
