@@ -151,7 +151,7 @@ export function renderList(){
       ? `${escapeHtml(acctName(e.accountId, e.currency))} → ${escapeHtml(acctName(e.toAccountId, e.toCurrency || e.currency))}`
       : escapeHtml(e.category);
     const amtHtml = isTransfer && e.toCurrency && e.toCurrency !== e.currency
-      ? `${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)} → ${e.toCurrency === 'USD' ? fmtUSD(e.toAmount) : fmtLBP(e.toAmount)}`
+      ? `<span>${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</span> <span>→ ${e.toCurrency === 'USD' ? fmtUSD(e.toAmount) : fmtLBP(e.toAmount)}</span>`
       : (e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount));
     // For non-transfer entries, show the converted value in the other
     // currency plus the rate actually used for THIS transaction — the
@@ -162,13 +162,18 @@ export function renderList(){
       : '';
     return `
     <div class="ledger-row" data-id="${escapeHtml(e.id)}">
-      <div class="lr-date num">${escapeHtml(e.date)}</div>
-      <span class="lr-tag ${escapeHtml(e.type)}">${isTransfer ? 'transfer' : escapeHtml(e.type)}</span>
-      <div class="lr-cat">
-        <div class="t" data-saved>${titleHtml}</div>
-        ${e.note ? `<div class="n" translate="no">${escapeHtml(e.note)}</div>` : ''}
+      <div class="lr-top">
+        <div class="lr-cat">
+          <div class="t" data-saved>${titleHtml}</div>
+          ${e.note ? `<div class="n" translate="no">${escapeHtml(e.note)}</div>` : ''}
+        </div>
+        <div class="lr-amt ${escapeHtml(e.type)}">${amtHtml}</div>
       </div>
-      <div class="lr-amt ${escapeHtml(e.type)}">${amtHtml}${convertedHtml}</div>
+      <div class="lr-sub">
+        <span class="lr-tag ${escapeHtml(e.type)}">${isTransfer ? 'transfer' : escapeHtml(e.type)}</span>
+        <div class="lr-date num">${escapeHtml(e.date)}</div>
+        ${convertedHtml}
+      </div>
       <div class="lr-actions">
         ${e.receipt ? `<button aria-label="View receipt" class="btn icon quiet view-receipt-btn" data-id="${escapeHtml(e.id)}" title="View receipt">${icon('bills')}</button>` : ''}
         ${e.id === state.expandedEntryId ? `

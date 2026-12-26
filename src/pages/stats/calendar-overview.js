@@ -15,24 +15,22 @@ function calFmt(n, currency){
   // Compact formatting so large totals still fit inside a small
   // calendar cell (e.g. 1,500,000 LBP -> 1.5M LBP).
   const abs = Math.abs(n);
-  if(currency === 'USD'){
-    if(abs >= 1000000) return (n/1000000).toFixed(2).replace(/\.00$/,'') + 'M';
-    if(abs >= 1000) return (n/1000).toFixed(1).replace(/\.0$/,'') + 'K';
-    return fmtUSD(n);
+  for(const [size, unit] of [[1e9,'B'],[1e6,'M'],[1e3,'K']]){
+    if(abs < size) continue;
+    const digits = abs >= size*100 ? 0 : (abs >= size*10 || unit === 'K') ? 1 : 2;
+    return (n/size).toFixed(digits).replace(/\.0+$/,'') + unit;
   }
-  if(abs >= 1000000) return (n/1000000).toFixed(2).replace(/\.00$/,'') + 'M';
-  if(abs >= 1000) return (n/1000).toFixed(1).replace(/\.0$/,'') + 'K';
-  return fmtLBP(n);
+  return currency === 'USD' ? fmtUSD(n) : fmtLBP(n);
 }
 
 function renderCalendarDayGrid(){
   const y = calState.year, m = calState.month, cur = calState.currency;
   const first = new Date(y, m, 1);
-  const startOffset = first.getDay();
+  const startOffset = (first.getDay() + 6) % 7; // Monday first, like the activity calendar
   const daysInMonth = new Date(y, m+1, 0).getDate();
   const todayStr = todayISO();
 
-  const weekdayLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const weekdayLabels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   let cellsHtml = weekdayLabels.map(w=>`<div class="cal-weekday">${w}</div>`).join('');
   for(let i=0;i<startOffset;i++) cellsHtml += `<div class="cal-cell empty"></div>`;
 
@@ -48,10 +46,11 @@ function renderCalendarDayGrid(){
     cellsHtml += `
       <div class="cal-cell${hasData ? ' has-data' : ''}${isToday ? ' today' : ''}" data-date="${dateStr}"${hasData ? ' role="button" tabindex="0"' : ''} data-net="${Number(net)||0}" data-count="${list.length}">
         <span class="cn">${day}</span>
-        ${hasData ? `<span class="cv ${valClass}">${calFmt(net, cur).replace(/\.\d\d$/, '<span class="cents">$&</span>')}</span>` : ''}
+        ${hasData ? `<span class="cv ${valClass || 'zero'}">${calFmt(net, cur).replace(' LBP', '').replace(/\.\d\d$/, '<span class="cents">$&</span>')}</span>` : ''}
       </div>
     `;
   }
+  for(let i=startOffset+daysInMonth; i%7; i++) cellsHtml += `<div class="cal-cell empty"></div>`;
   $('cal-grid-wrap').innerHTML = `<div class="cal-grid">${cellsHtml}</div>`;
   $('cal-title').textContent = MONTH_NAMES[m] + ' ' + y;
   $('cal-grid-wrap').querySelectorAll('.cal-cell.has-data').forEach(cell=>{

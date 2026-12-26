@@ -10,7 +10,7 @@ const SITE = path.join(__dirname, '..', '..', 'dist-test');
 const { siteFile } = require('../support/site-files');
 
 // Runs in the page instead of the supabase-js library.
-function installFakeSupabase({ user, kv, notifications, admin, users, userEntries }){
+function installFakeSupabase({ user, kv, notifications, admin, users, userEntries, answers: custom, banInfo }){
   window.__calls = [];
   window.__tracked = [];
   window.__rpcs = [];
@@ -19,6 +19,12 @@ function installFakeSupabase({ user, kv, notifications, admin, users, userEntrie
     whoami: () => ({ isAdmin: !!admin }),
     list_users: () => ({ users }),
     get_user_data: () => ({ entries: userEntries })
+  };
+  // Per-action replies as data, taken one by one; the last one repeats.
+  const reply = (action) => {
+    const list = custom && custom[action];
+    if(!list) return answers[action] ? answers[action]() : {};
+    return list.length > 1 ? list.shift() : list[0];
   };
   const query = (table) => {
     window.__tables.push(table);
@@ -43,17 +49,20 @@ function installFakeSupabase({ user, kv, notifications, admin, users, userEntrie
   window.__presence = presence;
   const client = {
     from: query,
-    rpc: async (name) => { window.__rpcs.push(name); return { data: name === 'my_notifications' ? notifications : null, error: null }; },
+    rpc: async (name) => { window.__rpcs.push(name); return { data: { my_notifications: notifications, my_ban_info: banInfo }[name] ?? null, error: null }; },
     functions: {
       invoke: async (_name, { body }) => {
         window.__calls.push(body);
-        return { data: answers[body.action] ? answers[body.action]() : {}, error: null };
+        const data = reply(body.action);
+        // supabase-js reports any other status as a generic error holding the response.
+        if(data.status) return { data: null, error: { message: 'non-2xx', context: { json: async () => data.body } } };
+        return { data, error: null };
       }
     },
     auth: {
       onAuthStateChange(){},
       getSession: async () => ({ data: { session: { user, access_token: 'a', refresh_token: 'r' } } }),
-      getUser: async () => ({ data: { user }, error: null }),
+      getUser: async () => (window.__banned ? { data: { user: null }, error: { message: 'User is banned' } } : { data: { user }, error: null }),
       signOut: async () => ({ error: null })
     },
     channel(_name, options){
