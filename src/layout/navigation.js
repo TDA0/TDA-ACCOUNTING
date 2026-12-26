@@ -14,6 +14,7 @@ import { renderCalendar } from '../pages/stats/calendar-overview.js';
 import { renderOverview } from '../pages/overview/overview.js';
 import { renderTracker } from '../pages/calendar/day-dialogs.js';
 import { renderSettings } from '../pages/settings/settings.js';
+import { changeGreeting } from './greeting.js';
 import { renderProfile } from '../pages/profile/profile.js';
 
 // ---------- responsive menu ----------
@@ -64,7 +65,7 @@ export function setupNavigation() {
     if(btn.dataset.tab === 'list') renderList();
     if(btn.dataset.tab === 'stats'){ renderStats(); renderCalendar(); }
     if(btn.dataset.tab === 'tracker') renderTracker();
-    if(btn.dataset.tab === 'overview') renderOverview();
+    if(btn.dataset.tab === 'overview'){ changeGreeting(); renderOverview(); }
     if(btn.dataset.tab === 'categories') renderCategoryLists();
     if(btn.dataset.tab === 'accounts') renderAccountList();
     if(btn.dataset.tab === 'budgets') renderBudgets();
