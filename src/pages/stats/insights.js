@@ -1,6 +1,7 @@
 import { fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
-import { accountNameOf, relLBP, relUSD } from '../overview/gold-fuel-calculator.js';
 import { escapeHtml } from '../../utils/amount-input.js';
+import { accountNameOf } from '../../domain/balances.js';
+import { relLBP, relUSD } from '../../domain/entry-amounts.js';
 
 // ---------- extra insight boxes (top category, trend vs previous period, daily avg, currency split) ----------
 // relTotal() previously re-converted already-aggregated USD+LBP sums

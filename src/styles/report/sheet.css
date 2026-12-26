@@ -1,0 +1,245 @@
+/* The A4 report: on screen, on paper and in the PDF.
+
+   One sheet, three ways to show it:
+   - .report-doc              on the page, and what the Print button prints
+   - .report-doc.pdf-export   the same sheet, laid out at A4 width for the PDF
+   - .pdf-sheet               one finished PDF page: a slice of the sheet, with
+                              its running header and footer around it (pdf.js)
+
+   It is always a light sheet, also in dark mode, so it sets the light colours
+   again. Sizes are in px at 96 per inch, so 12px prints as 9pt. The scale is
+   10.5 (labels), 12 (tables), 14 (sub-titles), 18 (titles), then the cover. */
+.report-doc,
+.pdf-sheet {
+  color-scheme: light;
+  --surface: #ffffff;
+  --surface-sunken: #f1f5f2;
+  --line: #d5dfd9;
+  --line-strong: #75877e;
+  --ink: #11211a;
+  --ink-soft: #4b5e55;
+  --brand: #0f5c45;
+  --deep: #0b3529;
+  --on-deep: #ffffff;
+  --on-deep-soft: #b9d0c6;
+  --accent: #f5b82e;
+  --in: #0a6b51;
+  --in-soft: #dcf1e9;
+  --out: #a83c10;
+  --out-soft: #fbe6dc;
+  --move: #2b559b;
+  --chart-in: #007a59;
+  --chart-out: #e4703a;
+  --chart-net: #2b559b;
+  --chart-track: #dde7e1;
+  --out-on-deep: #ffc3ab;
+  color: var(--ink);
+  background: var(--surface);
+  font-family: var(--font);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.report-doc {
+  --pad: 14mm;
+  position: relative;
+  box-sizing: border-box;
+  width: 210mm;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 var(--pad) 12mm;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 18px 40px -28px rgb(9 30 22 / 0.5);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.report-doc.pdf-export {
+  --pad: 0px;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+  border-radius: 0;
+  box-shadow: none;
+}
+#reportOutput {
+  display: none;
+  max-width: 100%;
+}
+
+/* ---------- Cover ---------- */
+.rpt-cover {
+  margin: 0 calc(-1 * var(--pad));
+  padding: 9mm var(--pad) 6mm;
+  background: var(--deep);
+  color: var(--on-deep);
+}
+.rpt-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9mm;
+  font-size: 13px;
+  font-weight: 600;
+}
+.report-doc .brand__mark,
+.pdf-sheet .brand__mark {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.rpt-cover-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+.rpt-kind {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 500;
+}
+.rpt-cover h1 {
+  margin: 0;
+  color: inherit;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+.rpt-cover h1.long {
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+.rpt-holder {
+  flex: none;
+  max-width: 45%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.rpt-avatar {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #164a3a;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 38px;
+  text-align: center;
+}
+.rpt-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rpt-holder-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rpt-holder-job {
+  color: var(--on-deep-soft);
+}
+.rpt-close {
+  margin-top: 17px;
+}
+.rpt-close p {
+  margin: 0 0 2px;
+  color: var(--on-deep-soft);
+  font-size: 12px;
+}
+.rpt-hero-usd {
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -1px;
+}
+.rpt-hero-lbp {
+  margin-top: 2px;
+  font-size: 20px;
+  line-height: 1.3;
+}
+.rpt-cover .neg {
+  color: var(--out-on-deep);
+}
+.rpt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+  margin: 0 0 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 10.5px;
+}
+.rpt-meta i {
+  color: var(--ink-soft);
+  font-style: normal;
+}
+.rpt-meta b {
+  font-weight: 500;
+}
+
+/* ---------- Titles and notes ---------- */
+.report-section {
+  margin: 0 0 30px;
+}
+.report-doc h3 {
+  margin: 0 0 10px;
+  color: var(--brand);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.report-doc h4 {
+  margin: 22px 0 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.report-doc h5 {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.report-doc h4 small {
+  margin-inline-start: 6px;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 400;
+}
+.rpt-note {
+  margin: 8px 0;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+}
+.report-doc h3 + .rpt-note {
+  margin-top: 0;
+}
+.report-footer {
+  margin-top: 24px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 10.5px;
+}
+.report-doc .month-block + .month-block {
+  margin-top: 28px;
+  padding-top: 6px;
+  border-top: 2px solid var(--brand);
+}
+.report-doc .month-block > h4 {
+  margin-top: 10px;
+  font-size: 16px;
+}

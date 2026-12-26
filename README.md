@@ -50,7 +50,7 @@ src/
     components/       one file per element: buttons, cards, tables, dialogs
     layout/           page frame, menu, bottom bar, footer
     pages/            styles used by one page
-    report.css        printed report
+    report/           the A4 report: on screen, on paper and in the PDF
 supabase/           server function and database changes
 tests/                see tests/README.md
 ```

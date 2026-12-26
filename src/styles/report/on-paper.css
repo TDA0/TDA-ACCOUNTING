@@ -1,0 +1,65 @@
+/* ---------- On paper ---------- */
+.report-doc :is(tr, .rpt-chart, .rpt-tiles, .rpt-cover),
+.report-doc .keep-together,
+.report-footer {
+  break-inside: avoid;
+}
+.report-doc :is(h3, h4, h5) {
+  break-after: avoid;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  header.top,
+  nav.tabs,
+  .site-header-sticky,
+  .no-print,
+  main > .card,
+  #toast {
+    display: none !important;
+  }
+  #reportOutput {
+    display: block !important;
+    overflow: visible;
+  }
+  .app {
+    max-width: none;
+    padding: 0;
+  }
+  main {
+    padding: 0;
+  }
+  .report-doc {
+    --pad: 0px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .report-doc .rpt-cover {
+    padding: 7mm;
+    border-radius: 3mm;
+  }
+  .report-doc thead {
+    display: table-header-group;
+  }
+}
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 18mm;
+  @bottom-center {
+    content: "Page " counter(page) " of " counter(pages);
+    font-size: 8.5pt;
+    color: #4b5e55;
+  }
+}
+
+/* Arabic letters are joined, so they are never spaced. */
+[dir="rtl"] :is(.report-doc, .pdf-sheet) * {
+  letter-spacing: 0 !important;
+}
