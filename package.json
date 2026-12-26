@@ -3,7 +3,7 @@
   "private": true,
   "description": "Tests for the TDA Accounting site. The site itself is index.html and needs no build step.",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node --test \"tests/**/*.test.js\""
   },
   "devDependencies": {
     "@supabase/supabase-js": "2.121.0",
