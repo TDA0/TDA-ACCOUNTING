@@ -59,7 +59,21 @@
   border-radius: 50%;
   background: currentColor;
 }
-.save-state .dot {
+/* Narrow phones: the dot alone says "saved"; the words return while saving or after a failure. */
+@media (max-width: 479px) {
+  .save-state:not(:has(.busy, .failed)) #save-indicator {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.save-state .dot.failed {
+  background: #ff9c8f;
+}
+.save-state .dot:not(.busy, .failed) {
   background: #57c99d;
 }
 .save-state .dot.busy {
@@ -233,8 +247,9 @@ body.menu-open {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   padding-block-end: env(safe-area-inset-bottom, 0px);
-  border-block-start: 1px solid var(--line);
-  background: var(--surface);
+  border-block-start: 1px solid var(--deep-raised);
+  background: var(--deep);
+  color: var(--on-deep);
 }
 .bar-btn {
   height: var(--bottombar);
@@ -245,18 +260,28 @@ body.menu-open {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink-soft);
+  color: var(--on-deep-soft);
   font-size: var(--text-xs);
 }
 .bar-btn .icon {
+  width: 44px;
   height: 28px;
+  padding: 3px;
+  border-radius: var(--radius-full);
 }
 .bar-btn.active {
-  color: var(--brand);
+  color: var(--accent);
   font-weight: 600;
 }
+.bar-btn.active .icon {
+  background: rgb(245 184 46 / 0.16);
+}
+.bar-btn:focus-visible {
+  outline-color: var(--accent);
+  outline-offset: -4px;
+}
 .bar-btn--add {
-  color: var(--ink);
+  color: var(--on-deep);
 }
 .bar-btn--add .icon {
   width: 40px;
@@ -266,19 +291,30 @@ body.menu-open {
   background: var(--accent);
   color: var(--on-accent);
 }
+@media (max-width: 479px) {
+  .bar-btn {
+    font-size: min(var(--text-xs), 3.4vw);
+  }
+}
 .quick-add-hidden .bar-btn--add {
   display: none;
 }
 
 /* ---------- Footer ---------- */
 .site-footer {
-  max-width: var(--page-max);
-  margin-inline: auto;
-  padding: var(--s5) var(--s4)
+  padding: var(--s5) max(var(--s4), (100% - var(--page-max)) / 2 + var(--s6))
     calc(var(--bottombar) + var(--s5) + env(safe-area-inset-bottom, 0px));
   display: grid;
   gap: var(--s4);
-  border-block-start: 1px solid var(--line);
+  background: var(--deep);
+  color: var(--on-deep);
+}
+.site-footer :focus-visible {
+  outline-color: var(--accent);
+}
+.site-footer .hint,
+.site-footer .link-btn {
+  color: var(--on-deep-soft);
 }
 .footer-stats {
   display: flex;
@@ -286,7 +322,7 @@ body.menu-open {
   gap: var(--s2) var(--s5);
 }
 .footer-stats dt {
-  color: var(--ink-soft);
+  color: var(--on-deep-soft);
   font-size: var(--text-xs);
 }
 .footer-stats dd {
@@ -310,10 +346,25 @@ body.menu-open {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--link);
+  color: var(--on-deep);
 }
 .footer-links button:hover {
   text-decoration: underline;
+}
+@media (max-width: 599px) {
+  .footer-stats,
+  .footer-links {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .footer-links button {
+    text-align: start;
+  }
+}
+.site-footer .sync-badge {
+  background: var(--deep-raised);
+  color: var(--on-deep);
 }
 .social-links {
   display: flex;
@@ -325,11 +376,11 @@ body.menu-open {
   display: grid;
   place-items: center;
   border-radius: var(--radius);
-  color: var(--ink-soft);
+  color: var(--on-deep-soft);
 }
 .social-btn:hover {
-  background: var(--surface-sunken);
-  color: var(--ink);
+  background: var(--deep-raised);
+  color: var(--on-deep);
 }
 .social-btn svg {
   width: 18px;
@@ -351,8 +402,7 @@ body.menu-open {
 
 /* ---------- Wider screens ---------- */
 @media (min-width: 700px) {
-  main,
-  .site-footer {
+  main {
     padding-inline: var(--s5);
   }
   .columns--even {
@@ -407,14 +457,14 @@ body.menu-open {
   .save-state {
     color: var(--ink-soft);
   }
-  .save-state .dot {
+  .save-state .dot:not(.busy, .failed) {
     background: var(--in);
   }
   main {
     padding: var(--s6);
   }
   .site-footer {
-    padding: var(--s5) var(--s6) var(--s6);
+    padding-block-end: var(--s6);
   }
   .columns--main {
     grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
