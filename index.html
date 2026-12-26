@@ -1671,6 +1671,16 @@
     min-height:100vh; min-height:100dvh; display:flex;align-items:center;justify-content:center;
     background:var(--paper);padding:clamp(20px,5vw,40px) clamp(16px,4vw,24px);
   }
+  .load-error-screen{position:fixed;inset:0;z-index:10000;overflow:auto;}
+  .sync-notice{
+    position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:9999;
+    display:flex;align-items:flex-start;gap:12px;width:min(560px,calc(100vw - 24px));
+    padding:12px 14px;background:var(--white);color:var(--ink);font-size:14px;line-height:1.45;
+    border:1px solid var(--rule);border-left:4px solid var(--brick);border-radius:10px;
+    box-shadow:0 10px 30px -14px rgba(31,42,36,0.4);
+  }
+  .sync-notice[hidden]{display:none;}
+  .sync-notice span{flex:1;}
   .auth-card{
     width:100%;max-width:clamp(360px,32vw,460px);background:var(--white);border:1px solid var(--rule);
     border-radius:14px;padding:clamp(28px,4vw,40px) clamp(26px,3.6vw,40px) clamp(24px,3.2vw,32px);
@@ -3986,6 +3996,19 @@
   </div>
 </div>
 
+<div id="load-error-screen" class="auth-screen load-error-screen" role="alertdialog" aria-labelledby="load-error-title" aria-describedby="load-error-text" style="display:none;">
+  <div class="auth-card">
+    <p class="eyebrow">Connection problem</p>
+    <h1 id="load-error-title">Your data couldn't be loaded</h1>
+    <p class="lead" id="load-error-text">Nothing has been changed or deleted. Check your connection, then try again.</p>
+    <button class="btn brass" id="load-error-retry" type="button" style="width:100%;">🔄 Try again</button>
+  </div>
+</div>
+<div id="sync-notice" class="sync-notice" role="alert" hidden>
+  <span id="sync-notice-text"></span>
+  <button class="btn small subtle" id="sync-notice-close" type="button">Got it</button>
+</div>
+
 <div class="app" id="main-app" style="display:none;">
 
   <div class="site-header-sticky">
@@ -4524,7 +4547,7 @@
               </div>
               <div class="field">
                 <label>Starting balance</label>
-                <input type="text" inputmode="decimal" autocomplete="off" id="acct-new-balance" placeholder="0.00">
+                <input type="text" inputmode="text" autocomplete="off" id="acct-new-balance" placeholder="0.00">
               </div>
             </div>
             <div class="btn-row">
@@ -4660,6 +4683,12 @@
             <div class="field">
               <label>Category (optional)</label>
               <select id="bill-category"></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Paid from account (optional)</label>
+              <select id="bill-account"><option value="">No account</option></select>
             </div>
           </div>
           <div class="btn-row">
@@ -4939,6 +4968,7 @@
           <div class="hlbl">💰 Current total balance</div>
           <div class="hval" id="ov-kpi-balance-usd">$0.00</div>
           <div class="hsub" id="ov-kpi-balance-lbp">0 LBP</div>
+          <div class="hsub" id="ov-kpi-balance-unlinked" style="display:none;"></div>
         </div>
         <div class="stat-box income"><div class="lbl">📈 This month's income</div><div class="val" id="ov-kpi-income">$0.00</div></div>
         <div class="stat-box expense"><div class="lbl">📉 This month's expenses</div><div class="val" id="ov-kpi-expense">$0.00</div></div>
@@ -6324,44 +6354,285 @@
   // regardless of where the data actually ends up.
   const hasHostStorage = () => (typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function');
 
-  async function supaGet(key){
-    const { data, error } = await supabaseClient
-      .from('kv_store').select('value')
-      .eq('user_id', currentUser.id).eq('key', key)
-      .maybeSingle();
-    if(error) throw error;
-    return data ? { key, value: JSON.stringify(data.value), shared:false } : null;
+  // Saving never overwrites blindly. Every load remembers what was stored
+  // and its version; a save only goes through while that version is still
+  // the stored one. If another device or tab saved in between, the two sets
+  // of changes are combined (see mergeValue) and saved together. A key that
+  // failed to load has no remembered version, so it can't be saved at all.
+  //
+  // A backend has read(key) -> {value, version} (value undefined when
+  // nothing is stored yet) and write(key, value, version) -> the new
+  // version, or WRITE_CONFLICT if the stored version isn't the given one.
+  const WRITE_CONFLICT = Symbol('conflict');
+  const NOTHING_STORED = Symbol('nothing stored');
+
+  // The account whose data this page holds: a user id, 'local', or null
+  // before the app starts. It never changes during the life of the page —
+  // switching accounts reloads it (see enterApp).
+  let appOwner = null;
+  const activeOwner = () => (supabaseClient && currentUser) ? currentUser.id : 'local';
+  function assertOwner(){
+    if(!appOwner || activeOwner() !== appOwner) throw new Error('The signed-in account changed');
   }
-  async function supaSet(key, value){
-    const { error } = await supabaseClient
-      .from('kv_store')
-      .upsert({ user_id: currentUser.id, key, value: JSON.parse(value), updated_at: new Date().toISOString() }, { onConflict: 'user_id,key' });
-    if(error) throw error;
-    return { key, value, shared:false };
+
+  // These settings are plain text rather than JSON.
+  const PLAIN_TEXT_KEYS = ['fuelSourcePref', 'fuelProxyPref', 'holidayApiSource', 'calendarificApiKey'];
+  const decodeStored = (key, raw) => PLAIN_TEXT_KEYS.includes(key) ? raw : JSON.parse(raw);
+  const encodeStored = (key, value) => PLAIN_TEXT_KEYS.includes(key) ? String(value) : JSON.stringify(value);
+
+  const cloudBackend = {
+    async read(key){
+      const { data, error } = await supabaseClient
+        .from('kv_store').select('value,updated_at')
+        .eq('user_id', appOwner).eq('key', key)
+        .maybeSingle();
+      if(error) throw error;
+      if(data) return { value: data.value === null ? undefined : data.value, version: { at: data.updated_at } };
+      // With a dead session the database answers "no rows" rather than
+      // failing, which must not be mistaken for an empty account.
+      const { data: auth } = await supabaseClient.auth.getSession();
+      if(!auth || !auth.session || auth.session.user.id !== appOwner) throw new Error('The session has ended');
+      return { value: undefined, version: NOTHING_STORED };
+    },
+    async write(key, value, version){
+      // Microseconds are random so two devices never produce the same version.
+      const stamp = new Date().toISOString().replace('Z', String(Math.floor(Math.random() * 1000)).padStart(3, '0') + 'Z');
+      const table = supabaseClient.from('kv_store');
+      if(version === NOTHING_STORED){
+        const { data, error } = await table
+          .insert({ user_id: appOwner, key, value, updated_at: stamp }).select('updated_at');
+        if(error && error.code === '23505') return WRITE_CONFLICT; // another device created it first
+        if(error) throw error;
+        return { at: data[0].updated_at };
+      }
+      let update = table.update({ value, updated_at: stamp }).eq('user_id', appOwner).eq('key', key);
+      update = version.at === null ? update.is('updated_at', null) : update.eq('updated_at', version.at);
+      const { data, error } = await update.select('updated_at');
+      if(error) throw error;
+      return data.length ? { at: data[0].updated_at } : WRITE_CONFLICT;
+    }
+  };
+
+  // Both kinds of local storage use the stored text itself as the version.
+  function textBackend(getText, setText){
+    const versionOf = (raw) => raw === null ? NOTHING_STORED : raw;
+    return {
+      async read(key){
+        const raw = await getText(key);
+        const value = raw === null ? undefined : decodeStored(key, raw);
+        return { value: value === null ? undefined : value, version: versionOf(raw) };
+      },
+      async write(key, value, version){
+        // No await between the check and the write when getText is
+        // synchronous, so two tabs can't slip in between each other.
+        const current = getText(key);
+        if(versionOf(current instanceof Promise ? await current : current) !== version) return WRITE_CONFLICT;
+        const raw = encodeStored(key, value);
+        const res = setText(key, raw);
+        if(res instanceof Promise && !(await res)) throw new Error('The browser refused to store the data');
+        return raw;
+      }
+    };
+  }
+  const hostBackend = textBackend(
+    async (key) => { const r = await window.storage.get(key, false); return r ? r.value : null; },
+    async (key, raw) => window.storage.set(key, raw, false));
+  const browserBackend = textBackend(
+    (key) => localStorage.getItem('accounting:' + key),
+    (key, raw) => localStorage.setItem('accounting:' + key, raw));
+  const backend = () => (supabaseClient && currentUser) ? cloudBackend : hasHostStorage() ? hostBackend : browserBackend;
+
+  const READ_TIMEOUT_MS = 20000;
+  const WRITE_TIMEOUT_MS = 60000; // receipts can make a save large
+  const READ_RETRY_DELAYS_MS = [500, 1500];
+  function withTimeout(promise, ms){
+    let timer;
+    const timeout = new Promise((_, reject) => { timer = setTimeout(()=> reject(new Error('The request timed out')), ms); });
+    return Promise.race([promise, timeout]).finally(()=> clearTimeout(timer));
+  }
+  async function readWithRetry(key){
+    for(let attempt = 0; ; attempt++){
+      try{
+        return await withTimeout(backend().read(key), READ_TIMEOUT_MS);
+      }catch(e){
+        assertOwner();
+        if(attempt >= READ_RETRY_DELAYS_MS.length) throw e;
+        await new Promise(r => setTimeout(r, READ_RETRY_DELAYS_MS[attempt]));
+      }
+    }
+  }
+
+  const lastSynced = new Map();     // key -> {value, version} as last loaded or saved
+  const failedLoads = new Set();    // keys whose latest load failed
+  const saveQueues = new Map();     // key -> promise of the latest save, so saves of one key never overlap
+  function markLoadFailed(key){
+    lastSynced.delete(key);
+    failedLoads.add(key);
   }
 
   const store = {
     async get(key){
-      if(supabaseClient && currentUser){
-        return await supaGet(key);
+      assertOwner();
+      try{
+        const stored = await readWithRetry(key);
+        assertOwner();
+        lastSynced.set(key, stored);
+        failedLoads.delete(key);
+        return stored.value === undefined ? null : { key, value: encodeStored(key, stored.value), shared: false };
+      }catch(e){
+        markLoadFailed(key);
+        throw e;
       }
-      if(hasHostStorage()){
-        return await window.storage.get(key, false);
-      }
-      const raw = localStorage.getItem('accounting:' + key);
-      return raw === null ? null : { key, value: raw, shared: false };
     },
-    async set(key, value){
-      if(supabaseClient && currentUser){
-        return await supaSet(key, value);
-      }
-      if(hasHostStorage()){
-        return await window.storage.set(key, value, false);
-      }
-      localStorage.setItem('accounting:' + key, value);
-      return { key, value, shared: false };
+    set(key, value){
+      const save = () => saveKey(key, value);
+      const result = (saveQueues.get(key) || Promise.resolve()).then(save, save);
+      saveQueues.set(key, result);
+      const done = () => { if(saveQueues.get(key) === result) saveQueues.delete(key); };
+      result.then(done, done);
+      return result;
     }
   };
+  // Lets saves that are still running finish before signing out. One action
+  // can save several keys in turn, hence the loop. Gives up after 5 seconds.
+  async function finishPendingSaves(){
+    const giveUpAt = Date.now() + 5000;
+    while(saveQueues.size && Date.now() < giveUpAt) await new Promise(r => setTimeout(r, 50));
+  }
+
+  async function saveKey(key, value){
+    const doc = syncedDocs[key];
+    let conflicts = 0;
+    for(let attempt = 0; attempt < 6; attempt++){
+      assertOwner();
+      const synced = lastSynced.get(key);
+      if(!synced) throw new Error('Not saved: "' + key + '" has not been loaded');
+      // Take the data as it is now, not as it was when the save was queued:
+      // an earlier save may have brought in another device's changes since.
+      const mine = doc ? JSON.parse(JSON.stringify(doc.read())) : decodeStored(key, value);
+      if(!sameValue(mine, synced.value)){
+        const version = await withTimeout(backend().write(key, mine, synced.version), WRITE_TIMEOUT_MS);
+        assertOwner();
+        if(version === WRITE_CONFLICT){
+          const stored = await readWithRetry(key);
+          assertOwner();
+          // Single settings (language, exchange rate, …): the latest choice wins.
+          if(doc) conflicts += combineWithStored(doc, synced.value, mine, stored.value);
+          lastSynced.set(key, stored);
+          continue;
+        }
+        lastSynced.set(key, { value: mine, version });
+      }
+      if(conflicts) throw new SaveConflictError(doc.label);
+      return { key, value, shared: false };
+    }
+    throw new Error('Not saved: another device keeps changing the same data');
+  }
+
+  // Brings another device's saved changes into the data on this page.
+  // Returns how many of this page's own changes had to give way.
+  function combineWithStored(doc, before, mine, stored){
+    if(stored === undefined) stored = emptyLike(mine);
+    const merged = mergeValue(before === undefined ? emptyLike(mine) : before, mine, stored);
+    // Anything edited while the save was running sits on top of `mine`.
+    const now = JSON.parse(JSON.stringify(doc.read()));
+    const current = mergeValue(mine, now, merged.value);
+    doc.apply(JSON.parse(JSON.stringify(current.value))); // a copy: the page edits its data in place
+    const conflicts = merged.conflicts + current.conflicts;
+    if(conflicts) showSyncNotice(doc.label);
+    scheduleSyncRender();
+    return conflicts;
+  }
+
+  class SaveConflictError extends Error {
+    constructor(label){
+      super('Not saved: ' + label + ' changed on another device');
+      this.isSaveConflict = true;
+    }
+  }
+  // For the catch block of every save function.
+  function saveFailed(e, message){
+    toast(e && e.isSaveConflict ? 'Changed on another device — not saved' : message, true);
+  }
+  function showSyncNotice(label){
+    $('sync-notice-text').textContent = 'Some changes to your ' + label + ' were not saved, because the same item was already changed on another device or tab. The saved version is shown now. If you still want your change, make it again and save.';
+    $('sync-notice').hidden = false;
+  }
+
+  // ---------- combining changes from two devices ----------
+  // mergeValue(before, mine, theirs) keeps what either side changed since
+  // `before`. When both changed the same thing differently, theirs (already
+  // saved) stays and it counts as a conflict, so the user can be told.
+  const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  function sameValue(a, b){
+    if(a === b) return true;
+    if(Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((v, i) => sameValue(v, b[i]));
+    if(!isPlainObject(a) || !isPlainObject(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length
+      && keys.every(k => Object.prototype.hasOwnProperty.call(b, k) && sameValue(a[k], b[k]));
+  }
+  function emptyLike(v){
+    if(Array.isArray(v)) return [];
+    return isPlainObject(v)
+      ? Object.fromEntries(Object.entries(v).filter(([, x]) => Array.isArray(x)).map(([k]) => [k, []]))
+      : undefined;
+  }
+  // Fields that only mean something together. Changing one of them on each
+  // device is a conflict: half of each would be a figure nobody entered.
+  const LINKED_FIELDS = [
+    ['type', 'currency', 'amount', 'rate', 'accountId', 'toAccountId', 'toCurrency', 'toAmount', 'startingBalance'],
+    ['frequency', 'dueDay', 'dueMonth', 'startDate', 'nextDate', 'endDate']
+  ];
+  function mergeValue(before, mine, theirs, insideRecord){
+    if(sameValue(mine, theirs) || sameValue(before, mine)) return { value: theirs, conflicts: 0 };
+    if(sameValue(before, theirs)) return { value: mine, conflicts: 0 };
+    if(Array.isArray(mine) && Array.isArray(theirs)){
+      const merged = mergeLists(Array.isArray(before) ? before : [], mine, theirs);
+      if(merged) return merged;
+    } else if(isPlainObject(mine) && isPlainObject(theirs)){
+      return mergeObjects(isPlainObject(before) ? before : {}, mine, theirs, insideRecord);
+    }
+    return { value: theirs, conflicts: 1 };
+  }
+  function mergeObjects(before, mine, theirs, isRecord){
+    const value = {};
+    let conflicts = 0;
+    new Set([...Object.keys(theirs), ...Object.keys(mine)]).forEach(k => {
+      const merged = mergeValue(before[k], mine[k], theirs[k], true);
+      if(merged.value !== undefined) value[k] = merged.value;
+      conflicts += merged.conflicts;
+    });
+    if(!isRecord) return { value, conflicts };
+    // One record is all or nothing.
+    const changed = (side, f) => !sameValue(before[f], side[f]);
+    const mixed = LINKED_FIELDS.some(fields => fields.some(f => !sameValue(mine[f], theirs[f]))
+      && fields.some(f => changed(mine, f)) && fields.some(f => changed(theirs, f)));
+    return conflicts || mixed ? { value: theirs, conflicts: 1 } : { value, conflicts: 0 };
+  }
+  // Lists of records match up by id (job titles by date); lists of plain
+  // names by the name itself. Returns null for a list that has neither.
+  function mergeLists(before, mine, theirs){
+    const keyOf = (x) => isPlainObject(x) ? (x.id || x.date) : (typeof x === 'string' || typeof x === 'number') ? x : undefined;
+    const index = (list) => new Map(list.map(x => [keyOf(x), x]));
+    const lists = [before, mine, theirs].map(index);
+    if(lists.some((m, i) => m.has(undefined) || m.size !== [before, mine, theirs][i].length)) return null;
+    const [b, m, t] = lists;
+    // The entry for one due date of a recurring rule, or one bill payment,
+    // may have been created on both devices. It must only count once.
+    const occurrence = (x) => x.recurringId ? 'r|' + x.recurringId + '|' + x.occurrenceDate
+      : x.billId ? 'b|' + x.billId + '|' + x.billPeriod : null;
+    const theirOccurrences = new Set(theirs.map(occurrence).filter(Boolean));
+    const value = [];
+    let conflicts = 0;
+    new Set([...t.keys(), ...m.keys()]).forEach(k => {
+      if(!b.has(k) && !t.has(k) && theirOccurrences.has(occurrence(m.get(k)))) return;
+      const merged = mergeValue(b.get(k), m.get(k), t.get(k), true);
+      if(merged.value !== undefined) value.push(merged.value);
+      conflicts += merged.conflicts;
+    });
+    return { value, conflicts };
+  }
 
   // ---------- shared storage adapter (admin → everyone notifications) ----------
   // Unlike `store` above (private, one value per user), this feed is the
@@ -6377,11 +6648,9 @@
   //   • Local-only mode: a plain localStorage key (single device, so
   //     this is mostly useful for trying the feature out).
   async function supaNotifList(){
-    const { data, error } = await supabaseClient
-      .from('notifications')
-      .select('id,subject,body,targets,created_at')
-      .order('created_at', { ascending:false })
-      .limit(100);
+    // The database decides what this account may see (see
+    // supabase/migrations), so other people's messages never arrive here.
+    const { data, error } = await supabaseClient.rpc('my_notifications');
     if(error) throw error;
     return (data || []).map(r => ({ id:r.id, subject:r.subject, body:r.body, targets: r.targets || ['all'], date: r.created_at }));
   }
@@ -6461,7 +6730,7 @@
     const neg = v <= -0.005;
     return (neg ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
   };
-  const fmtLBP = (n) => (n||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' LBP';
+  const fmtLBP = (n) => (Number(n)||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' LBP';
 
   // ---------- shared helper for all live-data API calls ----------
   // Every "live" fetch in this file (exchange rate, gold spot, holidays)
@@ -6813,7 +7082,7 @@
       renderConverter();
       const stamp = data.time_last_update_utc ? ' (' + data.time_last_update_utc + ')' : '';
       statusEl.style.color = 'var(--green-ok)';
-      statusEl.innerHTML = `✅ Live rate: 1 USD = ${Math.round(rate).toLocaleString('en-US')} LBP${stamp} — <a href="#" id="conv-live-save" style="color:var(--forest);font-weight:700;">save as default rate</a>`;
+      statusEl.innerHTML = `✅ Live rate: 1 USD = ${Math.round(rate).toLocaleString('en-US')} LBP${escapeHtml(stamp)} — <a href="#" id="conv-live-save" style="color:var(--forest);font-weight:700;">save as default rate</a>`;
       const saveLink = $('conv-live-save');
       if(saveLink) saveLink.addEventListener('click', async (ev)=>{
         ev.preventDefault();
@@ -7511,8 +7780,12 @@
   // show thousands separators as the person types, e.g. "1,234,234.00".
   // formatAmountValue() is the live mask; rawAmountNumber() strips the
   // commas back out whenever we need the actual number to save.
-  function formatAmountValue(raw){
+  // allowNegative keeps a leading minus sign. Only opening balances use it
+  // (an overdrawn account or a credit card can start below zero); every
+  // other amount stays unsigned.
+  function formatAmountValue(raw, allowNegative){
     if(raw === undefined || raw === null) return '';
+    const sign = allowNegative && /^\s*[-\u2212]/.test(String(raw)) ? '-' : '';
     let cleaned = String(raw).replace(/[^0-9.]/g, '');
     const firstDot = cleaned.indexOf('.');
     if(firstDot !== -1){
@@ -7521,17 +7794,17 @@
     let [intPart, decPart] = cleaned.split('.');
     intPart = (intPart || '').replace(/^0+(?=\d)/, '');
     const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return decPart !== undefined ? withCommas + '.' + decPart : withCommas;
+    return sign + (decPart !== undefined ? withCommas + '.' + decPart : withCommas);
   }
   function rawAmountNumber(formatted){
     const cleaned = (formatted || '').replace(/,/g, '');
     return cleaned === '' ? NaN : parseFloat(cleaned);
   }
-  function attachAmountFormatter(id){
+  function attachAmountFormatter(id, allowNegative){
     const el = $(id);
     el.addEventListener('input', ()=>{
       const cursorFromEnd = el.value.length - (el.selectionStart ?? el.value.length);
-      el.value = formatAmountValue(el.value);
+      el.value = formatAmountValue(el.value, allowNegative);
       const pos = Math.max(0, el.value.length - cursorFromEnd);
       if(el.setSelectionRange) el.setSelectionRange(pos, pos);
     });
@@ -7542,13 +7815,19 @@
   attachAmountFormatter('admin-e-rate');
   attachAmountFormatter('list-amount-min');
   attachAmountFormatter('list-amount-max');
-  attachAmountFormatter('acct-new-balance');
+  attachAmountFormatter('acct-new-balance', true);
   attachAmountFormatter('rec-amount');
   attachAmountFormatter('bill-amount');
   attachAmountFormatter('qa-amount');
   attachAmountFormatter('f-to-amount');
   attachAmountFormatter('default-rate-input');
-  const escapeHtml = (s) => (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const escapeHtml = (s) => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // Saved data can hold anything, so it goes through one of these before it is
+  // put into HTML: escapeHtml for text and attributes, safeDataUrl for photos
+  // and receipts (embedded files only, never a link or script), safeColor for
+  // colours used in a style attribute.
+  const safeDataUrl = (u) => /^data:/i.test(String(u||'')) ? String(u) : '';
+  const safeColor = (c) => /^#[0-9a-f]{3,8}$/i.test(String(c||'')) ? String(c) : '#7a7358';
   if($('footer-year')) $('footer-year').textContent = new Date().getFullYear();
 
   // ---------- CSV export ----------
@@ -7561,7 +7840,8 @@
     // tab/CR as a formula when a CSV is opened, which can run code or
     // exfiltrate data on whoever opens the file. Prefixing a single quote
     // neutralizes that without changing the visible value for normal data.
-    if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    // Real numbers can't carry a formula, so a negative balance stays a number.
+    if(typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
   }
   function entriesToCsv(list){
@@ -7728,13 +8008,116 @@
     $('save-dot').classList.add('busy');
   }
 
+  // ---------- storage: what each saved key holds ----------
+  // read() is exactly what gets saved for a key, apply() puts a saved value
+  // into the page. The load functions below and the combining of changes
+  // from another device both go through apply(). A load that fails leaves
+  // the data alone and calls markLoadFailed, which blocks saving that key.
+  const wrongShape = () => { throw new Error('Saved data has an unexpected format'); };
+  function applyEntries(v){ entries = Array.isArray(v) ? v : wrongShape(); }
+  function applyRecurring(v){ recurring = Array.isArray(v) ? v : wrongShape(); }
+  function applyActivityRecords(v){ activityRecords = isPlainObject(v) ? v : wrongShape(); }
+  function applyActivityTypes(v){ if(Array.isArray(v) && v.length) activityTypes = v; }
+  function applyCategories(v){
+    if(Array.isArray(v.expense) && v.expense.length) EXPENSE_CATS = v.expense;
+    if(Array.isArray(v.income) && v.income.length) INCOME_CATS = v.income;
+  }
+  function applyAccounts(v){
+    accounts = Array.isArray(v.list) ? v.list : [];
+    accountsLegacyMigrated = !!v.legacyMigrated;
+  }
+  function applyBudgets(v){
+    budgets = {
+      overallUSD: Number(v.overallUSD) || 0,
+      overallLBP: Number(v.overallLBP) || 0,
+      categories: Array.isArray(v.categories) ? v.categories : []
+    };
+  }
+  function applyReminderPrefs(v){
+    reminderPrefs = {
+      enabled: v.enabled !== false,
+      bills: v.bills !== false,
+      budgets: v.budgets !== false
+    };
+  }
+  function applyBills(v){
+    bills = Array.isArray(v) ? v : (Array.isArray(v.list) ? v.list : []);
+    // Back-compat: bills created before frequency existed were all
+    // effectively monthly, and stored paid status in paidMonths.
+    bills.forEach(b=>{
+      if(!b.frequency) b.frequency = 'monthly';
+      if(!b.paidPeriods) b.paidPeriods = b.paidMonths || {};
+    });
+  }
+  // `label` completes "Some changes to your … were not saved".
+  const syncedDocs = {
+    [ENTRIES_KEY]: { label: 'entries', read: () => entries, apply: applyEntries },
+    [CATS_KEY]: { label: 'categories', read: () => ({expense:EXPENSE_CATS, income:INCOME_CATS}), apply: applyCategories },
+    [PROFILE_KEY]: { label: 'profile', read: () => myProfile, apply: (v) => applyProfile(v) },
+    [ACCOUNTS_KEY]: { label: 'accounts', read: () => ({list:accounts, legacyMigrated:accountsLegacyMigrated}), apply: applyAccounts },
+    [BUDGETS_KEY]: { label: 'budgets', read: () => budgets, apply: applyBudgets },
+    [RECURRING_KEY]: { label: 'recurring transactions', read: () => recurring, apply: applyRecurring },
+    [BILLS_KEY]: { label: 'bills', read: () => bills, apply: applyBills },
+    [REMINDER_PREFS_KEY]: { label: 'reminder settings', read: () => reminderPrefs, apply: applyReminderPrefs },
+    [REMINDERS_DISMISSED_KEY]: { label: 'dismissed reminders', read: () => dismissedReminders, apply: (v) => { dismissedReminders = v; } },
+    [NOTIF_READ_KEY]: { label: 'read notifications', read: () => readNotificationIds, apply: (v) => { readNotificationIds = v; } },
+    activityTypes: { label: 'activity types', read: () => activityTypes, apply: applyActivityTypes },
+    activityRecords: { label: 'calendar', read: () => activityRecords, apply: applyActivityRecords }
+  };
+
+  // Shows data that just arrived from another device, without disturbing a
+  // form that is being filled in.
+  let syncRenderTimer = null;
+  function scheduleSyncRender(){
+    clearTimeout(syncRenderTimer);
+    syncRenderTimer = setTimeout(()=>{
+      // An item open for editing may have been deleted on the other device.
+      // Its form then turns into a new item, so saving it again keeps it.
+      if(editingId && !entries.some(e => e.id === editingId)){
+        editingId = null;
+        $('add-form-title').textContent = '📝 New Entry';
+        $('btn-add').textContent = '➕ Add Entry';
+      }
+      if(editingBillId && !bills.some(b => b.id === editingBillId)){
+        editingBillId = null;
+        $('bill-form-title').textContent = '🧾 New bill';
+        $('btn-bill-add').textContent = '➕ Add bill';
+      }
+      if(editingRecurringId && !recurring.some(r => r.id === editingRecurringId)){
+        editingRecurringId = null;
+        $('rec-form-title').textContent = '🔁 New recurring transaction';
+        $('btn-rec-add').textContent = '➕ Add recurring transaction';
+      }
+      renderList();
+      renderOverview();
+      renderRecurringList();
+      renderCategoryLists();
+      renderAccountList();
+      renderBills();
+      renderBudgetCatList();
+      renderDashboardBudgets();
+      renderActivityTypeManager();
+      renderCalendar();
+      renderTracker();
+      renderReminders();
+      renderNotifications();
+      renderFooterStats();
+      if(document.activeElement !== $('f-category')) populateCategories($('f-category').value);
+      populateRecCategorySelect($('rec-category').value);
+      [['f-account', populateAccountsSelect], ['rec-account', populateRecAccountSelect], ['bill-account', populateBillAccountSelect]].forEach(([id, populate])=>{
+        if(document.activeElement !== $(id)) populate($(id).value);
+      });
+    }, 0);
+  }
+  $('sync-notice-close').addEventListener('click', ()=>{ $('sync-notice').hidden = true; });
+
   // ---------- storage: entries ----------
   async function loadEntries(){
     try{
       const res = await store.get(ENTRIES_KEY);
-      entries = res && res.value ? JSON.parse(res.value) : [];
+      applyEntries(res && res.value ? JSON.parse(res.value) : []);
     }catch(e){
-      entries = [];
+      markLoadFailed(ENTRIES_KEY);
     }
   }
   async function saveEntries(successMsg){
@@ -7745,7 +8128,7 @@
       toast(successMsg || 'Saved');
       return true;
     }catch(e){
-      toast('Could not save', true);
+      saveFailed(e, 'Could not save');
       return false;
     }
   }
@@ -7755,13 +8138,11 @@
     try{
       const res = await store.get(CATS_KEY);
       if(res && res.value){
-        const parsed = JSON.parse(res.value);
-        if(Array.isArray(parsed.expense) && parsed.expense.length) EXPENSE_CATS = parsed.expense;
-        if(Array.isArray(parsed.income) && parsed.income.length) INCOME_CATS = parsed.income;
+        applyCategories(JSON.parse(res.value));
       } else {
         await saveCategories();
       }
-    }catch(e){ /* fall back to defaults already set */ }
+    }catch(e){ markLoadFailed(CATS_KEY); }
   }
   async function saveCategories(successMsg){
     busySaving();
@@ -7771,7 +8152,7 @@
       if(successMsg) toast(successMsg); else { $('save-indicator').textContent='All changes saved'; $('save-dot').classList.remove('busy'); }
       return true;
     }catch(e){
-      toast('Could not save categories', true);
+      saveFailed(e, 'Could not save categories');
       return false;
     }
   }
@@ -7802,12 +8183,11 @@
     try{
       const res = await store.get(ACT_TYPES_KEY);
       if(res && res.value){
-        const parsed = JSON.parse(res.value);
-        if(Array.isArray(parsed) && parsed.length) activityTypes = parsed;
+        applyActivityTypes(JSON.parse(res.value));
       } else {
         await saveActivityTypes();
       }
-    }catch(e){ /* fall back to defaults already set */ }
+    }catch(e){ markLoadFailed(ACT_TYPES_KEY); return; }
     // Rolling out a new built-in type (Holiday) to accounts that already
     // had a saved activityTypes list from before it existed. Only adds it
     // if missing — never touches or reorders anything the user already
@@ -7827,16 +8207,16 @@
       if(successMsg) toast(successMsg); else { $('save-indicator').textContent='All changes saved'; $('save-dot').classList.remove('busy'); }
       return true;
     }catch(e){
-      toast('Could not save activity types', true);
+      saveFailed(e, 'Could not save activity types');
       return false;
     }
   }
   async function loadActivityRecords(){
     try{
       const res = await store.get(ACT_RECORDS_KEY);
-      activityRecords = res && res.value ? JSON.parse(res.value) : {};
+      applyActivityRecords(res && res.value ? JSON.parse(res.value) : {});
     }catch(e){
-      activityRecords = {};
+      markLoadFailed(ACT_RECORDS_KEY);
     }
   }
   async function saveActivityRecords(successMsg){
@@ -7847,7 +8227,7 @@
       toast(successMsg || 'Saved');
       return true;
     }catch(e){
-      toast('Could not save', true);
+      saveFailed(e, 'Could not save');
       return false;
     }
   }
@@ -7933,17 +8313,9 @@
   async function loadAccounts(){
     try{
       const res = await store.get(ACCOUNTS_KEY);
-      if(res && res.value){
-        const parsed = JSON.parse(res.value);
-        accounts = Array.isArray(parsed.list) ? parsed.list : [];
-        accountsLegacyMigrated = !!parsed.legacyMigrated;
-      } else {
-        accounts = [];
-        accountsLegacyMigrated = false;
-      }
+      applyAccounts(res && res.value ? JSON.parse(res.value) : {});
     }catch(e){
-      accounts = [];
-      accountsLegacyMigrated = false;
+      markLoadFailed(ACCOUNTS_KEY);
     }
   }
   async function saveAccounts(successMsg){
@@ -7954,7 +8326,7 @@
       if(successMsg) toast(successMsg); else { $('save-indicator').textContent='All changes saved'; $('save-dot').classList.remove('busy'); }
       return true;
     }catch(e){
-      toast('Could not save accounts', true);
+      saveFailed(e, 'Could not save accounts');
       return false;
     }
   }
@@ -7963,18 +8335,9 @@
   async function loadBudgets(){
     try{
       const res = await store.get(BUDGETS_KEY);
-      if(res && res.value){
-        const parsed = JSON.parse(res.value);
-        budgets = {
-          overallUSD: Number(parsed.overallUSD) || 0,
-          overallLBP: Number(parsed.overallLBP) || 0,
-          categories: Array.isArray(parsed.categories) ? parsed.categories : []
-        };
-      } else {
-        budgets = { overallUSD: 0, overallLBP: 0, categories: [] };
-      }
+      applyBudgets(res && res.value ? JSON.parse(res.value) : {});
     }catch(e){
-      budgets = { overallUSD: 0, overallLBP: 0, categories: [] };
+      markLoadFailed(BUDGETS_KEY);
     }
   }
   async function saveBudgets(successMsg){
@@ -7985,7 +8348,7 @@
       if(successMsg) toast(successMsg); else { $('save-indicator').textContent='All changes saved'; $('save-dot').classList.remove('busy'); }
       return true;
     }catch(e){
-      toast('Could not save budget', true);
+      saveFailed(e, 'Could not save budget');
       return false;
     }
   }
@@ -7995,16 +8358,9 @@
     try{
       const res = await store.get(REMINDER_PREFS_KEY);
       if(res && res.value){
-        const parsed = JSON.parse(res.value);
-        reminderPrefs = {
-          enabled: parsed.enabled !== false,
-          bills: parsed.bills !== false,
-          budgets: parsed.budgets !== false
-        };
+        applyReminderPrefs(JSON.parse(res.value));
       }
-    }catch(e){
-      reminderPrefs = { enabled:true, bills:true, budgets:true };
-    }
+    }catch(e){ markLoadFailed(REMINDER_PREFS_KEY); }
   }
   async function saveReminderPrefs(successMsg){
     try{
@@ -8013,7 +8369,7 @@
       if(successMsg) toast(successMsg);
       return true;
     }catch(e){
-      toast('Could not save reminder settings', true);
+      saveFailed(e, 'Could not save reminder settings');
       return false;
     }
   }
@@ -8022,7 +8378,7 @@
       const res = await store.get(REMINDERS_DISMISSED_KEY);
       dismissedReminders = res && res.value ? JSON.parse(res.value) : [];
     }catch(e){
-      dismissedReminders = [];
+      markLoadFailed(REMINDERS_DISMISSED_KEY);
     }
   }
   async function saveDismissedReminders(){
@@ -8039,7 +8395,7 @@
       const res = await store.get(NOTIF_READ_KEY);
       readNotificationIds = res && res.value ? JSON.parse(res.value) : [];
     }catch(e){
-      readNotificationIds = [];
+      markLoadFailed(NOTIF_READ_KEY);
     }
   }
   async function saveReadNotificationIds(){
@@ -8057,9 +8413,9 @@
   async function loadRecurring(){
     try{
       const res = await store.get(RECURRING_KEY);
-      recurring = res && res.value ? JSON.parse(res.value) : [];
+      applyRecurring(res && res.value ? JSON.parse(res.value) : []);
     }catch(e){
-      recurring = [];
+      markLoadFailed(RECURRING_KEY);
     }
   }
   async function saveRecurring(successMsg){
@@ -8070,7 +8426,7 @@
       if(successMsg) toast(successMsg); else { $('save-indicator').textContent='All changes saved'; $('save-dot').classList.remove('busy'); }
       return true;
     }catch(e){
-      toast('Could not save', true);
+      saveFailed(e, 'Could not save');
       return false;
     }
   }
@@ -8079,17 +8435,8 @@
   async function loadBills(){
     try{
       const res = await store.get(BILLS_KEY);
-      if(res && res.value){
-        const parsed = JSON.parse(res.value);
-        bills = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.list) ? parsed.list : []);
-        // Back-compat: bills created before frequency existed were all
-        // effectively monthly, and stored paid status in paidMonths.
-        bills.forEach(b=>{
-          if(!b.frequency) b.frequency = 'monthly';
-          if(!b.paidPeriods) b.paidPeriods = b.paidMonths || {};
-        });
-      }
-    }catch(e){ /* start empty, same as recurring/accounts on a fresh account */ }
+      applyBills(res && res.value ? JSON.parse(res.value) : []);
+    }catch(e){ markLoadFailed(BILLS_KEY); }
   }
   async function saveBills(successMsg){
     busySaving();
@@ -8099,7 +8446,7 @@
       if(successMsg) toast(successMsg); else { $('save-indicator').textContent='All changes saved'; $('save-dot').classList.remove('busy'); }
       return true;
     }catch(e){
-      toast('Could not save', true);
+      saveFailed(e, 'Could not save');
       return false;
     }
   }
@@ -8131,9 +8478,9 @@
   function billDueLabel(b){
     if(b.frequency === 'daily') return 'Daily · due every day';
     if(b.frequency === 'yearly'){
-      return (b.dueMonth && b.dueDay) ? `Yearly · due ${MONTH_NAMES[b.dueMonth-1]} ${b.dueDay}` : 'Yearly · no due date set';
+      return (b.dueMonth && b.dueDay) ? `Yearly · due ${MONTH_NAMES[b.dueMonth-1]} ${escapeHtml(b.dueDay)}` : 'Yearly · no due date set';
     }
-    return b.dueDay ? `Monthly · due day ${b.dueDay}` : 'Monthly · no due day set';
+    return b.dueDay ? `Monthly · due day ${escapeHtml(b.dueDay)}` : 'Monthly · no due day set';
   }
   // The actual calendar date (YYYY-MM-DD) this bill's *current* period is
   // due on, used to drive reminders. Clamps the configured due day to
@@ -8190,6 +8537,21 @@
       EXPENSE_CATS.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
     if(EXPENSE_CATS.includes(prev)) sel.value = prev;
   }
+  // Only accounts in the bill's own currency are offered: a payment is
+  // subtracted from the account as-is, never converted.
+  function populateBillAccountSelect(selectedId){
+    const sel = $('bill-account');
+    if(!sel) return;
+    const list = accounts.filter(a => a.currency === $('bill-currency').value);
+    sel.innerHTML = '<option value="">No account</option>' +
+      list.map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(a.currency)})</option>`).join('');
+    sel.value = list.some(a=>a.id===selectedId) ? selectedId : '';
+  }
+  // The account a bill is paid from, or null if it has none or the account
+  // has since been deleted.
+  function billAccount(b){
+    return accounts.find(a => a.id === b.accountId && a.currency === b.currency) || null;
+  }
   // Shared by the live Bills tab (editable, with action buttons) and the
   // printable report (a plain status table) — one row shape, two renderings,
   // so paid/unpaid can never disagree between what you see day-to-day and
@@ -8200,6 +8562,7 @@
     const paid = !!(b.paidPeriods && b.paidPeriods[periodKey]);
     const amtHtml = b.currency === 'USD' ? fmtUSD(b.amount) : fmtLBP(b.amount);
     const dueHtml = billDueLabel(b);
+    const acct = billAccount(b);
     if(!editable){
       return `
         <tr>
@@ -8212,18 +8575,19 @@
       `;
     }
     return `
-      <div class="ledger-row" data-billid="${b.id}">
+      <div class="ledger-row" data-billid="${escapeHtml(b.id)}">
         <div class="lr-date">${dueHtml}</div>
         <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
         <div class="lr-cat">
           <div class="t">${escapeHtml(b.name)}</div>
           ${b.category ? `<div class="n">${escapeHtml(b.category)}</div>` : ''}
+          ${acct ? `<div class="n bill-row-account">Paid from ${escapeHtml(acct.name)}</div>` : ''}
         </div>
         <div class="lr-amt expense">${amtHtml}</div>
         <div class="lr-actions">
-          <button class="btn small ${paid?'subtle':'brass'} bill-toggle-btn" data-id="${b.id}">${paid ? '↩️ Mark unpaid' : '✅ Mark paid'}</button>
-          <button class="btn icon subtle bill-edit-btn" data-id="${b.id}" title="Edit">✏️</button>
-          <button class="btn icon subtle bill-del-btn" data-id="${b.id}" title="Delete">🗑️</button>
+          <button class="btn small ${paid?'subtle':'brass'} bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? '↩️ Mark unpaid' : '✅ Mark paid'}</button>
+          <button class="btn icon subtle bill-edit-btn" data-id="${escapeHtml(b.id)}" title="Edit">✏️</button>
+          <button class="btn icon subtle bill-del-btn" data-id="${escapeHtml(b.id)}" title="Delete">🗑️</button>
         </div>
       </div>
     `;
@@ -8258,17 +8622,31 @@
   // this is a direct, immediate undo of the action that just created it.
   // Guarded against duplicates so double-clicking or re-rendering never
   // generates two entries for the same bill+period.
+  // The payment comes out of the bill's account as set at that moment;
+  // changing the bill's account later never moves payments already recorded.
+  // The payment is saved before the bill. If it can't be saved, the bill
+  // goes back to how it was, so it never shows as paid without its payment.
+  const billsBeingSaved = new Set();
   async function toggleBillPaid(id){
+    if(billsBeingSaved.has(id)) return; // a second click while the first is still saving
+    billsBeingSaved.add(id);
+    try{ await changeBillPaid(id); } finally { billsBeingSaved.delete(id); }
+  }
+  async function changeBillPaid(id){
     const b = bills.find(x=>x.id===id);
     if(!b) return;
     const key = billPeriodKey(b);
     if(!b.paidPeriods) b.paidPeriods = {};
     const nowPaid = !b.paidPeriods[key];
     b.paidPeriods[key] = nowPaid;
+    const isPayment = (e) => e.billId === id && e.billPeriod === key;
+    const paymentsBefore = entries.filter(isPayment);
+    let entriesOk = true;
 
     if(nowPaid){
       const already = entries.some(e => e.billId === b.id && e.billPeriod === key);
       if(!already){
+        const acct = billAccount(b);
         entries.push({
           id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
           date: billDueDateForPeriod(b) || todayISO(),
@@ -8277,17 +8655,32 @@
           amount: b.amount,
           category: b.category || 'Other',
           note: b.name,
-          accountId: null,
+          accountId: acct ? acct.id : null,
           billId: b.id,
           billPeriod: key,
           rate: currentExchangeRate
         });
-        await saveEntries();
+        entriesOk = await saveEntries();
       }
     } else {
       const before = entries.length;
       entries = entries.filter(e => !(e.billId === b.id && e.billPeriod === key));
-      if(entries.length !== before) await saveEntries();
+      if(entries.length !== before) entriesOk = await saveEntries();
+    }
+    if(!entriesOk){
+      // A save can also report a problem with some other entry after this
+      // payment did go through, so go by what is actually stored.
+      const synced = lastSynced.get(ENTRIES_KEY);
+      const stored = synced && Array.isArray(synced.value) ? synced.value : [];
+      if(stored.some(isPayment) !== nowPaid){
+        entries = entries.filter(e => !isPayment(e)).concat(paymentsBefore);
+        const current = bills.find(x=>x.id===id); // may have been reloaded meanwhile
+        if(current) current.paidPeriods = {...current.paidPeriods, [key]: !nowPaid};
+        renderBills();
+        renderList();
+        renderOverview();
+        return;
+      }
     }
 
     const ok = await saveBills(nowPaid ? '🧾 Bill paid — added to transactions' : 'Marked unpaid — entry removed');
@@ -8370,6 +8763,7 @@
     if($('bill-amount')) $('bill-amount').value = '';
     populateBillCategories();
     if($('bill-category')) $('bill-category').value = '';
+    populateBillAccountSelect(null);
     updateBillFormFieldsVisibility();
   }
   function loadBillIntoForm(id){
@@ -8387,11 +8781,13 @@
     $('bill-amount').value = formatAmountValue(String(b.amount));
     populateBillCategories();
     $('bill-category').value = b.category || '';
+    populateBillAccountSelect(b.accountId);
     updateBillFormFieldsVisibility();
     document.querySelectorAll('.tab-btn').forEach(btn=>btn.classList.toggle('active', btn.dataset.tab==='bills'));
     document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-bills'));
     window.scrollTo({top:0, behavior:'smooth'});
   }
+  if($('bill-currency')) $('bill-currency').addEventListener('change', ()=> populateBillAccountSelect($('bill-account').value));
   if($('btn-bill-cancel-edit')) $('btn-bill-cancel-edit').addEventListener('click', resetBillForm);
   if($('btn-bill-add')) $('btn-bill-add').addEventListener('click', async ()=>{
     const name = $('bill-name').value.trim();
@@ -8408,16 +8804,17 @@
     if(frequency === 'yearly' && (!dueDay || !dueMonth)){ toast('Set a month and day for a yearly bill', true); return; }
     const currency = $('bill-currency').value;
     const category = $('bill-category').value || '';
+    const accountId = $('bill-account').value || null;
 
     if(editingBillId){
       const b = bills.find(x=>x.id===editingBillId);
-      if(b){ b.name = name; b.frequency = frequency; b.dueDay = dueDay; b.dueMonth = dueMonth; b.currency = currency; b.amount = amount; b.category = category; }
+      if(b){ b.name = name; b.frequency = frequency; b.dueDay = dueDay; b.dueMonth = dueMonth; b.currency = currency; b.amount = amount; b.category = category; b.accountId = accountId; }
       const ok = await saveBills('Bill updated');
       if(ok){ resetBillForm(); renderBills(); renderOverviewBills(); renderReminders(); }
     } else {
       bills.push({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
-        name, frequency, dueDay, dueMonth, currency, amount, category,
+        name, frequency, dueDay, dueMonth, currency, amount, category, accountId,
         createdAt: todayISO(), paidPeriods: {}
       });
       const ok = await saveBills('Bill added');
@@ -8437,6 +8834,7 @@
     if(accounts.length === 0 && unassigned.length > 0){
       const currenciesUsed = Array.from(new Set(unassigned.map(e => e.currency === 'LBP' ? 'LBP' : 'USD')));
       const created = {};
+      const accountsBefore = accounts.slice();
       currenciesUsed.forEach(cur => {
         const acct = {
           id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
@@ -8449,7 +8847,17 @@
         created[cur] = acct.id;
       });
       unassigned.forEach(e => { e.accountId = created[e.currency === 'LBP' ? 'LBP' : 'USD']; });
-      await saveEntries();
+      if(!(await saveEntries())){
+        // Undo, so the accounts are never saved without their entries. The
+        // migration runs again on the next visit.
+        const createdIds = Object.values(created);
+        entries.forEach(e => { if(createdIds.includes(e.accountId)) e.accountId = null; });
+        accounts = accountsBefore;
+        const synced = lastSynced.get(ACCOUNTS_KEY);
+        await loadAccounts(); // another device may just have done this migration
+        if(!lastSynced.has(ACCOUNTS_KEY)){ lastSynced.set(ACCOUNTS_KEY, synced); failedLoads.delete(ACCOUNTS_KEY); }
+        return;
+      }
     }
     accountsLegacyMigrated = true;
     await saveAccounts();
@@ -8475,6 +8883,35 @@
       bal += (e.type === 'expense') ? -e.amount : e.amount;
     });
     return bal;
+  }
+  // Opening balances of all current accounts, per currency.
+  function openingBalances(){
+    const o = {usd:0, lbp:0};
+    accounts.forEach(a => { o[a.currency === 'LBP' ? 'lbp' : 'usd'] += Number(a.startingBalance) || 0; });
+    return o;
+  }
+  // The money actually available, per currency: every account's opening
+  // balance plus the given entries. Used by every "balance" figure (Overview,
+  // footer, Profile, reports) so they agree with the Accounts tab.
+  function totalBalance(list){
+    const s = computeStats(list), o = openingBalances();
+    return {usd: s.balanceUSD + o.usd, lbp: s.balanceLBP + o.lbp};
+  }
+  // The part of that total no account shows: entries with no account, or
+  // whose account was deleted. Total balance = accounts + this.
+  function unlinkedBalance(){
+    const ids = new Set(accounts.map(a => a.id));
+    const u = {usd:0, lbp:0};
+    const add = (acctId, currency, n) => { if(!ids.has(acctId)) u[currency === 'USD' ? 'usd' : 'lbp'] += n; };
+    entries.forEach(e => {
+      if(e.type === 'transfer'){
+        add(e.accountId, e.currency, -e.amount);
+        add(e.toAccountId, e.toCurrency || e.currency, e.toAmount != null ? e.toAmount : e.amount);
+      } else {
+        add(e.accountId, e.currency, e.type === 'expense' ? -e.amount : e.amount);
+      }
+    });
+    return u;
   }
   function fmtByCurrency(n, currency){ return currency === 'LBP' ? fmtLBP(n) : fmtUSD(n); }
 
@@ -8554,7 +8991,7 @@
       const stLbp = computeBudgetStatus(b.lbp, spent.lbp);
       const isOpen = expandedBudgetId === b.id;
       return `
-        <div class="budget-item" data-id="${b.id}">
+        <div class="budget-item" data-id="${escapeHtml(b.id)}">
           <div class="budget-item-head">
             <span class="budget-item-name">${escapeHtml(b.category)}</span>
             <div class="budget-item-actions">
@@ -8749,14 +9186,14 @@
       const paid = !!(b.paidPeriods && b.paidPeriods[key]);
       const amtHtml = fmtByCurrency(b.amount, b.currency);
       return `
-        <div class="budget-item" data-billid="${b.id}">
+        <div class="budget-item" data-billid="${escapeHtml(b.id)}">
           <div class="budget-item-head">
             <span class="budget-item-name">${escapeHtml(b.name)}</span>
             <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;">
             <span>${amtHtml} · ${billDueLabel(b)}</span>
-            <button class="btn small ${paid?'subtle':'brass'} ov-bill-toggle-btn" data-id="${b.id}">${paid ? '↩️ Mark unpaid' : '✅ Mark paid'}</button>
+            <button class="btn small ${paid?'subtle':'brass'} ov-bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? '↩️ Mark unpaid' : '✅ Mark paid'}</button>
           </div>
         </div>
       `;
@@ -8921,22 +9358,24 @@
       const res = await store.get(PROFILE_KEY);
       if(res && res.value){
         hasSavedProfile = true;
-        const parsed = JSON.parse(res.value);
-        myProfile.username = parsed.username || '';
-        myProfile.avatar = parsed.avatar || '';
-        myProfile.notifyOptIn = !!parsed.notifyOptIn;
-        myProfile.jobTitle = parsed.jobTitle || '';
-        myProfile.jobTitleHistory = Array.isArray(parsed.jobTitleHistory) ? parsed.jobTitleHistory.filter(h=>h && h.date && h.title) : [];
-        // Older copies of this app only ever stored one current job title with
-        // no date. If that's all we found, seed the history with it dated far
-        // enough back that it still applies to any older report someone
-        // generates — otherwise their one existing title would just vanish.
-        if(myProfile.jobTitleHistory.length === 0 && myProfile.jobTitle){
-          myProfile.jobTitleHistory = [{date:'1900-01-01', title: myProfile.jobTitle}];
-        }
-        sortJobTitleHistory();
+        applyProfile(JSON.parse(res.value));
       }
-    }catch(e){ /* keep defaults */ }
+    }catch(e){ markLoadFailed(PROFILE_KEY); }
+  }
+  function applyProfile(parsed){
+    myProfile.username = parsed.username || '';
+    myProfile.avatar = parsed.avatar || '';
+    myProfile.notifyOptIn = !!parsed.notifyOptIn;
+    myProfile.jobTitle = parsed.jobTitle || '';
+    myProfile.jobTitleHistory = Array.isArray(parsed.jobTitleHistory) ? parsed.jobTitleHistory.filter(h=>h && h.date && h.title) : [];
+    // Older copies of this app only ever stored one current job title with
+    // no date. If that's all we found, seed the history with it dated far
+    // enough back that it still applies to any older report someone
+    // generates — otherwise their one existing title would just vanish.
+    if(myProfile.jobTitleHistory.length === 0 && myProfile.jobTitle){
+      myProfile.jobTitleHistory = [{date:'1900-01-01', title: myProfile.jobTitle}];
+    }
+    sortJobTitleHistory();
   }
   function sortJobTitleHistory(){
     myProfile.jobTitleHistory.sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -9001,7 +9440,7 @@
       }
       return `
         <li class="jth-row" data-date="${escapeHtml(h.date)}">
-          <span class="jth-date">${h.date === '1900-01-01' ? 'Since always' : h.date}</span>
+          <span class="jth-date">${h.date === '1900-01-01' ? 'Since always' : escapeHtml(h.date)}</span>
           <span class="jth-title">${escapeHtml(h.title) || '<span style="color:var(--muted);">(blank)</span>'}</span>
           ${isCurrent ? '<span class="jth-current">Current</span>' : ''}
           <button class="jth-edit" type="button" title="Edit this entry" data-edit-date="${escapeHtml(h.date)}">✏️</button>
@@ -9056,14 +9495,14 @@
       if(successMsg) toast(successMsg); else { $('save-indicator').textContent='All changes saved'; $('save-dot').classList.remove('busy'); }
       return true;
     }catch(e){
-      toast('Could not save profile', true);
+      saveFailed(e, 'Could not save profile');
       return false;
     }
   }
   function renderAvatar(){
     const circle = $('avatar-circle');
-    if(myProfile.avatar){
-      circle.innerHTML = `<img src="${myProfile.avatar}" alt="Profile photo">`;
+    if(safeDataUrl(myProfile.avatar)){
+      circle.innerHTML = `<img src="${escapeHtml(safeDataUrl(myProfile.avatar))}" alt="Profile photo">`;
     } else {
       const initial = (myProfile.username || (currentUser && currentUser.email) || '?').trim().charAt(0).toUpperCase();
       circle.innerHTML = '';
@@ -9075,8 +9514,8 @@
     const slot = $('nav-profile-slot');
     if(!slot) return;
     const label = escapeHtml(myProfile.username) || 'Profile';
-    slot.innerHTML = myProfile.avatar
-      ? `<img src="${myProfile.avatar}" alt=""><span class="tab-lbl">${label}</span>`
+    slot.innerHTML = safeDataUrl(myProfile.avatar)
+      ? `<img src="${escapeHtml(safeDataUrl(myProfile.avatar))}" alt=""><span class="tab-lbl">${label}</span>`
       : `<span class="tab-ic">👤</span><span class="tab-lbl">${label}</span>`;
   }
   $('avatar-input').addEventListener('change', (ev)=>{
@@ -9286,15 +9725,16 @@
     $('receipt-view-name').textContent = receipt.name || 'Receipt';
     const isPdf = (receipt.type || '').includes('pdf') || /\.pdf$/i.test(receipt.name || '');
     const body = $('receipt-view-body');
+    const src = safeDataUrl(receipt.dataUrl);
     // sandbox (no allow-scripts/allow-same-origin) is defense-in-depth: the
     // "PDF" label comes from the file's name/type at upload time, which a
     // renamed file can spoof, so this stops a disguised HTML file from ever
     // running script even if a browser's PDF viewer treats it as markup.
     body.innerHTML = isPdf
-      ? `<iframe src="${receipt.dataUrl}" title="Receipt PDF" sandbox=""></iframe>`
-      : `<img src="${receipt.dataUrl}" alt="Receipt">`;
+      ? `<iframe src="${escapeHtml(src)}" title="Receipt PDF" sandbox=""></iframe>`
+      : `<img src="${escapeHtml(src)}" alt="Receipt">`;
     const dl = $('receipt-view-download');
-    dl.href = receipt.dataUrl;
+    dl.href = src;
     dl.setAttribute('download', receipt.name || 'receipt');
     openModal('modal-receipt-view');
   }
@@ -9663,7 +10103,7 @@
     });
     onlineChannel.subscribe(async (status)=>{
       if(status === 'SUBSCRIBED'){
-        await onlineChannel.track({ email: currentUser.email || '', online_at: new Date().toISOString() });
+        await onlineChannel.track({ online_at: new Date().toISOString() });
       }
     });
   }
@@ -9935,7 +10375,7 @@
     const total = list.length;
     const banned = list.filter(u=>u.banned).length;
     const unconfirmed = list.filter(u=> u.email_confirmed_at === false || u.email_confirmed_at === null).length;
-    const totalEntries = list.reduce((n,u)=> n + (u.entryCount||0), 0);
+    const totalEntries = list.reduce((n,u)=> n + (Number(u.entryCount)||0), 0);
     const onlineIds = new Set(getOnlineUserIds());
     const onlineCount = list.filter(u=>onlineIds.has(u.id)).length;
     const now = new Date();
@@ -9955,7 +10395,7 @@
       <div class="stat-box income"><div class="lbl">New this month</div><div class="val">${newMonth}</div></div>
       <div class="stat-box"><div class="lbl">Total entries (all users)</div><div class="val">${totalEntries}</div></div>
       <div class="stat-box"><div class="lbl">Avg entries / user</div><div class="val">${avgEntries}</div></div>
-      <div class="stat-box"><div class="lbl">Most active user</div><div class="val" style="font-size:13px;">${mostActive && mostActive.entryCount ? escapeHtml(mostActive.email||mostActive.id) + '<br><span style="font-size:11px;color:var(--muted);">'+mostActive.entryCount+' entries</span>' : '—'}</div></div>
+      <div class="stat-box"><div class="lbl">Most active user</div><div class="val" style="font-size:13px;">${mostActive && mostActive.entryCount ? escapeHtml(mostActive.email||mostActive.id) + '<br><span style="font-size:11px;color:var(--muted);">'+(Number(mostActive.entryCount)||0)+' entries</span>' : '—'}</div></div>
     `;
   }
 
@@ -10133,7 +10573,9 @@
     document.documentElement.classList.toggle('imp-active', match);
     if(match) $('imp-email').textContent = s.targetEmail || (currentUser && currentUser.email) || 'this user';
   }
+  let switchingAccount = false; // "Return to admin" is replacing the session
   $('imp-return').addEventListener('click', async ()=>{
+    switchingAccount = true;
     const s = admImpRead(), btn = $('imp-return');
     btn.disabled = true; btn.textContent = 'Switching back…';
     const fallback = async (msg)=>{
@@ -10201,7 +10643,7 @@
           <div class="au-avatar${u.banned ? ' is-banned' : ''}">${escapeHtml((u.email||'?').charAt(0).toUpperCase())}${on ? '<i class="adm-on" title="Online now"></i>' : ''}</div>
           <div>
             <div class="au-email">${escapeHtml(u.email || '(no email)')}${self ? ' <span class="adm-you">You</span>' : ''} ${adminBadgeHtml(u)}</div>
-            <div class="au-meta">Joined ${admDate(u.created_at)} · Active ${admAgo(u.last_sign_in_at)} · ${u.entryCount ?? 0} entries</div>
+            <div class="au-meta">Joined ${admDate(u.created_at)} · Active ${admAgo(u.last_sign_in_at)} · ${Number(u.entryCount)||0} entries</div>
             ${u.banned && u.ban_reason ? `<div class="au-ban-reason">“${escapeHtml(u.ban_reason)}”${u.ban_until ? ' · until ' + admDate(u.ban_until) : ' · forever'}</div>` : ''}
           </div>
         </div>
@@ -11027,13 +11469,13 @@
     const list = adminTargetEntries.slice().sort((a,b)=> String(b.date||'').localeCompare(String(a.date||'')));
     wrap.innerHTML = list.map(e => `
       <div class="ledger-row" data-id="${escapeHtml(e.id)}">
-        <div class="lr-date">${e.date}</div>
-        <span class="lr-tag ${e.type}">${e.type}</span>
+        <div class="lr-date">${escapeHtml(e.date)}</div>
+        <span class="lr-tag ${escapeHtml(e.type)}">${escapeHtml(e.type)}</span>
         <div class="lr-cat">
           <div class="t">${escapeHtml(e.category)}</div>
           ${e.note ? `<div class="n">${escapeHtml(e.note)}</div>` : ''}
         </div>
-        <div class="lr-amt ${e.type}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
+        <div class="lr-amt ${escapeHtml(e.type)}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
         <div class="lr-actions">
           <button class="btn ghost-teal small admin-entry-edit" data-id="${escapeHtml(e.id)}">✏️ Edit</button>
           <button class="btn ghost small admin-entry-del" data-id="${escapeHtml(e.id)}">🗑️ Delete</button>
@@ -11136,7 +11578,7 @@
     if(btn.dataset.tab === 'categories') renderCategoryLists();
     if(btn.dataset.tab === 'accounts') renderAccountList();
     if(btn.dataset.tab === 'budgets') renderBudgets();
-    if(btn.dataset.tab === 'bills'){ populateBillCategories(); renderBills(); }
+    if(btn.dataset.tab === 'bills'){ populateBillCategories(); populateBillAccountSelect($('bill-account').value); renderBills(); }
     if(btn.dataset.tab === 'add'){ populateCategories(); populateAccountsSelect($('f-account') ? $('f-account').value : null); }
     if(btn.dataset.tab === 'profile') renderProfile();
     if(btn.dataset.tab === 'admin'){
@@ -11692,7 +12134,7 @@
   function qaRenderAccounts(){
     if(qaAccountId && !accounts.some(a=>a.id===qaAccountId)) qaAccountId = '';
     const chips = [`<button type="button" class="qa-acct-chip${!qaAccountId?' on':''}" data-acct="">No account</button>`]
-      .concat(accounts.map(a => `<button type="button" class="qa-acct-chip${a.id===qaAccountId?' on':''}" data-acct="${a.id}">${escapeHtml(a.name)}</button>`));
+      .concat(accounts.map(a => `<button type="button" class="qa-acct-chip${a.id===qaAccountId?' on':''}" data-acct="${escapeHtml(a.id)}">${escapeHtml(a.name)}</button>`));
     $('qa-account-row').innerHTML = chips.join('');
     $('qa-account-row').querySelectorAll('.qa-acct-chip').forEach(chip=>{
       chip.addEventListener('click', ()=>{
@@ -11866,11 +12308,9 @@
         entries[idx] = {...entries[idx], date, type:currentType, currency, amount, category, note, accountId, rate, receipt: currentReceipt};
       }
       const ok = await saveEntries('Entry updated');
-      if(ok){
-        currentExchangeRate = rate;
-        saveExchangeRateSetting();
-        resetForm(true);
-      }
+      // An edit only changes this entry's own rate, never the default for
+      // new ones: correcting a 2019 entry must not bring back a 2019 rate.
+      if(ok) resetForm(true);
     } else {
       entries.push({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
@@ -11904,7 +12344,7 @@
     const acctIds = new Set(accounts.map(a=>a.id));
     entries.forEach(e=>{ if(e.accountId) acctIds.add(e.accountId); if(e.toAccountId) acctIds.add(e.toAccountId); });
     const acctOptions = ['<option value="">All accounts</option>', '<option value="_none">No account</option>']
-      .concat(Array.from(acctIds).map(id => `<option value="${id}">${escapeHtml(accountNameOf(id))}</option>`));
+      .concat(Array.from(acctIds).map(id => `<option value="${escapeHtml(id)}">${escapeHtml(accountNameOf(id))}</option>`));
     acctSel.innerHTML = acctOptions.join('');
     if(prevAcct && (prevAcct === '_none' || acctIds.has(prevAcct))) acctSel.value = prevAcct;
   }
@@ -12039,21 +12479,21 @@
         : '';
       return `
       <div class="ledger-row" data-id="${escapeHtml(e.id)}">
-        <div class="lr-date">${e.date}</div>
-        <span class="lr-tag ${e.type}">${isTransfer ? 'transfer' : e.type}</span>
+        <div class="lr-date">${escapeHtml(e.date)}</div>
+        <span class="lr-tag ${escapeHtml(e.type)}">${isTransfer ? 'transfer' : escapeHtml(e.type)}</span>
         <div class="lr-cat">
           <div class="t">${titleHtml}</div>
           ${e.note ? `<div class="n">${escapeHtml(e.note)}</div>` : ''}
         </div>
-        <div class="lr-amt ${e.type}">${amtHtml}${convertedHtml}</div>
+        <div class="lr-amt ${escapeHtml(e.type)}">${amtHtml}${convertedHtml}</div>
         <div class="lr-actions">
-          ${e.receipt ? `<button class="btn icon subtle view-receipt-btn" data-id="${e.id}" title="View receipt">🧾</button>` : ''}
+          ${e.receipt ? `<button class="btn icon subtle view-receipt-btn" data-id="${escapeHtml(e.id)}" title="View receipt">🧾</button>` : ''}
           ${e.id === expandedEntryId ? `
             <button class="btn ghost-teal small edit-btn" data-id="${escapeHtml(e.id)}">✏️ Edit</button>
             <button class="btn ghost small del-btn" data-id="${escapeHtml(e.id)}">🗑️ Delete</button>
-            <button class="btn icon subtle close-actions-btn" data-id="${e.id}" title="Close">✖</button>
+            <button class="btn icon subtle close-actions-btn" data-id="${escapeHtml(e.id)}" title="Close">✖</button>
           ` : `
-            <button class="btn icon subtle toggle-actions-btn" data-id="${e.id}" title="Edit or delete">✏️</button>
+            <button class="btn icon subtle toggle-actions-btn" data-id="${escapeHtml(e.id)}" title="Edit or delete">✏️</button>
           `}
         </div>
       </div>
@@ -12303,13 +12743,13 @@
       const bal = computeAccountBalance(a);
       const balCls = bal < 0 ? 'negative' : (bal > 0 ? 'positive' : '');
       return `
-      <div class="acct-item" data-id="${a.id}">
+      <div class="acct-item" data-id="${escapeHtml(a.id)}">
         <div class="acct-icon" aria-hidden="true">${accountTypeIcon(a.type)}</div>
         <div class="acct-info">
           <div class="acct-name">${escapeHtml(a.name)}</div>
           <div class="acct-meta">
             <span class="acct-type-badge">${accountTypeLabel(a.type)}</span>
-            <span>${a.currency}</span>
+            <span>${escapeHtml(a.currency)}</span>
           </div>
         </div>
         <div class="acct-balance ${balCls}">${fmtByCurrency(bal, a.currency)}</div>
@@ -12357,8 +12797,8 @@
       <div class="acct-edit-form">
         <input type="text" value="${escapeHtml(acct.name)}" class="acct-edit-name" placeholder="Account name">
         <select class="acct-edit-type">${typeOptions}</select>
-        <input type="text" inputmode="decimal" autocomplete="off" value="${formatAmountValue(String(acct.startingBalance))}" class="acct-edit-balance" placeholder="Starting balance">
-        <span class="acct-edit-currency">${acct.currency} (fixed)</span>
+        <input type="text" inputmode="text" autocomplete="off" value="${formatAmountValue(String(acct.startingBalance), true)}" class="acct-edit-balance" placeholder="Starting balance">
+        <span class="acct-edit-currency">${escapeHtml(acct.currency)} (fixed)</span>
       </div>
       <div class="acct-actions">
         <button class="btn small brass acct-save">💾 Save</button>
@@ -12366,7 +12806,7 @@
       </div>
     `;
     row.querySelector('.acct-edit-balance').addEventListener('input', (ev)=>{
-      ev.target.value = formatAmountValue(ev.target.value);
+      ev.target.value = formatAmountValue(ev.target.value, true);
     });
     row.querySelector('.acct-cancel').addEventListener('click', ()=>{ expandedAcct = null; renderAccountList(); });
     row.querySelector('.acct-save').addEventListener('click', ()=>{
@@ -12386,6 +12826,7 @@
     expandedAcct = null;
     if(ok){
       renderAccountList();
+      renderFooterStats();
       populateAccountsSelect($('f-account') ? $('f-account').value : null);
       if($('rec-account')) populateRecAccountSelect($('rec-account').value);
     }
@@ -12407,6 +12848,7 @@
       $('acct-new-name').value = '';
       $('acct-new-balance').value = '';
       renderAccountList();
+      renderFooterStats();
       populateAccountsSelect($('f-account') ? $('f-account').value : null);
       if($('rec-account')) populateRecAccountSelect($('rec-account').value);
     }
@@ -12422,6 +12864,7 @@
     const ok = await saveAccounts('Account deleted');
     if(ok){
       renderAccountList();
+      renderFooterStats();
       populateAccountsSelect($('f-account') ? $('f-account').value : null);
       if($('rec-account')) populateRecAccountSelect($('rec-account').value);
     }
@@ -12494,7 +12937,7 @@
             amount: rule.amount,
             category: rule.category,
             note: rule.name || '',
-            accountId: rule.accountId || null,
+            accountId: recAccountMismatch(rule) ? null : (rule.accountId || null),
             recurringId: rule.id,
             occurrenceDate: rule.nextDate,
             // Frozen at generation time, same as a manual entry — a rate
@@ -12508,7 +12951,8 @@
       }
     });
 
-    if(entriesChanged) await saveEntries('🔁 Recurring transactions added');
+    // The rules only move on once the entries they created are saved.
+    if(entriesChanged && !(await saveEntries('🔁 Recurring transactions added'))) return;
     if(rulesChanged) await saveRecurring();
   }
 
@@ -12534,17 +12978,27 @@
     if(selectedCat && list.includes(selectedCat)) sel.value = selectedCat;
   }
 
+  // Only accounts in the rule's own currency are offered: an entry changes
+  // its account as-is, never converted.
   function populateRecAccountSelect(selectedId){
     const sel = $('rec-account');
     if(!sel) return;
     sel.innerHTML = '<option value="">No account</option>';
-    accounts.forEach(a=>{
+    const list = accounts.filter(a => a.currency === $('rec-currency').value);
+    list.forEach(a=>{
       const opt = document.createElement('option');
       opt.value = a.id;
       opt.textContent = `${a.name} (${a.currency})`;
       sel.appendChild(opt);
     });
-    sel.value = (selectedId && accounts.some(a=>a.id===selectedId)) ? selectedId : '';
+    sel.value = (selectedId && list.some(a=>a.id===selectedId)) ? selectedId : '';
+  }
+  // True for an older rule saved in one currency on an account in the other.
+  // The rule itself is left as saved, but its new entries go to no account:
+  // taking 100 USD off an LBP account as 100 LBP would corrupt its balance.
+  function recAccountMismatch(rule){
+    const a = accounts.find(x => x.id === rule.accountId);
+    return !!a && a.currency !== rule.currency;
   }
 
   function renderRecurringList(){
@@ -12566,7 +13020,7 @@
         ? `<span class="lr-tag income">active</span>`
         : `<span class="lr-tag paused">paused</span>`;
       return `
-      <div class="rec-item${r.active ? '' : ' is-paused'}" data-id="${r.id}">
+      <div class="rec-item${r.active ? '' : ' is-paused'}" data-id="${escapeHtml(r.id)}">
         <div class="rec-item-icon" aria-hidden="true">${r.type === 'expense' ? '📉' : '📈'}</div>
         <div class="rec-item-main">
           <div class="rec-item-title-row">
@@ -12574,14 +13028,15 @@
             ${statusHtml}
           </div>
           <div class="rec-item-meta">
-            <span class="amt ${r.type}">${amtHtml}</span>
+            <span class="amt ${escapeHtml(r.type)}">${amtHtml}</span>
             <span class="dot">·</span>
             <span>${escapeHtml(r.category)}</span>
             <span class="dot">·</span>
-            <span>${FREQ_LABEL[r.frequency] || r.frequency}</span>
+            <span>${FREQ_LABEL[r.frequency] || escapeHtml(r.frequency)}</span>
             ${acct ? `<span class="dot">·</span><span>${escapeHtml(acct)}</span>` : ''}
+            ${recAccountMismatch(r) ? `<span class="rec-mismatch" style="color:var(--brick);">⚠️ Different currency, so new entries go to no account. Edit to choose another.</span>` : ''}
             <span class="dot">·</span>
-            <span class="next">${r.active ? 'Next ' + r.nextDate : 'Paused'}${r.endDate ? ' · Ends ' + r.endDate : ''}</span>
+            <span class="next">${r.active ? 'Next ' + escapeHtml(r.nextDate) : 'Paused'}${r.endDate ? ' · Ends ' + escapeHtml(r.endDate) : ''}</span>
           </div>
         </div>
         <div class="rec-item-actions">
@@ -12653,9 +13108,9 @@
     $('rec-name').value = rule.name || '';
     setRecType(rule.type);
     populateRecCategorySelect(rule.category);
-    populateRecAccountSelect(rule.accountId || null);
     $('rec-frequency').value = rule.frequency;
     $('rec-currency').value = rule.currency;
+    populateRecAccountSelect(rule.accountId || null);
     $('rec-amount').value = formatAmountValue(String(rule.amount));
     $('rec-start').value = rule.startDate;
     $('rec-end').value = rule.endDate || '';
@@ -12681,6 +13136,7 @@
     setRecType('expense');
   }
   $('btn-rec-cancel-edit').addEventListener('click', resetRecurringForm);
+  $('rec-currency').addEventListener('change', ()=> populateRecAccountSelect($('rec-account').value));
 
   $('btn-rec-add').addEventListener('click', async ()=>{
     const name = $('rec-name').value.trim();
@@ -13509,7 +13965,7 @@
       const isToday = dateStr === todayStr;
       const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : '');
       cellsHtml += `
-        <div class="cal-cell${hasData ? ' has-data' : ''}${isToday ? ' today' : ''}" data-date="${dateStr}" data-net="${net}" data-count="${list.length}">
+        <div class="cal-cell${hasData ? ' has-data' : ''}${isToday ? ' today' : ''}" data-date="${dateStr}" data-net="${Number(net)||0}" data-count="${list.length}">
           <span class="cn">${day}</span>
           ${hasData ? `<span class="cv ${valClass}">${calFmt(net, cur)}</span>` : ''}
         </div>
@@ -13553,7 +14009,7 @@
       const isCurrent = (y === now.getFullYear() && m === now.getMonth());
       const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : 'zero');
       cellsHtml += `
-        <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-month="${m}" data-net="${net}" data-count="${list.length}">
+        <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-month="${m}" data-net="${Number(net)||0}" data-count="${list.length}">
           <span class="cmn">${MONTH_NAMES[m].slice(0,3)}</span>
           <span class="cmv ${valClass}">${hasData ? calFmt(net, cur) : '—'}</span>
         </div>
@@ -13598,7 +14054,7 @@
       const isCurrent = y === now.getFullYear();
       const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : 'zero');
       cellsHtml += `
-        <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-year="${y}" data-net="${net}" data-count="${list.length}">
+        <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-year="${y}" data-net="${Number(net)||0}" data-count="${list.length}">
           <span class="cmn">${y}</span>
           <span class="cmv ${valClass}">${hasData ? calFmt(net, cur) : '—'}</span>
         </div>
@@ -13775,9 +14231,15 @@
     renderFuelKpis();
 
     // ---- top KPI row: balance, this month's income, this month's expenses ----
-    const allTime = computeStats(entries);
-    $('ov-kpi-balance-usd').textContent = fmtUSD(allTime.balanceUSD);
-    $('ov-kpi-balance-lbp').textContent = fmtLBP(allTime.balanceLBP);
+    const total = totalBalance(entries);
+    $('ov-kpi-balance-usd').textContent = fmtUSD(total.usd);
+    $('ov-kpi-balance-lbp').textContent = fmtLBP(total.lbp);
+    const unlinked = unlinkedBalance();
+    const unlinkedParts = [];
+    if(Math.abs(unlinked.usd) >= 0.005) unlinkedParts.push(fmtUSD(unlinked.usd));
+    if(Math.abs(unlinked.lbp) >= 0.005) unlinkedParts.push(fmtLBP(unlinked.lbp));
+    $('ov-kpi-balance-unlinked').textContent = 'Includes ' + unlinkedParts.join(' and ') + ' not in any account';
+    $('ov-kpi-balance-unlinked').style.display = (accounts.length && unlinkedParts.length) ? '' : 'none';
     $('ov-kpi-income').innerHTML = `${fmtUSD(s.incomeUSD + s.salaryUSD)}<br>${fmtLBP(s.incomeLBP + s.salaryLBP)}`;
     $('ov-kpi-expense').innerHTML = `${fmtUSD(s.expenseUSD)}<br>${fmtLBP(s.expenseLBP)}`;
 
@@ -13898,7 +14360,7 @@
         const pct = Math.round((r.relUSD / max) * 100);
         return `
           <div class="cat-bar-row">
-            <div class="cbl"><span>${r.c}</span><span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:11.5px;">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
+            <div class="cbl"><span>${escapeHtml(r.c)}</span><span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:11.5px;">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
             <div class="track"><div class="fill" style="width:${pct}%;"></div></div>
           </div>
         `;
@@ -13918,7 +14380,7 @@
         const pct = Math.round((r.relUSD / maxInc) * 100);
         return `
           <div class="cat-bar-row">
-            <div class="cbl"><span>${r.c}</span><span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:11.5px;">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
+            <div class="cbl"><span>${escapeHtml(r.c)}</span><span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:11.5px;">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
             <div class="track"><div class="fill" style="width:${pct}%;background:var(--green-ok);"></div></div>
           </div>
         `;
@@ -13967,10 +14429,10 @@
     } else {
       $('ov-recent').innerHTML = recent.map(e=>`
         <div class="ledger-row">
-          <div class="lr-date">${e.date}</div>
-          <span class="lr-tag ${e.type}">${e.type}</span>
+          <div class="lr-date">${escapeHtml(e.date)}</div>
+          <span class="lr-tag ${escapeHtml(e.type)}">${escapeHtml(e.type)}</span>
           <div class="lr-cat"><div class="t">${escapeHtml(e.category)}</div></div>
-          <div class="lr-amt ${e.type}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
+          <div class="lr-amt ${escapeHtml(e.type)}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
         </div>
       `).join('');
     }
@@ -13980,10 +14442,10 @@
   // ---------- footer live stats strip ----------
   function renderFooterStats(){
     if(!$('footer-stats-strip')) return;
-    const s = computeStats(entries);
+    const bal = totalBalance(entries);
     $('footer-stat-entries').textContent = entries.length.toLocaleString('en-US');
-    $('footer-stat-net-usd').textContent = fmtUSD(s.balanceUSD);
-    $('footer-stat-net-lbp').textContent = fmtLBP(s.balanceLBP);
+    $('footer-stat-net-usd').textContent = fmtUSD(bal.usd);
+    $('footer-stat-net-lbp').textContent = fmtLBP(bal.lbp);
     $('footer-stat-accounts').textContent = accounts.length.toLocaleString('en-US');
     $('footer-stat-rate').textContent = '1$ = ' + Math.round(currentExchangeRate).toLocaleString('en-US');
     const badge = $('footer-sync-badge');
@@ -14037,7 +14499,7 @@
         // on the chip itself so it's visible at a glance without hovering.
         const holidayNames = (id === 'holiday' && rec && rec.note) ? rec.note.split(/\s*&\s*/).filter(Boolean) : [];
         const title = (id === 'holiday' && rec && rec.note) ? `${t.name}: ${rec.note}` : t.name;
-        const chip = `<span class="actchip" style="background:${t.color}" title="${escapeHtml(title)}"><span class="ic">${t.icon}</span></span>`;
+        const chip = `<span class="actchip" style="background:${safeColor(t.color)}" title="${escapeHtml(title)}"><span class="ic">${escapeHtml(t.icon)}</span></span>`;
         if(holidayNames.length > 1){
           return `<span class="actchip-wrap" title="${escapeHtml(title)}">${chip}<span class="actchip-count">${holidayNames.length}</span></span>`;
         }
@@ -14160,7 +14622,7 @@
     $('acttype-list').innerHTML = activityTypes.map(t => {
       if(t.id === editingActTypeId){
         return `
-          <div class="acttype-row acttype-row-editing" data-id="${t.id}">
+          <div class="acttype-row acttype-row-editing" data-id="${escapeHtml(t.id)}">
             <div class="acttype-edit-form">
               <div class="field-row">
                 <div class="field" style="max-width:64px;">
@@ -14173,7 +14635,7 @@
                 </div>
                 <div class="field" style="max-width:64px;">
                   <label>Color</label>
-                  <input type="color" class="acttype-edit-color" value="${t.color}" style="padding:3px;height:41px;">
+                  <input type="color" class="acttype-edit-color" value="${safeColor(t.color)}" style="padding:3px;height:41px;">
                 </div>
               </div>
               <div class="acttype-actions" style="margin-top:8px;">
@@ -14186,8 +14648,8 @@
         `;
       }
       return `
-      <div class="acttype-row${t.enabled === false ? ' disabled' : ''}" data-id="${t.id}">
-        <div class="acttype-swatch" style="background:${t.color}">${t.icon}</div>
+      <div class="acttype-row${t.enabled === false ? ' disabled' : ''}" data-id="${escapeHtml(t.id)}">
+        <div class="acttype-swatch" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</div>
         <div class="acttype-name">${escapeHtml(t.name)}</div>
         <div class="acttype-actions">
           <button type="button" class="acttype-toggle" title="${t.enabled === false ? 'Enable' : 'Disable'}">${t.enabled === false ? '🚫' : '✅'}</button>
@@ -14488,7 +14950,7 @@
       listEl.innerHTML = pendingApiHolidays.map((h, i) => `
         <div class="icsprev-row${h.include ? '' : ' rejected'}">
           <input type="checkbox" class="icsprev-check" data-idx="${i}" ${h.include ? 'checked' : ''} title="${h.include ? 'Included — will be applied' : 'Rejected — will be skipped'}">
-          <input type="date" class="icsprev-date" value="${h.date}" data-idx="${i}">
+          <input type="date" class="icsprev-date" value="${escapeHtml(h.date)}" data-idx="${i}">
           <input type="text" class="icsprev-name" value="${escapeHtml(h.name || '')}" placeholder="Holiday name" maxlength="80" data-idx="${i}">
           <button type="button" class="icsprev-del" data-idx="${i}" title="Remove this holiday">🗑️</button>
         </div>
@@ -14737,7 +15199,7 @@
     } else {
       listEl.innerHTML = pendingIcsEvents.map((ev, i) => `
         <div class="icsprev-row">
-          <input type="date" class="icsprev-date" value="${ev.date}" data-idx="${i}">
+          <input type="date" class="icsprev-date" value="${escapeHtml(ev.date)}" data-idx="${i}">
           <input type="text" class="icsprev-name" value="${escapeHtml(ev.name || '')}" placeholder="Holiday name" maxlength="80" data-idx="${i}">
           <button type="button" class="icsprev-del" data-idx="${i}" title="Remove this holiday">🗑️</button>
         </div>
@@ -14880,9 +15342,9 @@
   }
   function renderDayActivityOptions(){
     $('day-activity-list').innerHTML = enabledActivityTypes().map(t => `
-      <label class="day-activity-opt${dayModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${t.id}">
+      <label class="day-activity-opt${dayModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}">
         <input type="checkbox" ${dayModalSelected.includes(t.id) ? 'checked' : ''}>
-        <span class="ic-badge" style="background:${t.color}">${t.icon}</span>
+        <span class="ic-badge" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</span>
         <span class="nm">${escapeHtml(t.name)}</span>
         <span class="ck">✔️</span>
       </label>
@@ -14945,9 +15407,9 @@
   }
   function renderBulkActivityOptions(){
     $('bulk-activity-list').innerHTML = enabledActivityTypes().map(t => `
-      <label class="day-activity-opt${bulkModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${t.id}">
+      <label class="day-activity-opt${bulkModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}">
         <input type="checkbox" ${bulkModalSelected.includes(t.id) ? 'checked' : ''}>
-        <span class="ic-badge" style="background:${t.color}">${t.icon}</span>
+        <span class="ic-badge" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</span>
         <span class="nm">${escapeHtml(t.name)}</span>
         <span class="ck">✔️</span>
       </label>
@@ -15062,8 +15524,8 @@
       // of implying it's a day count like every other activity type.
       const unit = t.id === 'holiday' ? `holiday${n===1?'':'s'}` : `day${n===1?'':'s'}`;
       return `
-      <div class="stat-box" style="border-left-color:${t.color};">
-        <div class="lbl">${t.icon} ${escapeHtml(t.name)}</div>
+      <div class="stat-box" style="border-left-color:${safeColor(t.color)};">
+        <div class="lbl">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
         <div class="val">${n} ${unit}</div>
       </div>
     `;
@@ -15074,8 +15536,8 @@
     return `
       <div class="actcal-summary-grid">
         ${activityTypes.map(t => `
-          <div class="stat-box" style="border-left-color:${t.color};">
-            <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);font-weight:700;margin-bottom:4px;">${t.icon} ${escapeHtml(t.name)}</div>
+          <div class="stat-box" style="border-left-color:${safeColor(t.color)};">
+            <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);font-weight:700;margin-bottom:4px;">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
             <div style="font-family:'Space Mono',monospace;font-weight:700;font-size:17px;color:var(--forest);">${stats[t.id]||0}</div>
           </div>
         `).join('')}
@@ -15097,7 +15559,7 @@
       const acts = (rec && rec.activities) || [];
       const chips = acts.map(id=>{
         const t = activityTypeById(id);
-        return t ? `<div class="pdchip">${t.icon} ${escapeHtml(t.name)}</div>` : '';
+        return t ? `<div class="pdchip">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>` : '';
       }).join('');
       // The note (e.g. a holiday's name, or several joined with " & ")
       // gets a small 📝 badge in the cell's top-right corner — matching
@@ -15138,7 +15600,7 @@
       <table class="report-table">
         <thead><tr><th>Activity</th>${MONTH_NAMES.map(n=>`<th style="text-align:right;">${n.slice(0,3)}</th>`).join('')}<th style="text-align:right;">Year</th></tr></thead>
         <tbody>
-          ${rows.map(r => `<tr><td>${r.t.icon} ${escapeHtml(r.t.name)}</td>${r.months.map(v=>`<td style="text-align:right;">${v||''}</td>`).join('')}<td style="text-align:right;font-weight:700;">${countActivityInstances(r.t.id, {year:y})}</td></tr>`).join('')}
+          ${rows.map(r => `<tr><td>${escapeHtml(r.t.icon)} ${escapeHtml(r.t.name)}</td>${r.months.map(v=>`<td style="text-align:right;">${v||''}</td>`).join('')}<td style="text-align:right;font-weight:700;">${countActivityInstances(r.t.id, {year:y})}</td></tr>`).join('')}
         </tbody>
       </table>
     `;
@@ -15417,16 +15879,14 @@
   // "Balance still available" — the same running balance the Profile tab
   // shows (every entry, transfers included, per currency) — cut off at a date
   // so each report can show where it stood at the start and end of the period
-  // and at the end of every month in it.
+  // and at the end of every month in it. Opening balances carry no date, so
+  // they count from the very start.
   const pad2 = n => String(n).padStart(2, '0');
   function balanceBefore(startISO){
-    if(!startISO) return {usd:0, lbp:0};
-    const st = computeStats(entries.filter(e => e.date < startISO));
-    return {usd: st.balanceUSD, lbp: st.balanceLBP};
+    return totalBalance(startISO ? entries.filter(e => e.date < startISO) : []);
   }
   function balanceUpTo(endISO){
-    const st = computeStats(entries.filter(e => e.date <= endISO));
-    return {usd: st.balanceUSD, lbp: st.balanceLBP};
+    return totalBalance(entries.filter(e => e.date <= endISO));
   }
   function monthPeriod(y, m0){
     return {label: MONTH_NAMES[m0].slice(0,3) + ' ' + y, start: `${y}-${pad2(m0+1)}-01`, end: lastDayOfMonthStr(y, m0+1)};
@@ -15458,7 +15918,8 @@
     const pack = (tbl) => ({card, table: tbl, open, close, ch, endLabel, toString(){ return card + tbl; }});
     if(!rows || !rows.length) return pack('');
     // Skip the empty stretch before the first entry ever recorded.
-    const flat = b => !b.usd && !b.lbp;
+    const base = openingBalances();
+    const flat = b => b.usd === base.usd && b.lbp === base.lbp;
     let startAt = 0;
     while(startAt < rows.length - 1 && flat(balanceBefore(rows[startAt].start)) && flat(balanceUpTo(rows[startAt].end))) startAt++;
     rows = rows.slice(startAt);
@@ -15647,7 +16108,7 @@
       <div class="highlight-grid">
         <div class="highlight-box"><div class="lbl">Days with activity</div><div class="val">${activeDays}</div></div>
         <div class="highlight-box"><div class="lbl">Top spending category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topSpend ? escapeHtml(topSpend[0]) : '—'}</div><div class="sub">${topSpend ? '≈ ' + fmtUSD(topSpend[1].relUSD) + (s.expenseRelUSD > 0 ? ' · ' + Math.round(topSpend[1].relUSD / s.expenseRelUSD * 100) + '% of spending' : '') : ''}</div></div>
-        <div class="highlight-box"><div class="lbl">Most frequent category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topCat || '—'}</div><div class="sub">${topCat ? catCounts[topCat] + (catCounts[topCat] === 1 ? ' entry' : ' entries') : ''}</div></div>
+        <div class="highlight-box"><div class="lbl">Most frequent category</div><div class="val" style="font-family:'Work Sans',sans-serif;">${topCat ? escapeHtml(topCat) : '—'}</div><div class="sub">${topCat ? catCounts[topCat] + (catCounts[topCat] === 1 ? ' entry' : ' entries') : ''}</div></div>
       </div>
     `;
   }
@@ -15665,9 +16126,9 @@
     if(!name) return '';
     const title = escapeHtml(jobTitleAsOf(asOfDate || todayISO()));
     const initial = (myProfile.username || (currentUser && currentUser.email) || '?').trim().charAt(0).toUpperCase();
-    const avatarHtml = myProfile.avatar
-      ? `<img src="${myProfile.avatar}" alt="">`
-      : (initial || '?');
+    const avatarHtml = safeDataUrl(myProfile.avatar)
+      ? `<img src="${escapeHtml(safeDataUrl(myProfile.avatar))}" alt="">`
+      : escapeHtml(initial || '?');
     return `
       <div class="report-user-block">
         <div class="ru-avatar">${avatarHtml}</div>
@@ -15871,7 +16332,7 @@
             <table class="report-table tx-table">
               <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Note</th><th style="text-align:right;">USD</th><th style="text-align:right;">LBP</th></tr></thead>
               <tbody>
-                ${list.map(e=>{ const c = reportTxCells(e); return `<tr><td data-type="${c.typeLabel}${e.note?' · '+escapeHtml(e.note).replace(/"/g,'&quot;'):''}">${e.date}</td><td style="text-transform:capitalize;">${c.typeLabel}</td><td>${c.catHtml}</td><td>${e.note?escapeHtml(e.note):''}</td><td style="text-align:right;">${c.usd}</td><td style="text-align:right;">${c.lbp}</td></tr>`; }).join('')}
+                ${list.map(e=>{ const c = reportTxCells(e); return `<tr><td data-type="${c.typeLabel}${e.note?' · '+escapeHtml(e.note).replace(/"/g,'&quot;'):''}">${escapeHtml(e.date)}</td><td style="text-transform:capitalize;">${c.typeLabel}</td><td>${c.catHtml}</td><td>${e.note?escapeHtml(e.note):''}</td><td style="text-align:right;">${c.usd}</td><td style="text-align:right;">${c.lbp}</td></tr>`; }).join('')}
                 <tr class="total-row"><td colspan="4">Net total (incl. transfers)</td><td style="text-align:right;">${fmtUSD(txTotals.USD)}</td><td style="text-align:right;">${fmtLBP(txTotals.LBP)}</td></tr>
                 ${s.transferCount ? `<tr class="total-row"><td colspan="4">Total transfers sent (${s.transferCount})</td><td style="text-align:right;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferOutLBP)}</td></tr><tr class="total-row"><td colspan="4">Total transfers received</td><td style="text-align:right;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:right;">${fmtLBP(s.transferInLBP)}</td></tr>` : ''}
               </tbody>
@@ -16445,6 +16906,21 @@
     }
   });
 
+  // Something couldn't be loaded: nothing may run on partial data, so the
+  // app stays covered until a retry has loaded everything.
+  function waitForLoadRetry(){
+    $('main-app').inert = true;
+    $('load-error-screen').style.display = 'flex';
+    $('load-error-retry').focus();
+    return new Promise(resolve => {
+      $('load-error-retry').addEventListener('click', ()=>{
+        $('load-error-screen').style.display = 'none';
+        $('main-app').inert = false;
+        resolve();
+      }, { once: true });
+    });
+  }
+
   // ---------- init ----------
   async function init(){
     $('f-date').value = todayISO();
@@ -16458,7 +16934,13 @@
     $('rec-start').value = todayISO();
     renderReceiptField();
     busySaving();
-    await Promise.all([loadEntries(), loadCategories(), loadProfile(), loadAccounts(), loadBudgets(), loadRecurring(), loadBills(), loadExchangeRateSetting(), loadReminderPrefs(), loadDismissedReminders(), loadReadNotificationIds(), loadInboxNotifications(), loadActivityTypes(), loadActivityRecords(), loadFuelPricesSetting(), loadFuelSourcePref(), loadFuelProxyPref(), loadLanguageSetting(), loadHolidayApiSettings()]);
+    for(;;){
+      failedLoads.clear();
+      await Promise.all([loadEntries(), loadCategories(), loadProfile(), loadAccounts(), loadBudgets(), loadRecurring(), loadBills(), loadExchangeRateSetting(), loadReminderPrefs(), loadDismissedReminders(), loadReadNotificationIds(), loadInboxNotifications(), loadActivityTypes(), loadActivityRecords(), loadFuelPricesSetting(), loadFuelSourcePref(), loadFuelProxyPref(), loadLanguageSetting(), loadHolidayApiSettings()]);
+      if(!failedLoads.size) break;
+      await waitForLoadRetry();
+      busySaving();
+    }
     applyTranslations();
     initLanguageSetting();
     $('f-rate').value = formatAmountValue(String(currentExchangeRate));
@@ -16640,11 +17122,11 @@
     renderJobTitleHistory();
     renderAvatar();
 
-    const bal = computeStats(entries);
-    $('profile-balance-usd').textContent = fmtUSD(bal.balanceUSD) + ' left';
-    $('profile-balance-lbp').textContent = fmtLBP(bal.balanceLBP) + ' left';
+    const bal = totalBalance(entries);
+    $('profile-balance-usd').textContent = fmtUSD(bal.usd) + ' left';
+    $('profile-balance-lbp').textContent = fmtLBP(bal.lbp) + ' left';
     const balCard = $('profile-balance-card');
-    balCard.style.background = (bal.balanceUSD < 0 || bal.balanceLBP < 0)
+    balCard.style.background = (bal.usd < 0 || bal.lbp < 0)
       ? 'linear-gradient(135deg, var(--brick) 0%, #7a332a 100%)'
       : 'linear-gradient(135deg, var(--forest) 0%, var(--forest-2) 100%)';
     if(currentUser){
@@ -16664,6 +17146,7 @@
           <button class="btn ghost" id="btn-signout">🚪 Sign out</button>
         </div>`;
       $('btn-signout').addEventListener('click', async ()=>{
+        await finishPendingSaves();
         await supabaseClient.auth.signOut();
         currentUser = null;
         location.reload();
@@ -16890,16 +17373,29 @@
     btn.textContent = original;
   });
 
+  // The page only ever holds one account's data. Coming in as someone else
+  // starts from a fresh page, so nothing in memory or on screen carries over.
   function enterApp(){
+    const alreadyStarted = appOwner !== null;
+    if(alreadyStarted && activeOwner() !== appOwner){ location.reload(); return; }
     $('auth-screen').style.display = 'none';
     $('main-app').style.display = 'block';
+    if(alreadyStarted) return;
+    appOwner = activeOwner();
     init();
     admImpBanner();
   }
 
+  const SIGNED_OUT_FLAG = 'tda_signed_out';
   async function bootstrap(){
     if(isSupabaseConfigured && supabaseClient){
       supabaseClient.auth.onAuthStateChange((event, session)=>{
+        const cloudAppRunning = appOwner !== null && appOwner !== 'local';
+        // Another tab of this browser signed in to a different account.
+        if(cloudAppRunning && !switchingAccount && session && session.user && session.user.id !== appOwner){
+          location.reload();
+          return;
+        }
         if(event === 'PASSWORD_RECOVERY' && session && session.user){
           currentUser = session.user;
           if($('main-app').style.display !== 'block') enterApp();
@@ -16922,6 +17418,13 @@
           $('banned-lock-screen').style.display = 'none';
           $('auth-screen').style.display = 'flex';
           setAuthTab('login');
+          // Reload to drop this account's data from the page before anyone
+          // else can log in. "Return to admin" does its own reload.
+          if(cloudAppRunning && !switchingAccount){
+            try{ sessionStorage.setItem(SIGNED_OUT_FLAG, '1'); }catch(e){}
+            location.reload();
+            return;
+          }
           toast('You were signed out');
         }
       });
@@ -16933,9 +17436,11 @@
         // still look valid here. Force one real check before letting a
         // restored session into the app.
         const banned = await checkIfIAmBanned();
-        if(!banned) enterApp();
+        if(!banned && currentUser) enterApp(); // signed out during the check: stay on the login screen
         return;
       }
+      if(sessionStorage.getItem(SIGNED_OUT_FLAG)) toast('You were signed out');
+      sessionStorage.removeItem(SIGNED_OUT_FLAG);
     } else {
       $('auth-config-note').style.display = 'block';
     }
