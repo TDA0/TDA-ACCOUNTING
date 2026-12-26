@@ -383,19 +383,19 @@ describe('a second device cannot silently overwrite changes', () => {
   });
 
   test('several quick saves in a row while the other device has changed things', async () => {
-    const [a, b] = await twoDevices();
+    const [a, b] = await twoDevices(ledger({ bills: [bill('Office rent'), bill('Phone')] }));
     await addEntry(a, 1, 'from A');
     await saved('entries', (l) => l.length === 3, "A's entry");
+    // Two bill payments and an entry, all saving the entries list at once.
     await b.evaluate(() => {
-      for (const n of ['one', 'two', 'three']) {
-        document.getElementById('f-amount').value = '4';
-        document.getElementById('f-note').value = n;
-        document.getElementById('btn-add').click();
-      }
+      for (const id of ['Office rent', 'Phone']) document.querySelector(`#bill-list .bill-toggle-btn[data-id="${id}"]`).click();
+      document.getElementById('f-amount').value = '4';
+      document.getElementById('f-note').value = 'typed';
+      document.getElementById('btn-add').click();
     });
     await saved('entries', (l) => l.length === 6, 'all three');
     await pause(200);
-    assert.deepEqual(notes(alice.id), ['e1', 'e2', 'from A', 'one', 'three', 'two']);
+    assert.deepEqual(notes(alice.id), ['Office rent', 'Phone', 'e1', 'e2', 'from A', 'typed']);
     assert.equal(await visible(b, 'sync-notice'), false);
   });
 
