@@ -5,6 +5,7 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { openSample, shutdown, until, clickIn } = require('./support/app');
+const layoutProblems = require('./support/layout-check');
 
 after(shutdown);
 
@@ -44,6 +45,52 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     });
   }
 }
+
+// Real ledgers hold billions of pounds, long names and busy days.
+for (const [name, width, lang, text] of [
+  ['a phone', 360, 'en', 1], ['a phone', 360, 'ar', 1], ['a phone', 360, 'fr', 1], ['a small phone', 320, 'fr', 1],
+  ['a phone with larger text', 393, 'en', 1.3], ['a phone with larger text', 393, 'ar', 1.25],
+  ['a tablet', 820, 'fr', 1], ['a computer', 1280, 'en', 1],
+]) {
+  test(`large amounts and long names stay in place on ${name} (${width}px, ${lang})`, async () => {
+    const { device, page } = await openSample({ lang, viewport: { width, height: 800 }, large: true });
+    if (text !== 1) await page.addStyleTag({ content: `html { font-size: ${text * 100}% }` });
+    const found = [];
+    const check = async (where) => { for (const p of await page.evaluate(layoutProblems)) found.push(`${where}: ${p}`); };
+    for (const tab of TABS) {
+      await clickIn(page, `.tab-btn[data-tab="${tab}"]`);
+      await check(tab);
+      if (tab === 'overview') { await clickIn(page, '#ov-chart-presets button:nth-child(4)'); await check('overview, 12 months'); }
+      if (tab === 'list') { await clickIn(page, '#ledger-list .toggle-actions-btn'); await check('entries, editing'); }
+      if (tab === 'accounts') { await clickIn(page, '#acct-list .acct-toggle'); await check('accounts, editing'); }
+      if (tab === 'recurring') { await clickIn(page, '#panel-recurring .rec-open'); await check('recurring, editing'); }
+      if (tab === 'budgets') { await clickIn(page, '#budget-cat-list .budget-item:last-child .budget-toggle'); await check('budgets, editing'); }
+      if (tab === 'stats') { await clickIn(page, '#cal-curr-toggle [data-c="LBP"]'); await check('stats, LBP'); }
+      if (tab === 'tracker') {
+        await clickIn(page, '#actcal-bulk-toggle');
+        await check('calendar, choosing days');
+        await clickIn(page, '#actcal-bulk-toggle');
+        await clickIn(page, '.actcal-cell[data-date="2026-12-21"]');
+        await check('calendar day');
+        await page.keyboard.press('Escape');
+      }
+    }
+    assert.deepEqual(found, []);
+    await device.close();
+  });
+}
+
+test('both calendars start on Monday and fill their last week', async () => {
+  const { device, page } = await openSample({ viewport: SIZES.phone, large: true });
+  for (const [tab, grid, weekday, cell] of [['tracker', '#actcal-grid-wrap', '.actcal-weekday', '.actcal-cell'], ['stats', '#cal-grid-wrap', '.cal-weekday', '.cal-cell']]) {
+    await clickIn(page, `.tab-btn[data-tab="${tab}"]`);
+    assert.equal(await page.locator(`${grid} ${weekday}`).first().textContent(), 'Mon');
+    assert.equal(await page.locator(`${grid} ${cell}`).count(), 35);
+    // 1 December 2026 is a Tuesday.
+    assert.equal(await page.locator(`${grid} ${cell}`).nth(1).getAttribute('data-date'), '2026-12-01');
+  }
+  await device.close();
+});
 
 test('the phone menu and dialogs work from the keyboard', async () => {
   const { device, page } = await openSample({ viewport: SIZES.phone });

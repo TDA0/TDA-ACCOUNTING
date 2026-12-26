@@ -146,21 +146,3 @@ label:has(+ .visually-hidden:focus-visible),
     grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
   }
 }
-
-/* Bills: name and amount first, due date and status under them */
-#bill-list .ledger-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'cat amt' 'date tag' 'act act';
-}
-#bill-list .lr-date {
-  justify-self: start;
-}
-#bill-list .lr-tag {
-  justify-self: end;
-}
-@media (min-width: 560px) {
-  #bill-list .ledger-row {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas: 'cat amt act' 'date tag act';
-  }
-}

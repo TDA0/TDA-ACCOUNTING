@@ -91,6 +91,8 @@ test('Arabic reads right to left; switching languages and back restores the Engl
     await until(() => page.evaluate((l) => document.documentElement.lang === l, lang), lang);
   };
   await openTab(page, 'settings');
+  // The report's caption is filled in shortly after the page opens.
+  await until(async () => (await words()).some((w) => w.startsWith('Financial report ·')), 'the report caption');
   const [dataBefore, wordsBefore] = [await saved(), await words()];
   await choose('ar');
   assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
