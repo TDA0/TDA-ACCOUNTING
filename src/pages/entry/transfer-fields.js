@@ -4,6 +4,7 @@ import { resetForm } from './entry-form.js';
 import { addRecord } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
 import { ENTRIES_KEY, state } from '../../state.js';
+import { defaultAccountId } from '../../domain/link-entries.js';
 import { rawAmountNumber } from '../../utils/amount-input.js';
 import { $, todayISO } from '../../utils/format.js';
 
@@ -13,9 +14,14 @@ import { $, todayISO } from '../../utils/format.js';
 // 'expense'/'income'/'salary'), so it can't distort those statistics —
 // it only ever affects the two accounts' balances (see
 // computeAccountBalance) and shows up in the ledger for visibility.
-export function populateToAccountSelect(selectedId){
+// As on the "From" side, the account follows the currency until one is chosen
+// by hand. chooseToAccount(null) goes back to that; '' means no account.
+let autoAccount = true;
+export function chooseToAccount(id){ autoAccount = id === null; populateToAccountSelect(id); }
+function populateToAccountSelect(selectedId){
   const sel = $('f-to-account');
   if(!sel) return;
+  if(autoAccount) selectedId = defaultAccountId($('f-to-currency').value);
   sel.innerHTML = '<option value="">No account</option>';
   state.accounts.forEach(a=>{
     const opt = document.createElement('option');
@@ -39,7 +45,7 @@ export function applyToAccountCurrencyLock(){
   const acct = state.accounts.find(a=>a.id===sel.value);
   if(acct){
     curSel.value = acct.currency;
-    curSel.disabled = true;
+    curSel.disabled = !autoAccount;
   } else {
     curSel.disabled = false;
   }
@@ -108,13 +114,13 @@ export function applyTransferUI(){
   $('f-account-label-text').textContent = isTransfer ? 'From account (optional)' : 'Account (optional)';
   if($('f-currency-label-text')) $('f-currency-label-text').textContent = isTransfer ? 'From currency' : 'Currency';
   if(isTransfer){
-    populateToAccountSelect($('f-to-account').value);
     // Default "To currency" to whatever isn't picked as "From currency",
     // so a fresh transfer always opens as a ready-to-go currency exchange
     // rather than two identical currencies.
-    if(!$('f-to-account').value && $('f-to-currency').value === $('f-currency').value){
+    if((autoAccount || !$('f-to-account').value) && $('f-to-currency').value === $('f-currency').value){
       $('f-to-currency').value = $('f-currency').value === 'USD' ? 'LBP' : 'USD';
     }
+    populateToAccountSelect($('f-to-account').value);
     updateTransferAmountFields();
   }
 }
@@ -186,9 +192,9 @@ export async function saveTransfer(){
 
 export function setupTransferFields() {
   if($('f-account')) $('f-account').addEventListener('change', ()=>{ if(state.currentType === 'transfer') updateTransferAmountFields(); });
-  if($('f-to-account')) $('f-to-account').addEventListener('change', ()=>{ applyToAccountCurrencyLock(); if(state.currentType === 'transfer') updateTransferAmountFields(); });
-  if($('f-currency')) $('f-currency').addEventListener('change', ()=>{ if(state.currentType === 'transfer') updateTransferAmountFields(); });
-  if($('f-to-currency')) $('f-to-currency').addEventListener('change', ()=>{ if(state.currentType === 'transfer') updateTransferAmountFields(); });
+  if($('f-to-account')) $('f-to-account').addEventListener('change', ()=>{ autoAccount = false; applyToAccountCurrencyLock(); if(state.currentType === 'transfer') updateTransferAmountFields(); });
+  if($('f-currency')) $('f-currency').addEventListener('change', ()=>{ if(state.currentType === 'transfer') applyTransferUI(); });
+  if($('f-to-currency')) $('f-to-currency').addEventListener('change', ()=>{ if(autoAccount) populateToAccountSelect(); if(state.currentType === 'transfer') updateTransferAmountFields(); });
   if($('f-amount')) $('f-amount').addEventListener('input', ()=>{ if(state.currentType === 'transfer') updateExchangeRateReadout(); });
   if($('f-to-amount')) $('f-to-amount').addEventListener('input', ()=>{ if(state.currentType === 'transfer') updateExchangeRateReadout(); });
 }

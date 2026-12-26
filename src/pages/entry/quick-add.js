@@ -4,14 +4,15 @@ import { state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
+import { defaultAccountId } from '../../domain/link-entries.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
-import { populateAccountsSelect, populateCategories, resetForm, setType } from './entry-form.js';
+import { chooseAccount, populateCategories, resetForm, setType } from './entry-form.js';
 
 // ---------- Quick Add (fast-entry FAB + modal) ----------
 // A chip-based fast path to a simple expense/income entry — the FAB is
 // reachable from every tab. It drives the same hidden Add-Entry form
 // and #btn-add save pipeline as the full form (setType/populateCategories/
-// populateAccountsSelect) instead of duplicating validation or storage
+// chooseAccount) instead of duplicating validation or storage
 // logic, so Quick Add can never drift out of sync with a normal entry.
 let qaType = 'expense';
 let qaCategory = null;
@@ -65,6 +66,7 @@ function quickAddOpen(type){
   $('qa-note-wrap').style.display = 'none';
   $('qa-note-toggle').textContent = '+ Add a note';
   $('qa-currency').value = 'USD';
+  qaAccountId = defaultAccountId('USD');
   qaRenderAccounts();
   qaSetType(type || 'expense');
   openModal('modal-quickadd');
@@ -74,6 +76,14 @@ function quickAddOpen(type){
 export function setupQuickAdd() {
   document.querySelectorAll('#qa-type-toggle button').forEach(btn=>{
     btn.addEventListener('click', ()=> qaSetType(btn.dataset.qatype));
+  });
+
+  // The amount is saved in the account's currency, so the two must agree.
+  $('qa-currency').addEventListener('change', ()=>{
+    const acct = state.accounts.find(a=>a.id===qaAccountId);
+    if(acct && acct.currency === $('qa-currency').value) return;
+    qaAccountId = defaultAccountId($('qa-currency').value);
+    qaRenderAccounts();
   });
 
   $('modal-quickadd-close').addEventListener('click', ()=> closeModal('modal-quickadd'));
@@ -105,7 +115,7 @@ export function setupQuickAdd() {
     $('f-date').value = todayISO();
     $('f-currency').value = $('qa-currency').value;
     $('f-amount').value = $('qa-amount').value;
-    populateAccountsSelect(qaAccountId);
+    chooseAccount(qaAccountId);
     populateCategories(qaCategory);
     $('f-note').value = $('qa-note').value.trim();
     closeModal('modal-quickadd');
