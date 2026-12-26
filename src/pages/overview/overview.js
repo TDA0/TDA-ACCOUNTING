@@ -291,10 +291,14 @@ export function renderOverview(){
   } else {
     $('ov-recent').innerHTML = recent.map(e=>`
       <div class="ledger-row">
-        <div class="lr-date">${escapeHtml(e.date)}</div>
-        <span class="lr-tag ${escapeHtml(e.type)}">${escapeHtml(e.type)}</span>
-        <div class="lr-cat"><div class="t" data-saved>${escapeHtml(e.category)}</div></div>
-        <div class="lr-amt ${escapeHtml(e.type)}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
+        <div class="lr-top">
+          <div class="lr-cat"><div class="t" data-saved>${escapeHtml(e.category)}</div></div>
+          <div class="lr-amt ${escapeHtml(e.type)}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
+        </div>
+        <div class="lr-sub">
+          <span class="lr-tag ${escapeHtml(e.type)}">${escapeHtml(e.type)}</span>
+          <div class="lr-date">${escapeHtml(e.date)}</div>
+        </div>
       </div>
     `).join('');
   }

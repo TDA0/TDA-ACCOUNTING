@@ -8,6 +8,12 @@ html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--topbar) + var(--s4));
 }
+/* Phone browsers colour the strip around the page (pull-down, system buttons) from the root. */
+@media (max-width: 999px) {
+  html {
+    background: var(--deep);
+  }
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -104,6 +110,11 @@ main:focus,
 .num,
 #cal-total-val {
   font-variant-numeric: tabular-nums;
+}
+/* Everything else may move "LBP" to a second line before it runs out of its box. */
+.cv,
+.cmv,
+.num {
   white-space: nowrap;
 }
 .visually-hidden {

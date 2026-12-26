@@ -155,14 +155,18 @@ function billStatusRow(b, periodKey, editable){
   }
   return `
     <div class="ledger-row" data-billid="${escapeHtml(b.id)}">
-      <div class="lr-date">${dueHtml}</div>
-      <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
-      <div class="lr-cat">
-        <div class="t" translate="no">${escapeHtml(b.name)}</div>
-        ${b.category ? `<div class="n" data-saved>${escapeHtml(b.category)}</div>` : ''}
-        ${acct ? `<div class="n bill-row-account">Paid from ${escapeHtml(acct.name)}</div>` : ''}
+      <div class="lr-top">
+        <div class="lr-cat">
+          <div class="t" translate="no">${escapeHtml(b.name)}</div>
+          ${b.category ? `<div class="n" data-saved>${escapeHtml(b.category)}</div>` : ''}
+          ${acct ? `<div class="n bill-row-account">Paid from ${escapeHtml(acct.name)}</div>` : ''}
+        </div>
+        <div class="lr-amt expense">${amtHtml}</div>
       </div>
-      <div class="lr-amt expense">${amtHtml}</div>
+      <div class="lr-sub">
+        <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
+        <div class="lr-date">${dueHtml}</div>
+      </div>
       <div class="lr-actions">
         <button class="btn small ${paid?'quiet':'primary'} bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? 'Mark unpaid' : 'Mark paid'}</button>
         <button aria-label="Edit" class="btn icon quiet bill-edit-btn" data-id="${escapeHtml(b.id)}" title="Edit">${icon('edit')}</button>
