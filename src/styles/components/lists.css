@@ -3,7 +3,6 @@
 .acct-item,
 .cat-item,
 .acttype-row,
-.jth-row,
 .profile-row,
 .setting,
 .reminder-item {
@@ -18,7 +17,6 @@
 .acct-item:last-child,
 .cat-item:last-child,
 .acttype-row:last-child,
-.jth-row:last-child,
 .profile-row:last-child,
 .setting:last-child,
 .reminder-item:last-child {
