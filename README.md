@@ -45,7 +45,7 @@ src/
   backup/             CSV, Excel, full backup, restore
   i18n/               languages
   icons/, styles/     icons; design tokens, components, page styles, report print styles
-supabase/migrations/  database changes
+supabase/           server function and database changes
 tests/                see tests/README.md
 ```
 
@@ -64,4 +64,4 @@ Pages are written in English. `src/i18n/ar.js` and `fr.js` map each English phra
 
 ## Database
 
-Accounts and sync use Supabase. The publishable key in `src/config.js` is public by design; row-level rules decide what each account can read. The `admin-actions` server function and the original table setup live in the Supabase project and are not in this repository.
+Accounts and sync use Supabase. The publishable key in `src/config.js` is public by design; row-level rules decide what each account can read. The `admin-actions` server function is in `supabase/functions/admin-actions`; publishing the site does not deploy it. Its permanent admins come from the `ADMIN_EMAILS` secret in Supabase. The original table setup lives only in the Supabase project.

@@ -56,6 +56,7 @@ export function renderAdminUserEntries(){
         setTimeout(()=>{ if(b){ b.dataset.confirm='0'; b.textContent='Delete'; b.classList.remove('confirming'); } }, 2500);
         return;
       }
+      if(saving) return;
       state.adminTargetEntries = state.adminTargetEntries.filter(e => e.id !== b.dataset.id);
       await saveAdminUserEntries();
     });
@@ -63,20 +64,59 @@ export function renderAdminUserEntries(){
 }
 
 state.adminSavedEntries = [];
+state.adminEntriesLoaded = false; // an account whose entries aren't on screen must never be saved over
+let saving = false;
+
+// `version` is when the list was last saved. The server refuses a save over any other version.
+export function setAdminUserEntries(entries, version){
+  state.adminTargetEntries = entries;
+  state.adminSavedEntries = JSON.parse(JSON.stringify(entries));
+  state.adminEntriesVersion = version;
+  state.adminEntriesLoaded = true;
+}
+export function clearAdminUserEntries(){
+  setAdminUserEntries([], null);
+  state.adminEntriesLoaded = false;
+}
+
 async function saveAdminUserEntries(){
+  const user = state.adminTargetUser;
+  const stillOpen = () => state.adminTargetUser === user;
+  saving = true;
   try{
-    await adminCall('save_user_entries', { userId: state.adminTargetUser.id, entries: state.adminTargetEntries });
+    const res = await adminCall('save_user_entries', {
+      userId: user.id, entries: state.adminTargetEntries, expectedUpdatedAt: state.adminEntriesVersion
+    });
     toast('Account updated');
-    state.adminSavedEntries = JSON.parse(JSON.stringify(state.adminTargetEntries));
-    const s = computeStats(state.adminTargetEntries);
-    $('admin-user-summary').innerHTML = statBoxesHtml(s);
-    renderAdminUserEntries();
+    if(!stillOpen()) return true;
+    setAdminUserEntries(state.adminTargetEntries, res && res.entriesUpdatedAt);
+    showAdminUserEntries();
     return true;
   } catch(e){
+    if(!stillOpen()){ toast((e.message || 'Save failed') + ' — nothing was changed', true); return false; }
     state.adminTargetEntries = JSON.parse(JSON.stringify(state.adminSavedEntries));   // undo the unsaved change
-    renderAdminUserEntries();
-    toast((e.message || 'Save failed') + ' — nothing was changed', true);
+    if(e.code === 'entries_changed') await reloadAdminUserEntries(user, stillOpen);
+    else toast((e.message || 'Save failed') + ' — nothing was changed', true);
+    if(stillOpen()) showAdminUserEntries();
     return false;
+  } finally { saving = false; }
+}
+
+function showAdminUserEntries(){
+  $('admin-user-summary').innerHTML = statBoxesHtml(computeStats(state.adminTargetEntries));
+  renderAdminUserEntries();
+}
+
+// The user saved something after the admin opened this window. Show the newer
+// entries; what the admin typed stays in the form.
+async function reloadAdminUserEntries(user, stillOpen){
+  try{
+    const res = await adminCall('get_user_data', { userId: user.id });
+    if(!stillOpen()) return;
+    setAdminUserEntries((res && res.entries) || [], res && res.entriesUpdatedAt);
+    toast('This user changed their entries meanwhile. The new list is shown, so check it and try again', true);
+  } catch(e){
+    toast('This user changed their entries meanwhile. Close this window and open it again', true);
   }
 }
 
@@ -95,9 +135,12 @@ export function setupUserEntries() {
       toast('Enter an amount greater than 0', true);
       return;
     }
+    if(saving) return;
+    if(!state.adminEntriesLoaded){ toast('This account has not loaded yet. Try again in a moment', true); return; }
     if(state.adminEditingId){
       const idx = state.adminTargetEntries.findIndex(e => e.id === state.adminEditingId);
-      if(idx !== -1) state.adminTargetEntries[idx] = {...state.adminTargetEntries[idx], date, type, currency, amount, category, note, rate};
+      if(idx === -1){ toast('This entry no longer exists', true); resetAdminEntryForm(); return; }
+      state.adminTargetEntries[idx] = {...state.adminTargetEntries[idx], date, type, currency, amount, category, note, rate};
     } else {
       state.adminTargetEntries.push({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
