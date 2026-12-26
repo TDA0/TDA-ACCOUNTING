@@ -198,6 +198,8 @@ test('Quick Add keeps the amount in the currency shown', async () => {
   const page = await open(ledger({ entries: [] }));
   const quick = async (note, currency, amount) => {
     await clickIn(page, '#btn-fab-quickadd');
+    // The dialog moves the focus to the amount shortly after opening.
+    await until(() => page.evaluate(() => document.activeElement.id === 'qa-amount'), 'the amount field');
     await page.selectOption('#qa-currency', currency);
     await page.fill('#qa-amount', amount);
     await clickIn(page, '#qa-note-toggle');
