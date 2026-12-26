@@ -1,8 +1,7 @@
 // Browser tests for the money figures: balances, opening balances, exchange
 // rate defaults and bill payments.
 //
-// Run from the repository root:  node --test tests/money-figures.test.cjs
-// Needs Node 20+ and Playwright with Chromium (npm i --no-save playwright).
+// Run with the others: npm test (see README.md here).
 //
 // Every test loads index.html from disk in a fresh browser with made-up data
 // in localStorage. All network requests are blocked, so the real database is
@@ -13,7 +12,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 
-const INDEX = path.resolve(__dirname, '..', 'index.html');
+const INDEX = process.env.INDEX_HTML || path.resolve(__dirname, '..', 'index.html');
 const ORIGIN = 'http://money-tests.local/';
 
 let browser;
