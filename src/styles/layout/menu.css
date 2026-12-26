@@ -1,0 +1,95 @@
+/* ---------- Menu ---------- */
+.side-nav {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 40;
+  width: min(86vw, 300px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  padding: var(--s3) var(--s3) var(--s5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--deep);
+  color: var(--on-deep);
+  visibility: hidden;
+  translate: -100% 0;
+  transition:
+    translate 200ms ease-out,
+    visibility 200ms;
+}
+[dir='rtl'] .side-nav {
+  translate: 100% 0;
+}
+.side-nav.open {
+  visibility: visible;
+  translate: none;
+}
+.side-nav__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control);
+  padding-inline-start: var(--s3);
+}
+.nav-group__label {
+  padding: 0 var(--s3) var(--s1);
+  color: var(--on-deep-soft);
+  font-size: var(--text-xs);
+}
+.side-nav .tab-btn {
+  width: 100%;
+  min-height: var(--control);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding-inline: var(--s3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--on-deep);
+  text-align: start;
+  transition: background var(--speed);
+}
+.side-nav .tab-btn:hover {
+  background: var(--deep-raised);
+}
+.side-nav .tab-btn.active {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.nav-profile-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.nav-profile-slot .tab-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-profile-slot img {
+  width: 24px;
+  height: 24px;
+  margin-inline: -2px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.nav-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: rgb(4 18 13 / 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+.nav-backdrop.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+body.menu-open {
+  overflow: hidden;
+}

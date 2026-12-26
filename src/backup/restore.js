@@ -1,5 +1,4 @@
-import { state } from '../state.js';
-import { ACCOUNTS_KEY, BILLS_KEY, BUDGETS_KEY, CATS_KEY, ENTRIES_KEY, PROFILE_KEY, RECURRING_KEY, myProfile } from '../state.js';
+import { ACCOUNTS_KEY, BILLS_KEY, BUDGETS_KEY, CATS_KEY, ENTRIES_KEY, PROFILE_KEY, RECURRING_KEY, myProfile, state } from '../state.js';
 import { revertToStored } from '../services/storage.js';
 import { $, LBP_PER_USD, fmtLBP, fmtUSD } from '../utils/format.js';
 import { saveExchangeRateSetting } from '../domain/exchange-rate.js';
@@ -8,20 +7,21 @@ import { fuelPrices, renderFuelKpis, saveFuelPricesSetting } from '../pages/over
 import { formatAmountValue } from '../utils/amount-input.js';
 import { BACKUP_SCHEMA } from './full-backup.js';
 import { toast } from '../components/toast.js';
-import { saveAccounts, saveBudgets, saveCategories, saveEntries, saveRecurring, saveReminderPrefs } from '../services/records.js';
+import { saveAccounts, saveBills, saveBudgets, saveCategories, saveEntries, saveRecurring, saveReminderPrefs } from '../services/records.js';
 import { saveActivityRecords, saveActivityTypes } from '../domain/activities.js';
 import { isRealDate } from '../domain/job-time.js';
-import { renderBills, saveBills } from '../pages/bills/bills.js';
+import { renderBills } from '../pages/bills/bills.js';
 import { renderBudgets } from '../pages/budgets/budgets.js';
 import { saveProfile, sortJobTitleHistory } from '../pages/profile/profile-data.js';
 import { closeModal, openModal } from '../components/dialogs.js';
 import { populateAccountsSelect, populateCategories } from '../pages/entry/entry-form.js';
 import { renderList } from '../pages/entries/entries.js';
-import { populateRecAccountSelect, renderRecurringList } from '../pages/recurring/recurring.js';
+import { renderRecurringList } from '../pages/recurring/recurring.js';
 import { renderCalendar } from '../pages/stats/calendar-overview.js';
 import { renderOverview } from '../pages/overview/overview.js';
-import { renderTracker } from '../pages/calendar/day-dialogs.js';
 import { renderProfile } from '../pages/profile/profile.js';
+import { renderTracker } from '../pages/calendar/tracker.js';
+import { populateRecAccountSelect } from '../pages/recurring/recurring-form.js';
 
 // ---------- restore from JSON backup ----------
 // Import is additive-only: nothing already in the account is ever edited

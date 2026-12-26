@@ -4,11 +4,11 @@ import { sharedStore } from '../../services/shared-feed.js';
 import { $, setButtonText } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
-import { adminCall } from './activity-log.js';
 import { askConfirm } from '../../components/confirm.js';
 import { refreshInboxNotifications } from '../../notifications/inbox.js';
 import { renderAdminNotifList } from './sent-notifications.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
+import { adminCall } from './admin-api.js';
 
 // ---------- admin: send notification (button inside Admin panel) ----------
 let notifyTarget = 'specific';

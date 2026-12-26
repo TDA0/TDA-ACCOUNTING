@@ -1,0 +1,193 @@
+/* ---------- Ledger rows ----------
+   Phone: name and amount, then tag, date and converted amount. An amount that
+   does not fit beside the name moves to its own line instead of overlapping. */
+.ledger-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px var(--s2);
+  padding-block: var(--s3);
+  border-block-end: 1px solid var(--line);
+}
+.ledger-row:last-child {
+  border-block-end: 0;
+}
+.lr-top,
+.lr-sub {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--s3);
+}
+.lr-top:last-of-type,
+.mini-list .lr-top,
+.mini-list .lr-sub {
+  grid-column: 1 / -1;
+}
+.lr-cat {
+  flex: 1 1 7rem;
+}
+.lr-actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.lr-cat .t {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.lr-cat .n,
+.lr-date,
+.lr-converted {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+.lr-cat .n {
+  overflow-wrap: anywhere;
+}
+.lr-amt {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  margin-inline-start: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.lr-amt span {
+  display: inline-block;
+}
+/* "from → to" keeps its order, and its arrow its direction, in Arabic too. */
+[dir='rtl'] .lr-amt.transfer {
+  direction: ltr;
+  text-align: left;
+}
+.lr-amt.income,
+.lr-amt.salary,
+.amt.income {
+  color: var(--in);
+}
+.lr-amt.expense,
+.amt.expense {
+  color: var(--out);
+}
+.lr-amt.transfer {
+  color: var(--move);
+}
+.lr-actions,
+.rec-item-actions,
+.acct-actions,
+.cat-actions,
+.budget-item-actions,
+.au-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+/* The rows follow the width of their list, not of the screen: a list can sit in a narrow column. */
+#ledger-list,
+#ov-recent,
+#admin-user-entries {
+  container: entries / inline-size;
+}
+#bill-list {
+  container: bills / inline-size;
+}
+/* Rows with written buttons give them their own line where space is short */
+@container (max-width: 599px) {
+  .ledger-row:has(.lr-actions .btn:not(.icon)) :is(.lr-top, .lr-sub, .lr-actions) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+/* Entries become one line of columns; bills keep two lines because their names and tags are longer. */
+@container entries (min-width: 600px) {
+  .ledger-row {
+    grid-template-columns: 96px 118px minmax(7rem, 1fr) auto auto;
+    grid-template-areas: 'date tag cat amt act' 'date tag cat conv act';
+    gap: 0 var(--s3);
+    min-height: 56px;
+    padding-block: var(--s2);
+  }
+  .ledger-row :is(.lr-top, .lr-sub) {
+    display: contents;
+  }
+  .ledger-row .lr-cat {
+    grid-area: cat;
+  }
+  .ledger-row .lr-tag {
+    grid-area: tag;
+    justify-self: start;
+  }
+  .ledger-row .lr-amt {
+    grid-area: amt;
+  }
+  .ledger-row:not(:has(.lr-converted)) .lr-amt {
+    grid-row: 1 / span 2;
+  }
+  .ledger-row .lr-converted {
+    grid-area: conv;
+    justify-self: end;
+  }
+  .ledger-row .lr-date {
+    grid-area: date;
+    font-size: var(--text-sm);
+  }
+  .ledger-row .lr-actions {
+    grid-area: act;
+  }
+}
+.lr-tag,
+.sync-badge,
+.acct-type-badge,
+.list-count-chip,
+.bill-asof-chip,
+.cat-group-count,
+.adm-you {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.lr-tag::first-letter {
+  text-transform: uppercase;
+}
+.lr-tag {
+  display: inline-block;
+}
+.lr-tag.income,
+.lr-tag.salary,
+.sync-badge.cloud,
+.sync-badge.live {
+  background: var(--in-soft);
+  color: var(--in);
+}
+.lr-tag.expense {
+  background: var(--out-soft);
+  color: var(--out);
+}
+.lr-tag.transfer,
+.sync-badge.admin {
+  background: var(--move-soft);
+  color: var(--move);
+}
+.sync-badge.pending {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.sync-badge {
+  white-space: normal;
+}
+.sync-badge.banned {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
