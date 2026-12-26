@@ -1,0 +1,183 @@
+import { state } from './state.js';
+import { isSupabaseConfigured, supabaseClient } from './config.js';
+import { activeOwner, failedLoads } from './services/storage.js';
+import { $, todayISO } from './utils/format.js';
+import { loadExchangeRateSetting } from './domain/exchange-rate.js';
+import { applyTranslations, initLanguageSetting, loadLanguageSetting } from './i18n/index.js';
+import { initDefaultRateCard } from './pages/overview/default-rate.js';
+import { initConverter, renderConverter } from './pages/overview/converter.js';
+import { initLiveRateKpi } from './pages/overview/live-rate.js';
+import { initGoldKpi } from './pages/overview/gold-price.js';
+import { initFuelPricesCard, loadFuelPricesSetting, loadFuelProxyPref, loadFuelSourcePref, renderFuelKpis } from './pages/overview/fuel-prices.js';
+import { initGoldFuelCalculator } from './pages/overview/gold-fuel-calculator.js';
+import { formatAmountValue } from './utils/amount-input.js';
+import { busySaving, toast } from './components/toast.js';
+import { loadAccounts, loadBudgets, loadCategories, loadDismissedReminders, loadEntries, loadInboxNotifications, loadReadNotificationIds, loadRecurring, loadReminderPrefs } from './services/records.js';
+import { loadActivityRecords, loadActivityTypes } from './domain/activities.js';
+import { loadBills, migrateLegacyEntriesToAccounts, renderBills, resetBillForm } from './pages/bills/bills.js';
+import { renderBudgets } from './pages/budgets/budgets.js';
+import { renderReminders } from './pages/overview/reminders.js';
+import { loadProfile } from './pages/profile/profile-data.js';
+import { showOnboardingModal } from './pages/onboarding/onboarding.js';
+import { renderReceiptField } from './pages/entry/receipts.js';
+import { startPresenceTracking } from './services/presence.js';
+import { checkAdminAccess } from './pages/admin/user-list.js';
+import { admImpBanner, switchingAccount } from './pages/admin/view-as-banner.js';
+import { renderNotifyBell } from './notifications/bell.js';
+import { renderNotifications, startNotifPoll } from './notifications/inbox.js';
+import { populateAccountsSelect, populateCategories } from './pages/entry/entry-form.js';
+import { renderList } from './pages/entries/entries.js';
+import { populateRecAccountSelect, populateRecCategorySelect, processRecurringTransactions, renderRecurringList } from './pages/recurring/recurring.js';
+import { renderCalendar } from './pages/stats/calendar-overview.js';
+import { renderOverview } from './pages/overview/overview.js';
+import { renderFooterStats } from './layout/footer.js';
+import { loadHolidayApiSettings } from './pages/calendar/holidays.js';
+import { renderTracker } from './pages/calendar/day-dialogs.js';
+import { waitForLoadRetry } from './pages/report/preview.js';
+import { initAppSettings } from './layout/display-settings.js';
+import { checkIfIAmBanned, isLockedOut, startSelfBanWatch } from './services/ban-watch.js';
+import { renderProfile } from './pages/profile/profile.js';
+import { openChangePasswordModal, setAuthTab } from './pages/auth/auth.js';
+
+// ---------- init ----------
+async function init(){
+  $('f-date').value = todayISO();
+  const now = new Date();
+  $('rep-month').value = todayISO().slice(0,7);
+  $('rep-year').value = now.getFullYear();
+  $('rep-multi-year').value = now.getFullYear();
+  $('stats-day').value = todayISO();
+  $('stats-month').value = todayISO().slice(0,7);
+  $('stats-year').value = now.getFullYear();
+  $('rec-start').value = todayISO();
+  renderReceiptField();
+  busySaving();
+  for(;;){
+    failedLoads.clear();
+    await Promise.all([loadEntries(), loadCategories(), loadProfile(), loadAccounts(), loadBudgets(), loadRecurring(), loadBills(), loadExchangeRateSetting(), loadReminderPrefs(), loadDismissedReminders(), loadReadNotificationIds(), loadInboxNotifications(), loadActivityTypes(), loadActivityRecords(), loadFuelPricesSetting(), loadFuelSourcePref(), loadFuelProxyPref(), loadLanguageSetting(), loadHolidayApiSettings()]);
+    if(!failedLoads.size) break;
+    await waitForLoadRetry();
+    busySaving();
+  }
+  applyTranslations();
+  initLanguageSetting();
+  $('f-rate').value = formatAmountValue(String(state.currentExchangeRate));
+  initConverter();
+  renderConverter();
+  initDefaultRateCard();
+  initLiveRateKpi();
+  initGoldKpi();
+  initFuelPricesCard();
+  initGoldFuelCalculator();
+  renderFuelKpis();
+  await migrateLegacyEntriesToAccounts();
+  await processRecurringTransactions();
+  $('save-indicator').textContent = 'All changes saved';
+  $('save-dot').classList.remove('busy');
+  populateCategories();
+  populateAccountsSelect();
+  populateRecCategorySelect();
+  populateRecAccountSelect();
+  renderList();
+  renderOverview();
+  renderBudgets();
+  renderRecurringList();
+  resetBillForm();
+  renderBills();
+  renderProfile();
+  renderCalendar();
+  renderTracker();
+  checkAdminAccess();
+  startPresenceTracking();
+  renderNotifyBell();
+  renderReminders();
+  renderNotifications();
+  startNotifPoll();
+  initAppSettings();
+  startSelfBanWatch();
+  renderFooterStats();
+  // Required for every new profile — a brand-new signup, a first login
+  // right after confirming email, or a first-time "Skip" into local-only
+  // mode all land here with no profile record saved yet. Shown last, on
+  // top of the fully-rendered app, so there's nothing left uninitialized
+  // underneath it.
+  if(!state.hasSavedProfile) showOnboardingModal();
+}
+
+// The page only ever holds one account's data. Coming in as someone else
+// starts from a fresh page, so nothing in memory or on screen carries over.
+export function enterApp(){
+  const alreadyStarted = state.appOwner !== null;
+  if(alreadyStarted && activeOwner() !== state.appOwner){ location.reload(); return; }
+  $('auth-screen').style.display = 'none';
+  $('main-app').style.display = 'block';
+  if(alreadyStarted) return;
+  state.appOwner = activeOwner();
+  init();
+  admImpBanner();
+}
+
+const SIGNED_OUT_FLAG = 'tda_signed_out';
+async function bootstrap(){
+  if(isSupabaseConfigured && supabaseClient){
+    supabaseClient.auth.onAuthStateChange((event, session)=>{
+      const cloudAppRunning = state.appOwner !== null && state.appOwner !== 'local';
+      // Another tab of this browser signed in to a different account.
+      if(cloudAppRunning && !switchingAccount && session && session.user && session.user.id !== state.appOwner){
+        location.reload();
+        return;
+      }
+      if(event === 'PASSWORD_RECOVERY' && session && session.user){
+        state.currentUser = session.user;
+        if($('main-app').style.display !== 'block') enterApp();
+        openChangePasswordModal(true);
+      }
+      // Fires when this tab's session becomes invalid — either because
+      // someone here clicked "Sign out", or because an admin force-
+      // signed-out / banned this account and Supabase's client detected
+      // the revoked session on its next token refresh. Previously
+      // nothing listened for this, so a kicked user's tab just sat on
+      // the app with a dead session until they manually reloaded. Now
+      // it drops them straight back to the login screen.
+      if(event === 'SIGNED_OUT'){
+        if(isLockedOut) return; // the ban lock screen manages its own UI
+        state.currentUser = null;
+        document.querySelectorAll('.modal-overlay.open').forEach(m=> m.classList.remove('open'));
+        if(state.selfBanWatchTimer){ clearInterval(state.selfBanWatchTimer); state.selfBanWatchTimer = null; }
+        if(state.onlineChannel){ try{ state.onlineChannel.unsubscribe(); }catch(e){} state.onlineChannel = null; }
+        $('main-app').style.display = 'none';
+        $('banned-lock-screen').style.display = 'none';
+        $('auth-screen').style.display = 'flex';
+        setAuthTab('login');
+        // Reload to drop this account's data from the page before anyone
+        // else can log in. "Return to admin" does its own reload.
+        if(cloudAppRunning && !switchingAccount){
+          try{ sessionStorage.setItem(SIGNED_OUT_FLAG, '1'); }catch(e){}
+          location.reload();
+          return;
+        }
+        toast('You were signed out');
+      }
+    });
+    const { data } = await supabaseClient.auth.getSession();
+    if(data && data.session && data.session.user){
+      state.currentUser = data.session.user;
+      // getSession() only reads the locally cached token — it doesn't
+      // touch the network, so a session banned since it was cached would
+      // still look valid here. Force one real check before letting a
+      // restored session into the app.
+      const banned = await checkIfIAmBanned();
+      if(!banned && state.currentUser) enterApp(); // signed out during the check: stay on the login screen
+      return;
+    }
+    if(sessionStorage.getItem(SIGNED_OUT_FLAG)) toast('You were signed out');
+    sessionStorage.removeItem(SIGNED_OUT_FLAG);
+  } else {
+    $('auth-config-note').style.display = 'block';
+  }
+  // no session — show the auth screen and wait for login/signup/skip
+}
+
+export function setupApp() {
+  bootstrap();
+}

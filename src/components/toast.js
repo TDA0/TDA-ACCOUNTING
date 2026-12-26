@@ -1,0 +1,18 @@
+import { $ } from '../utils/format.js';
+
+// ---------- toast / save indicator ----------
+let toastTimer = null;
+export function toast(msg, isErr){
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.toggle('err', !!isErr);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove('show'), 2200);
+  $('save-indicator').textContent = isErr ? 'Save failed — check connection' : 'All changes saved';
+  $('save-dot').classList.remove('busy');
+}
+export function busySaving(){
+  $('save-indicator').textContent = 'Saving…';
+  $('save-dot').classList.add('busy');
+}
