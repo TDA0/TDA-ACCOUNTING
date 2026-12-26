@@ -50,6 +50,9 @@
 .trend-bad {
   color: var(--out);
 }
+.stat-box .val [class^='trend-'] {
+  font-size: var(--text-sm);
+}
 .stat-box .val .val-note {
   color: var(--ink-soft);
 }
