@@ -40,20 +40,68 @@ export function formatTimeBetween({ years, months, days }, lang){
 // Title history entries from before dates were kept carry this date.
 export const UNKNOWN_START = '1900-01-01';
 
-// When each job in the title history started and ended: a list of
-// { from, to } matching `history` (sorted by date), or null where the start
-// is not known. A job ends on its own end date, or else when the next one
-// starts; the entry at `current` runs until today. The start date of the
-// current job counts for the first title held in it.
-export function jobPeriods(history, current, jobStartDate, today){
-  const starts = history.map(h => h.date === UNKNOWN_START ? null : h.date);
-  if(jobStartDate){
-    const first = history.findIndex((h, i) => i <= current && h.date >= jobStartDate);
-    starts[first === -1 ? current : first] = jobStartDate;
-  }
-  return history.map((h, i) => {
-    const from = starts[i];
-    const to = i === current ? today : h.endDate || starts[i + 1];
-    return isRealDate(from) && isRealDate(to) && from <= today && from <= to ? { from, to } : null;
+/* The profile keeps one entry per job title: { date, title }, sorted by date.
+   Reports look titles up there. readJobs groups the entries into jobs:
+
+     sameJob: true    a new title within the job of the entry before it
+     sameJob: false   a new job
+     endDate          the job ended that day; otherwise it ends when the next
+                      one starts, and the last one is still going
+     jobStart         the job started before its first title in the list
+
+   Entries saved before this grouping existed have no sameJob. For those,
+   jobStartDate (the start of the current job, saved on its own back then)
+   says which titles belong to the current job, and a repeated title is the
+   same job. */
+export function readJobs(history, jobStartDate, today){
+  const newest = Math.max(0, history.findLastIndex(h => h.date <= today));
+  let oldest = newest; // first entry of the current job, going by jobStartDate
+  if(jobStartDate && history.length && history[newest].sameJob === undefined){
+    const joins = (i) => i > 0 && history[i].sameJob !== false && !history[i-1].endDate
+      && (history[i-1].date >= jobStartDate || history[i-1].title === history[i].title);
+    while(joins(oldest)) oldest--;
+  } else jobStartDate = null;
+
+  const jobs = [];
+  history.forEach((h, i) => {
+    const before = history[i-1];
+    const same = h.sameJob ?? (jobStartDate && i >= oldest && i <= newest ? i > oldest : before && before.title === h.title && !before.endDate);
+    if(same && before){ jobs.at(-1).titles.push(h); return; }
+    const start = jobStartDate && i === oldest ? jobStartDate : h.jobStart || h.date;
+    jobs.push({ start: start === UNKNOWN_START ? null : start, titles: [h] });
   });
+  jobs.forEach((job, i) => {
+    const next = jobs[i+1];
+    job.title = job.titles.at(-1).title;
+    job.endDate = job.titles.at(-1).endDate || null; // as entered
+    job.isCurrent = i === jobs.length - 1 && !job.endDate && !(job.start > today)
+      || !!next && !job.endDate && next.start > today && !(job.start > today);
+    job.end = job.endDate || (job.isCurrent ? today : next ? next.start : null);
+    job.time = job.start && job.end && job.start <= today ? timeBetween(job.start, job.end) : null;
+  });
+  return jobs;
+}
+
+// The entries to save for these jobs. The grouping is written down, so later
+// changes cannot move a title to another job. No title is dated before the
+// start of its job.
+export function jobEntries(jobs){
+  return jobs.flatMap(job => titlesFromStart(job).map((h, i, titles) => {
+    const entry = { date: h.date, title: h.title, sameJob: i > 0 };
+    if(i === 0 && job.start && job.start !== h.date) entry.jobStart = job.start;
+    if(i === titles.length - 1 && job.endDate) entry.endDate = job.endDate;
+    return entry;
+  })).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+}
+
+function titlesFromStart({ start, titles }){
+  if(!start || titles[0].date >= start) return titles;
+  const first = titles.findLast(h => h.date <= start);
+  return [{ ...first, date: start }, ...titles.filter(h => h.date > start)];
+}
+const span = (job) => [job.start || job.titles[0].date, titlesFromStart(job).at(-1).date];
+// Whether one of the job's start or title dates falls within another job.
+export function overlapsAnother(job, others){
+  const [from, to] = span(job);
+  return others.some(other => { const [a, b] = span(other); return from <= b && a <= to; });
 }
