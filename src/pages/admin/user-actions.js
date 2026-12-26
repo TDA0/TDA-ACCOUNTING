@@ -6,7 +6,7 @@ import { adminCall } from './activity-log.js';
 import { askConfirm } from '../../components/confirm.js';
 import { admSel } from './bulk-actions.js';
 import { openAdminUserModal, renderAdminUsers } from './user-list.js';
-import { renderAdminUserEntries } from './user-entries.js';
+import { renderAdminUserEntries, setAdminUserEntries } from './user-entries.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
 
@@ -91,7 +91,7 @@ export async function wipeUserData(u, btnEl){
   try{
     await adminCall('wipe_user_data', { userId: u.id });
     toast('Cleared all data for ' + (u.email || u.id));
-    state.adminTargetEntries = [];
+    setAdminUserEntries([], null);
     renderAdminUserEntries();
     $('admin-user-summary').innerHTML = statBoxesHtml(computeStats([]));
     renderAdminUsers();
