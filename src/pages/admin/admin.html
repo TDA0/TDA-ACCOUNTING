@@ -13,9 +13,8 @@
   <div class="card" id="admin-not-ready" style="display: none">
     <h2>Admin</h2>
     <p>
-      Admin tools need the <code>admin-actions</code> Supabase Edge Function deployed on your project (see <b>ADMIN-SETUP.md</b>) and cloud
-      sync turned on. They can't run in local-only mode because managing other people's accounts has to happen on a trusted server, never in
-      the browser.
+      Admin tools need cloud sync and the admin server function to be set up. They cannot run on this device alone, because managing other
+      accounts has to happen on a trusted server.
     </p>
   </div>
   <div class="stat-grid adm-kpis" id="admin-summary-grid"></div>
@@ -29,15 +28,14 @@
     <div class="card-head card-head--row">
       <div>
         <h2>Accounts</h2>
-        <p>Search, filter and open any account to fix its ledger. Press <b>/</b> to jump to search, <b>Enter</b> to search the server.</p>
+        <p>Search, filter and open any account to fix its entries.</p>
       </div>
       <button class="btn small quiet" id="admin-export-users"><svg data-icon="download"></svg>Export CSV</button>
     </div>
     <details class="adm-note">
       <summary>About passwords</summary>
-      Passwords are one-way hashed — nobody, including Supabase, can read one back, so there is no "reveal" button. Use
-      <b>Log in as user</b> to open a real session without a password, <b>Send reset link</b> for lockouts, or
-      <b>Set new password</b> (inside the account window) to assign one directly.
+      Nobody can read a password back, not even Supabase. Log in as the user to open their account without one, send a reset link if they are
+      locked out, or set a new password from the account window.
     </details>
     <div class="adm-toolbar">
       <div class="field">

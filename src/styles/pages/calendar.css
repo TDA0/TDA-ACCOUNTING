@@ -410,4 +410,8 @@ h3 {
   .cv {
     font-size: 0.6875rem;
   }
+  /* The day's exact total shows below the calendar when it is tapped. */
+  .cv .cents {
+    display: none;
+  }
 }

@@ -39,7 +39,11 @@
 .greeting {
   display: none;
 }
+.brand {
+  flex: none;
+}
 .save-state {
+  min-width: 0;
   margin-inline-start: auto;
   display: inline-flex;
   align-items: center;

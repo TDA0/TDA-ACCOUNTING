@@ -1,3 +1,4 @@
+import { askConfirm } from '../../components/confirm.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
@@ -23,8 +24,8 @@ function renderBulkActivityOptions(){
   $('bulk-activity-list').innerHTML = enabledActivityTypes().map(t => `
     <label class="day-activity-opt${state.bulkModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}">
       <input type="checkbox" ${state.bulkModalSelected.includes(t.id) ? 'checked' : ''}>
-      <span class="ic-badge" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</span>
-      <span class="nm">${escapeHtml(t.name)}</span>
+      <span class="ic-badge" style="background:${safeColor(t.color)}" data-saved>${escapeHtml(t.icon)}</span>
+      <span class="nm" data-saved>${escapeHtml(t.name)}</span>
       <span class="ck">${icon('check')}</span>
     </label>
   `).join('') || '<p class="hint">Add an activity type first.</p>';
@@ -86,7 +87,7 @@ export function setupDayDialogs() {
   $('bulk-activity-clear').addEventListener('click', async ()=>{
     const dates = Array.from(bulkSelectedDates);
     if(dates.length === 0){ toast('Select at least one day first', true); return; }
-    if(!confirm(`Clear all activities and notes from ${dates.length} selected day${dates.length===1?'':'s'}?`)) return;
+    if(!(await askConfirm('Clear the selected days?', `Activities and notes will be removed from ${dates.length} day${dates.length===1?'':'s'}.`, 'Clear'))) return;
     dates.forEach(dateStr=> delete state.activityRecords[dateStr]);
     const ok = await saveActivityRecords(`Cleared ${dates.length} day${dates.length===1?'':'s'}`);
     if(ok){

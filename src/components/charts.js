@@ -32,7 +32,7 @@ export function donutChartHtml(byCat, opts={}){
   }).join(', ');
   const legend = sliceData.map((r,i)=>{
     const pct = Math.round((r.val/total)*100);
-    return `<div class="donut-legend-row"><span class="sw" style="background:${DONUT_COLORS[i % DONUT_COLORS.length]};"></span><span class="dl-cat">${escapeHtml(r.c)}</span><span class="dl-pct">${pct}%</span></div>`;
+    return `<div class="donut-legend-row"><span class="sw" style="background:${DONUT_COLORS[i % DONUT_COLORS.length]};"></span><span class="dl-cat" data-saved>${escapeHtml(r.c)}</span><span class="dl-pct">${pct}%</span></div>`;
   }).join('');
   return `
     <div class="donut-wrap">

@@ -1,3 +1,4 @@
+import { askConfirm } from '../../components/confirm.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { MONTH_NAMES } from '../../state.js';
@@ -392,7 +393,7 @@ export function setupHolidays() {
       return;
     }
     const label = scope === 'all' ? 'all time' : scope === 'year' ? `${filterYear}` : `${MONTH_NAMES[filterMonth]} ${filterYear}`;
-    if(!confirm(`Remove the Holiday tag and holiday name from ${n} day${n===1?'':'s'} (${label})? Other activities on those days are kept.`)) return;
+    if(!(await askConfirm('Clear these holidays?', `${n} day${n===1?'':'s'} will lose the Holiday mark and name (${label}). Other activities are kept.`, 'Clear holidays'))) return;
 
     const btn = $('holiday-clear-btn');
     btn.disabled = true;

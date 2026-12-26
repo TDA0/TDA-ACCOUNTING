@@ -48,7 +48,7 @@ function renderCalendarDayGrid(){
     cellsHtml += `
       <div class="cal-cell${hasData ? ' has-data' : ''}${isToday ? ' today' : ''}" data-date="${dateStr}"${hasData ? ' role="button" tabindex="0"' : ''} data-net="${Number(net)||0}" data-count="${list.length}">
         <span class="cn">${day}</span>
-        ${hasData ? `<span class="cv ${valClass}">${calFmt(net, cur)}</span>` : ''}
+        ${hasData ? `<span class="cv ${valClass}">${calFmt(net, cur).replace(/\.\d\d$/, '<span class="cents">$&</span>')}</span>` : ''}
       </div>
     `;
   }

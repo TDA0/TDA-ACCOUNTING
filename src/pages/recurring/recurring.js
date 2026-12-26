@@ -126,6 +126,7 @@ export function populateRecAccountSelect(selectedId){
     const opt = document.createElement('option');
     opt.value = a.id;
     opt.textContent = `${a.name} (${a.currency})`;
+    opt.dataset.saved = '';
     sel.appendChild(opt);
   });
   sel.value = (selectedId && list.some(a=>a.id===selectedId)) ? selectedId : '';
@@ -161,16 +162,16 @@ export function renderRecurringList(){
       <div class="rec-item-icon ${r.type === 'expense' ? 'out' : 'in'}" aria-hidden="true">${icon(r.type === 'expense' ? 'out' : 'in')}</div>
       <div class="rec-item-main">
         <div class="rec-item-title-row">
-          <span class="rec-item-name">${escapeHtml(r.name || r.category)}</span>
+          <span class="rec-item-name" translate="no">${escapeHtml(r.name || r.category)}</span>
           ${statusHtml}
         </div>
         <div class="rec-item-meta">
           <span class="amt ${escapeHtml(r.type)}">${amtHtml}</span>
           <span class="dot">·</span>
-          <span>${escapeHtml(r.category)}</span>
+          <span data-saved>${escapeHtml(r.category)}</span>
           <span class="dot">·</span>
           <span>${FREQ_LABEL[r.frequency] || escapeHtml(r.frequency)}</span>
-          ${acct ? `<span class="dot">·</span><span>${escapeHtml(acct)}</span>` : ''}
+          ${acct ? `<span class="dot">·</span><span data-saved>${escapeHtml(acct)}</span>` : ''}
           ${recAccountMismatch(r) ? `<span class="rec-mismatch">Different currency, so new entries go to no account. Edit to choose another.</span>` : ''}
           <span class="dot">·</span>
           <span class="next">${r.active ? 'Next ' + escapeHtml(r.nextDate) : 'Paused'}${r.endDate ? ' · Ends ' + escapeHtml(r.endDate) : ''}</span>

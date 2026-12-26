@@ -23,7 +23,7 @@ function qaRenderCategories(){
   const list = qaCategoryList();
   if(!qaCategory || !list.includes(qaCategory)) qaCategory = list[0] || null;
   $('qa-category-grid').innerHTML = list.map(c =>
-    `<button type="button" class="qa-chip${c===qaCategory?' on':''}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+    `<button type="button" class="qa-chip${c===qaCategory?' on':''}" data-cat="${escapeHtml(c)}" data-saved>${escapeHtml(c)}</button>`
   ).join('');
   $('qa-category-grid').querySelectorAll('.qa-chip').forEach(chip=>{
     chip.addEventListener('click', ()=>{
@@ -36,7 +36,7 @@ function qaRenderCategories(){
 function qaRenderAccounts(){
   if(qaAccountId && !state.accounts.some(a=>a.id===qaAccountId)) qaAccountId = '';
   const chips = [`<button type="button" class="qa-acct-chip${!qaAccountId?' on':''}" data-acct="">No account</button>`]
-    .concat(state.accounts.map(a => `<button type="button" class="qa-acct-chip${a.id===qaAccountId?' on':''}" data-acct="${escapeHtml(a.id)}">${escapeHtml(a.name)}</button>`));
+    .concat(state.accounts.map(a => `<button type="button" class="qa-acct-chip${a.id===qaAccountId?' on':''}" data-acct="${escapeHtml(a.id)}" data-saved>${escapeHtml(a.name)}</button>`));
   $('qa-account-row').innerHTML = chips.join('');
   $('qa-account-row').querySelectorAll('.qa-acct-chip').forEach(chip=>{
     chip.addEventListener('click', ()=>{

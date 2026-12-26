@@ -38,6 +38,7 @@ export function populateAccountsSelect(selectedId){
     const opt = document.createElement('option');
     opt.value = a.id;
     opt.textContent = `${a.name} (${a.currency})`;
+    opt.dataset.saved = '';
     sel.appendChild(opt);
   });
   sel.value = (selectedId && state.accounts.some(a=>a.id===selectedId)) ? selectedId : '';
@@ -71,6 +72,7 @@ function populateToAccountSelect(selectedId){
     const opt = document.createElement('option');
     opt.value = a.id;
     opt.textContent = `${a.name} (${a.currency})`;
+    opt.dataset.saved = '';
     sel.appendChild(opt);
   });
   sel.value = (selectedId && state.accounts.some(a=>a.id===selectedId)) ? selectedId : '';

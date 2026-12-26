@@ -120,12 +120,12 @@ export function extraInsightsHtml(s, prevS, daysInPeriod, list, curr='USD', opts
   // ---- new insights ----
   const freqCat = topCategoryByFrequency(list);
   if(freqCat){
-    late.push(`<div class="stat-box expense"><div class="lbl">Most frequent expense</div><div class="val">${escapeHtml(freqCat.name)}<br><span class="val-note">${freqCat.count} ${freqCat.count===1?'time':'times'}</span></div></div>`);
+    late.push(`<div class="stat-box expense"><div class="lbl">Most frequent expense</div><div class="val" data-saved>${escapeHtml(freqCat.name)}<br><span class="val-note">${freqCat.count} ${freqCat.count===1?'time':'times'}</span></div></div>`);
   }
   const mover = biggestMoverCategory(s.expenseByCat, prevS ? prevS.expenseByCat : null, relKey);
   if(mover){
     const up = mover.delta > 0;
-    boxes.push(`<div class="stat-box"><div class="lbl">Biggest category change</div><div class="val">${escapeHtml(mover.name)}<br><span class="${up ? 'trend-bad' : 'trend-good'}">${up?'▲':'▼'} ${fmt(Math.abs(mover.delta))}</span></div></div>`);
+    boxes.push(`<div class="stat-box"><div class="lbl">Biggest category change</div><div class="val" data-saved>${escapeHtml(mover.name)}<br><span class="${up ? 'trend-bad' : 'trend-good'}">${up?'▲':'▼'} ${fmt(Math.abs(mover.delta))}</span></div></div>`);
   }
   if(daysInPeriod > 1){
     const perDay = perDayExpenseTotals(list, relFn);
@@ -176,7 +176,7 @@ export function categoryTableHtml(byCat, title, opts){
     return `<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-bar"><i style="width:${Math.max(2, Math.min(100, p)).toFixed(1)}%"></i></span><span class="rpt-share-pct">${label}</span></div></td>`;
   };
   const rows = sorted
-    .map(c => `<tr><td>${escapeHtml(c)}</td><td class="num">${fmtUSD(byCat[c].USD)}</td><td class="num">${fmtLBP(byCat[c].LBP)}</td>${showShare ? shareCell(byCat[c].relUSD) : ''}</tr>`)
+    .map(c => `<tr><td data-saved>${escapeHtml(c)}</td><td class="num">${fmtUSD(byCat[c].USD)}</td><td class="num">${fmtLBP(byCat[c].LBP)}</td>${showShare ? shareCell(byCat[c].relUSD) : ''}</tr>`)
     .join('');
   return `
     <table class="report-table">
@@ -201,7 +201,7 @@ export function categoryBarsHtml(byCat, title, curr='USD'){
       const pct = Math.round((r.relUSD / max) * 100);
       return `
         <div class="cat-bar-row">
-          <div class="cbl"><span>${escapeHtml(r.c)}</span><span class="cbl-amount">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
+          <div class="cbl"><span data-saved>${escapeHtml(r.c)}</span><span class="cbl-amount">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
           <div class="track"><div class="fill" style="width:${pct}%;"></div></div>
         </div>
       `;

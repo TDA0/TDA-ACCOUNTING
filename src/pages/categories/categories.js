@@ -31,7 +31,7 @@ function renderCategoryList(kind){
     const isOpen = expandedCat && expandedCat.kind === kind && expandedCat.name === name;
     return `
     <div class="cat-item" data-name="${escapeHtml(name)}">
-      <span class="cat-item-name">${escapeHtml(name)}</span>
+      <span class="cat-item-name" data-saved>${escapeHtml(name)}</span>
       <div class="cat-actions">
         ${isOpen ? `
           <button class="btn quiet small cat-edit">Edit</button>
