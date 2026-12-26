@@ -1,6 +1,5 @@
 import { state } from '../../state.js';
-import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
-import { entryRate } from '../../domain/exchange-rate.js';
+import { $, fmtUSD } from '../../utils/format.js';
 import { GOLD_KARATS, lastGoldPriceUSD } from './gold-price.js';
 import { fuelPrices } from './fuel-prices.js';
 import { attachAmountFormatter, rawAmountNumber } from '../../utils/amount-input.js';
@@ -86,31 +85,4 @@ export function renderGoldFuelCalc(){
     statusEl.textContent = qty + (isGas ? ' bottle(s) of ' : 'L of ') + FUEL_LABELS[fuelType];
     statusEl.dataset.tone = 'muted';
   }
-}
-// USD-equivalent of an entry's original amount, using THAT entry's own
-// frozen rate. This is the one function every mixed-currency total,
-// ranking, average, or comparison in the app should go through — never
-// a live/global rate applied after the fact.
-export function relUSD(e){ return e.currency === 'USD' ? e.amount : e.amount / entryRate(e); }
-// LBP-equivalent counterpart to relUSD(), using the same per-entry frozen
-// rate. Lets statistics show a fully LBP-denominated view of mixed-
-// currency totals without ever re-deriving a rate after the fact.
-export function relLBP(e){ return e.currency === 'LBP' ? e.amount : e.amount * entryRate(e); }
-// Global account-name lookup usable from any stats/report helper,
-// regardless of which local scope defined its own acctName() shorthand.
-export function accountNameOf(id){
-  if(!id) return 'No account';
-  const a = state.accounts.find(x=>x.id===id);
-  return a ? a.name : 'Deleted account';
-}
-// The converted value of an entry's original amount in the *other*
-// currency (e.g. the LBP-equivalent of a USD entry), using the same
-// frozen per-entry rate — this is the "converted value" preserved
-// alongside the original amount/currency/rate for every transaction.
-export function convertedValue(e){
-  return e.currency === 'USD' ? e.amount * entryRate(e) : e.amount / entryRate(e);
-}
-export function otherCurrency(c){ return c === 'USD' ? 'LBP' : 'USD'; }
-export function fmtConverted(e){
-  return e.currency === 'USD' ? fmtLBP(convertedValue(e)) : fmtUSD(convertedValue(e));
 }
