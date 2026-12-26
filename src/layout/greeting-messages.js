@@ -98,7 +98,8 @@ export function greetingsAt(date){
   const groups = GROUPS.filter(({ hours, days, when }) =>
     (!hours || inHours(date.getHours(), hours)) && (!days || days.includes(date.getDay())) && (!when || when(date)));
   return {
-    greetings: groups.flatMap(g => g.greetings || []),
+    // Listed twice so "Good morning" comes up more often than "Hello there".
+    greetings: groups.flatMap(g => g.hours ? [...g.greetings || [], ...g.greetings || []] : g.greetings || []),
     messages: groups.flatMap(g => g.messages || []),
   };
 }

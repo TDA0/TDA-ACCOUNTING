@@ -3,8 +3,8 @@ import { $ } from '../utils/format.js';
 import { escapeHtml } from '../utils/amount-input.js';
 import { greetingsAt } from './greeting-messages.js';
 
-/* The greeting at the top of Overview. On a computer the top bar repeats it,
-   next to the clock, on every other page. */
+/* The greeting at the top of Overview. The site opens on New entry, so phones
+   show it there too; on a computer the top bar has it on every other page. */
 let greeting = '';
 let message = '';
 
@@ -23,9 +23,8 @@ export function renderGreeting(){
   const name = (myProfile.username || '').trim();
   const html = (name ? `<span>${greeting},</span> <bdi translate="no">${escapeHtml(name)}</bdi>` : `<span>${greeting}</span>`)
     + '<span class="greeting-mark">!</span>';
-  $('ov-greeting').innerHTML = html;
   $('ov-greeting-message').textContent = message;
-  $('header-greeting').innerHTML = html;
+  document.querySelectorAll('[data-greeting]').forEach(el=>{ el.innerHTML = html; });
   renderClock();
 }
 function renderClock(){
