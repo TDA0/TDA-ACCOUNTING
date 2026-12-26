@@ -1,5 +1,6 @@
 import { translate, translateTree } from '../../i18n/index.js';
 import { state } from '../../state.js';
+import { logoMark, logoTile } from '../../icons/logo.js';
 import { SHORT_TABLE_ROWS } from './report.js';
 
 // ---------- PDF preview + download ----------
@@ -7,12 +8,15 @@ import { SHORT_TABLE_ROWS } from './report.js';
 // exact printable width inside a hidden, fixed-width frame (so phone-size
 // media queries can never change the layout), cut into pages at safe points
 // (never through a table row, heading or tile), and every page is drawn onto
-// its own A4 sheet together with a "TDA Accounting · Page X of Y" footer.
+// its own A4 sheet together with a running header and a page number. On the
+// first page the green cover reaches the edges of the paper.
 // The preview shows those very same rendered pages and the download is a PDF
 // made from them, so preview, download and page numbers always agree.
-const PDF_MARGINS_MM = [14, 12, 18, 12];   // top, left, bottom, right
-export const PDF_CANVAS_SCALE = 2;
-export const PDF_JPEG_QUALITY = 0.95;
+const PDF_MARGINS_MM = [22, 14, 17, 14];   // top, left, bottom, right
+// Sharp enough to zoom into on a phone and to print: 288 dots per inch. Very
+// long reports use less, so the file stays easy to send.
+export const pdfCanvasScale = (pages) => pages <= 20 ? 3 : 2;
+export const PDF_JPEG_QUALITY = 0.92;
 const MM_PX = 96 / 25.4;
 // Content is kept this many px clear of every page edge, and each page window
 // is that much shorter than the slice it shows. Without the gap, browsers'
@@ -96,12 +100,20 @@ function paginateReportClone(container, pageH){
   // blank gap: if moving it whole to the next page would leave more than ~30% of
   // this page empty, it flows row by row instead (header repeats on the next page).
   const keepTableWhole = (t) => {
+    if(t.classList.contains('actcal-print')) {
+      // A month reads as one picture, unless moving it would leave the page nearly empty.
+      return box(t).h <= pageH * 0.9 && nextPageTop(box(t).top) - box(t).top < pageH * 0.6;
+    }
     if(t.rows.length > SHORT_TABLE_ROWS) return false;
     const tb = box(t);
     if(tb.h > pageH * 0.6) return false;
     if(crosses(tb.top, tb.bottom) && (nextPageTop(tb.top) - tb.top) > pageH * 0.3) return false;
     return true;
   };
+
+  // The row that must still fit for a table to start on this page, so that a
+  // heading is never followed by one or two lines and a page break.
+  const startRow = (t) => t.tBodies[0].rows[Math.min(2, t.tBodies[0].rows.length - 1)];
 
   // Push `el` (plus a repeated table header when it's a mid-table row) to
   // the top of the next page.
@@ -145,25 +157,26 @@ function paginateReportClone(container, pageH){
   // Bottom edge of the first block after a heading (first row when that
   // block is a table), capped so a huge block can't drag its heading along.
   function firstAfterBottom(h){
-    const n = h.nextElementSibling;
+    let n = h.nextElementSibling;
+    if(n && n.classList.contains('rpt-note') && n.nextElementSibling) n = n.nextElementSibling;
     if(!n) return box(h).bottom;
     const t = n.tagName === 'TABLE' ? n : (n.querySelector ? n.querySelector('table') : null);
     if(t && t.tBodies[0] && t.tBodies[0].rows[0] && box(t).top - box(n).top < 40){
       // a short table travels with its heading in full; a long one only by its first row
       if(keepTableWhole(t)) return box(t).bottom;
-      return box(t.tBodies[0].rows[0]).bottom;
+      return box(startRow(t)).bottom;
     }
     const nb = box(n);
     // A tile grid / month block that fits on one page is moved as a whole, so
     // its heading has to go with all of it (not just its first 30%), or the
     // heading gets left alone at the foot of the previous page.
-    const movesWhole = n.matches && n.matches('.month-block, .rpt-chart, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .rpt-bal');
+    const movesWhole = n.matches && n.matches('.month-block, .rpt-chart, .rpt-tiles');
     if(movesWhole && nb.h <= pageH - PDF_EDGE_GAP_PX - 1) return nb.bottom;
     return Math.min(nb.bottom, nb.top + pageH * 0.3);
   }
 
   const list = container.querySelectorAll(
-    '.report-section, .month-block, .rpt-chart, .rpt-facts, .stat-grid, .highlight-grid, .actcal-summary-grid, .rpt-hero, .rpt-kpis, .rpt-bal, .report-footer,' +
+    '.report-section, .month-block, .rpt-chart, .rpt-tiles, .report-footer,' +
     ' h3, h4, h5, table.report-table, table.actcal-print, tbody > tr'
   );
   Array.prototype.forEach.call(list, (el) => {
@@ -183,15 +196,16 @@ function paginateReportClone(container, pageH){
     if(tag === 'TR'){
       // The first body row travels with its table header (table rule below).
       if(el === el.parentNode.rows[0]) return;
-      const b = box(el);
-      if(crosses(b.top, b.bottom)) breakBefore(el);
+      // The last rows stay together, so a total is never alone on a page.
+      const rows = el.parentNode.rows, left = rows.length - 1 - Array.prototype.indexOf.call(rows, el);
+      const together = left === 2 && rows[rows.length - 1].classList.contains('total-row') ? rows[rows.length - 1] : el;
+      if(crosses(box(el).top, box(together).bottom)) breakBefore(el);
     } else if(tag === 'TABLE'){
-      const first = el.tBodies[0] && el.tBodies[0].rows[0];
-      if(!first) return;
+      if(!el.tBodies[0] || !el.tBodies[0].rows[0]) return;
       const tb = box(el);
       if(keepTableWhole(el)){
         if(crosses(tb.top, tb.bottom)) breakBefore(el);
-      } else if(crosses(tb.top, box(first).bottom)){
+      } else if(crosses(tb.top, box(startRow(el)).bottom)){
         breakBefore(el);
       }
     } else if(tag === 'H3' || tag === 'H4' || tag === 'H5'){
@@ -261,12 +275,16 @@ export async function layoutPdfReport(frame, sourceEl, g){
   const pageH = probe.getBoundingClientRect().height;
   probe.remove();
 
+  // The page rows are already translated; the running header is not part of them.
+  const running = [rep.dataset.runTitle, rep.dataset.runPeriod].map(t => translate(t)).join(' · ');
+  const top = stage.getBoundingClientRect().top;
+  const coverH = rep.querySelector('.rpt-cover').getBoundingClientRect().bottom - top;
   paginateReportClone(stage, pageH);
 
   const total = rep.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
   const pages = Math.max(1, Math.ceil((total - 2) / pageH));
   stage.remove();               // `rep` stays intact inside the detached stage
-  return { doc, rep, pageH, pages, g };
+  return { doc, rep, pageH, pages, g, running, coverH };
 }
 
 // One finished A4 sheet: the slice of the report that belongs on page k,
@@ -278,22 +296,30 @@ export function makePdfSheet(ctx, k){
   sheet.style.width = g.pageWmm + 'mm';
   sheet.style.height = g.pageHmm + 'mm';
 
-  const clip = doc.createElement('div');
-  clip.className = 'pdf-sheet-clip';
-  clip.style.cssText = 'left:' + g.ml + 'mm;top:' + g.mt + 'mm;width:' + g.innerWmm + 'mm;' +
-    'height:calc(' + g.innerHmm + 'mm - ' + PDF_EDGE_GAP_PX + 'px);';
+  const add = (className, css, html = '') => {
+    const el = doc.createElement('div');
+    el.className = className;
+    el.style.cssText = css;
+    el.innerHTML = html;
+    sheet.appendChild(el);
+    return el;
+  };
+  const sides = `left:${g.ml}mm;right:${g.mr}mm;`;
+  const isCover = k === 0;
+  if(isCover) add('pdf-sheet-band', `height:calc(${g.mt}mm + ${ctx.coverH}px);`);
+
+  const clip = add('pdf-sheet-clip', `left:${g.ml}mm;top:${g.mt}mm;width:${g.innerWmm}mm;` +
+    `height:calc(${g.innerHmm}mm - ${PDF_EDGE_GAP_PX}px);`);
   const body = ctx.rep.cloneNode(true);
   body.style.marginTop = (-k * ctx.pageH) + 'px';
   clip.appendChild(body);
-  sheet.appendChild(clip);
 
-  const foot = doc.createElement('div');
-  foot.className = 'pdf-sheet-foot';
-  foot.style.left = g.ml + 'mm';
-  foot.style.right = g.mr + 'mm';
-  const l = doc.createElement('span'); l.textContent = 'TDA Accounting';
-  const r = doc.createElement('span'); r.textContent = translate(`Page ${k + 1} of ${ctx.pages}`);
-  foot.appendChild(l); foot.appendChild(r);
-  sheet.appendChild(foot);
+  const head = add('pdf-sheet-head' + (isCover ? ' pdf-sheet-head--cover' : ''), sides,
+    `<span>${isCover ? logoMark() : logoTile({ size: 20 })}TDA Accounting</span><span></span>`);
+  head.lastChild.textContent = isCover ? translate('Personal Financial Statement') : ctx.running;
+
+  const foot = add('pdf-sheet-foot', sides, '<span></span><span></span>');
+  foot.firstChild.textContent = translate('Confidential');
+  foot.lastChild.textContent = translate(`Page ${k + 1} of ${ctx.pages}`);
   return sheet;
 }
