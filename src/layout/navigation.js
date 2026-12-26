@@ -1,6 +1,6 @@
 import { isSupabaseConfigured } from '../config.js';
 import { $ } from '../utils/format.js';
-import { populateBillAccountSelect, populateBillCategories, renderBills } from '../pages/bills/bills.js';
+import { renderBills } from '../pages/bills/bills.js';
 import { renderBudgets } from '../pages/budgets/budgets.js';
 import { admRenderLog } from '../pages/admin/activity-log.js';
 import { renderAdminUsers } from '../pages/admin/user-list.js';
@@ -12,10 +12,11 @@ import { renderAccountList } from '../pages/accounts/accounts.js';
 import { renderStats } from '../pages/stats/stats.js';
 import { renderCalendar } from '../pages/stats/calendar-overview.js';
 import { renderOverview } from '../pages/overview/overview.js';
-import { renderTracker } from '../pages/calendar/day-dialogs.js';
 import { renderSettings } from '../pages/settings/settings.js';
 import { changeGreeting } from './greeting.js';
 import { renderProfile } from '../pages/profile/profile.js';
+import { populateBillAccountSelect, populateBillCategories } from '../pages/bills/bill-form.js';
+import { renderTracker } from '../pages/calendar/tracker.js';
 
 // ---------- responsive menu ----------
 // The side menu is always visible from 1000px. Below that it is a drawer.

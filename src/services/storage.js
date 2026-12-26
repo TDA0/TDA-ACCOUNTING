@@ -3,7 +3,8 @@ import { supabaseClient } from '../config.js';
 import { emptyLike, mergeValue, sameValue } from './combine-changes.js';
 import { $ } from '../utils/format.js';
 import { toast } from '../components/toast.js';
-import { scheduleSyncRender, syncedDocs } from './records.js';
+import { syncedDocs } from './records.js';
+import { scheduleSyncRender } from '../layout/refresh-pages.js';
 
 // ---------- storage adapter ----------
 // Priority: Supabase (when logged in) -> window.storage (Claude artifact

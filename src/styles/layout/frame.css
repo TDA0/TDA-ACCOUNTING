@@ -1,0 +1,151 @@
+/* App frame. Phone first: a 56px top bar, a bottom bar and a menu drawer.
+   From 1000px the drawer becomes a fixed side menu and the bottom bar goes. */
+.app {
+  min-height: 100dvh;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.brand__mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  height: var(--topbar);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding-inline: var(--s4) var(--s1);
+  background: var(--deep);
+  color: var(--on-deep);
+}
+.topbar :focus-visible {
+  outline-color: var(--accent);
+}
+.greeting {
+  display: none;
+}
+.brand {
+  flex: none;
+}
+.save-state {
+  min-width: 0;
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--on-deep-soft);
+  font-size: var(--text-xs);
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* Narrow phones: the dot alone says "saved"; the words return while saving or after a failure. */
+@media (max-width: 479px) {
+  .save-state:not(:has(.busy, .failed)) #save-indicator {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.save-state .dot.failed {
+  background: #ff9c8f;
+}
+.save-state .dot:not(.busy, .failed) {
+  background: #57c99d;
+}
+.save-state .dot.busy {
+  background: var(--accent);
+}
+.bell-btn {
+  position: relative;
+}
+.imp-banner {
+  position: sticky;
+  inset-block-start: var(--topbar);
+  z-index: 19;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  padding: var(--s2) var(--s4);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.imp-banner b {
+  overflow-wrap: anywhere;
+}
+main {
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding: var(--s5) var(--s4);
+}
+
+/* ---------- Pages ---------- */
+.panel {
+  display: none;
+}
+.panel.active {
+  display: grid;
+  gap: var(--s5);
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3) var(--s5);
+}
+.page-date {
+  margin-block-end: var(--s1);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+:lang(fr) .greeting-mark {
+  margin-inline-start: 0.2em;
+}
+.page-sub {
+  max-width: 68ch;
+  margin-block-start: var(--s1);
+  color: var(--ink-soft);
+}
+.section-head {
+  margin-block-start: var(--s3);
+}
+.section-head p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.columns {
+  display: grid;
+  gap: var(--s5);
+  align-items: start;
+}
+.stack {
+  display: grid;
+  gap: var(--s5);
+}

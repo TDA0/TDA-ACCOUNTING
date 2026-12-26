@@ -1,0 +1,86 @@
+/* ---------- Meters ---------- */
+.budget-item {
+  display: grid;
+  gap: var(--s2);
+  padding-block: var(--s3);
+  border-block-end: 1px solid var(--line);
+}
+.budget-item:last-child {
+  border-block-end: 0;
+}
+.budget-item-head,
+.budget-item-foot,
+.budget-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1) var(--s3);
+}
+.budget-item-foot,
+.budget-head,
+.budget-foot {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.budget-line {
+  display: grid;
+  gap: var(--s1);
+}
+.over-tag {
+  color: var(--danger);
+  font-weight: 600;
+}
+.budget-track,
+.vs-track,
+.track,
+.rpt-share-bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--chart-track);
+}
+.budget-fill,
+.vs-fill,
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--chart-in);
+}
+.budget-fill.warn {
+  background: var(--accent);
+}
+.budget-fill.over {
+  background: var(--danger);
+}
+.vs-fill.exp,
+.fill {
+  background: var(--chart-out);
+}
+.fill[data-kind='in'] {
+  background: var(--chart-in);
+}
+.vs-bar-wrap,
+.cat-bar-row {
+  display: grid;
+  gap: 4px;
+}
+.vs-bar-wrap + *,
+.cat-bar-row + .cat-bar-row {
+  margin-block-start: var(--s3);
+}
+.cbl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s3);
+  font-size: var(--text-sm);
+}
+.cbl > :first-child {
+  font-weight: 500;
+}
+.cbl-amount {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}

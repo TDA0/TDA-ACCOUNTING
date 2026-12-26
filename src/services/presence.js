@@ -1,7 +1,8 @@
 import { state } from '../state.js';
 import { isSupabaseConfigured, supabaseClient } from '../config.js';
 import { $ } from '../utils/format.js';
-import { admPaint, adminSummaryHtml } from '../pages/admin/user-list.js';
+import { admPaint } from '../pages/admin/user-list.js';
+import { adminSummaryHtml } from '../pages/admin/user-figures.js';
 
 // ---------- online presence (Supabase Realtime) ----------
 // Every signed-in client joins the same presence channel while the app is
