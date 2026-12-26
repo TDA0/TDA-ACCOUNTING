@@ -2,6 +2,8 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium, openApp, showTab } = require('./harness');
+const { openDevice, submitLogin, shutdown } = require('../support/app');
+const { FakeSupabase } = require('../support/fake-supabase');
 
 let browser;
 before(async () => { browser = await chromium.launch(); });
@@ -178,7 +180,8 @@ test('activity colours cannot smuggle in other styling', async () => {
   const styles = await page.$$eval('#acttype-list .acttype-swatch', els => els.map(x => x.getAttribute('style')));
   assert.ok(styles.length >= 2);
   assert.ok(!styles[0].includes('position') && !styles[0].includes('url('));
-  assert.equal(styles[1], 'background:#2F6478');
+  assert.equal(styles[1], '--c:#2F6478');
+  assert.equal(styles[0], '--c:#7a7358', 'an unsafe colour falls back to the neutral one');
 });
 
 test('the online list shares no email, and admins still see who is online', async () => {
@@ -207,4 +210,103 @@ test('the inbox asks the database for this account only, never the whole table',
   const used = await page.evaluate(() => ({ rpcs: window.__rpcs, tables: window.__tables }));
   assert.ok(used.rpcs.includes('my_notifications'));
   assert.ok(!used.tables.includes('notifications'));
+});
+
+const target = { id: 'u1', email: 'user@example.test', created_at: '2026-01-01T00:00:00Z' };
+async function openTarget(answers){
+  const opened = await openApp(browser, { admin: true, users: [target], answers });
+  await opened.page.waitForSelector('#profile-open-admin-btn', { state: 'attached' });
+  await showTab(opened.page, 'admin');
+  await opened.page.click('.admin-view-btn');
+  return opened.page;
+}
+const addEntry = async (page, amount) => {
+  await page.fill('#admin-e-amount', String(amount));
+  await page.click('#admin-e-save');
+};
+const saves = (page) => page.evaluate(() => window.__calls.filter(c => c.action === 'save_user_entries'));
+
+test('when the user changed their entries meanwhile, the admin sees the new list and keeps what they typed', async () => {
+  const mine = entry({ id: 'e1' }), theirs = entry({ id: 'e2', note: 'added by the user' });
+  const page = await openTarget({
+    get_user_data: [{ entries: [mine], entriesUpdatedAt: 'v1' }, { entries: [mine, theirs], entriesUpdatedAt: 'v2' }],
+    save_user_entries: [{ status: 409, body: { error: 'changed', code: 'entries_changed' } }, { ok: true, entriesUpdatedAt: 'v3' }]
+  });
+  await page.waitForSelector('#admin-user-entries .ledger-row');
+  await addEntry(page, 7);
+  await page.waitForSelector('#admin-user-entries .ledger-row[data-id="e2"]');
+  assert.equal(await page.locator('#admin-user-entries .ledger-row').count(), 2);
+  assert.equal(await page.inputValue('#admin-e-amount'), '7');
+  await page.click('#admin-e-save');
+  await page.waitForFunction(() => document.querySelectorAll('#admin-user-entries .ledger-row').length === 3);
+  const sent = await saves(page);
+  assert.deepEqual(sent.map(s => [s.expectedUpdatedAt, s.entries.length]), [['v1', 2], ['v2', 3]]);
+  await addEntry(page, 8);
+  await page.waitForFunction(() => document.querySelectorAll('#admin-user-entries .ledger-row').length === 4);
+  assert.equal((await saves(page))[2].expectedUpdatedAt, 'v3');
+});
+
+test('an account that failed to load is never saved over', async () => {
+  const page = await openTarget({ get_user_data: [{ status: 500, body: { error: 'timeout' } }] });
+  await page.waitForFunction(() => /timeout/.test(document.getElementById('admin-user-summary').textContent));
+  await addEntry(page, 7);
+  assert.deepEqual(await saves(page), []);
+});
+
+// The open page checks again when the person comes back to its tab.
+const banNow = (page) => page.evaluate(() => { window.__banned = true; document.dispatchEvent(new Event('visibilitychange')); });
+
+test('a banned person sees the reason for their own ban, found without an email', async () => {
+  const { page } = await openApp(browser, { banInfo: [{ reason: 'Spam', until: null }] });
+  await banNow(page);
+  await page.waitForSelector('#banned-lock-screen', { state: 'visible' });
+  assert.match(await page.textContent('#banned-lock-reason'), /Reason: Spam/);
+  assert.match(await page.textContent('#banned-lock-until'), /does not expire/);
+  assert.ok(!(await page.evaluate(() => window.__calls)).some(c => c.action === 'get_ban_info'));
+});
+
+test('if the ban details cannot be read, the page says who to ask', async () => {
+  const { page } = await openApp(browser, {});
+  await banNow(page);
+  await page.waitForSelector('#banned-lock-screen', { state: 'visible' });
+  assert.match(await page.textContent('#banned-lock-reason'), /write to \S+@\S+/);
+});
+
+test('signing in to a banned account shows no reason, and asks the server nothing about it', async () => {
+  const server = new FakeSupabase(), paths = [];
+  const handle = async (request) => {
+    const { pathname } = new URL(request.url);
+    paths.push(pathname);
+    if(pathname === '/auth/v1/token') return { status: 400, body: { code: 'user_banned', message: 'User is banned' } };
+    return server.handle(request);
+  };
+  const device = await openDevice({ handle });
+  try{
+    const page = await device.newTab();
+    await submitLogin(page, 'user@example.test');
+    await page.waitForSelector('#auth-ban-notice', { state: 'visible' });
+    assert.match(await page.textContent('#auth-ban-notice'), /This account is banned\s+To ask why, or for how long, write to \S+@\S+/);
+    assert.ok(!paths.some(p => p.includes('functions')), paths.join());
+  } finally { await device.close(); await shutdown(); }
+});
+
+test('categories named like built-in properties count like any other', async () => {
+  const names = ['__proto__', 'constructor', 'toString', 'Food'];
+  for(const lang of ['en', 'ar']){
+    const { page, pageErrors } = await openApp(browser, { kv: {
+      profile: { username: 'Me' }, appLanguage: { lang }, categories: { expense: names, income: ['Other'] },
+      entries: names.map((category, i) => entry({ id: 'e' + i, category, amount: 10 }))
+    } });
+    for(const tab of ['overview', 'stats', 'report', 'list']){
+      await showTab(page, tab);
+      const text = await page.evaluate(() => document.querySelector('.panel.active, [id^="panel-"].active').textContent);
+      assert.doesNotMatch(text, /NaN|undefined|native code/, `${tab} in ${lang}`);
+    }
+    await showTab(page, 'overview');
+    const legend = await page.$$eval('#ov-donut .donut-legend-row', rows => rows.map(r => r.textContent));
+    assert.equal(legend.length, 4, legend.join());
+    assert.ok(legend.every(l => l.includes('25%')), legend.join());
+    assert.deepEqual(pageErrors, []);
+    await page.close();
+  }
 });

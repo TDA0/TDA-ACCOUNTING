@@ -65,11 +65,11 @@ async function openDevice(server, { localStorage = {}, viewport } = {}) {
 }
 
 // Opens the site without an account, holding the sample ledger.
-async function openSample({ lang = 'en', viewport, storage = {} } = {}) {
-  const { SAMPLE_DATE, sampleStorage } = require('./sample-data');
+async function openSample({ lang = 'en', viewport, large = false, storage = {} } = {}) {
+  const { SAMPLE_DATE, sampleStorage, largeStorage } = require('./sample-data');
   const device = await openDevice({ handle: async () => ({ status: 500, body: {} }) }, {
     viewport,
-    localStorage: { ...sampleStorage, 'accounting:appLanguage': JSON.stringify({ lang }), ...storage },
+    localStorage: { ...(large ? largeStorage : sampleStorage), 'accounting:appLanguage': JSON.stringify({ lang }), ...storage },
   });
   const page = await device.newTab();
   await page.clock.setFixedTime(new Date(SAMPLE_DATE));

@@ -24,7 +24,7 @@ function renderBulkActivityOptions(){
   $('bulk-activity-list').innerHTML = enabledActivityTypes().map(t => `
     <label class="day-activity-opt${state.bulkModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}">
       <input type="checkbox" ${state.bulkModalSelected.includes(t.id) ? 'checked' : ''}>
-      <span class="ic-badge" style="background:${safeColor(t.color)}" data-saved>${escapeHtml(t.icon)}</span>
+      <span class="ic-badge" style="--c:${safeColor(t.color)}" data-saved>${escapeHtml(t.icon)}</span>
       <span class="nm" data-saved>${escapeHtml(t.name)}</span>
       <span class="ck">${icon('check')}</span>
     </label>
