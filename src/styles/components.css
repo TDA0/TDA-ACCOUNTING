@@ -474,7 +474,7 @@ input[type='checkbox']:not(.switch) {
   overflow-wrap: anywhere;
 }
 /* Emails and ids: long, so smaller. */
-.val-id {
+.stat-box .val-id {
   font-size: var(--text-sm);
 }
 .stat-box .val,
