@@ -120,22 +120,11 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.profile-jobtime {
-  display: grid;
-  margin-block-start: var(--s2);
-}
-.profile-jobtime[hidden] {
+.profile-hero-meta[hidden] {
   display: none;
 }
-.profile-jobtime-value {
-  font-weight: 600;
-}
-.profile-hero-history-btn {
-  min-height: 40px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--link);
+.profile-hero-time {
+  color: var(--ink-soft);
 }
 .field-row--save {
   align-items: end;
@@ -158,40 +147,100 @@
   gap: var(--s2);
   font-weight: 500;
 }
-.jth-list {
+.job-list {
   display: grid;
 }
-.jth-job {
-  flex: 1;
+.job-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding-block: var(--s4);
+  border-block-start: 1px solid var(--line);
+}
+.job-list .job-row:last-child {
+  padding-block-end: 0;
+}
+.job-info {
+  flex: 1 1 60%;
   min-width: 0;
   display: grid;
+  gap: 2px;
 }
-.jth-title,
-.jth-time {
+.job-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
   font-weight: 600;
 }
-.jth-time {
-  font-size: var(--text-sm);
-}
-.jth-title {
+.job-name > [translate='no'] {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.jth-date {
+.job-dates-line,
+.job-earlier {
   color: var(--ink-soft);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
-.jth-row-edit {
-  flex-wrap: wrap;
+.job-time {
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
-.jth-row-edit .field {
-  flex: 1 1 150px;
+.job-form {
+  display: grid;
+  gap: var(--s4);
 }
-.jth-row-edit .jth-field-title,
-.jth-row-edit .hint {
-  flex-basis: 100%;
+.job-dates,
+.job-change {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
 }
-.jth-edit-actions {
-  display: flex;
+#job-changes {
+  display: grid;
+  gap: var(--s4);
+}
+#job-changes:empty {
+  display: none;
+}
+.job-change {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+}
+.job-change-add {
+  justify-self: start;
+}
+.icon-only {
+  width: 40px;
+  height: var(--control);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+}
+.icon-only:hover {
+  background: var(--surface-sunken);
+}
+@media (max-width: 480px) {
+  .job-row {
+    flex-wrap: wrap;
+  }
+  .job-title-changed {
+    order: 1;
+  }
+  .job-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .job-change {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .job-change .field:first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .setting {

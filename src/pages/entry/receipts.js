@@ -6,7 +6,7 @@ import { accountsToCsv, budgetsToCsv, categoriesToCsv, entriesToCsv, recurringTo
 import { downloadWorkbook } from '../../backup/excel.js';
 import { buildFullBackup, downloadTextFile } from '../../backup/full-backup.js';
 import { toast } from '../../components/toast.js';
-import { renderAvatar, renderJobTitleHistory, saveProfile, upsertJobTitleHistory } from '../profile/profile-data.js';
+import { renderAvatar, saveProfile } from '../profile/profile-data.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 
 // ---------- receipt attachments (add/edit entry form) ----------
@@ -115,13 +115,6 @@ export function setupReceipts() {
     myProfile.username = name;
     renderAvatar();
     await saveProfile('Username saved');
-  });
-  $('btn-jobtitle-save').addEventListener('click', async ()=>{
-    const title = $('profile-jobtitle').value.trim();
-    const dateVal = $('profile-jobtitle-date').value || todayISO();
-    upsertJobTitleHistory(dateVal, title);
-    renderJobTitleHistory();
-    await saveProfile('Job title saved');
   });
   if($('btn-export-my-csv')){
     $('btn-export-my-csv').addEventListener('click', ()=>{
