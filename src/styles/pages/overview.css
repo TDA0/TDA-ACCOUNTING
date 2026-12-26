@@ -1,14 +1,6 @@
 /* Overview: the balance band and shared charts live in components.css */
-.page-date {
-  margin-block-end: var(--s1);
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
 #ov-greeting {
   overflow-wrap: anywhere;
-}
-:lang(fr) .greeting-mark {
-  margin-inline-start: 0.2em;
 }
 .chart-card,
 .bars-panel {
