@@ -119,6 +119,15 @@ main {
   justify-content: space-between;
   gap: var(--s3) var(--s5);
 }
+.page-date {
+  margin-block-end: var(--s1);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+:lang(fr) .greeting-mark {
+  margin-inline-start: 0.2em;
+}
 .page-sub {
   max-width: 68ch;
   margin-block-start: var(--s1);

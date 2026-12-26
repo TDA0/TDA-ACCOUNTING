@@ -48,7 +48,11 @@
     gap: var(--s3);
     font-weight: 500;
   }
-  .hdr-greeting-time {
+  /* Overview shows the greeting itself. */
+  body:has(#panel-overview.active) .greeting__text {
+    display: none;
+  }
+  .greeting__clock {
     color: var(--ink-soft);
     font-weight: 400;
   }
