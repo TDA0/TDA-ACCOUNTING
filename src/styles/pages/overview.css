@@ -1,4 +1,7 @@
 /* Overview: the balance band and shared charts live in components.css */
+#ov-greeting {
+  overflow-wrap: anywhere;
+}
 .chart-card,
 .bars-panel {
   display: grid;
