@@ -432,7 +432,7 @@ function highlightsHtml(list, s){
     const curVal = biggest ? relUSD(biggest) : -1;
     if(cmpVal > curVal) biggest = e;
   });
-  const catCounts = {};
+  const catCounts = Object.create(null);
   expenses.forEach(e=> catCounts[e.category] = (catCounts[e.category]||0)+1);
   const topCat = Object.keys(catCounts).sort((a,b)=>catCounts[b]-catCounts[a])[0];
   const activeDays = new Set(list.map(e=>e.date)).size;
