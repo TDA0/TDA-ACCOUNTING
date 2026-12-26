@@ -40,6 +40,7 @@ async function openApp(t, data = {}) {
     entries: data.entries || [],
     accounts: { list: data.accounts || [], legacyMigrated: true },
     bills: data.bills || [],
+    recurring: data.recurring || [],
     exchangeRateSetting: { rate: data.rate || 89500 },
   };
   await page.addInitScript((s) => {
@@ -306,4 +307,49 @@ test('opening the app does not change any saved entry, account or bill', async (
   assert.deepEqual((await stored(page, 'accounts')).list, plain.accounts);
   assert.deepEqual(await stored(page, 'entries'), plain.entries);
   assert.deepEqual(await stored(page, 'bills'), plain.bills);
+});
+
+const rule = (id, currency, amount, accountId, extra = {}) =>
+  ({ id, name: `${id} rule`, type: 'expense', amount, currency, category: 'Other', accountId, frequency: 'yearly', startDate: '2099-01-01', nextDate: '2099-01-01', endDate: null, active: true, ...extra });
+
+test('a recurring rule can only use an account in its own currency', async (t) => {
+  const page = await openApp(t, { accounts: [account('usd1', 'USD', 1000), account('lbp1', 'LBP', 500000)] });
+  const options = () => page.$$eval('#rec-account option', (o) => o.map((x) => x.value));
+  await tab(page, 'recurring');
+  assert.deepEqual(await options(), ['', 'usd1']);
+  await page.selectOption('#rec-account', 'usd1');
+  await page.selectOption('#rec-currency', 'LBP');
+  assert.deepEqual(await options(), ['', 'lbp1']);
+  assert.equal(await page.inputValue('#rec-account'), '');
+  await page.selectOption('#rec-account', 'lbp1');
+  await page.fill('#rec-name', 'Generator');
+  await page.fill('#rec-amount', '200000');
+  await page.selectOption('#rec-frequency', 'yearly');
+  await page.click('#btn-rec-add');
+  await page.waitForSelector('#rec-list .rec-item');
+  assert.deepEqual(await accountBalances(page), { usd1: 1000, lbp1: 300000 });
+  assert.equal((await overviewBalance(page)).lbp, 300000);
+
+  // Editing the rule shows the account it already has.
+  await tab(page, 'recurring');
+  await page.click('#rec-list .rec-open');
+  await page.click('#rec-list .rec-edit');
+  assert.equal(await page.inputValue('#rec-account'), 'lbp1');
+});
+
+test('an older rule with a mismatched account is kept, and its new entries use no account', async (t) => {
+  const old = rule('old', 'USD', 100, 'lbp1', { startDate: '2025-01-01', nextDate: '2026-01-01' });
+  const past = entry('p', 'expense', 'USD', 100, { accountId: 'lbp1', recurringId: 'old', occurrenceDate: '2025-01-01', date: '2025-01-01' });
+  const page = await openApp(t, { accounts: [account('lbp1', 'LBP', 500000)], entries: [past], recurring: [old] });
+  const [first, ...added] = await stored(page, 'entries');
+  assert.deepEqual(first, past);
+  assert.ok(added.length >= 1);
+  assert.ok(added.every((e) => e.accountId === null));
+  const [{ nextDate, ...kept }] = await stored(page, 'recurring');
+  const { nextDate: _, ...original } = old;
+  assert.deepEqual(kept, original);
+  // Only the entry recorded before still counts against the account.
+  assert.deepEqual(await accountBalances(page), { lbp1: 499900 });
+  await tab(page, 'recurring');
+  assert.equal(await page.locator('#rec-list .rec-mismatch').count(), 1);
 });
