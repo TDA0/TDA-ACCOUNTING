@@ -1,41 +1,18 @@
 import { icon } from '../../icons/icons.js';
 import { BUDGETS_KEY, state } from '../../state.js';
-import { $, todayISO } from '../../utils/format.js';
+import { $, fmtByCurrency } from '../../utils/format.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { addRecord, onPress } from '../../services/add-record.js';
 import { saveBudgets } from '../../services/records.js';
-import { billDueLabel, billPeriodKey, billPeriodLabel, billsActiveAsOf, fmtByCurrency, toggleBillPaid } from '../bills/bills.js';
-import { renderReminders } from '../overview/reminders.js';
-import { filterEntries } from '../../domain/statistics.js';
+import { computeBudgetStatus, currentMonthExpenseTotals } from '../../domain/budget-status.js';
+import { renderDashboardBudgets } from '../overview/budgets-card.js';
+
+// The Overview page still imports this from here.
+export { renderDashboardBudgets } from '../overview/budgets-card.js';
 
 // ---------- budgeting ----------
-// Spend for the *current calendar month*, real transactions only —
-// pulled straight from `entries` (the same array the whole app is
-// backed by, loaded from Supabase/local storage). Only type==='expense'
-// counts; income, salary, and — critically — transfers between the
-// user's own accounts (type==='transfer') never reduce a budget.
-export function currentMonthExpenseTotals(category){
-  const now = new Date();
-  const list = filterEntries({year: now.getFullYear(), month: now.getMonth()});
-  let usd = 0, lbp = 0;
-  list.forEach(e=>{
-    if(e.type !== 'expense') return;
-    if(category && e.category !== category) return;
-    if(e.currency === 'USD') usd += e.amount; else lbp += e.amount;
-  });
-  return {usd, lbp};
-}
-export function computeBudgetStatus(budgetAmt, spentAmt){
-  if(!budgetAmt || budgetAmt <= 0) return null;
-  const remaining = budgetAmt - spentAmt;
-  return {
-    budgetAmt, spentAmt, remaining,
-    pct: Math.round((spentAmt / budgetAmt) * 100),
-    over: spentAmt > budgetAmt
-  };
-}
-function budgetLineHtml(currency, st){
+export function budgetLineHtml(currency, st){
   const barClass = st.over ? 'over' : (st.pct >= 90 ? 'warn' : '');
   return `
     <div class="budget-line">
@@ -181,82 +158,6 @@ export function renderBudgets(){
   renderOverallBudgetStatus();
   populateBudgetCategorySelect();
   renderBudgetCatList();
-}
-
-// Compact read-only budget summary shown on the Overview dashboard —
-// same underlying computeBudgetStatus/currentMonthExpenseTotals as the
-// full Budgets tab, just rendered without the edit controls.
-export function renderDashboardBudgets(){
-  renderReminders();
-  renderOverviewBills();
-  const wrap = $('ov-budgets');
-  if(!wrap) return;
-  const spentAll = currentMonthExpenseTotals(null);
-  const overallUsd = computeBudgetStatus(state.budgets.overallUSD, spentAll.usd);
-  const overallLbp = computeBudgetStatus(state.budgets.overallLBP, spentAll.lbp);
-  const catBlocks = state.budgets.categories.map(b=>{
-    const spent = currentMonthExpenseTotals(b.category);
-    const stUsd = computeBudgetStatus(b.usd, spent.usd);
-    const stLbp = computeBudgetStatus(b.lbp, spent.lbp);
-    if(!stUsd && !stLbp) return '';
-    return `
-      <div class="budget-item">
-        <div class="budget-item-head"><span class="budget-item-name" data-saved>${escapeHtml(b.category)}</span></div>
-        ${stUsd ? budgetLineHtml('USD', stUsd) : ''}
-        ${stLbp ? budgetLineHtml('LBP', stLbp) : ''}
-      </div>
-    `;
-  }).join('');
-
-  if(!overallUsd && !overallLbp && !catBlocks){
-    wrap.innerHTML = '<div class="budget-empty">No budgets yet. Add one on the Budgets page.</div>';
-    return;
-  }
-
-  const overallHtml = (overallUsd || overallLbp) ? `
-    <div class="budget-item">
-      <div class="budget-item-head"><span class="budget-item-name">Overall</span></div>
-      ${overallUsd ? budgetLineHtml('USD', overallUsd) : ''}
-      ${overallLbp ? budgetLineHtml('LBP', overallLbp) : ''}
-    </div>
-  ` : '';
-
-  wrap.innerHTML = overallHtml + catBlocks;
-}
-
-// Compact, actionable bills summary shown on the Overview dashboard —
-// every active bill with the paid/unpaid status of its *current* period
-// (today/this month/this year, depending on its frequency), with a
-// one-tap toggle right there so a bill can be settled without leaving
-// the dashboard.
-export function renderOverviewBills(){
-  const wrap = $('ov-bills-list');
-  if(!wrap) return;
-  const list = billsActiveAsOf(todayISO());
-  if(list.length === 0){
-    wrap.innerHTML = '<div class="budget-empty">No bills yet. Add one on the Bills page.</div>';
-    return;
-  }
-  wrap.innerHTML = list.map(b=>{
-    const key = billPeriodKey(b);
-    const paid = !!(b.paidPeriods && b.paidPeriods[key]);
-    const amtHtml = fmtByCurrency(b.amount, b.currency);
-    return `
-      <div class="budget-item" data-billid="${escapeHtml(b.id)}">
-        <div class="budget-item-head">
-          <span class="budget-item-name" translate="no">${escapeHtml(b.name)}</span>
-          <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
-        </div>
-        <div class="budget-item-foot">
-          <span>${amtHtml} · ${billDueLabel(b)}</span>
-          <button class="btn small ${paid?'quiet':'primary'} ov-bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? 'Mark unpaid' : 'Mark paid'}</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-  wrap.querySelectorAll('.ov-bill-toggle-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=> toggleBillPaid(btn.dataset.id));
-  });
 }
 
 export function setupBudgets() {

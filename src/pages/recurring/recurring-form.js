@@ -1,0 +1,139 @@
+// The form that adds or edits a recurring transaction.
+import { toast } from '../../components/toast.js';
+import { jumpToForm, showPage } from '../../layout/navigation.js';
+import { renderList } from '../entries/entries.js';
+import { renderOverview } from '../overview/overview.js';
+import { renderRecurringList } from './recurring.js';
+import { addRecord, forgetUnsaved, onPress } from '../../services/add-record.js';
+import { saveRecurring } from '../../services/records.js';
+import { processRecurringTransactions } from '../../services/run-recurring.js';
+import { RECURRING_KEY, state } from '../../state.js';
+import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
+import { $, setButtonText, todayISO } from '../../utils/format.js';
+
+function setRecType(type){
+  state.currentRecType = type;
+  document.querySelectorAll('#rec-type-toggle button').forEach(b=>b.classList.toggle('on', b.dataset.rtype === type));
+  populateRecCategorySelect();
+}
+
+export function populateRecCategorySelect(selectedCat){
+  const sel = $('rec-category');
+  if(!sel) return;
+  sel.innerHTML = '';
+  const list = state.currentRecType === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
+  list.forEach(c=>{
+    const opt = document.createElement('option');
+    opt.value = c; opt.textContent = c;
+    sel.appendChild(opt);
+  });
+  if(selectedCat && list.includes(selectedCat)) sel.value = selectedCat;
+}
+
+// Only accounts in the rule's own currency are offered: an entry changes
+// its account as-is, never converted.
+export function populateRecAccountSelect(selectedId){
+  const sel = $('rec-account');
+  if(!sel) return;
+  sel.innerHTML = '<option value="">No account</option>';
+  const list = state.accounts.filter(a => a.currency === $('rec-currency').value);
+  list.forEach(a=>{
+    const opt = document.createElement('option');
+    opt.value = a.id;
+    opt.textContent = `${a.name} (${a.currency})`;
+    opt.dataset.saved = '';
+    sel.appendChild(opt);
+  });
+  sel.value = (selectedId && list.some(a=>a.id===selectedId)) ? selectedId : '';
+}
+
+export function startRecurringEdit(rule){
+  state.editingRecurringId = rule.id;
+  $('rec-form-title').textContent = 'Edit recurring transaction';
+  setButtonText($('btn-rec-add'), 'Update recurring transaction');
+  $('btn-rec-cancel-edit').style.display = 'inline-block';
+  $('rec-name').value = rule.name || '';
+  setRecType(rule.type);
+  populateRecCategorySelect(rule.category);
+  $('rec-frequency').value = rule.frequency;
+  $('rec-currency').value = rule.currency;
+  populateRecAccountSelect(rule.accountId || null);
+  $('rec-amount').value = formatAmountValue(String(rule.amount));
+  $('rec-start').value = rule.startDate;
+  $('rec-end').value = rule.endDate || '';
+  state.expandedRecurringId = null;
+  renderRecurringList();
+  showPage('recurring');
+  jumpToForm('rec-form-title', 'rec-name');
+}
+
+function resetRecurringForm(){
+  forgetUnsaved('recurring');
+  state.editingRecurringId = null;
+  $('rec-form-title').textContent = 'New recurring transaction';
+  setButtonText($('btn-rec-add'), 'Add recurring transaction');
+  $('btn-rec-cancel-edit').style.display = 'none';
+  $('rec-name').value = '';
+  $('rec-amount').value = '';
+  $('rec-start').value = todayISO();
+  $('rec-end').value = '';
+  $('rec-frequency').value = 'monthly';
+  $('rec-currency').value = 'USD';
+  populateRecAccountSelect(null);
+  setRecType('expense');
+}
+
+export function setupRecurringForm() {
+  document.querySelectorAll('#rec-type-toggle button').forEach(btn=>{
+    btn.addEventListener('click', ()=> setRecType(btn.dataset.rtype));
+  });
+  $('btn-rec-cancel-edit').addEventListener('click', resetRecurringForm);
+  $('rec-currency').addEventListener('change', ()=> populateRecAccountSelect($('rec-account').value));
+
+  onPress('btn-rec-add', async ()=>{
+    const name = $('rec-name').value.trim();
+    const amount = rawAmountNumber($('rec-amount').value);
+    const currency = $('rec-currency').value;
+    const category = $('rec-category').value || 'Other';
+    const accountId = $('rec-account') && $('rec-account').value ? $('rec-account').value : null;
+    const frequency = $('rec-frequency').value;
+    const startDate = $('rec-start').value || todayISO();
+    const endDate = $('rec-end').value || null;
+
+    if(!name){ toast('Enter a name or description', true); return; }
+    if(!amount || amount <= 0){ toast('Enter an amount greater than 0', true); return; }
+    if(endDate && endDate < startDate){ toast('End date must be on or after the start date', true); return; }
+
+    if(state.editingRecurringId){
+      const idx = state.recurring.findIndex(r=>r.id===state.editingRecurringId);
+      if(idx !== -1){
+        // Editing a rule never rewinds its progress or touches entries it
+        // already generated — it only changes the rule going forward. If
+        // the new start date is later than where the rule currently is,
+        // next occurrence jumps forward to match the new start date.
+        const existing = state.recurring[idx];
+        const nextDate = existing.nextDate && existing.nextDate >= startDate ? existing.nextDate : startDate;
+        state.recurring[idx] = {
+          ...existing, name, type: state.currentRecType, amount, currency, category,
+          accountId, frequency, startDate, endDate, nextDate
+        };
+      }
+      const ok = await saveRecurring('Recurring transaction updated');
+      if(ok){ resetRecurringForm(); renderRecurringList(); }
+    } else {
+      const ok = await addRecord('recurring', RECURRING_KEY, v => v, {
+        name, type: state.currentRecType, amount, currency, category,
+        accountId, frequency, startDate, nextDate: startDate, endDate,
+        active: true
+      }, ()=> saveRecurring('Recurring transaction added'));
+      if(ok){
+        resetRecurringForm();
+        await processRecurringTransactions();
+        renderRecurringList();
+        renderList();
+        renderOverview();
+      }
+    }
+  });
+  $('rec-name').addEventListener('keydown', (ev)=>{ if(ev.key==='Enter') $('btn-rec-add').click(); });
+}

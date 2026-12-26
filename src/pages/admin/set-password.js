@@ -1,8 +1,8 @@
 import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { toast } from '../../components/toast.js';
-import { adminCall } from './activity-log.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
+import { adminCall } from './admin-api.js';
 
 export function setupSetPassword() {
   // ---------- admin: set a user's password directly ----------

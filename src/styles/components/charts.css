@@ -1,0 +1,178 @@
+/* ---------- Charts ---------- */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+  background: var(--chart-in);
+}
+.legend i.out {
+  background: var(--chart-out);
+}
+.legend i.net {
+  background: var(--chart-net);
+}
+.bars {
+  height: 200px;
+  display: flex;
+  align-items: stretch;
+  gap: var(--s1);
+}
+.bars--short {
+  height: 150px;
+}
+.bars--px {
+  height: 160px;
+}
+.bars.chart-scroll {
+  overflow-x: auto;
+  padding-block-end: var(--s2);
+}
+.bars.chart-scroll .bar-col {
+  flex: 0 0 52px;
+}
+.bar-col {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.bar-pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  border-block-end: 1px solid var(--line-strong);
+}
+.bar {
+  width: min(22px, 40%);
+  border-radius: 4px 4px 0 0;
+  background: var(--chart-in);
+}
+.bar.exp {
+  background: var(--chart-out);
+}
+.bar.net {
+  background: var(--chart-net);
+}
+.bar.net.neg {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--chart-net) 0 3px,
+    transparent 3px 6px
+  );
+}
+.bar:hover {
+  filter: brightness(1.12);
+}
+.bl {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Many columns on a phone: name every second or third one in full, not all of them cut short. */
+@media (max-width: 699px) {
+  .bars:not(.chart-scroll):has(.bar-col:nth-child(8)) .bl {
+    width: max-content;
+    justify-self: center;
+    overflow: visible;
+  }
+  .bars:not(.chart-scroll):has(.bar-col:nth-child(8)):not(:has(.bar-col:nth-child(13)))
+    .bar-col:nth-last-child(even)
+    .bl,
+  .bars:not(.chart-scroll):has(.bar-col:nth-child(13))
+    .bar-col:not(:nth-last-child(3n + 2))
+    .bl {
+    visibility: hidden;
+  }
+}
+@media (max-width: 479px) {
+  .bl {
+    font-size: min(0.75rem, 3.4vw);
+  }
+  [dir='rtl'] .bars:not(.chart-scroll):has(.bar-col:nth-child(8)) .bl {
+    width: min-content;
+  }
+}
+/* Arabic month names are two words, so they get two lines. */
+[dir='rtl'] .bl {
+  min-height: 2lh;
+  white-space: normal;
+}
+.donut-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4) var(--s5);
+}
+.donut {
+  width: 10.5rem;
+  height: 10.5rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-inline: auto;
+  border-radius: 50%;
+}
+.donut-hole {
+  width: 7.5rem;
+  height: 7.5rem;
+  display: grid;
+  place-content: center;
+  padding: var(--s1);
+  border-radius: 50%;
+  background: var(--surface);
+  text-align: center;
+}
+.dh-total {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.dh-lbl {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.donut-legend {
+  flex: 1 1 170px;
+  display: grid;
+  gap: var(--s1);
+}
+.donut-legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--text-sm);
+}
+.donut-legend-row .sw {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 3px;
+}
+.dl-cat {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.dl-pct {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.donut-row {
+  display: grid;
+  gap: var(--s5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}

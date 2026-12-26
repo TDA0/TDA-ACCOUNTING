@@ -1,0 +1,153 @@
+/* ---------- Managed lists: accounts, categories, recurring, activity types ---------- */
+.rec-item,
+.acct-item,
+.cat-item,
+.acttype-row,
+.profile-row,
+.setting,
+.reminder-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 60px;
+  padding-block: var(--s2);
+  border-block-end: 1px solid var(--line);
+}
+.rec-item:last-child,
+.acct-item:last-child,
+.cat-item:last-child,
+.acttype-row:last-child,
+.profile-row:last-child,
+.setting:last-child,
+.reminder-item:last-child {
+  border-block-end: 0;
+}
+.rec-item-icon,
+.acct-icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+}
+.rec-item-icon.in {
+  background: var(--in-soft);
+  color: var(--in);
+}
+.rec-item-icon.out {
+  background: var(--out-soft);
+  color: var(--out);
+}
+.rec-item-main,
+.acct-info,
+.cat-item-name,
+.acttype-name {
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
+}
+.rec-item-name,
+.acct-name,
+.cat-item-name,
+.budget-item-name,
+.acttype-name {
+  font-weight: 500;
+}
+.acct-body {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s3);
+}
+.acct-body .acct-info {
+  flex-basis: 96px;
+}
+.acct-balance {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: end;
+  margin-inline-start: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.acct-balance.negative {
+  color: var(--out);
+}
+.acct-meta,
+.rec-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s2);
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.rec-item-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+}
+.rec-item-meta .dot {
+  width: auto;
+  height: auto;
+  background: none;
+}
+@media (max-width: 699px) {
+  .rec-item-meta {
+    column-gap: var(--s3);
+  }
+  .rec-item-meta .dot {
+    display: none;
+  }
+}
+.budget-item-head .budget-item-name {
+  flex: 1 1 120px;
+  overflow-wrap: anywhere;
+}
+.rec-item.is-paused .rec-item-icon {
+  opacity: 0.55;
+}
+.rec-mismatch {
+  color: var(--danger);
+}
+.acct-type-badge {
+  padding-block: 0;
+}
+.cat-edit-input,
+.acct-edit-form,
+.budget-edit-form {
+  flex: 1 1 220px;
+}
+.acct-edit-form,
+.budget-edit-form {
+  display: grid;
+  align-items: center;
+  gap: var(--s2);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+}
+.acct-item:has(.acct-edit-form),
+.cat-item:has(input),
+.acct-item:has(.acct-del),
+.rec-item:has(.rec-del) {
+  flex-wrap: wrap;
+}
+@media (max-width: 599px) {
+  .acct-item:has(.acct-del) .acct-body,
+  .rec-item:has(.rec-del) .rec-item-main {
+    flex-basis: calc(100% - 60px);
+  }
+  .acct-item:has(.acct-del) .acct-actions,
+  .rec-item:has(.rec-del) .rec-item-actions {
+    flex-basis: 100%;
+  }
+}
+.cat-add-row {
+  display: flex;
+  gap: var(--s2);
+}
+.cat-group-count {
+  color: var(--ink-soft);
+}

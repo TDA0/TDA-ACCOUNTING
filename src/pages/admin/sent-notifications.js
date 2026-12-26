@@ -3,10 +3,10 @@ import { sharedStore } from '../../services/shared-feed.js';
 import { $ } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
-import { adminCall } from './activity-log.js';
 import { askConfirm } from '../../components/confirm.js';
 import { refreshInboxNotifications } from '../../notifications/inbox.js';
 import { openAdminNotifyModal } from './send-notification.js';
+import { adminCall } from './admin-api.js';
 
 // ---------- admin: manage sent notifications (edit / delete) ----------
 export async function renderAdminNotifList(){

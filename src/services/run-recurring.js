@@ -1,0 +1,97 @@
+// Adds the entries of recurring transactions that have come due.
+import { saveEntries, saveRecurring } from './records.js';
+import { state } from '../state.js';
+import { todayISO } from '../utils/format.js';
+
+// Advances a YYYY-MM-DD date string forward by exactly one occurrence of
+// the given frequency. Monthly/yearly clamp to the last valid day of the
+// target month, so e.g. a Jan 31 monthly rule lands on Feb 28/29 rather
+// than overflowing into March, and keeps returning to day 31 whenever
+// the month has one.
+// anchorDay = the day-of-month the rule was originally set to (from its start
+// date). Without it, a rule starting on the 31st would clamp to the 28th in
+// February and then stay on the 28th forever (Jan 31 → Feb 28 → Mar 28 …).
+function addRecurringInterval(dateStr, frequency, anchorDay){
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const wantDay = anchorDay && anchorDay > 0 ? anchorDay : d;
+  const dt = new Date(Date.UTC(y, m-1, d));
+  if(frequency === 'daily'){
+    dt.setUTCDate(dt.getUTCDate()+1);
+  } else if(frequency === 'weekly'){
+    dt.setUTCDate(dt.getUTCDate()+7);
+  } else if(frequency === 'yearly'){
+    const targetYear = dt.getUTCFullYear()+1;
+    const lastDay = new Date(Date.UTC(targetYear, dt.getUTCMonth()+1, 0)).getUTCDate();
+    dt.setUTCFullYear(targetYear, dt.getUTCMonth(), Math.min(wantDay, lastDay));
+  } else { // monthly
+    const totalMonths = dt.getUTCFullYear()*12 + dt.getUTCMonth() + 1;
+    const targetYear = Math.floor(totalMonths/12);
+    const targetMonth = totalMonths % 12;
+    const lastDay = new Date(Date.UTC(targetYear, targetMonth+1, 0)).getUTCDate();
+    dt.setUTCFullYear(targetYear, targetMonth, Math.min(wantDay, lastDay));
+  }
+  return dt.toISOString().slice(0,10);
+}
+
+// Generates ledger entries for every active recurring rule whose next
+// occurrence has arrived (nextDate <= today). This is the only place
+// recurring rules ever touch the ledger, and it only ever appends new
+// entries — it never edits or removes an entry that already exists,
+// generated or manual. Each generated entry is stamped with recurringId
+// + occurrenceDate, and that pair is checked before every insert, so a
+// rule can never generate the same occurrence twice even if this runs
+// more than once (e.g. reopening the app later the same day, or a
+// slow/duplicate save). A rule whose end date has passed is switched
+// off automatically rather than left silently stuck.
+export async function processRecurringTransactions(){
+  if(!state.recurring.length) return;
+  const today = todayISO();
+  let entriesChanged = false;
+  let rulesChanged = false;
+
+  state.recurring.forEach(rule=>{
+    if(!rule.active || !rule.nextDate) return;
+    let guard = 0; // safety valve against any pathological infinite loop
+    while(rule.nextDate <= today && guard < 2000){
+      guard++;
+      if(rule.endDate && rule.nextDate > rule.endDate){
+        rule.active = false;
+        rulesChanged = true;
+        break;
+      }
+      const already = state.entries.some(e => e.recurringId === rule.id && e.occurrenceDate === rule.nextDate);
+      if(!already){
+        state.entries.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+          date: rule.nextDate,
+          type: rule.type,
+          currency: rule.currency,
+          amount: rule.amount,
+          category: rule.category,
+          note: rule.name || '',
+          accountId: recAccountMismatch(rule) ? null : (rule.accountId || null),
+          recurringId: rule.id,
+          occurrenceDate: rule.nextDate,
+          // Frozen at generation time, same as a manual entry — a rate
+          // change afterward never touches this occurrence.
+          rate: state.currentExchangeRate
+        });
+        entriesChanged = true;
+      }
+      rule.nextDate = addRecurringInterval(rule.nextDate, rule.frequency, rule.startDate ? Number(rule.startDate.slice(8,10)) : null);
+      rulesChanged = true;
+    }
+  });
+
+  // The rules only move on once the entries they created are saved.
+  if(entriesChanged && !(await saveEntries('Recurring transactions added'))) return;
+  if(rulesChanged) await saveRecurring();
+}
+
+// True for an older rule saved in one currency on an account in the other.
+// The rule itself is left as saved, but its new entries go to no account:
+// taking 100 USD off an LBP account as 100 LBP would corrupt its balance.
+export function recAccountMismatch(rule){
+  const a = state.accounts.find(x => x.id === rule.accountId);
+  return !!a && a.currency !== rule.currency;
+}

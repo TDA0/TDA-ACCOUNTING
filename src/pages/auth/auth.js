@@ -1,4 +1,3 @@
-import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { isSupabaseConfigured, supabaseClient } from '../../config.js';
 import { $ } from '../../utils/format.js';
@@ -7,19 +6,10 @@ import { toast } from '../../components/toast.js';
 import { banHelpText } from '../../services/ban-watch.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { enterApp } from '../../app.js';
+import { wirePasswordToggle } from '../../components/password-toggle.js';
 
 // ---------- auth ----------
 let authTab = 'login';
-export function wirePasswordToggle(btnId, inputId){
-  const btn = $(btnId), input = $(inputId);
-  if(!btn || !input) return;
-  btn.addEventListener('click', ()=>{
-    const showing = input.type === 'text';
-    input.type = showing ? 'password' : 'text';
-    btn.innerHTML = icon(showing ? 'eye' : 'eyeOff');
-    btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
-  });
-}
 export function setAuthTab(tab){
   authTab = tab;
   document.querySelectorAll('.auth-tab-btn').forEach(b=> b.classList.toggle('active', b.dataset.authtab === tab));

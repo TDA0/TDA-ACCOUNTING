@@ -1,0 +1,80 @@
+/* ---------- Dialogs ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(4 18 13 / 0.55);
+}
+.modal-overlay.open {
+  display: flex;
+}
+.modal-box {
+  position: relative;
+  width: 100%;
+  max-height: 92dvh;
+  display: grid;
+  gap: var(--s4);
+  align-content: start;
+  padding: var(--s5) var(--s4)
+    calc(var(--s5) + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.modal-box h2 {
+  padding-inline-end: var(--s7);
+}
+.modal-sub {
+  margin-block-start: calc(-1 * var(--s3));
+  color: var(--ink-soft);
+}
+.modal-sub:empty {
+  display: none;
+}
+.modal-close {
+  position: absolute;
+  inset-block-start: var(--s3);
+  inset-inline-end: var(--s3);
+  width: var(--control);
+  height: var(--control);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+}
+.modal-close:hover {
+  background: var(--surface-sunken);
+}
+@media (min-width: 600px) {
+  .modal-overlay {
+    align-items: center;
+    padding: var(--s5);
+  }
+  .modal-box {
+    max-width: 480px;
+    padding: var(--s5);
+    border-radius: var(--radius-l);
+  }
+  .modal-box-wide {
+    max-width: 720px;
+  }
+}
+.auth-error,
+.ban-notice,
+.ban-reason-box {
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+#forgot-sent {
+  background: var(--in-soft);
+  color: var(--in);
+}
