@@ -5,6 +5,7 @@ import { markLoadFailed, saveFailed, store } from '../../services/storage.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml, safeDataUrl } from '../../utils/amount-input.js';
 import { busySaving, toast } from '../../components/toast.js';
+import { UNKNOWN_START, formatTimeBetween, isRealDate, jobPeriods, timeBetween } from '../../domain/job-time.js';
 
 // Tracks whether a profile record has ever been saved for this account —
 // the signal used to decide whether onboarding (username + photo) is
@@ -25,13 +26,17 @@ export function applyProfile(parsed){
   myProfile.avatar = parsed.avatar || '';
   myProfile.notifyOptIn = !!parsed.notifyOptIn;
   myProfile.jobTitle = parsed.jobTitle || '';
+  // Left out, not blank, when there is none: a blank would look like a change
+  // of its own when another device saves a date.
+  if(isRealDate(parsed.jobStartDate)) myProfile.jobStartDate = parsed.jobStartDate;
+  else delete myProfile.jobStartDate;
   myProfile.jobTitleHistory = Array.isArray(parsed.jobTitleHistory) ? parsed.jobTitleHistory.filter(h=>h && h.date && h.title) : [];
   // Older copies of this app only ever stored one current job title with
   // no date. If that's all we found, seed the history with it dated far
   // enough back that it still applies to any older report someone
   // generates — otherwise their one existing title would just vanish.
   if(myProfile.jobTitleHistory.length === 0 && myProfile.jobTitle){
-    myProfile.jobTitleHistory = [{date:'1900-01-01', title: myProfile.jobTitle}];
+    myProfile.jobTitleHistory = [{date:UNKNOWN_START, title: myProfile.jobTitle}];
   }
   sortJobTitleHistory();
 }
@@ -55,11 +60,14 @@ export function jobTitleAsOf(dateStr){
 export function currentJobTitle(){
   return jobTitleAsOf(todayISO());
 }
-export function upsertJobTitleHistory(dateStr, title){
+export function upsertJobTitleHistory(dateStr, title, endDate){
   const hist = myProfile.jobTitleHistory;
   const existing = hist.find(h=> h.date === dateStr);
-  if(existing) existing.title = title;
-  else hist.push({date:dateStr, title});
+  const entry = existing || {date:dateStr};
+  entry.title = title;
+  if(endDate) entry.endDate = endDate;
+  else if(endDate === '') delete entry.endDate; // not given: keep it
+  if(!existing) hist.push(entry);
   sortJobTitleHistory();
   myProfile.jobTitle = currentJobTitle();
 }
@@ -72,6 +80,23 @@ function renderCurrentJobTitleDisplay(){
   const title = currentJobTitle();
   el.textContent = title || '—';
 }
+export function renderJobTime(){
+  const time = myProfile.jobStartDate ? timeBetween(myProfile.jobStartDate, todayISO()) : null;
+  $('profile-jobtime').hidden = !time;
+  $('profile-jobtime-value').textContent = time ? formatTimeBetween(time, state.currentLang) : '';
+}
+async function saveJobStartDate(){
+  const input = $('profile-jobstart');
+  const date = input.value;
+  // A half-typed date reads as blank, which must not remove the saved one.
+  if(input.validity.badInput || (date && !isRealDate(date))){ toast('Enter a full date', true); return; }
+  if(date > todayISO()){ toast('The start date cannot be in the future', true); return; }
+  if(date) myProfile.jobStartDate = date;
+  else delete myProfile.jobStartDate;
+  renderJobTime();
+  renderJobTitleHistory();
+  await saveProfile(date ? 'Job start date saved' : 'Job start date removed');
+}
 export function renderJobTitleHistory(){
   const wrap = $('jobtitle-history');
   if(!wrap) return;
@@ -82,24 +107,41 @@ export function renderJobTitleHistory(){
     return;
   }
   const todayStr = todayISO();
-  const sorted = hist.slice().sort((a,b)=> a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
-  const currentEntry = sorted.find(x=> x.date <= todayStr) || sorted[sorted.length-1];
+  const current = Math.max(0, hist.findLastIndex(x=> x.date <= todayStr)); // hist is kept sorted by date
+  const currentEntry = hist[current];
+  const periods = new Map(jobPeriods(hist, current, myProfile.jobStartDate, todayStr).map((period, i)=> [hist[i], period]));
+  const sorted = hist.slice().reverse();
   wrap.innerHTML = `<ul class="jth-list">${sorted.map(h=>{
     const isCurrent = h === currentEntry;
     if(h.date === state.jthEditingDate){
       return `
         <li class="jth-row jth-row-edit" data-date="${escapeHtml(h.date)}">
-          <input type="date" class="jth-edit-date" value="${escapeHtml(h.date === '1900-01-01' ? '' : h.date)}">
-          <input type="text" class="jth-edit-title" maxlength="60" value="${escapeHtml(h.title)}">
+          <label class="field jth-field-title"><span>Job title</span>
+            <input type="text" class="jth-edit-title" maxlength="60" value="${escapeHtml(h.title)}"></label>
+          <label class="field"><span>Start date</span>
+            <input type="date" class="jth-edit-date" value="${escapeHtml(h.date === UNKNOWN_START ? '' : h.date)}"></label>
+          ${isCurrent ? '' : `<label class="field"><span>End date (optional)</span>
+            <input type="date" class="jth-edit-end" value="${escapeHtml(h.endDate || '')}"></label>
+          <p class="hint">Without an end date, a job ends when the next one starts.</p>`}
+          <div class="jth-edit-actions">
           <button aria-label="Save changes" class="jth-save" type="button" title="Save changes" data-save-date="${escapeHtml(h.date)}">${icon('check')}</button>
           <button aria-label="Delete this entry" class="jth-del" type="button" title="Delete this entry" data-del-date="${escapeHtml(h.date)}">${icon('delete')}</button>
           <button aria-label="Cancel" class="jth-cancel" type="button" title="Cancel" data-cancel-date="${escapeHtml(h.date)}">${icon('close')}</button>
+          </div>
         </li>`;
     }
+    const period = periods.get(h);
+    const from = period ? period.from : h.date;
+    const dates = from === UNKNOWN_START ? 'Since always'
+      : period && !isCurrent ? `${from} – ${period.to}` : from;
+    const time = period ? formatTimeBetween(timeBetween(period.from, period.to), state.currentLang) : '';
     return `
       <li class="jth-row" data-date="${escapeHtml(h.date)}">
-        <span class="jth-date">${h.date === '1900-01-01' ? 'Since always' : escapeHtml(h.date)}</span>
-        <span class="jth-title" translate="no">${escapeHtml(h.title) || '<span class="val-note">(blank)</span>'}</span>
+        <div class="jth-job">
+          <span class="jth-title" translate="no">${escapeHtml(h.title) || '<span class="val-note">(blank)</span>'}</span>
+          <span class="jth-date">${escapeHtml(dates)}</span>
+          ${time ? `<span class="jth-time" translate="no">${escapeHtml(time)}</span>` : ''}
+        </div>
         ${isCurrent ? '<span class="jth-current">Current</span>' : ''}
         <button aria-label="Edit this entry" class="jth-edit" type="button" title="Edit this entry" data-edit-date="${escapeHtml(h.date)}">${icon('edit')}</button>
       </li>`;
@@ -120,13 +162,18 @@ export function renderJobTitleHistory(){
     btn.addEventListener('click', async ()=>{
       const origDate = btn.dataset.saveDate;
       const row = btn.closest('.jth-row-edit');
-      const newDate = row.querySelector('.jth-edit-date').value || '1900-01-01';
+      const newDate = row.querySelector('.jth-edit-date').value || UNKNOWN_START;
+      const endInput = row.querySelector('.jth-edit-end');
+      const newEnd = endInput ? endInput.value : '';
       const newTitle = row.querySelector('.jth-edit-title').value.trim();
       if(!newTitle){ toast('Job title cannot be blank', true); return; }
+      if([...row.querySelectorAll('input[type="date"]')].some(input=> input.validity.badInput)){ toast('Enter a full date', true); return; }
+      if(newEnd && newEnd < newDate){ toast('The end date is before the start date', true); return; }
+      if(newEnd > todayISO()){ toast('The end date cannot be in the future', true); return; }
       // Remove the original entry, then upsert under the (possibly new) date
       // so editing the date merges into that day if one already exists.
       myProfile.jobTitleHistory = myProfile.jobTitleHistory.filter(h=> h.date !== origDate);
-      upsertJobTitleHistory(newDate, newTitle);
+      upsertJobTitleHistory(newDate, newTitle, newEnd);
       state.jthEditingDate = null;
       renderJobTitleHistory();
       $('profile-jobtitle').value = currentJobTitle();
@@ -178,6 +225,7 @@ function updateNavProfileSlot(){
 }
 
 export function setupProfileData() {
+  $('btn-jobstart-save').addEventListener('click', saveJobStartDate);
   $('avatar-input').addEventListener('change', (ev)=>{
     const file = ev.target.files && ev.target.files[0];
     if(!file) return;

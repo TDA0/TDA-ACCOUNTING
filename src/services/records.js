@@ -8,7 +8,7 @@ import { busySaving, toast } from '../components/toast.js';
 import { populateBillAccountSelect, renderBills } from '../pages/bills/bills.js';
 import { renderBudgetCatList, renderDashboardBudgets } from '../pages/budgets/budgets.js';
 import { renderReminders } from '../pages/overview/reminders.js';
-import { applyProfile } from '../pages/profile/profile-data.js';
+import { applyProfile, renderJobTime } from '../pages/profile/profile-data.js';
 import { renderNotifications } from '../notifications/inbox.js';
 import { populateAccountsSelect, populateCategories } from '../pages/entry/entry-form.js';
 import { renderList } from '../pages/entries/entries.js';
@@ -115,6 +115,7 @@ export function scheduleSyncRender(){
     renderReminders();
     renderNotifications();
     renderFooterStats();
+    renderJobTime();
     if(document.activeElement !== $('f-category')) populateCategories($('f-category').value);
     populateRecCategorySelect($('rec-category').value);
     [['f-account', populateAccountsSelect], ['rec-account', populateRecAccountSelect], ['bill-account', populateBillAccountSelect]].forEach(([id, populate])=>{
