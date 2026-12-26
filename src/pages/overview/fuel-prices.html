@@ -1,0 +1,67 @@
+<details class="card ov-collapsible" id="ov-fuel-card">
+  <summary>Fuel prices in Lebanon</summary>
+  <div class="ov-collapsible-body">
+    <p class="hint">
+      The ministry sets these prices weekly and publishes no live feed. The check reads public price pages and may fail. You can always
+      type the prices in below. Sources:
+      <a href="https://www.thefuelprice.com/Flb/en" target="_blank" rel="noopener" translate="no">thefuelprice.com</a>,
+      <a href="https://www.iptgroup.com.lb/ipt/en/our-stations/fuel-prices" target="_blank" rel="noopener" translate="no">IPT</a>,
+      <a href="https://www.globalpetrolprices.com/Lebanon/" target="_blank" rel="noopener" translate="no">globalpetrolprices.com</a>,
+      <a href="https://en.dgo.gov.lb/prices" target="_blank" rel="noopener">Ministry price list</a>
+    </p>
+    <div class="btn-row">
+      <button class="btn small quiet" id="fuel-live-fetch-btn" type="button"><svg data-icon="refresh"></svg>Check live prices</button>
+      <div class="field">
+        <label for="fuel-source-pref">Source</label>
+        <select id="fuel-source-pref">
+          <option value="auto">Auto (try all, in order)</option>
+          <option value="tfp">thefuelprice.com only</option>
+          <option value="ipt">IPT only</option>
+          <option value="gpp">globalpetrolprices.com only</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fuel-proxy-pref">Fetch via</label>
+        <select id="fuel-proxy-pref">
+          <option value="auto">Auto (try all, in order)</option>
+          <option value="jina">Jina Reader (renders JS)</option>
+          <option value="allorigins">AllOrigins</option>
+          <option value="corsproxy">CORSProxy.io</option>
+          <option value="codetabs">CodeTabs</option>
+          <option value="thingproxy">ThingProxy</option>
+        </select>
+      </div>
+    </div>
+    <div class="status-line" id="fuel-live-status" role="status"></div>
+    <div class="conv-row">
+      <div class="field">
+        <label for="fuel-95-lbp">95 Octane (LBP / liter)</label>
+        <input autocomplete="off" id="fuel-95-lbp" inputmode="decimal" placeholder="e.g. 117,350" type="text" />
+      </div>
+      <div class="field">
+        <label for="fuel-98-lbp">98 Octane (LBP / liter)</label>
+        <input autocomplete="off" id="fuel-98-lbp" inputmode="decimal" placeholder="e.g. 120,850" type="text" />
+      </div>
+    </div>
+    <div class="conv-row">
+      <div class="field">
+        <label for="fuel-diesel-lbp">Diesel (LBP / liter)</label>
+        <input autocomplete="off" id="fuel-diesel-lbp" inputmode="decimal" placeholder="e.g. 92,350" type="text" />
+      </div>
+      <div class="field">
+        <label for="fuel-gas-lbp">Cooking gas (LBP / 10kg bottle)</label>
+        <input autocomplete="off" id="fuel-gas-lbp" inputmode="decimal" placeholder="optional" type="text" />
+      </div>
+    </div>
+    <div class="conv-row">
+      <div class="field">
+        <label for="fuel-asof">As of</label>
+        <input id="fuel-asof" type="date" />
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn small primary" id="fuel-save-btn" type="button">Save prices</button>
+    </div>
+    <div class="status-line" id="fuel-save-status" role="status"></div>
+  </div>
+</details>

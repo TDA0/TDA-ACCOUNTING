@@ -1,12 +1,12 @@
-import { state, MONTH_NAMES, myProfile } from '../../state.js';
+import { MONTH_NAMES, myProfile, state } from '../../state.js';
 import { fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
 import { escapeHtml, safeDataUrl } from '../../utils/amount-input.js';
-import { relUSD } from '../overview/gold-fuel-calculator.js';
-import { openingBalances, totalBalance } from '../bills/bills.js';
 import { jobTitleAsOf } from '../profile/profile-data.js';
 import { logoMark } from '../../icons/logo.js';
+import { relUSD } from '../../domain/entry-amounts.js';
+import { openingBalances, totalBalance } from '../../domain/balances.js';
 
-// The building blocks of the report. Their styles are in styles/report.css.
+// The building blocks of the report. Their styles are in styles/report/.
 
 const pad2 = n => String(n).padStart(2, '0');
 

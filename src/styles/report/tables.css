@@ -1,0 +1,160 @@
+/* ---------- Tables ---------- */
+.report-doc table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.report-doc .report-table + .report-table {
+  margin-top: 18px;
+}
+.report-doc .report-table th,
+.report-doc .report-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  text-align: start;
+  vertical-align: top;
+}
+.report-doc .report-table th {
+  padding-block: 5px;
+  border-bottom: 1px solid var(--brand);
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 500;
+  vertical-align: bottom;
+}
+.report-doc .report-table .num {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.report-doc .report-table .center {
+  text-align: center;
+  white-space: nowrap;
+}
+.report-doc .report-table .strong,
+.report-doc .report-table .sub-row td {
+  font-weight: 600;
+}
+/* The colour is on the row: on the cells it would show a seam between them. */
+.report-doc .report-table .sub-row {
+  background: var(--surface-sunken);
+}
+.report-doc .report-table .total-row {
+  background: var(--brand);
+}
+.report-doc .report-table .total-row td {
+  border-bottom: 0;
+  color: var(--on-deep);
+  font-weight: 600;
+}
+.report-doc .report-table .neg {
+  color: var(--out);
+}
+.report-doc .report-table .pos {
+  color: var(--in);
+}
+.report-doc .report-table .zero {
+  color: var(--ink-soft);
+}
+.report-doc .report-table .total-row :is(.pos, .zero) {
+  color: inherit;
+}
+.report-doc .report-table .total-row .neg {
+  color: var(--out-on-deep);
+}
+
+.report-doc .rpt-money :is(th, td):not(:first-child) {
+  width: 29%;
+}
+.report-doc .rpt-flow {
+  margin-bottom: 4px;
+}
+.report-doc .rpt-stats-table td {
+  padding-inline: 4px;
+  font-size: 11px;
+}
+.report-doc .rpt-stats-table th {
+  padding-inline: 4px;
+}
+.report-doc .rpt-stats-table td:first-child {
+  font-weight: 500;
+}
+.report-doc .tx-table th:nth-child(4) {
+  width: 92px;
+}
+.report-doc .tx-table th:nth-child(5) {
+  width: 150px;
+}
+.report-doc .tx-table .date {
+  width: 58px;
+  white-space: nowrap;
+}
+.report-doc .tx-table .type {
+  width: 66px;
+  color: var(--ink-soft);
+}
+.report-doc .tx-table .memo {
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+.report-doc .rpt-tag {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.report-doc .rpt-tag.paid {
+  background: var(--in-soft);
+  color: var(--in);
+}
+.report-doc .rpt-tag.unpaid {
+  background: var(--out-soft);
+  color: var(--out);
+}
+/* The year of activities: 14 columns. */
+.report-doc .wide-table :is(th, td) {
+  padding-inline: 3px;
+  font-size: 10.5px;
+}
+
+/* The share of each category, also used on the Statistics page. */
+.report-table th.rpt-share-h {
+  width: 26%;
+}
+.report-doc .cat-table th:nth-child(2) {
+  width: 16%;
+}
+.report-doc .cat-table th:nth-child(3) {
+  width: 22%;
+}
+.rpt-share-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rpt-share-bar {
+  flex: 1 1 auto;
+  min-width: 36px;
+  height: 6px;
+}
+.rpt-share-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+}
+.rpt-share-pct {
+  flex: none;
+  min-width: 34px;
+  margin-inline-start: auto;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.report-doc .report-table .rpt-share,
+.report-doc .report-table .rpt-share-h {
+  padding-inline-start: 24px;
+}

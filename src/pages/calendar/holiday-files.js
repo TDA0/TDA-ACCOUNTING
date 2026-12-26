@@ -5,10 +5,10 @@ import { escapeHtml } from '../../utils/amount-input.js';
 import { activityTypeById, saveActivityRecords, saveActivityTypes } from '../../domain/activities.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { actCalState, renderActivityCalendar, renderActivityStats } from './calendar.js';
-import { renderOverviewActivities } from '../report/activity-report.js';
 import { renderActivityTypeManager } from './activity-types.js';
 import { parseIcsHolidays } from './ics-file.js';
 import { mergeHolidayNote } from './review-holidays.js';
+import { renderOverviewActivities } from '../overview/activities-card.js';
 
 // ---------- public holidays: import from .ics calendar file ----------
 let pendingIcsEvents = null; // array of {date, name} under review, editable before commit
