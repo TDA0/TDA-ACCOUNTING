@@ -80,6 +80,16 @@ for (const [name, width, lang, text] of [
   });
 }
 
+test('the footer fits a small phone before its font has loaded', async () => {
+  for (const lang of ['en', 'ar', 'fr']) {
+    const { device, page } = await openSample({ lang, viewport: { width: 320, height: 740 }, large: true });
+    await page.addStyleTag({ content: '.site-footer, .site-footer * { font-family: "DejaVu Sans", sans-serif !important }' });
+    const problems = await page.evaluate(layoutProblems);
+    assert.deepEqual(problems.filter((p) => p.includes('footer')), [], lang);
+    await device.close();
+  }
+});
+
 test('both calendars start on Monday and fill their last week', async () => {
   const { device, page } = await openSample({ viewport: SIZES.phone, large: true });
   for (const [tab, grid, weekday, cell] of [['tracker', '#actcal-grid-wrap', '.actcal-weekday', '.actcal-cell'], ['stats', '#cal-grid-wrap', '.cal-weekday', '.cal-cell']]) {
