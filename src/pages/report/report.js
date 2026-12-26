@@ -1,40 +1,54 @@
 import { state } from '../../state.js';
-import { BILL_FREQ_LABEL, MONTH_NAMES, myProfile } from '../../state.js';
+import { BILL_FREQ_LABEL, MONTH_NAMES } from '../../state.js';
 import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
-import { relUSD } from '../overview/gold-fuel-calculator.js';
-import { escapeHtml, safeDataUrl } from '../../utils/amount-input.js';
-import { billReportRow, billsActiveAsOf, dailyBillReportStats, monthKeyFor, openingBalances, totalBalance } from '../bills/bills.js';
-import { jobTitleAsOf } from '../profile/profile-data.js';
+import { escapeHtml } from '../../utils/amount-input.js';
+import { billReportRow, billsActiveAsOf, dailyBillReportStats, monthKeyFor } from '../bills/bills.js';
 import { computeStats, filterEntries } from '../../domain/statistics.js';
 import { categoryTableHtml } from '../stats/insights.js';
-import { logoTile } from '../../icons/logo.js';
 import { activityReportHtml, activityYearReportHtml } from './activity-report.js';
+import {
+  ALL_TIME, balanceTableHtml, comparisonTableHtml, coverHtml, daysAxis, highlightsHtml, monthPeriod, monthsAxis, periodBalance,
+  statementHtml, transactionsHtml, transfersHtml, trendChartHtml, yearPeriod, yearsAxis,
+} from './report-parts.js';
 
 // ---------- report tab ----------
 let reportType = 'financial'; // 'financial' | 'activity' | 'combined'
 
 const monthGrid = $('rep-month-grid');
 
-function monthSection(y, m, idx){
-  const list = filterEntries({year:y, month:m}).sort((a,b)=>a.date.localeCompare(b.date));
-  const s = computeStats(list);
+function monthSection(y, m){
+  const s = computeStats(filterEntries({year:y, month:m}));
   return `
     <div class="month-block">
-      <h4>${idx !== null ? `<span class="idx">${idx}</span> ` : ''}${MONTH_NAMES[m]} ${y} <span style="font-size:11.5px;color:var(--ink-soft);font-weight:400;">(${s.count} ${s.count === 1 ? 'entry' : 'entries'})</span></h4>
-      ${reportSummaryHtml(s, list, 'daily', {compact:true})}
-      ${categoryTableHtml(s.expenseByCat, 'Expense category', {share:true})}
-      ${categoryTableHtml(s.incomeByCat, 'Income category', {share:true})}
+      <h4>${MONTH_NAMES[m]} ${y} <small>(${s.count} ${s.count === 1 ? 'entry' : 'entries'})</small></h4>
+      ${statementHtml(s)}
+      ${categoriesHtml(s, true)}
       ${billsReportSectionHtml(y, m, false)}
     </div>
   `;
 }
+// One titled part of the report.
+const section = (title, body) => `<div class="report-section"><h3>${title}</h3>${body}</div>`;
+// The heading used by the bill tables: a part of its own, or inside a month.
+const billsTitle = (ownSection, text) => ownSection ? `<h3>${text}</h3>` : `<h5>${text}</h5>`;
+
+function categoriesHtml(s, onlyIfAny){
+  return (categoryTableHtml(s.expenseByCat, 'Expense category', {share:true}) || (onlyIfAny ? '' : '<p class="rpt-note">No expenses recorded.</p>'))
+    + categoryTableHtml(s.incomeByCat, 'Income category', {share:true});
+}
+// The first part of every financial report: how the balance moved, the key
+// figures, the chart, and the balance per month or year.
+function summaryHtml(s, list, bal, axis, periods, periodsTitle){
+  return statementHtml(s, bal) + highlightsHtml(s, list) + trendChartHtml(list, axis)
+    + balanceTableHtml(periods, periodsTitle) + transfersHtml(s);
+}
+
 // Renders the same paid/unpaid bill list shown live in the Bills tab, but
 // as of the reported month rather than today — a bill added after that
 // month is filtered out entirely rather than showing up as retroactively
-// "unpaid". withIdx adds the numbered section badge used by the
-// single-month report; monthSection (above) passes false since its
-// sub-sections aren't numbered.
-function billsReportSectionHtml(y, mZeroIndexed, withIdx, idxLabel){
+// "unpaid". ownSection makes it a titled part of the report; monthSection
+// (above) passes false because it is already inside one.
+function billsReportSectionHtml(y, mZeroIndexed, ownSection){
   const monthKey = monthKeyFor(y, mZeroIndexed);
   const list = state.bills.filter(b => !b.createdAt || b.createdAt.slice(0,7) <= monthKey);
   if(list.length === 0) return '';
@@ -52,15 +66,15 @@ function billsReportSectionHtml(y, mZeroIndexed, withIdx, idxLabel){
     const bucket = (b.paidPeriods && b.paidPeriods[key]) ? 'paid' : 'unpaid';
     totals[cur][bucket] += Number(b.amount) || 0;
   });
-  const heading = withIdx ? `<h3><span class="idx">${idxLabel}</span>Bills</h3>` : `<h5 style="color:var(--sheet-brand);font-size:13px;margin:14px 0 6px;">Bills</h5>`;
+  const heading = billsTitle(ownSection, 'Bills');
   return `
-    <div class="${withIdx ? 'report-section' : ''}">
+    <div class="${ownSection ? 'report-section' : ''}">
       ${heading}
-      <table class="report-table">
-        <thead><tr><th>Bill</th><th>Category</th><th>Due</th><th style="text-align:end;">Amount</th><th style="text-align:center;">Status</th></tr></thead>
+      <table class="report-table bill-table">
+        <thead><tr><th>Bill</th><th>Category</th><th>Due</th><th class="num">Amount</th><th class="center">Status</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      <p style="font-size:12px;color:var(--ink-soft);margin-top:6px;">Unpaid: ${fmtUSD(totals.USD.unpaid)} · ${fmtLBP(totals.LBP.unpaid)} &nbsp;|&nbsp; Paid: ${fmtUSD(totals.USD.paid)} · ${fmtLBP(totals.LBP.paid)}</p>
+      <p class="rpt-note">Unpaid: ${fmtUSD(totals.USD.unpaid)} · ${fmtLBP(totals.LBP.unpaid)} | Paid: ${fmtUSD(totals.USD.paid)} · ${fmtLBP(totals.LBP.paid)}</p>
     </div>
   `;
 }
@@ -71,7 +85,7 @@ function billsReportSectionHtml(y, mZeroIndexed, withIdx, idxLabel){
 // for a monthly bill, the single year-period for a yearly bill), so an
 // annual report shows the full year's bill activity in one table instead
 // of needing 12 separate month sections.
-function billsYearSummaryHtml(y, withIdx, idxLabel){
+function billsYearSummaryHtml(y, ownSection){
   const list = state.bills.filter(b => !b.createdAt || b.createdAt.slice(0,4) <= String(y));
   if(list.length === 0) return '';
   const rows = list.map(b=>{
@@ -103,18 +117,18 @@ function billsYearSummaryHtml(y, withIdx, idxLabel){
         <td translate="no">${escapeHtml(b.name)}</td>
         <td data-saved>${escapeHtml(b.category || '—')}</td>
         <td>${BILL_FREQ_LABEL[b.frequency] || 'Monthly'}</td>
-        <td style="text-align:center;">${paidCount}/${totalCount || 0}</td>
-        <td style="text-align:end;">${fmt(paidAmt)}</td>
-        <td style="text-align:end;">${fmt(unpaidAmt)}</td>
+        <td class="center">${paidCount}/${totalCount || 0}</td>
+        <td class="num">${fmt(paidAmt)}</td>
+        <td class="num">${fmt(unpaidAmt)}</td>
       </tr>
     `;
   }).join('');
-  const heading = withIdx ? `<h3><span class="idx">${idxLabel}</span>Bills</h3>` : `<h5 style="color:var(--sheet-brand);font-size:13px;margin:14px 0 6px;">Bills</h5>`;
+  const heading = billsTitle(ownSection, 'Bills');
   return `
-    <div class="${withIdx ? 'report-section' : ''}">
+    <div class="${ownSection ? 'report-section' : ''}">
       ${heading}
       <table class="report-table">
-        <thead><tr><th>Bill</th><th>Category</th><th>Frequency</th><th style="text-align:center;">Paid periods</th><th style="text-align:end;">Paid</th><th style="text-align:end;">Unpaid</th></tr></thead>
+        <thead><tr><th>Bill</th><th>Category</th><th>Frequency</th><th class="center">Paid periods</th><th class="num">Paid</th><th class="num">Unpaid</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
@@ -124,355 +138,24 @@ function billsYearSummaryHtml(y, withIdx, idxLabel){
 // instead of a paid/unpaid tally it shows each bill's current live
 // status — the same due date + paid/unpaid-for-its-current-period view
 // as the live Bills tab — as of today.
-function billsCurrentStatusHtml(withIdx, idxLabel){
+function billsCurrentStatusHtml(ownSection){
   const today = todayISO();
   const list = billsActiveAsOf(today);
   if(list.length === 0) return '';
   const now = new Date();
   const rows = list.map(b => billReportRow(b, now.getFullYear(), now.getMonth())).join('');
-  const heading = withIdx ? `<h3><span class="idx">${idxLabel}</span>Bills (current status)</h3>` : `<h5 style="color:var(--sheet-brand);font-size:13px;margin:14px 0 6px;">Bills (current status)</h5>`;
+  const heading = billsTitle(ownSection, 'Bills (current status)');
   return `
-    <div class="${withIdx ? 'report-section' : ''}">
+    <div class="${ownSection ? 'report-section' : ''}">
       ${heading}
-      <table class="report-table">
-        <thead><tr><th>Bill</th><th>Category</th><th>Due</th><th style="text-align:end;">Amount</th><th style="text-align:center;">Status</th></tr></thead>
+      <table class="report-table bill-table">
+        <thead><tr><th>Bill</th><th>Category</th><th>Due</th><th class="num">Amount</th><th class="center">Status</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
   `;
 }
 
-// Report row cells for one ledger entry. Transfers/exchanges show the
-// sent amount as negative in its currency and the received amount as
-// positive in its currency, so the columns add up to the Net total.
-function reportTxCells(e){
-  if(e.type !== 'transfer'){
-    return {
-      typeLabel: escapeHtml(e.type), catHtml: escapeHtml(e.category),
-      usd: e.currency==='USD' ? fmtUSD(e.amount) : '',
-      lbp: e.currency==='LBP' ? fmtLBP(e.amount) : ''
-    };
-  }
-  const toCur = e.toCurrency || e.currency;
-  const toAmt = e.toAmount != null ? e.toAmount : e.amount;
-  const nm = (id, fb) => { const a = state.accounts.find(x=>x.id===id); return a ? a.name : fb; };
-  const fmtBy = (cur, v) => cur === 'USD' ? fmtUSD(v) : fmtLBP(v);
-  const isExchange = toCur !== e.currency;
-  const cells = {USD:'', LBP:''};
-  if(isExchange){
-    cells[e.currency === 'USD' ? 'USD' : 'LBP'] = '−' + fmtBy(e.currency, e.amount);
-    cells[toCur === 'USD' ? 'USD' : 'LBP'] = '+' + fmtBy(toCur, toAmt);
-  } else {
-    // Same-currency transfer: money just moved, net effect is zero.
-    cells[e.currency === 'USD' ? 'USD' : 'LBP'] = '<span style="color:var(--ink-soft);">⇄ ' + fmtBy(e.currency, e.amount) + '</span>';
-  }
-  return {
-    typeLabel: isExchange ? 'exchange' : 'transfer',
-    catHtml: escapeHtml(nm(e.accountId, e.currency)) + ' <span class="rpt-arr">→</span> ' + escapeHtml(nm(e.toAccountId, toCur)),
-    usd: cells.USD, lbp: cells.LBP
-  };
-}
-
-// Income / Expenses / Net bar chart for reports. gran: 'daily' | 'monthly' | 'yearly'.
-// Values are converted to USD with each entry's own frozen rate; transfers
-// and exchanges only move value between currencies, so they don't add bars.
-function reportTrendChartHtml(list, gran){
-  const flow = (list||[]).filter(e=> e.type === 'expense' || e.type === 'income' || e.type === 'salary');
-  if(!flow.length) return '';
-  const buckets = {};
-  flow.forEach(e=>{
-    const d = new Date(e.date+'T00:00:00');
-    let key, label;
-    if(gran === 'daily'){ key = e.date; label = String(d.getDate()); }
-    else if(gran === 'monthly'){ key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); label = MONTH_NAMES[d.getMonth()].slice(0,3); }
-    else { key = String(d.getFullYear()); label = key; }
-    const b = buckets[key] = buckets[key] || {inc:0, exp:0, label};
-    if(e.type === 'expense') b.exp += relUSD(e); else b.inc += relUSD(e);
-  });
-  const rows = Object.keys(buckets).sort().map(k=>buckets[k]);
-  const max = Math.max(1, ...rows.map(b=>Math.max(b.inc, b.exp, Math.abs(b.inc - b.exp))));
-  const cols = rows.map(b=>{
-    const net = b.inc - b.exp;
-    const h = v => Math.max(1, (Math.abs(v)/max)*100);
-    return `<div class="bar-col"><div class="bar-pair">
-      <div class="bar inc" style="height:${h(b.inc)}%;" title="Income ${fmtUSD(b.inc)}"></div>
-      <div class="bar exp" style="height:${h(b.exp)}%;" title="Expenses ${fmtUSD(b.exp)}"></div>
-      <div class="bar net${net < 0 ? ' neg' : ''}" style="height:${h(net)}%;" title="Net ${net < 0 ? '−' : ''}${fmtUSD(Math.abs(net))}"></div>
-    </div><div class="bl">${b.label}</div></div>`;
-  }).join('');
-  return `
-    <div class="rpt-chart" style="break-inside:avoid;page-break-inside:avoid;">
-    <h4 class="rpt-sub">Income, expenses &amp; net over time <small>in USD</small></h4>
-    <div class="bars report-trend-bars" style="height:150px;border-bottom:1px solid var(--line);">${cols}</div>
-    <div class="legend" style="justify-content:center;flex-wrap:wrap;"><span><i style="background:var(--in);"></i>Income</span><span><i style="background:var(--out);"></i>Expenses</span><span><i style="background:var(--move);"></i>Net</span></div>
-    <p style="font-size:11px;color:var(--ink-soft);text-align:center;margin:6px 0 0;">Shown in USD, converted at each entry's own rate. Transfers and exchanges are not included in the bars.</p>
-    </div>
-  `;
-}
-
-// "Balance still available" — the same running balance the Profile tab
-// shows (every entry, transfers included, per currency) — cut off at a date
-// so each report can show where it stood at the start and end of the period
-// and at the end of every month in it. Opening balances carry no date, so
-// they count from the very start.
-const pad2 = n => String(n).padStart(2, '0');
-function balanceBefore(startISO){
-  return totalBalance(startISO ? state.entries.filter(e => e.date < startISO) : []);
-}
-function balanceUpTo(endISO){
-  return totalBalance(state.entries.filter(e => e.date <= endISO));
-}
-function monthPeriod(y, m0){
-  return {label: MONTH_NAMES[m0].slice(0,3) + ' ' + y, start: `${y}-${pad2(m0+1)}-01`, end: lastDayOfMonthStr(y, m0+1)};
-}
-function yearPeriod(y){ return {label: String(y), start: `${y}-01-01`, end: lastDayOfYearStr(y)}; }
-// strip = the period the headline card covers; rows = the periods listed
-// in the table (months, or years for an all-time report).
-function reportBalanceHtml(strip, rows, rowsTitle){
-  const neg = v => v < 0 ? ' class="rpt-neg"' : '';
-  const m = (v, cur) => `<span${neg(v)}>${cur === 'LBP' ? fmtLBP(v) : fmtUSD(v)}</span>`;
-  const two = (o) => `${m(o.usd,'USD')}<br>${m(o.lbp,'LBP')}`;
-  const delta = (o, c) => ({usd: c.usd - o.usd, lbp: c.lbp - o.lbp});
-  const sgn = (v, cur) => (v > 0 ? '+' : (v < 0 ? '-' : '')) + (cur === 'LBP' ? fmtLBP(Math.abs(v)) : fmtUSD(Math.abs(v)));
-  const chCell = d => `<span class="${d.usd < 0 ? 'rpt-neg' : (d.usd > 0 ? 'ra-pos' : '')}">${sgn(d.usd,'USD')}</span><br><span class="${d.lbp < 0 ? 'rpt-neg' : (d.lbp > 0 ? 'ra-pos' : '')}">${sgn(d.lbp,'LBP')}</span>`;
-  const open = balanceBefore(strip.start), close = balanceUpTo(strip.end), ch = delta(open, close);
-  const endLabel = strip.end === '9999-12-31' ? 'today' : strip.label;
-  const card = `
-    <div class="rpt-bal">
-      <div class="rpt-bal-main">
-        <div class="k">Balance still available · end of ${endLabel}</div>
-        <div class="v${close.usd < 0 ? ' rpt-neg' : ''}">${fmtUSD(close.usd)}</div>
-        <div class="v2${close.lbp < 0 ? ' rpt-neg' : ''}">${fmtLBP(close.lbp)}</div>
-      </div>
-      <div class="rpt-bal-side">
-        <div><span>Start of period</span><b>${two(open)}</b></div>
-        <div><span>Change</span><b>${chCell(ch)}</b></div>
-      </div>
-    </div>`;
-  const pack = (tbl) => ({card, table: tbl, open, close, ch, endLabel, toString(){ return card + tbl; }});
-  if(!rows || !rows.length) return pack('');
-  // Skip the empty stretch before the first entry ever recorded.
-  const base = openingBalances();
-  const flat = b => b.usd === base.usd && b.lbp === base.lbp;
-  let startAt = 0;
-  while(startAt < rows.length - 1 && flat(balanceBefore(rows[startAt].start)) && flat(balanceUpTo(rows[startAt].end))) startAt++;
-  rows = rows.slice(startAt);
-  const body = rows.map(r => {
-    const o = balanceBefore(r.start), c = balanceUpTo(r.end);
-    return `<tr>
-      <td data-l="" class="ra-name">${r.label}</td>
-      <td data-l="Opening" style="text-align:end;">${two(o)}</td>
-      <td data-l="Change" style="text-align:end;">${chCell(delta(o, c))}</td>
-      <td data-l="Closing" class="ra-close" style="text-align:end;">${two(c)}</td>
-    </tr>`;
-  }).join('');
-  return pack(`
-    <h4 class="rpt-sub">${rowsTitle} <small>balance still available at the start and end of each</small></h4>
-    <table class="report-table keep-together rpt-acct-table rpt-bal-table">
-      <thead><tr><th>Period</th><th style="text-align:end;">Opening</th><th style="text-align:end;">Change</th><th style="text-align:end;">Closing</th></tr></thead>
-      <tbody>${body}</tbody>
-    </table>`);
-}
-
-// Headline summary used at the top of every report: the Net position first,
-// then the key figures, then (only when there are any) transfers/exchanges,
-// then the income/expenses/net chart. opts.compact gives a one-row version
-// for the per-month blocks inside multi-month reports.
-// Short plain-language takeaways shown under the summary tiles.
-function reportInsightsHtml(s, list){
-  if(!s || !s.count) return '';
-  const items = [];
-  const activeDays = new Set((list || []).map(e=>e.date)).size;
-  items.push(`${s.count} transaction${s.count === 1 ? '' : 's'} recorded${activeDays ? ' across ' + activeDays + ' active day' + (activeDays === 1 ? '' : 's') : ''}.`);
-  if(s.savingsRatePct !== null && s.savingsRatePct !== undefined){
-    items.push(s.savingsRatePct < 0
-      ? `Spending exceeded income &amp; salary this period (savings rate ${s.savingsRatePct}%).`
-      : `Savings rate of ${s.savingsRatePct}% of income &amp; salary.`);
-  }
-  const top = Object.entries(s.expenseByCat || {}).sort((x,y)=> y[1].relUSD - x[1].relUSD)[0];
-  if(top && top[1].relUSD > 0){
-    const pct = s.expenseRelUSD > 0 ? ' — ' + Math.round(top[1].relUSD / s.expenseRelUSD * 100) + '% of spending' : '';
-    items.push(`Largest spending category: <b data-saved>${escapeHtml(top[0])}</b> (≈ ${fmtUSD(top[1].relUSD)}${pct}).`);
-  }
-  return `<div class="rpt-insights"><h4>Key takeaways</h4><ul>${items.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
-}
-function reportSummaryHtml(s, list, gran, opts){
-  opts = opts || {};
-  const negCls = v => v < 0 ? ' rpt-neg' : '';
-  const money = (usd, lbp) => `<span class="${negCls(usd).trim()}">${fmtUSD(usd)}</span><br><span class="${negCls(lbp).trim()}">${fmtLBP(lbp)}</span>`;
-  const inUSD = s.incomeUSD + s.salaryUSD, inLBP = s.incomeLBP + s.salaryLBP;
-  if(opts.compact){
-    return `
-      <div class="rpt-kpis five">
-        <div class="rpt-kpi inc"><div class="k">Income &amp; salary</div><div class="v">${fmtUSD(inUSD)}<br>${fmtLBP(inLBP)}</div></div>
-        <div class="rpt-kpi exp"><div class="k">Expenses</div><div class="v">${fmtUSD(s.expenseUSD)}<br>${fmtLBP(s.expenseLBP)}</div></div>
-        <div class="rpt-kpi net"><div class="k">Net · no transfers</div><div class="v">${money(s.opNetUSD, s.opNetLBP)}</div></div>
-        <div class="rpt-kpi trf"><div class="k">Transfers (net)</div><div class="v">${fmtUSD(s.transferNetUSD)}<br>${fmtLBP(s.transferNetLBP)}</div></div>
-        <div class="rpt-kpi net"><div class="k">Net · with transfers</div><div class="v">${money(s.netUSD, s.netLBP)}</div></div>
-      </div>`;
-  }
-  const exchanges = s.exchangeCount, plain = s.transferCount - s.exchangeCount;
-  const detail = [];
-  if(s.savingsRatePct !== null) detail.push(`Spent ${Math.max(0, 100 - s.savingsRatePct)}% of income`);
-  if(s.expenseCount) detail.push(`Average expense ≈ ${fmtUSD(s.avgExpenseRel)}`);
-  if(s.biggestExpense) detail.push(`Largest expense ${s.biggestExpense.currency === 'USD' ? fmtUSD(s.biggestExpense.amount) : fmtLBP(s.biggestExpense.amount)} (${escapeHtml(s.biggestExpense.category)})`);
-  if(s.biggestIncome) detail.push(`Largest income ${s.biggestIncome.currency === 'USD' ? fmtUSD(s.biggestIncome.amount) : fmtLBP(s.biggestIncome.amount)} (${escapeHtml(s.biggestIncome.category)})`);
-  const transfersBlock = s.transferCount ? `
-    <h4 class="rpt-sub">Transfers &amp; exchanges <small>${plain} transfer${plain === 1 ? '' : 's'} · ${exchanges} exchange${exchanges === 1 ? '' : 's'}</small></h4>
-    <table class="report-table keep-together rpt-trf-table">
-      <thead><tr><th></th><th style="text-align:end;">USD</th><th style="text-align:end;">LBP</th></tr></thead>
-      <tbody>
-        <tr><td>Total sent</td><td style="text-align:end;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:end;">${fmtLBP(s.transferOutLBP)}</td></tr>
-        <tr><td>Total received</td><td style="text-align:end;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:end;">${fmtLBP(s.transferInLBP)}</td></tr>
-        <tr class="total-row"><td>Net effect</td><td style="text-align:end;">${fmtUSD(s.transferNetUSD)}</td><td style="text-align:end;">${fmtLBP(s.transferNetLBP)}</td></tr>
-      </tbody>
-    </table>` : '';
-  const acc = (opts.accountsHtml && typeof opts.accountsHtml === 'object') ? opts.accountsHtml : null;
-  const sgnS = (v, cur) => (v > 0 ? '+' : (v < 0 ? '-' : '')) + (cur === 'LBP' ? fmtLBP(Math.abs(v)) : fmtUSD(Math.abs(v)));
-  const chCls = v => v < 0 ? 'rpt-neg' : (v > 0 ? 'rpt-pos' : '');
-  const kpi = (cls, label, usd, lbp) => `<div class="rpt-kpi ${cls}"><div class="k">${label}</div><div class="v"><span class="u">${fmtUSD(usd)}</span><span class="l">${fmtLBP(lbp)}</span></div></div>`;
-  const hero = acc ? `
-    <div class="rpt-hero rpt-hero2">
-      <div class="rpt-hero-main">
-        <div class="rpt-eyebrow">${acc.endLabel === 'today' ? 'Balance still available \u00b7 today' : 'Balance still available \u00b7 end of ' + acc.endLabel}</div>
-        <div class="rpt-hero-usd${negCls(acc.close.usd)}">${fmtUSD(acc.close.usd)}</div>
-        <div class="rpt-hero-lbp${negCls(acc.close.lbp)}">${fmtLBP(acc.close.lbp)}</div>
-      </div>
-      <div class="rpt-hero-side">
-        <div class="rpt-hero-key"><span>Change over the period &middot; incl. transfers</span><b><em class="${chCls(acc.ch.usd)}">${sgnS(acc.ch.usd,'USD')}</em><em class="${chCls(acc.ch.lbp)}">${sgnS(acc.ch.lbp,'LBP')}</em></b></div>
-        <div><span>Start of period</span><b>${money(acc.open.usd, acc.open.lbp)}</b></div>
-        <div><span>Net &middot; no transfers</span><b>${money(s.opNetUSD, s.opNetLBP)}</b></div>
-      </div>
-    </div>` : `
-    <div class="rpt-hero">
-      <div class="rpt-hero-main">
-        <div class="rpt-eyebrow">Net with transfers &amp; exchanges</div>
-        <div class="rpt-hero-usd${negCls(s.netUSD)}">${fmtUSD(s.netUSD)}</div>
-        <div class="rpt-hero-lbp${negCls(s.netLBP)}">${fmtLBP(s.netLBP)}</div>
-      </div>
-      <div class="rpt-hero-side">
-        <div class="rpt-hero-key"><span>Net without transfers &amp; exchanges</span><b><em class="${s.opNetUSD < 0 ? 'rpt-neg' : ''}">${fmtUSD(s.opNetUSD)}</em><em class="${s.opNetLBP < 0 ? 'rpt-neg' : ''}">${fmtLBP(s.opNetLBP)}</em></b></div>
-        <div><span>Transfers &amp; exchanges</span><b>${fmtUSD(s.transferNetUSD)}<br>${fmtLBP(s.transferNetLBP)}</b></div>
-      </div>
-    </div>`;
-  return `
-    ${hero}
-    <div class="rpt-kpis">
-      ${kpi('inc', 'Income &amp; salary', inUSD, inLBP)}
-      ${kpi('exp', 'Expenses', s.expenseUSD, s.expenseLBP)}
-      <div class="rpt-kpi sav"><div class="k">Savings rate</div><div class="v big${s.savingsRatePct !== null && s.savingsRatePct < 0 ? ' rpt-neg' : ''}">${s.savingsRatePct === null ? '—' : s.savingsRatePct + '%'}</div></div>
-      <div class="rpt-kpi trx"><div class="k">Transactions</div><div class="v big">${s.count}</div></div>
-    </div>
-    ${reportInsightsHtml(s, list)}
-    ${acc ? '' : (opts.accountsHtml || '')}
-    ${detail.length ? `<div class="rpt-facts">${detail.map(d=>`<span>${d}</span>`).join('')}</div>` : ''}
-    ${reportTrendChartHtml(list, gran)}
-    ${acc ? acc.table : ''}
-    ${transfersBlock}
-  `;
-}
-
-function combinedTableHtml(rows, totalLabel){
-  const totals = rows.reduce((acc, r) => {
-    acc.incomeUSD += r.s.incomeUSD; acc.incomeLBP += r.s.incomeLBP;
-    acc.salaryUSD += r.s.salaryUSD; acc.salaryLBP += r.s.salaryLBP;
-    acc.expenseUSD += r.s.expenseUSD; acc.expenseLBP += r.s.expenseLBP;
-    acc.trfUSD += r.s.transferNetUSD; acc.trfLBP += r.s.transferNetLBP;
-    acc.netUSD += r.s.netUSD; acc.netLBP += r.s.netLBP;
-    acc.opUSD += r.s.opNetUSD; acc.opLBP += r.s.opNetLBP;
-    return acc;
-  }, {opUSD:0,opLBP:0,incomeUSD:0,incomeLBP:0,salaryUSD:0,salaryLBP:0,expenseUSD:0,expenseLBP:0,trfUSD:0,trfLBP:0,netUSD:0,netLBP:0});
-  const two = (u, l) => `<span class="${u < 0 ? 'rpt-neg' : ''}">${fmtUSD(u)}</span><br><span class="rpt-lbp-line ${l < 0 ? 'rpt-neg' : ''}">${fmtLBP(l)}</span>`;
-  const R = 'style="text-align:end;"';
-  return `
-    <table class="report-table rpt-stats-table">
-      <thead>
-        <tr>
-          <th>${totalLabel === 'Grand total' ? 'Year' : 'Month'}</th>
-          <th ${R}>Income</th><th ${R}>Salary</th><th ${R}>Expenses</th><th ${R}>Transfers</th><th ${R}>Net</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rows.map(r=>`
-          <tr>
-            <td class="ra-name">${r.label}</td>
-            <td ${R}>${two(r.s.incomeUSD, r.s.incomeLBP)}</td>
-            <td ${R}>${two(r.s.salaryUSD, r.s.salaryLBP)}</td>
-            <td ${R}>${two(r.s.expenseUSD, r.s.expenseLBP)}</td>
-            <td ${R}>${two(r.s.transferNetUSD, r.s.transferNetLBP)}</td>
-            <td ${R} class="ra-close">${two(r.s.netUSD, r.s.netLBP)}</td>
-          </tr>
-        `).join('')}
-        <tr class="total-row">
-          <td>${totalLabel}</td>
-          <td ${R}>${two(totals.incomeUSD, totals.incomeLBP)}</td>
-          <td ${R}>${two(totals.salaryUSD, totals.salaryLBP)}</td>
-          <td ${R}>${two(totals.expenseUSD, totals.expenseLBP)}</td>
-          <td ${R}>${two(totals.trfUSD, totals.trfLBP)}</td>
-          <td ${R}>${two(totals.netUSD, totals.netLBP)}</td>
-        </tr>
-      </tbody>
-    </table>
-    <h4 class="rpt-sub">Net without transfers &amp; exchanges <small>income &amp; salary − expenses, per period</small></h4>
-    <table class="report-table keep-together rpt-opnet-table">
-      <thead><tr><th>Period</th><th style="text-align:end;">Net USD</th><th style="text-align:end;">Net LBP</th></tr></thead>
-      <tbody>
-        ${rows.map(r=>`<tr><td>${r.label}</td><td style="text-align:end;"><span${r.s.opNetUSD<0?' class="rpt-neg"':(r.s.opNetUSD>0?' class="rpt-pos"':'')}>${fmtUSD(r.s.opNetUSD)}</span></td><td style="text-align:end;"><span${r.s.opNetLBP<0?' class="rpt-neg"':(r.s.opNetLBP>0?' class="rpt-pos"':'')}>${fmtLBP(r.s.opNetLBP)}</span></td></tr>`).join('')}
-        <tr class="total-row"><td>${totalLabel}</td><td style="text-align:end;"><span${totals.opUSD<0?' class="rpt-neg"':(totals.opUSD>0?' class="rpt-pos"':'')}>${fmtUSD(totals.opUSD)}</span></td><td style="text-align:end;"><span${totals.opLBP<0?' class="rpt-neg"':(totals.opLBP>0?' class="rpt-pos"':'')}>${fmtLBP(totals.opLBP)}</span></td></tr>
-      </tbody>
-    </table>
-  `;
-}
-
-function highlightsHtml(list, s){
-  if(list.length === 0) return '';
-  const expenses = list.filter(e=>e.type==='expense');
-  let biggest = null;
-  expenses.forEach(e=>{
-    const cmpVal = relUSD(e);
-    const curVal = biggest ? relUSD(biggest) : -1;
-    if(cmpVal > curVal) biggest = e;
-  });
-  const catCounts = Object.create(null);
-  expenses.forEach(e=> catCounts[e.category] = (catCounts[e.category]||0)+1);
-  const topCat = Object.keys(catCounts).sort((a,b)=>catCounts[b]-catCounts[a])[0];
-  const activeDays = new Set(list.map(e=>e.date)).size;
-  const topSpend = Object.entries(s.expenseByCat || {}).sort((x,y)=>y[1].relUSD - x[1].relUSD)[0] || null;
-  return `
-    <div class="highlight-grid">
-      <div class="highlight-box"><div class="lbl">Days with activity</div><div class="val">${activeDays}</div></div>
-      <div class="highlight-box"><div class="lbl">Top spending category</div><div class="val">${topSpend ? escapeHtml(topSpend[0]) : '—'}</div><div class="sub">${topSpend ? '≈ ' + fmtUSD(topSpend[1].relUSD) + (s.expenseRelUSD > 0 ? ' · ' + Math.round(topSpend[1].relUSD / s.expenseRelUSD * 100) + '% of spending' : '') : ''}</div></div>
-      <div class="highlight-box"><div class="lbl">Most frequent category</div><div class="val">${topCat ? escapeHtml(topCat) : '—'}</div><div class="sub">${topCat ? catCounts[topCat] + (catCounts[topCat] === 1 ? ' entry' : ' entries') : ''}</div></div>
-    </div>
-  `;
-}
-
-// Snapshot of the profile as it stood the moment this report was generated.
-// reportHead() bakes these values directly into the returned HTML string,
-// so a report that's already been generated/printed/downloaded is frozen —
-// editing the username, photo, or job title in the Profile tab afterward
-// only affects reports generated from that point on. The job title is the
-// exception: it's looked up as of the period the report covers (asOfDate),
-// using the job title history, so an old report keeps showing the title
-// that was actually in effect back then rather than today's title.
-function reportUserBlockHtml(asOfDate){
-  const name = escapeHtml(myProfile.username) || (state.currentUser && escapeHtml(state.currentUser.email)) || '';
-  if(!name) return '';
-  const title = escapeHtml(jobTitleAsOf(asOfDate || todayISO()));
-  const initial = (myProfile.username || (state.currentUser && state.currentUser.email) || '?').trim().charAt(0).toUpperCase();
-  const avatarHtml = safeDataUrl(myProfile.avatar)
-    ? `<img src="${escapeHtml(safeDataUrl(myProfile.avatar))}" alt="">`
-    : escapeHtml(initial || '?');
-  return `
-    <div class="report-user-block">
-      <div class="ru-avatar">${avatarHtml}</div>
-      <div class="ru-text">
-        <div class="ru-name" translate="no">${name}</div>
-        ${title ? `<div class="ru-title" translate="no">${title}</div>` : ''}
-      </div>
-    </div>
-  `;
-}
 // Turns a stats object's rate range into a display string for report
 // headers/footers — a single figure when every entry in the period used
 // the same rate, a range when the rate changed during the period (which
@@ -489,36 +172,19 @@ function periodRateLabel(s){
   }
   return `${fmtRate(s.rateMin)}–${fmtRate(s.rateMax)} LBP per $1 (avg ${fmtRate(s.rateAvg)}) — varied during this period`;
 }
-function reportHead(title, sub, count, genDate, asOfDate, rateLabel){
+function reportFoot(){
+  return `<div class="report-footer">Prepared from the entries recorded in TDA Accounting for the period shown. This is a personal record and not an audited financial statement.</div>`;
+}
+// The whole sheet. The title and a short period are repeated at the top of
+// every page of the PDF (see makePdfSheet).
+function documentHtml(cover, body, shortPeriod){
   return `
-    <div class="report-letterhead">
-      <div class="lh-name" translate="no">${logoTile({ size: 22, className: 'lh-logo' })}TDA Accounting</div>
-      <div class="lh-tagline">Personal Financial Statement</div>
+    <div class="report-doc" data-run-title="${cover.title}" data-run-period="${shortPeriod || cover.period}">
+      ${coverHtml(cover)}
+      ${body}
+      ${reportFoot()}
     </div>
-    <div class="report-head">
-      <div>
-        <div class="brandmark">Financial report</div>
-        <h1>${title}</h1>
-        <div class="sub">${sub}</div>
-      </div>
-    </div>
-    <div class="rpt-meta">
-      ${rateLabel ? `<span><i>Entries</i><b>${count}</b></span>
-      <span><i>Rate</i><b>${rateLabel}</b></span>` : ''}
-      <span><i>Generated</i><b>${genDate}</b></span>
-    </div>
-    ${reportUserBlockHtml(asOfDate)}
   `;
-}
-// Helpers to find the "as of" date a report period ends on, so the report
-// header can look up the job title that was in effect for that period.
-function lastDayOfMonthStr(y, m){ // m is 1-12
-  const d = new Date(y, m, 0);
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-}
-function lastDayOfYearStr(y){ return `${y}-12-31`; }
-function reportFoot(genDate, rateLabel){
-  return `<div class="report-footer"><p class="rf-note">Prepared from the entries recorded in TDA Accounting for the period shown. This is a personal record and not an audited financial statement.</p><span>TDA Accounting — personal financial statement · <span class="rf-conf">Confidential</span></span><span>Rate used: ${rateLabel || ('1 USD = ' + Math.round(state.currentExchangeRate).toLocaleString('en-US') + ' LBP')} · Generated ${genDate}</span></div>`;
 }
 
 function alertInline(msg){
@@ -561,24 +227,14 @@ function generateActivityOnlyReport(scope, genDate){
     if(!val){ alertInline('Pick a month first.'); return null; }
     const [y,m] = val.split('-').map(Number);
     lastReportName = reportBaseName(y, m, reportType);
-    return `
-      <div class="report-doc">
-        ${reportHead('Calendar &amp; Activity Report', `${MONTH_NAMES[m-1]} ${y}`, 0, genDate, lastDayOfMonthStr(y,m))}
-        ${activityReportHtml(y, m-1, genDate)}
-        ${reportFoot(genDate)}
-      </div>
-    `;
+    return documentHtml({ title: 'Calendar &amp; Activity Report', period: `${MONTH_NAMES[m-1]} ${y}`, genDate, asOfDate: monthPeriod(y, m-1).end },
+      activityReportHtml(y, m-1));
   } else if(scope === 'year'){
     const y = parseInt($('rep-year').value, 10);
     if(!y){ alertInline('Enter a year first.'); return null; }
     lastReportName = reportBaseName(y, null, reportType);
-    return `
-      <div class="report-doc">
-        ${reportHead('Annual Calendar &amp; Activity Report', `Year ${y}`, 0, genDate, lastDayOfYearStr(y))}
-        ${activityYearReportHtml(y)}
-        ${reportFoot(genDate)}
-      </div>
-    `;
+    return documentHtml({ title: 'Annual Calendar &amp; Activity Report', period: `Year ${y}`, genDate, asOfDate: yearPeriod(y).end },
+      activityYearReportHtml(y));
   }
   alertInline('Calendar &amp; Activity reports support Single month or Full year scope.');
   return null;
@@ -607,7 +263,7 @@ export function setupReport() {
     const landscape = $('rep-orientation').value === 'landscape';
     $('print-orientation-style').textContent = landscape
       ? '@page{ size:A4 landscape; margin:14mm 14mm 18mm; }'
-      : '@page{ size:A4 portrait; margin:16mm 14mm 20mm; }';
+      : '@page{ size:A4 portrait; margin:14mm 14mm 18mm; }';
   });
 
   $('rep-scope').addEventListener('change', ()=>{
@@ -716,35 +372,16 @@ export function setupReport() {
       const [y,m] = val.split('-').map(Number);
       const list = filterEntries({year:y, month:m-1}).sort((a,b)=>a.date.localeCompare(b.date));
       const s = computeStats(list);
-      // Signed net per currency: income + salary − expenses, plus money
-      // received minus money sent through transfers and exchanges.
-      const txTotals = {USD: s.netUSD, LBP: s.netLBP};
+      const bal = periodBalance(monthPeriod(y, m-1));
+      const lastSix = Array.from({length:6}, (_,i)=>{ const d = new Date(y, m-6+i, 1); return monthPeriod(d.getFullYear(), d.getMonth()); });
       lastReportName = reportBaseName(y, m, reportType);
-      html = `
-        <div class="report-doc">
-          ${reportHead('Monthly Financial Report', `${MONTH_NAMES[m-1]} ${y}`, s.count, genDate, lastDayOfMonthStr(y,m), periodRateLabel(s))}
-          <div class="report-section"><h3><span class="idx">1</span>Financial summary</h3>${reportSummaryHtml(s, list, 'daily', {accountsHtml: reportBalanceHtml(monthPeriod(y, m-1), Array.from({length:6}, (_,i)=>{ const d = new Date(y, m-1-(5-i), 1); return monthPeriod(d.getFullYear(), d.getMonth()); }), 'Last 6 months')})}</div>
-          <div class="report-section"><h3><span class="idx">2</span>Highlights</h3>${highlightsHtml(list, s) || '<p style="font-size:13px;color:var(--ink-soft);">No entries recorded this month.</p>'}</div>
-          <div class="report-section"><h3><span class="idx">3</span>By category</h3>
-            ${categoryTableHtml(s.expenseByCat, 'Expense category', {share:true}) || '<p style="font-size:13px;color:var(--ink-soft);">No expenses recorded.</p>'}
-            ${categoryTableHtml(s.incomeByCat, 'Income category', {share:true})}
-          </div>
-          <div class="report-section"><h3><span class="idx">4</span>All transactions</h3>
-            ${list.length ? `
-            <table class="report-table tx-table">
-              <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Note</th><th style="text-align:end;">USD</th><th style="text-align:end;">LBP</th></tr></thead>
-              <tbody>
-                ${list.map(e=>{ const c = reportTxCells(e); return `<tr><td data-type="${c.typeLabel}${e.note?' · '+escapeHtml(e.note).replace(/"/g,'&quot;'):''}">${escapeHtml(e.date)}</td><td style="text-transform:capitalize;">${c.typeLabel}</td><td data-saved>${c.catHtml}</td><td translate="no">${e.note?escapeHtml(e.note):''}</td><td style="text-align:end;">${c.usd}</td><td style="text-align:end;">${c.lbp}</td></tr>`; }).join('')}
-                <tr class="total-row"><td colspan="4">Net total (incl. transfers)</td><td style="text-align:end;">${fmtUSD(txTotals.USD)}</td><td style="text-align:end;">${fmtLBP(txTotals.LBP)}</td></tr>
-                ${s.transferCount ? `<tr class="total-row"><td colspan="4">Total transfers sent (${s.transferCount})</td><td style="text-align:end;">${fmtUSD(s.transferOutUSD)}</td><td style="text-align:end;">${fmtLBP(s.transferOutLBP)}</td></tr><tr class="total-row"><td colspan="4">Total transfers received</td><td style="text-align:end;">${fmtUSD(s.transferInUSD)}</td><td style="text-align:end;">${fmtLBP(s.transferInLBP)}</td></tr>` : ''}
-              </tbody>
-            </table>` : '<p style="font-size:13px;color:var(--ink-soft);">No transactions.</p>'}
-          </div>
-          ${billsReportSectionHtml(y, m-1, true, '5')}
-          ${reportType === 'combined' ? activityReportHtml(y, m-1, genDate) : ''}
-          ${reportFoot(genDate, periodRateLabel(s))}
-        </div>
-      `;
+      html = documentHtml({ title: 'Monthly Financial Report', period: `${MONTH_NAMES[m-1]} ${y}`, count: s.count, genDate, asOfDate: monthPeriod(y, m-1).end, rateLabel: periodRateLabel(s), bal },
+        section('Financial summary', (list.length ? '' : '<p class="rpt-note">No entries recorded this month.</p>')
+          + summaryHtml(s, list, bal, daysAxis(y, m-1), lastSix, 'Last 6 months'))
+        + section('By category', categoriesHtml(s))
+        + section('All transactions', transactionsHtml(list, s))
+        + billsReportSectionHtml(y, m-1, true)
+        + (reportType === 'combined' ? activityReportHtml(y, m-1) : ''));
     } else if(scope === 'multi'){
       const y = parseInt($('rep-multi-year').value, 10);
       const checked = Array.from(monthGrid.querySelectorAll('input:checked')).map(cb=>parseInt(cb.value,10)).sort((a,b)=>a-b);
@@ -752,62 +389,48 @@ export function setupReport() {
       if(checked.length === 0){ alertInline('Select at least one month.'); return; }
       const allList = checked.flatMap(m => filterEntries({year:y, month:m}));
       const overall = computeStats(allList);
-      const rows = checked.map(m => ({label: MONTH_NAMES[m].slice(0,3)+' '+y, s: computeStats(filterEntries({year:y, month:m}))}));
+      const rows = checked.map(m => ({label: monthPeriod(y, m).label, s: computeStats(filterEntries({year:y, month:m}))}));
+      const periods = checked.map(m => monthPeriod(y, m));
+      const last = periods[periods.length-1];
+      const bal = periodBalance({label: last.label, start: periods[0].start, end: last.end});
       lastReportName = `accounting-${y}-selected-months`;
-      html = `
-        <div class="report-doc">
-          ${reportHead('Multi-Month Financial Report', `${checked.map(m=>MONTH_NAMES[m]).join(', ')} — ${y}`, overall.count, genDate, lastDayOfMonthStr(y, checked[checked.length-1]+1), periodRateLabel(overall))}
-          <div class="report-section"><h3><span class="idx">1</span>Combined summary</h3>${reportSummaryHtml(overall, allList, 'monthly', {accountsHtml: (()=>{ const rs = checked.map(mm => monthPeriod(y, mm)); return reportBalanceHtml({label: rs[rs.length-1].label, start: rs[0].start, end: rs[rs.length-1].end}, rs, 'Month by month'); })()})}</div>
-          <div class="report-section"><h3><span class="idx">2</span>Statistics by month</h3>${combinedTableHtml(rows, 'Total')}</div>
-          <div class="report-section"><h3><span class="idx">3</span>Detail per month</h3>
-            ${checked.map((m,i)=> monthSection(y, m, i+1)).join('')}
-          </div>
-          ${reportFoot(genDate, periodRateLabel(overall))}
-        </div>
-      `;
+      html = documentHtml({ title: 'Multi-Month Financial Report', period: `${checked.map(m=>MONTH_NAMES[m]).join(', ')} — ${y}`, count: overall.count, genDate, asOfDate: last.end, rateLabel: periodRateLabel(overall), bal },
+        section('Combined summary', summaryHtml(overall, allList, bal, monthsAxis(y, checked), periods, 'Month by month'))
+        + section('Statistics by month', comparisonTableHtml(rows, 'Total'))
+        + section('Detail per month', checked.map(m => monthSection(y, m)).join('')),
+        `${checked.length} ${checked.length === 1 ? 'month' : 'months'} of ${y}`);
     } else if(scope === 'year'){
       const y = parseInt($('rep-year').value, 10);
       if(!y){ alertInline('Enter a year first.'); return; }
-      const yearStats = computeStats(filterEntries({year:y}));
-      const rows = [];
-      for(let m=0;m<12;m++) rows.push({label: MONTH_NAMES[m].slice(0,3), s: computeStats(filterEntries({year:y, month:m}))});
+      const list = filterEntries({year:y});
+      const yearStats = computeStats(list);
+      const months = Array.from({length:12}, (_,m)=>m);
+      const rows = months.map(m => ({label: MONTH_NAMES[m].slice(0,3), s: computeStats(filterEntries({year:y, month:m}))}));
+      const now = new Date();
+      const soFar = months.slice(0, y === now.getFullYear() ? now.getMonth() + 1 : 12);
+      const bal = periodBalance(yearPeriod(y));
       lastReportName = reportBaseName(y, null, reportType);
-      html = `
-        <div class="report-doc">
-          ${reportHead('Annual Financial Report', `Year ${y}`, yearStats.count, genDate, lastDayOfYearStr(y), periodRateLabel(yearStats))}
-          <div class="report-section"><h3><span class="idx">1</span>Year summary</h3>${reportSummaryHtml(yearStats, filterEntries({year:y}), 'monthly', {accountsHtml: (()=>{ const now = new Date(); const last = (y === now.getFullYear()) ? now.getMonth() : 11; const rs = []; for(let mm=0; mm<=last; mm++) rs.push(monthPeriod(y, mm)); return reportBalanceHtml({label: String(y), start: `${y}-01-01`, end: lastDayOfYearStr(y)}, rs, 'Month by month'); })()})}</div>
-          <div class="report-section"><h3><span class="idx">2</span>Statistics by month</h3>${combinedTableHtml(rows, 'Year total')}</div>
-          <div class="report-section"><h3><span class="idx">3</span>By category (full year)</h3>
-            ${categoryTableHtml(yearStats.expenseByCat, 'Expense category', {share:true}) || '<p style="font-size:13px;color:var(--ink-soft);">No expenses recorded.</p>'}
-            ${categoryTableHtml(yearStats.incomeByCat, 'Income category', {share:true})}
-          </div>
-          ${billsYearSummaryHtml(y, true, '4')}
-          ${reportType === 'combined' ? activityYearReportHtml(y) : ''}
-          ${reportFoot(genDate, periodRateLabel(yearStats))}
-        </div>
-      `;
+      html = documentHtml({ title: 'Annual Financial Report', period: `Year ${y}`, count: yearStats.count, genDate, asOfDate: yearPeriod(y).end, rateLabel: periodRateLabel(yearStats), bal },
+        section('Year summary', summaryHtml(yearStats, list, bal, monthsAxis(y, months), soFar.map(m => monthPeriod(y, m)), 'Month by month'))
+        + section('Statistics by month', comparisonTableHtml(rows, 'Year total'))
+        + section('By category (full year)', categoriesHtml(yearStats))
+        + billsYearSummaryHtml(y, true)
+        + (reportType === 'combined' ? activityYearReportHtml(y) : ''));
     } else {
       const allStats = computeStats(state.entries);
       const years = Array.from(new Set(state.entries.map(e=> new Date(e.date+'T00:00:00').getFullYear()))).sort();
       const rows = years.map(y => ({label:String(y), s: computeStats(filterEntries({year:y}))}));
+      const bal = periodBalance(ALL_TIME);
       lastReportName = 'accounting-all-time';
-      html = `
-        <div class="report-doc">
-          ${reportHead('All-Time Financial Report', 'Full history', allStats.count, genDate, undefined, periodRateLabel(allStats))}
-          <div class="report-section"><h3><span class="idx">1</span>Overall summary</h3>${reportSummaryHtml(allStats, state.entries, 'yearly', {accountsHtml: reportBalanceHtml({label:'all time', start:null, end:'9999-12-31'}, years.map(yearPeriod), 'Year by year')})}</div>
-          ${years.length ? `<div class="report-section"><h3><span class="idx">2</span>Statistics by year</h3>${combinedTableHtml(rows, 'Grand total')}</div>` : ''}
-          <div class="report-section"><h3><span class="idx">3</span>By category (all time)</h3>
-            ${categoryTableHtml(allStats.expenseByCat, 'Expense category', {share:true}) || '<p style="font-size:13px;color:var(--ink-soft);">No expenses recorded.</p>'}
-            ${categoryTableHtml(allStats.incomeByCat, 'Income category', {share:true})}
-          </div>
-          ${billsCurrentStatusHtml(true, '4')}
-          ${reportFoot(genDate, periodRateLabel(allStats))}
-        </div>
-      `;
+      html = documentHtml({ title: 'All-Time Financial Report', period: 'Full history', count: allStats.count, genDate, rateLabel: periodRateLabel(allStats), bal },
+        section('Overall summary', summaryHtml(allStats, state.entries, bal, yearsAxis(years), years.map(yearPeriod), 'Year by year'))
+        + (years.length ? section('Statistics by year', comparisonTableHtml(rows, 'Grand total')) : '')
+        + section('By category (all time)', categoriesHtml(allStats))
+        + billsCurrentStatusHtml(true));
     }
 
     $('reportOutput').innerHTML = html;
-      tagShortReportTables();
+    tagShortReportTables();
     $('reportOutput').style.display = 'block';
     $('btn-print').style.display = 'inline-flex';
     $('btn-pdf').style.display = 'inline-flex';

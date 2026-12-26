@@ -173,16 +173,16 @@ export function categoryTableHtml(byCat, title, opts){
     if(!(totals.rel > 0) || !(v > 0)) return '<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-bar"></span><span class="rpt-share-pct">—</span></div></td>';
     const p = v / totals.rel * 100;
     const label = p > 0 && p < 1 ? '<1%' : Math.round(p) + '%';
-    return `<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-bar"><i style="width:${Math.max(2, Math.min(100, p)).toFixed(1)}%"></i></span><span class="rpt-share-pct">${label}</span></div></td>`;
+    return `<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-bar"><i style="width:${Math.max(2, Math.min(100, p)).toFixed(1)}%"></i></span><span class="rpt-share-pct"><bdi dir="ltr">${label}</bdi></span></div></td>`;
   };
   const rows = sorted
     .map(c => `<tr><td data-saved>${escapeHtml(c)}</td><td class="num">${fmtUSD(byCat[c].USD)}</td><td class="num">${fmtLBP(byCat[c].LBP)}</td>${showShare ? shareCell(byCat[c].relUSD) : ''}</tr>`)
     .join('');
   return `
-    <table class="report-table">
+    <table class="report-table cat-table">
       <thead><tr><th>${title}</th><th class="num">USD</th><th class="num">LBP</th>${showShare ? '<th class="rpt-share-h">Share</th>' : ''}</tr></thead>
       <tbody>${rows}
-        <tr class="total-row"><td>Total</td><td class="num">${fmtUSD(totals.USD)}</td><td class="num">${fmtLBP(totals.LBP)}</td>${showShare ? '<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-pct" style="margin-left:auto;">100%</span></div></td>' : ''}</tr>
+        <tr class="total-row"><td>Total</td><td class="num">${fmtUSD(totals.USD)}</td><td class="num">${fmtLBP(totals.LBP)}</td>${showShare ? '<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-pct">100%</span></div></td>' : ''}</tr>
       </tbody>
     </table>
   `;
