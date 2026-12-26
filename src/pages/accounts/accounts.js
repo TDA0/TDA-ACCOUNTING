@@ -1,9 +1,10 @@
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
-import { ACCOUNT_TYPES, accountTypeIcon, accountTypeLabel } from '../../state.js';
+import { ACCOUNTS_KEY, ACCOUNT_TYPES, accountTypeIcon, accountTypeLabel } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
+import { addRecord, onPress } from '../../services/add-record.js';
 import { saveAccounts } from '../../services/records.js';
 import { computeAccountBalance, fmtByCurrency } from '../bills/bills.js';
 import { populateAccountsSelect } from '../entry/entry-form.js';
@@ -134,18 +135,14 @@ async function deleteAccount(id){
 }
 
 export function setupAccounts() {
-  $('acct-add-btn').addEventListener('click', async ()=>{
+  onPress('acct-add-btn', async ()=>{
     const name = $('acct-new-name').value.trim();
     const type = $('acct-new-type').value;
     const currency = $('acct-new-currency').value;
     const startingRaw = rawAmountNumber($('acct-new-balance').value);
     const startingBalance = isNaN(startingRaw) ? 0 : startingRaw;
     if(!name){ toast('Enter an account name', true); return; }
-    state.accounts.push({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
-      name, type, currency, startingBalance
-    });
-    const ok = await saveAccounts('Account added');
+    const ok = await addRecord('account', ACCOUNTS_KEY, v => v.list, { name, type, currency, startingBalance }, ()=> saveAccounts('Account added'));
     if(ok){
       $('acct-new-name').value = '';
       $('acct-new-balance').value = '';
