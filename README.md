@@ -55,7 +55,7 @@ supabase/           server function and database changes
 tests/                see tests/README.md
 ```
 
-`index.html` stays short: a page's HTML belongs in its folder under `src/pages/`. Inside a page folder, each file covers one part of the page. `bills.js` is the list and `bill-form.js` the form, for example. `npm run lint` fails when a code file grows past 320 lines, or when `domain/`, `utils/` or `components/` imports from a page.
+`index.html` stays short: a page's HTML belongs in its folder under `src/pages/`. Inside a page folder, each file covers one part of the page. `bills.js` is the list and `bill-form.js` the form, for example. `npm run lint` fails when a code file grows past 350 lines, or when `domain/`, `utils/` or `components/` imports from a page.
 
 `src/styles/index.css` lists the style files in the order they apply.
 

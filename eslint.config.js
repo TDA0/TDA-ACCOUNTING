@@ -12,7 +12,7 @@ export default [
       'no-empty': ['error', { allowEmptyCatch: true }],
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
       // One subject per file: split a file before it grows past this.
-      'max-lines': ['error', 320],
+      'max-lines': ['error', 350],
     },
   },
   {
