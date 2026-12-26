@@ -1,5 +1,10 @@
 
 export const $ = (id) => document.getElementById(id);
+/* Changes a button's words and keeps its icon. */
+export function setButtonText(button, text){
+  const svg = button.querySelector('svg');
+  button.replaceChildren(...(svg ? [svg] : []), text);
+}
 // Local calendar date (YYYY-MM-DD). toISOString() is UTC, which returns the
 // wrong day for anyone east/west of UTC around midnight (e.g. Lebanon, UTC+2/+3),
 // so every "today"/local-date calculation goes through these instead.

@@ -1,3 +1,5 @@
+import { closeModal, openModal } from '../../components/dialogs.js';
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
@@ -15,7 +17,7 @@ function openBulkActivityModal(){
   $('bulk-note-toggle').textContent = '+ Add a note';
   $('bulk-apply-mode').value = 'add';
   renderBulkActivityOptions();
-  $('modal-bulk-activity').classList.add('open');
+  openModal('modal-bulk-activity');
 }
 function renderBulkActivityOptions(){
   $('bulk-activity-list').innerHTML = enabledActivityTypes().map(t => `
@@ -23,9 +25,9 @@ function renderBulkActivityOptions(){
       <input type="checkbox" ${state.bulkModalSelected.includes(t.id) ? 'checked' : ''}>
       <span class="ic-badge" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</span>
       <span class="nm">${escapeHtml(t.name)}</span>
-      <span class="ck">✔️</span>
+      <span class="ck">${icon('check')}</span>
     </label>
-  `).join('') || '<p style="font-size:13px;color:var(--muted);">Add an activity type first.</p>';
+  `).join('') || '<p class="hint">Add an activity type first.</p>';
   $('bulk-activity-list').querySelectorAll('.day-activity-opt').forEach(opt=>{
     opt.addEventListener('click', (ev)=>{
       ev.preventDefault();
@@ -74,7 +76,7 @@ export function setupDayDialogs() {
     });
     const ok = await saveActivityRecords(`Applied to ${dates.length} day${dates.length===1?'':'s'}`);
     if(ok){
-      $('modal-bulk-activity').classList.remove('open');
+      closeModal('modal-bulk-activity');
       bulkSelectedDates.clear();
       updateBulkBar();
       renderActivityCalendar();
@@ -88,15 +90,15 @@ export function setupDayDialogs() {
     dates.forEach(dateStr=> delete state.activityRecords[dateStr]);
     const ok = await saveActivityRecords(`Cleared ${dates.length} day${dates.length===1?'':'s'}`);
     if(ok){
-      $('modal-bulk-activity').classList.remove('open');
+      closeModal('modal-bulk-activity');
       bulkSelectedDates.clear();
       updateBulkBar();
       renderActivityCalendar();
       renderActivityStats();
     }
   });
-  $('modal-bulk-activity-close').addEventListener('click', ()=> $('modal-bulk-activity').classList.remove('open'));
-  $('modal-bulk-activity').addEventListener('click', (ev)=>{ if(ev.target.id === 'modal-bulk-activity') $('modal-bulk-activity').classList.remove('open'); });
+  $('modal-bulk-activity-close').addEventListener('click', ()=> closeModal('modal-bulk-activity'));
+  $('modal-bulk-activity').addEventListener('click', (ev)=>{ if(ev.target.id === 'modal-bulk-activity') closeModal('modal-bulk-activity'); });
 
   $('actcal-prev').addEventListener('click', ()=>{
     actCalState.month -= 1;

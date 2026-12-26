@@ -1,3 +1,4 @@
+import { icon } from '../icons/icons.js';
 import { state } from '../state.js';
 import { myProfile } from '../state.js';
 import { $ } from '../utils/format.js';
@@ -9,7 +10,7 @@ export function renderNotifyBell(){
   const btn = $('btn-notify-optin');
   if(!btn) return;
   const on = !!myProfile.notifyOptIn;
-  btn.textContent = on ? '🔔' : '🔕';
+  btn.innerHTML = icon(on ? 'bell' : 'bellOff');
   btn.classList.toggle('on', on);
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   const tt = $('notify-optin-title'), hh = $('notify-optin-hint');

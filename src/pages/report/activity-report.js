@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { MONTH_NAMES } from '../../state.js';
 import { $ } from '../../utils/format.js';
@@ -40,8 +41,8 @@ function activitySummaryGridHtml(y, m){
     <div class="actcal-summary-grid">
       ${state.activityTypes.map(t => `
         <div class="stat-box" style="border-left-color:${safeColor(t.color)};">
-          <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);font-weight:700;margin-bottom:4px;">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
-          <div style="font-family:'Space Mono',monospace;font-weight:700;font-size:17px;color:var(--forest);">${stats[t.id]||0}</div>
+          <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;color:var(--ink-soft);font-weight:700;margin-bottom:4px;">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
+          <div style="font-weight:700;font-size:17px;color:var(--sheet-brand);">${stats[t.id]||0}</div>
         </div>
       `).join('')}
     </div>
@@ -69,7 +70,7 @@ function printableActivityCalendarHtml(y, m){
     // the interactive calendar — instead of being listed as if it were
     // another activity. The text itself still prints inline below the
     // activity chips, since a printed page can't show hover tooltips.
-    const noteBadge = rec && rec.note ? `<span class="pd-note-badge" title="${escapeHtml(rec.note)}">📝</span>` : '';
+    const noteBadge = rec && rec.note ? `<span class="pd-note-badge" title="${escapeHtml(rec.note)}">${icon('note')}</span>` : '';
     const noteHtml = rec && rec.note ? `<div class="pdnote">${escapeHtml(rec.note)}</div>` : '';
     cellArr.push(`<td><div class="pdn">${day}</div>${noteBadge}<div class="pdacts">${chips}${noteHtml}</div></td>`);
   }
@@ -98,7 +99,6 @@ export function activityYearReportHtml(y){
   const rows = state.activityTypes.map(t => ({
     t, months: Array.from({length:12}, (_,m)=> countActivityInstances(t.id, {year:y, month:m}))
   }));
-  const yearTotals = activityMonthSummary(y, undefined);
   const table = `
     <table class="report-table">
       <thead><tr><th>Activity</th>${MONTH_NAMES.map(n=>`<th style="text-align:right;">${n.slice(0,3)}</th>`).join('')}<th style="text-align:right;">Year</th></tr></thead>

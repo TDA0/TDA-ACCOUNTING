@@ -1,0 +1,28 @@
+<div class="modal-overlay" id="modal-onboarding">
+  <div aria-labelledby="onboarding-title" aria-modal="true" class="modal-box modal-box-wide" role="dialog" tabindex="-1">
+    <h2 id="onboarding-title">Welcome! Set up your profile</h2>
+    <p class="modal-sub">
+      Pick a username and add a profile photo to get started — this only takes a moment, and it's required once before you can continue.
+    </p>
+    <div class="avatar-row">
+      <div class="avatar-circle" id="onboarding-avatar-circle">?</div>
+      <div class="avatar-actions">
+        <label class="btn small quiet" for="onboarding-avatar-input"><svg data-icon="camera"></svg>Choose photo</label>
+        <input
+          accept="image/*,.png,.jpg,.jpeg,.gif,.webp,.bmp,.heic,.heif,.avif,.svg"
+          class="visually-hidden"
+          id="onboarding-avatar-input"
+          type="file"
+        />
+      </div>
+    </div>
+    <div class="field">
+      <label for="onboarding-username">Username</label>
+      <input id="onboarding-username" maxlength="30" placeholder="Pick a username" type="text" />
+    </div>
+    <div id="onboarding-error"></div>
+    <div class="btn-row">
+      <button class="btn primary" disabled="" id="onboarding-continue">Continue</button>
+    </div>
+  </div>
+</div>

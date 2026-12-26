@@ -29,15 +29,15 @@ export function initDefaultRateCard(){
     renderConverter();
     renderFooterStats();
     $('default-rate-input').value = '';
-    statusEl.style.color = 'var(--green-ok)';
-    statusEl.textContent = '✅ Default rate updated.';
+    statusEl.dataset.tone = 'good';
+    statusEl.textContent = 'Default rate updated.';
     toast('Default exchange rate updated');
   });
   $('default-rate-live').addEventListener('click', async ()=>{
     const btn = $('default-rate-live');
     const statusEl = $('default-rate-status');
     btn.disabled = true;
-    statusEl.style.color = 'var(--muted)';
+    statusEl.dataset.tone = 'muted';
     statusEl.textContent = 'Fetching live rate…';
     try{
       const data = await fetchJsonRobust('https://open.er-api.com/v6/latest/USD');
@@ -50,12 +50,12 @@ export function initDefaultRateCard(){
       renderConverter();
       renderFooterStats();
       const stamp = data.time_last_update_utc ? ' (' + data.time_last_update_utc + ')' : '';
-      statusEl.style.color = 'var(--green-ok)';
-      statusEl.textContent = `✅ Set default to 1 USD = ${Math.round(rate).toLocaleString('en-US')} LBP${stamp}`;
+      statusEl.dataset.tone = 'good';
+      statusEl.textContent = `Set default to 1 USD = ${Math.round(rate).toLocaleString('en-US')} LBP${stamp}`;
       toast('Default exchange rate updated');
     }catch(e){
-      statusEl.style.color = 'var(--brick)';
-      statusEl.textContent = '⚠️ ' + ((e && e.message) || 'Could not fetch a live rate') + ' — check your connection, or enter one manually.';
+      statusEl.dataset.tone = 'bad';
+      statusEl.textContent = '' + ((e && e.message) || 'Could not fetch a live rate') + ' — check your connection, or enter one manually.';
     }finally{
       btn.disabled = false;
     }

@@ -1,6 +1,8 @@
+import { jumpToForm, showPage } from '../../layout/navigation.js';
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { FREQ_LABEL } from '../../state.js';
-import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
+import { $, fmtLBP, fmtUSD, todayISO, setButtonText } from '../../utils/format.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { saveEntries, saveRecurring } from '../../services/records.js';
@@ -90,7 +92,7 @@ export async function processRecurringTransactions(){
   });
 
   // The rules only move on once the entries they created are saved.
-  if(entriesChanged && !(await saveEntries('🔁 Recurring transactions added'))) return;
+  if(entriesChanged && !(await saveEntries('Recurring transactions added'))) return;
   if(rulesChanged) await saveRecurring();
 }
 
@@ -141,7 +143,7 @@ export function renderRecurringList(){
   const wrap = $('rec-list');
   if(!wrap) return;
   if(state.recurring.length === 0){
-    wrap.innerHTML = '<div class="empty">🔁 No recurring transactions yet. Add one above — salary, rent, internet, subscriptions, anything that repeats.</div>';
+    wrap.innerHTML = '<div class="empty">No recurring transactions yet. Add one above — salary, rent, internet, subscriptions, anything that repeats.</div>';
     return;
   }
   const acctName = (id) => { const a = state.accounts.find(x=>x.id===id); return a ? a.name : null; };
@@ -156,7 +158,7 @@ export function renderRecurringList(){
       : `<span class="lr-tag paused">paused</span>`;
     return `
     <div class="rec-item${r.active ? '' : ' is-paused'}" data-id="${escapeHtml(r.id)}">
-      <div class="rec-item-icon" aria-hidden="true">${r.type === 'expense' ? '📉' : '📈'}</div>
+      <div class="rec-item-icon ${r.type === 'expense' ? 'out' : 'in'}" aria-hidden="true">${icon(r.type === 'expense' ? 'out' : 'in')}</div>
       <div class="rec-item-main">
         <div class="rec-item-title-row">
           <span class="rec-item-name">${escapeHtml(r.name || r.category)}</span>
@@ -169,19 +171,19 @@ export function renderRecurringList(){
           <span class="dot">·</span>
           <span>${FREQ_LABEL[r.frequency] || escapeHtml(r.frequency)}</span>
           ${acct ? `<span class="dot">·</span><span>${escapeHtml(acct)}</span>` : ''}
-          ${recAccountMismatch(r) ? `<span class="rec-mismatch" style="color:var(--brick);">⚠️ Different currency, so new entries go to no account. Edit to choose another.</span>` : ''}
+          ${recAccountMismatch(r) ? `<span class="rec-mismatch">Different currency, so new entries go to no account. Edit to choose another.</span>` : ''}
           <span class="dot">·</span>
           <span class="next">${r.active ? 'Next ' + escapeHtml(r.nextDate) : 'Paused'}${r.endDate ? ' · Ends ' + escapeHtml(r.endDate) : ''}</span>
         </div>
       </div>
       <div class="rec-item-actions">
         ${isOpen ? `
-          <button class="btn ghost-teal small rec-toggle-active">${r.active ? '⏸️ Pause' : '▶️ Resume'}</button>
-          <button class="btn ghost-teal small rec-edit">✏️ Edit</button>
-          <button class="btn ghost small rec-del">🗑️ Delete</button>
-          <button class="btn icon subtle rec-close" title="Close">✖</button>
+          <button class="btn quiet small rec-toggle-active">${r.active ? 'Pause' : 'Resume'}</button>
+          <button class="btn quiet small rec-edit">Edit</button>
+          <button class="btn danger-quiet small rec-del">Delete</button>
+          <button aria-label="Close" class="btn icon quiet rec-close" title="Close">${icon('close')}</button>
         ` : `
-          <button class="btn icon subtle rec-open" title="Manage">✏️</button>
+          <button aria-label="Manage" class="btn icon quiet rec-open" title="Manage">${icon('edit')}</button>
         `}
       </div>
     </div>
@@ -203,9 +205,9 @@ export function renderRecurringList(){
       const btn = ev.currentTarget;
       if(btn.dataset.confirm !== '1'){
         btn.dataset.confirm = '1';
-        btn.textContent = '⚠️ Confirm?';
+        btn.textContent = 'Confirm?';
         btn.classList.add('confirming');
-        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = '🗑️ Delete'; btn.classList.remove('confirming'); } }, 2500);
+        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
       } else {
         state.expandedRecurringId = null;
         deleteRecurring(id);
@@ -237,8 +239,8 @@ async function deleteRecurring(id){
 
 function startRecurringEdit(rule){
   state.editingRecurringId = rule.id;
-  $('rec-form-title').textContent = '✏️ Edit recurring transaction';
-  $('btn-rec-add').textContent = '💾 Update recurring transaction';
+  $('rec-form-title').textContent = 'Edit recurring transaction';
+  setButtonText($('btn-rec-add'), 'Update recurring transaction');
   $('btn-rec-cancel-edit').style.display = 'inline-block';
   $('rec-name').value = rule.name || '';
   setRecType(rule.type);
@@ -251,15 +253,14 @@ function startRecurringEdit(rule){
   $('rec-end').value = rule.endDate || '';
   state.expandedRecurringId = null;
   renderRecurringList();
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab==='recurring'));
-  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-recurring'));
-  window.scrollTo({top:0, behavior:'smooth'});
+  showPage('recurring');
+  jumpToForm('rec-form-title', 'rec-name');
 }
 
 function resetRecurringForm(){
   state.editingRecurringId = null;
-  $('rec-form-title').textContent = '🔁 New recurring transaction';
-  $('btn-rec-add').textContent = '➕ Add recurring transaction';
+  $('rec-form-title').textContent = 'New recurring transaction';
+  setButtonText($('btn-rec-add'), 'Add recurring transaction');
   $('btn-rec-cancel-edit').style.display = 'none';
   $('rec-name').value = '';
   $('rec-amount').value = '';

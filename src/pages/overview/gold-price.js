@@ -20,8 +20,8 @@ function renderGoldCard(price){
   const statusEl = $('gold-card-status');
   if(!ozUsdEl) return;
   if(!price || price <= 0){
-    statusEl.textContent = '⚠️ Couldn\'t fetch — check your connection';
-    statusEl.style.color = 'var(--brick)';
+    statusEl.textContent = 'Couldn\'t fetch — check your connection';
+    statusEl.dataset.tone = 'bad';
     return;
   }
   const ozLbp = price * state.currentExchangeRate;
@@ -37,7 +37,7 @@ function renderGoldCard(price){
   });
   const now = new Date();
   statusEl.textContent = 'Updated ' + now.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'}) + ' · rate 1$ = ' + Math.round(state.currentExchangeRate).toLocaleString('en-US') + ' LBP';
-  statusEl.style.color = 'var(--muted)';
+  statusEl.dataset.tone = 'muted';
 }
 async function fetchOverviewGoldPrice(){
   const valEl = $('ov-kpi-gold');
@@ -63,7 +63,7 @@ async function fetchOverviewGoldPrice(){
     subEl.textContent = 'Updated ' + now.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'}) +
       (data.stale ? ' (last known)' : '') +
       ' · 1g ≈ ' + fmtUSD(perGramUSD) + ' · ' + Math.round(perGramLBP).toLocaleString('en-US') + ' LBP';
-    subEl.style.color = 'var(--muted)';
+    subEl.dataset.tone = 'muted';
     renderGoldCard(price);
     renderGoldFuelCalc();
   }catch(e){
@@ -72,13 +72,13 @@ async function fetchOverviewGoldPrice(){
     // than a dash, as long as it's clearly labeled as not fresh.
     if(lastGoldPriceUSD){
       valEl.textContent = fmtUSD(lastGoldPriceUSD) + ' / oz';
-      subEl.textContent = '⚠️ Using last known price — ' + ((e && e.message) || "couldn't refresh");
+      subEl.textContent = 'Using last known price — ' + ((e && e.message) || "couldn't refresh");
       renderGoldCard(lastGoldPriceUSD);
     } else {
-      subEl.textContent = '⚠️ ' + ((e && e.message) || "Couldn't fetch — check your connection");
+      subEl.textContent = '' + ((e && e.message) || "Couldn't fetch — check your connection");
       renderGoldCard(null);
     }
-    subEl.style.color = 'var(--brick)';
+    subEl.dataset.tone = 'bad';
     renderGoldFuelCalc();
   }finally{
     if(btn) btn.classList.remove('spinning');

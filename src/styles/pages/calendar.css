@@ -1,0 +1,413 @@
+/* Activity calendar, and the calendar of totals on the Statistics page */
+.cal-nav-btn,
+.pdf-nav-btn,
+.pdf-zoom-btn {
+  width: var(--control);
+  height: var(--control);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+}
+.cal-nav-btn:hover,
+.pdf-nav-btn:hover:not(:disabled),
+.pdf-zoom-btn:hover {
+  background: var(--surface-sunken);
+}
+.pdf-nav-btn:disabled {
+  opacity: 0.4;
+}
+.cal-title {
+  min-width: 9.5rem;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-align: center;
+}
+.actcal-controls,
+.actcal-bulk-bar,
+.cal-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.actcal-nav,
+.cal-toolbar {
+  display: flex;
+  align-items: center;
+}
+.actcal-nav {
+  margin-inline-start: calc(-1 * var(--s3));
+}
+.cal-toolbar {
+  justify-content: center;
+}
+.actcal-bulk-bar {
+  padding: var(--s3);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.actcal-grid,
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-block-start: 1px solid var(--line);
+  border-inline-start: 1px solid var(--line);
+}
+.actcal-weekday,
+.cal-weekday,
+.actcal-cell,
+.cal-cell {
+  border-block-end: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
+}
+.actcal-weekday,
+.cal-weekday {
+  padding: var(--s2) 2px;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.actcal-cell,
+.cal-cell {
+  position: relative;
+  min-height: clamp(64px, 9vw, 96px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: 6px;
+  font-size: var(--text-sm);
+}
+.actcal-cell.empty,
+.cal-cell.empty {
+  background: var(--surface-sunken);
+}
+.actcal-cell:not(.empty),
+.cal-cell.has-data,
+.cal-month-cell.has-data {
+  cursor: pointer;
+}
+.actcal-cell:not(.empty):hover,
+.cal-cell.has-data:hover,
+.cal-month-cell.has-data:hover {
+  background: var(--surface-hover);
+}
+.actcal-cell:focus-visible,
+.cal-cell:focus-visible {
+  outline-offset: -3px;
+}
+.acn,
+.cn {
+  align-self: flex-start;
+  min-width: 26px;
+  border-radius: var(--radius-full);
+  line-height: 24px;
+  text-align: center;
+}
+.actcal-cell.today .acn,
+.cal-cell.today .cn {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.actcal-cell.bulk-selected {
+  background: var(--in-soft);
+}
+.bulk-check {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  display: none;
+  color: var(--in);
+}
+.bulk-selected .bulk-check {
+  display: block;
+}
+.bulk-check .icon,
+.actcal-note-badge .icon {
+  width: 16px;
+  height: 16px;
+}
+.actcal-note-badge {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 6px;
+  color: var(--ink-soft);
+  line-height: 0;
+}
+.bulk-selected .actcal-note-badge {
+  display: none;
+}
+.acdots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.actchip {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+.actchip-wrap {
+  position: relative;
+}
+.actchip-count {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-end: -5px;
+  min-width: 14px;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.625rem;
+  line-height: 14px;
+  text-align: center;
+}
+.acmore {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.cv,
+.cmv {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pos {
+  color: var(--in);
+}
+.neg {
+  color: var(--out);
+}
+.cal-cell.selected,
+.cal-month-cell.selected {
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.cal-month-grid {
+  display: grid;
+  gap: var(--s2);
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+.cal-month-cell {
+  min-height: 72px;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.cal-month-cell.current {
+  border-color: var(--accent);
+}
+.cmn {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.cal-day-detail,
+.cal-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: var(--control);
+}
+.cal-day-detail {
+  padding-inline: var(--s4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.cdd-label,
+.cdd-meta {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.cdd-date {
+  font-weight: 500;
+}
+.cdd-amt,
+.cal-total-row {
+  font-weight: 600;
+}
+
+/* Marking a day */
+.day-activity-list {
+  display: grid;
+  gap: var(--s2);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.day-activity-opt {
+  position: relative;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.day-activity-opt input[type='checkbox']:not(.switch) {
+  position: absolute;
+  opacity: 0;
+}
+.day-activity-opt.checked {
+  border-color: var(--brand);
+  background: var(--in-soft);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.day-activity-opt:has(input:focus-visible) {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.day-activity-opt .nm {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.day-activity-opt .ck {
+  visibility: hidden;
+  color: var(--brand);
+  line-height: 0;
+}
+.day-activity-opt.checked .ck {
+  visibility: visible;
+}
+.ic-badge,
+.acttype-swatch {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.acttype-row.disabled .acttype-swatch,
+.acttype-row.disabled .acttype-name {
+  opacity: 0.5;
+}
+.acttype-edit-form {
+  flex: 1;
+  display: grid;
+  gap: var(--s3);
+}
+.acttype-edit-form .field-row,
+.acttype-fields {
+  grid-template-columns: 76px minmax(0, 1fr) 76px;
+}
+.acttype-actions {
+  display: flex;
+  gap: var(--s2);
+}
+.acttype-actions button {
+  min-width: var(--control);
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  padding-inline: var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.acttype-actions button:hover {
+  background: var(--surface-hover);
+}
+.acttype-actions button .icon {
+  width: 18px;
+}
+.acttype-actions .acttype-delete {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.acttype-actions .acttype-toggle {
+  min-width: 56px;
+}
+.tracker-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.tracker-divider::before,
+.tracker-divider::after {
+  content: '';
+  flex: 1;
+  border-block-start: 1px solid var(--line);
+}
+.tracker-add-section,
+.budget-add-section {
+  display: grid;
+  gap: var(--s3);
+  padding-block-start: var(--s4);
+  border-block-start: 1px solid var(--line);
+}
+h3 {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.icsprev-list {
+  display: grid;
+  gap: var(--s2);
+}
+.icsprev-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 150px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+}
+.icsprev-row:not(:has(.icsprev-check)) {
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto;
+}
+.icsprev-row.rejected input:not([type='checkbox']) {
+  opacity: 0.55;
+}
+.icsprev-del,
+.jth-row button {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+}
+.icsprev-del:hover,
+.jth-row button:hover {
+  background: var(--surface-sunken);
+}
+@media (max-width: 599px) {
+  .icsprev-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .icsprev-row:not(:has(.icsprev-check)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .icsprev-row .icsprev-name {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .actcal-cell,
+  .cal-cell {
+    padding: 3px;
+  }
+  .actchip {
+    width: 20px;
+    height: 20px;
+    font-size: 0.6875rem;
+  }
+  .cv {
+    font-size: 0.6875rem;
+  }
+}

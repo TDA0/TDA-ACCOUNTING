@@ -344,9 +344,8 @@ test('an older rule with a mismatched account is kept, and its new entries use n
   assert.deepEqual(first, past);
   assert.ok(added.length >= 1);
   assert.ok(added.every((e) => e.accountId === null));
-  const [{ nextDate, ...kept }] = await stored(page, 'recurring');
-  const { nextDate: _, ...original } = old;
-  assert.deepEqual(kept, original);
+  const [kept] = await stored(page, 'recurring');
+  assert.deepEqual({ ...kept, nextDate: old.nextDate }, old);
   // Only the entry recorded before still counts against the account.
   assert.deepEqual(await accountBalances(page), { lbp1: 499900 });
   await tab(page, 'recurring');

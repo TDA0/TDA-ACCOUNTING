@@ -64,12 +64,12 @@ export function renderStats(){
   const curr = statsCurrency;
   const s = computeStats(list);
   const prevS = computeStats(prevList);
-  let html = `<h3 style="font-family:'Fraunces',serif;color:var(--forest);margin:4px 0 14px;">${label} &nbsp;<span style="font-size:12px;color:var(--muted);font-family:'Space Mono',monospace;">(${s.count} entries)</span></h3>`;
+  let html = `<h3>${label} &nbsp;<span class="val-note">(${s.count} entries)</span></h3>`;
   html += statBoxesHtml(s);
   if(s.count){
     html += extraInsightsHtml(s, prevS, daysInPeriod, list, curr, {periodStart, periodEnd, yoyS});
     html += `
-      <h4 style="font-family:'Fraunces',serif;color:var(--forest);font-size:14px;margin:16px 0 8px;">🍩 Where it went</h4>
+      <h4>Where it went</h4>
       <div class="donut-row">
         <div class="donut-col">
           <h4>Expenses by category</h4>
@@ -81,13 +81,13 @@ export function renderStats(){
         </div>
       </div>
     `;
-    html += categoryBarsHtml(s.expenseByCat, '📊 Expense breakdown', curr);
+    html += categoryBarsHtml(s.expenseByCat, 'Expense breakdown', curr);
     html += categoryTableHtml(s.expenseByCat, 'Expense category');
     html += categoryTableHtml(s.incomeByCat, 'Income category');
     const expByAcctNamed = byAccountToNamed(s.expenseByAccount);
     if(Object.keys(expByAcctNamed).length){
       html += `
-        <h4 style="font-family:'Fraunces',serif;color:var(--forest);font-size:14px;margin:16px 0 8px;">🏦 Spending by account</h4>
+        <h4>Spending by account</h4>
         <div class="donut-row">
           <div class="donut-col">
             ${donutChartHtml(expByAcctNamed, {centerLabel:'spent', emptyText:'No expenses in this period.', curr})}
@@ -115,18 +115,18 @@ function monthlyBreakdownTableHtml(year){
     const inc = ms.incomeUSD + ms.salaryUSD;
     const incLbp = ms.incomeLBP + ms.salaryLBP;
     return `<tr>
-      <td style="white-space:nowrap;">${name.slice(0,3)}</td>
-      <td style="text-align:right;">${fmtUSD(inc)}<br><span style="color:var(--muted);font-size:10.5px;">${fmtLBP(incLbp)}</span></td>
-      <td style="text-align:right;">${fmtUSD(ms.expenseUSD)}<br><span style="color:var(--muted);font-size:10.5px;">${fmtLBP(ms.expenseLBP)}</span></td>
-      <td style="text-align:right;">${fmtUSD(ms.transferNetUSD)}<br><span style="color:var(--muted);font-size:10.5px;">${fmtLBP(ms.transferNetLBP)}</span></td>
-      <td style="text-align:right;font-weight:700;">${fmtUSD(ms.netUSD)}<br><span style="color:var(--muted);font-size:10.5px;font-weight:500;">${fmtLBP(ms.netLBP)}</span></td>
+      <td>${name.slice(0,3)}</td>
+      <td class="num">${fmtUSD(inc)}<br><span class="val-note">${fmtLBP(incLbp)}</span></td>
+      <td class="num">${fmtUSD(ms.expenseUSD)}<br><span class="val-note">${fmtLBP(ms.expenseLBP)}</span></td>
+      <td class="num">${fmtUSD(ms.transferNetUSD)}<br><span class="val-note">${fmtLBP(ms.transferNetLBP)}</span></td>
+      <td class="num strong">${fmtUSD(ms.netUSD)}<br><span class="val-note">${fmtLBP(ms.netLBP)}</span></td>
     </tr>`;
   }).join('');
   return `
-    <h4 style="font-family:'Fraunces',serif;color:var(--forest);font-size:14px;margin:16px 0 8px;">📋 Month-by-month — ${year}</h4>
-    <div style="overflow-x:auto;max-width:100%;">
+    <h4>Month-by-month — ${year}</h4>
+    <div class="table-scroll">
     <table class="report-table">
-      <thead><tr><th>Month</th><th style="text-align:right;">Income</th><th style="text-align:right;">Expenses</th><th style="text-align:right;">Transfers</th><th style="text-align:right;">Net</th></tr></thead>
+      <thead><tr><th>Month</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Transfers</th><th class="num">Net</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     </div>
@@ -211,14 +211,14 @@ function renderMonthOverMonth(curr){
     <div class="stat-grid">
       <div class="stat-box expense">
         <div class="lbl">${MONTH_NAMES[m]} expenses</div>
-        <div class="val">${fmt(curExp)}<br><span style="font-size:11.5px;color:var(--muted);font-weight:500;">vs ${fmt(prevExp)} in ${MONTH_NAMES[prevM]}</span></div>
+        <div class="val">${fmt(curExp)}<br><span class="val-note">vs ${fmt(prevExp)} in ${MONTH_NAMES[prevM]}</span></div>
       </div>
-      <div class="stat-box"><div class="lbl">Change in spending</div><div class="val" style="font-size:16px;">${pctChangeHtml(curExp, prevExp)}</div></div>
+      <div class="stat-box"><div class="lbl">Change in spending</div><div class="val">${pctChangeHtml(curExp, prevExp)}</div></div>
       <div class="stat-box income">
         <div class="lbl">${MONTH_NAMES[m]} income</div>
-        <div class="val">${fmt(curInc)}<br><span style="font-size:11.5px;color:var(--muted);font-weight:500;">vs ${fmt(prevInc)} in ${MONTH_NAMES[prevM]}</span></div>
+        <div class="val">${fmt(curInc)}<br><span class="val-note">vs ${fmt(prevInc)} in ${MONTH_NAMES[prevM]}</span></div>
       </div>
-      <div class="stat-box"><div class="lbl">Change in income</div><div class="val" style="font-size:16px;">${pctChangeHtml(curInc, prevInc, true)}</div></div>
+      <div class="stat-box"><div class="lbl">Change in income</div><div class="val">${pctChangeHtml(curInc, prevInc, true)}</div></div>
     </div>
   `;
 }

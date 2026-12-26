@@ -1,7 +1,7 @@
 import { state } from '../../state.js';
 import { isSupabaseConfigured, supabaseClient } from '../../config.js';
 import { MONTH_NAMES } from '../../state.js';
-import { $, todayISO } from '../../utils/format.js';
+import { $, todayISO, setButtonText } from '../../utils/format.js';
 import { escapeHtml, formatAmountValue } from '../../utils/amount-input.js';
 import { csvEscape, entriesToCsv } from '../../backup/csv.js';
 import { downloadTextFile } from '../../backup/full-backup.js';
@@ -27,6 +27,7 @@ export async function checkAdminAccess(){
       state.isAdminUser = false;
     }
   }
+  $('nav-admin-tab').hidden = !state.isAdminUser;
   if(!state.isAdminUser && $('panel-admin').classList.contains('active')){
     document.querySelector('.tab-btn[data-tab="add"]').click();
   }
@@ -39,10 +40,10 @@ export async function checkAdminAccess(){
 }
 
 function adminBadgeHtml(u){
-  const adminTag = u.isAdmin ? '<span class="sync-badge admin">🛠️ Admin</span> ' : '';
+  const adminTag = u.isAdmin ? '<span class="sync-badge admin">Admin</span> ' : '';
   if(u.banned) return adminTag + '<span class="sync-badge banned"><span class="dot"></span>Banned</span>';
   if(u.email_confirmed_at === false || (u.email_confirmed_at === null && 'email_confirmed_at' in u)) {
-    return adminTag + '<span class="sync-badge" style="background:rgba(169,128,63,0.15);color:var(--brass);"><span class="dot"></span>Unconfirmed</span>';
+    return adminTag + '<span class="sync-badge pending"><span class="dot"></span>Unconfirmed</span>';
   }
   return adminTag + '<span class="sync-badge cloud"><span class="dot"></span>Active</span>';
 }
@@ -63,7 +64,7 @@ export function adminSummaryHtml(list){
   const mostActive = list.slice().sort((a,b)=>(b.entryCount||0)-(a.entryCount||0))[0];
   return `
     <div class="stat-box"><div class="lbl">Total accounts</div><div class="val">${total}</div></div>
-    <div class="stat-box income"><div class="lbl">🟢 Online now</div><div class="val">${onlineCount}${isSupabaseConfigured ? '' : '<br><span style="font-size:10px;color:var(--muted);font-weight:500;">needs cloud sync</span>'}</div></div>
+    <div class="stat-box income"><div class="lbl">Online now</div><div class="val">${onlineCount}${isSupabaseConfigured ? '' : '<br><span class="val-note">needs cloud sync</span>'}</div></div>
     <div class="stat-box"><div class="lbl">Active accounts</div><div class="val">${total - banned}</div></div>
     <div class="stat-box expense"><div class="lbl">Banned</div><div class="val">${banned}</div></div>
     <div class="stat-box"><div class="lbl">Unconfirmed email</div><div class="val">${unconfirmed}</div></div>
@@ -71,7 +72,7 @@ export function adminSummaryHtml(list){
     <div class="stat-box income"><div class="lbl">New this month</div><div class="val">${newMonth}</div></div>
     <div class="stat-box"><div class="lbl">Total entries (all users)</div><div class="val">${totalEntries}</div></div>
     <div class="stat-box"><div class="lbl">Avg entries / user</div><div class="val">${avgEntries}</div></div>
-    <div class="stat-box"><div class="lbl">Most active user</div><div class="val" style="font-size:13px;">${mostActive && mostActive.entryCount ? escapeHtml(mostActive.email||mostActive.id) + '<br><span style="font-size:11px;color:var(--muted);">'+(Number(mostActive.entryCount)||0)+' entries</span>' : '—'}</div></div>
+    <div class="stat-box"><div class="lbl">Most active user</div><div class="val">${mostActive && mostActive.entryCount ? escapeHtml(mostActive.email||mostActive.id) + '<br><span class="val-note">'+(Number(mostActive.entryCount)||0)+' entries</span>' : '—'}</div></div>
   `;
 }
 
@@ -86,7 +87,7 @@ function adminGrowthChartHtml(list){
   }).length);
   const max = Math.max(1, ...counts);
   return `
-    <div class="bars" style="height:110px;">
+    <div class="bars bars--px">
       ${months.map((d,i)=>{
         const h = Math.max(2, Math.round((counts[i]/max)*80));
         return `
@@ -144,7 +145,7 @@ export async function renderAdminUsers(serverQuery){
     state.adminUsersCache = (res && res.users) || [];
   } catch(e){
     if(my !== admReq) return;
-    wrap.innerHTML = `<div class="empty">⚠️ Couldn't load users: ${escapeHtml(e.message || String(e))}</div>`;
+    wrap.innerHTML = `<div class="empty">Couldn't load users: ${escapeHtml(e.message || String(e))}</div>`;
     $('admin-summary-grid').innerHTML = ''; $('admin-growth-chart').innerHTML = '';
     return;
   }
@@ -184,14 +185,14 @@ export function admPaint(){
         </div>
       </div>
       <div class="au-actions">
-        <button class="btn small brass admin-view-btn" type="button">Manage</button>
+        <button class="btn small primary admin-view-btn" type="button">Manage</button>
         <div class="adm-menu-wrap">
-          <button class="btn small subtle adm-menu-btn" type="button" aria-label="More actions" aria-haspopup="true">⋯</button>
+          <button class="btn small quiet adm-menu-btn" type="button" aria-label="More actions" aria-haspopup="true">⋯</button>
           <div class="adm-menu" hidden>
-            ${self ? '' : '<button type="button" class="admin-login-as-btn">🔓 Log in as user</button>'}
-            <button type="button" class="admin-reset-btn">🔑 Send reset link</button>
-            ${self ? '' : '<button type="button" class="admin-signout-btn">🚪 Sign out everywhere</button>'}
-            ${self ? '' : (u.banned ? '<button type="button" class="admin-unban-btn">✅ Unban user</button>' : '<button type="button" class="admin-ban-btn danger">⛔ Ban user…</button>')}
+            ${self ? '' : '<button type="button" class="admin-login-as-btn">Log in as user</button>'}
+            <button type="button" class="admin-reset-btn">Send reset link</button>
+            ${self ? '' : '<button type="button" class="admin-signout-btn">Sign out everywhere</button>'}
+            ${self ? '' : (u.banned ? '<button type="button" class="admin-unban-btn">Unban user</button>' : '<button type="button" class="admin-ban-btn danger">Ban user…</button>')}
           </div>
         </div>
       </div>
@@ -199,7 +200,7 @@ export function admPaint(){
   };
   const left = view.length - admShown;
   wrap.innerHTML = view.slice(0, admShown).map(row).join('') +
-    (left > 0 ? `<button type="button" class="btn subtle adm-more">Show ${Math.min(25,left)} more · ${left} remaining</button>` : '');
+    (left > 0 ? `<button type="button" class="btn quiet adm-more">Show ${Math.min(25,left)} more · ${left} remaining</button>` : '');
 }
 
 // Sends a password-reset email — the standard Supabase client call, no
@@ -218,7 +219,7 @@ async function sendAdminResetLink(u){
 
 export function resetAdminEntryForm(){
   state.adminEditingId = null;
-  $('admin-e-save').textContent = '➕ Add entry';
+  setButtonText($('admin-e-save'), 'Add entry');
   $('admin-e-cancel-edit').style.display = 'none';
   $('admin-e-date').value = todayISO();
   $('admin-e-type').value = 'expense';
@@ -233,18 +234,18 @@ let admModalReq = 0;
 export async function openAdminUserModal(u){
   const myReq = ++admModalReq;
   state.adminTargetUser = u;
-  $('admin-user-modal-title').textContent = '👤 ' + (u.email || u.id);
+  $('admin-user-modal-title').textContent = '' + (u.email || u.id);
   $('admin-user-modal-sub').textContent = `Joined ${u.created_at ? new Date(u.created_at).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}) : '—'} · ${u.banned ? 'Banned' : 'Active'}`;
   $('admin-user-meta').innerHTML = `
-    <div class="stat-box"><div class="lbl">Email</div><div class="val" style="font-size:13px;word-break:break-word;">${escapeHtml(u.email || '—')}</div></div>
-    <div class="stat-box"><div class="lbl">User ID</div><div class="val" style="font-size:11px;word-break:break-all;">${escapeHtml(u.id)}</div></div>
-    <div class="stat-box"><div class="lbl">Email confirmed</div><div class="val">${u.email_confirmed_at ? '✅ Yes' : '❌ No'}</div></div>
-    <div class="stat-box"><div class="lbl">Last active</div><div class="val" style="font-size:13px;">${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}) : 'Never'}</div></div>
+    <div class="stat-box"><div class="lbl">Email</div><div class="val">${escapeHtml(u.email || '—')}</div></div>
+    <div class="stat-box"><div class="lbl">User ID</div><div class="val">${escapeHtml(u.id)}</div></div>
+    <div class="stat-box"><div class="lbl">Email confirmed</div><div class="val">${u.email_confirmed_at ? 'Yes' : 'No'}</div></div>
+    <div class="stat-box"><div class="lbl">Last active</div><div class="val">${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}) : 'Never'}</div></div>
   `;
   const banBox = $('admin-user-ban-box');
   if(u.banned){
     banBox.style.display = 'block';
-    banBox.innerHTML = `<div class="ban-reason-box">⛔ <b>Banned</b>${u.ban_reason ? ' — "' + escapeHtml(u.ban_reason) + '"' : ''}${u.ban_until ? ' · until ' + new Date(u.ban_until).toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ' · forever'}</div>`;
+    banBox.innerHTML = `<div class="ban-reason-box"><b>Banned</b>${u.ban_reason ? ' — "' + escapeHtml(u.ban_reason) + '"' : ''}${u.ban_until ? ' · until ' + new Date(u.ban_until).toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ' · forever'}</div>`;
   } else {
     banBox.style.display = 'none';
     banBox.innerHTML = '';
@@ -253,12 +254,12 @@ export async function openAdminUserModal(u){
   $('admin-btn-unban').style.display = u.banned ? '' : 'none';
   $('admin-btn-login-as').dataset.confirm = '0';
   $('admin-btn-wipe').dataset.confirm = '0';
-  $('admin-btn-wipe').textContent = '🧹 Clear all their data';
+  $('admin-btn-wipe').textContent = 'Clear all their data';
   $('admin-btn-delete-user').dataset.confirm = '0';
-  $('admin-btn-delete-user').textContent = '🗑️ Delete account';
-  $('admin-btn-toggle-admin').textContent = u.isAdmin ? '🛠️ Remove admin' : '🛠️ Make admin';
-  $('admin-btn-toggle-admin').classList.toggle('ghost', !!u.isAdmin);
-  $('admin-btn-toggle-admin').classList.toggle('subtle', !u.isAdmin);
+  $('admin-btn-delete-user').textContent = 'Delete account';
+  $('admin-btn-toggle-admin').textContent = u.isAdmin ? 'Remove admin' : 'Make admin';
+  $('admin-btn-toggle-admin').classList.toggle('danger-quiet', !!u.isAdmin);
+  $('admin-btn-toggle-admin').classList.toggle('quiet', !u.isAdmin);
   const admSelf = !!(state.currentUser && u.id === state.currentUser.id);
   ['ban','unban','signout','login-as','delete-user','toggle-admin','wipe'].forEach(k=>{
     const el = $('admin-btn-'+k); el.disabled = admSelf;
@@ -277,7 +278,7 @@ export async function openAdminUserModal(u){
     $('admin-user-summary').innerHTML = statBoxesHtml(s);
     renderAdminUserEntries();
   } catch(e){
-    $('admin-user-summary').innerHTML = `<div class="empty">⚠️ Couldn't load this account: ${escapeHtml(e.message || String(e))}</div>`;
+    $('admin-user-summary').innerHTML = `<div class="empty">Couldn't load this account: ${escapeHtml(e.message || String(e))}</div>`;
   }
 }
 

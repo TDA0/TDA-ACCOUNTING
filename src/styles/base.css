@@ -18,6 +18,7 @@ body {
 h1,
 h2,
 h3,
+h4,
 p,
 ul,
 ol,
@@ -72,6 +73,10 @@ table {
   outline: 3px solid var(--brand);
   outline-offset: 2px;
 }
+main:focus,
+.modal-box:focus {
+  outline: none;
+}
 .on-deep :focus-visible {
   outline-color: var(--accent);
 }
@@ -85,13 +90,21 @@ table {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-[dir="rtl"] .icon--directional {
+[dir='rtl'] .icon--directional {
   transform: scaleX(-1);
 }
-/* Amounts keep their own direction, so "-$24.50" never reorders inside Arabic text */
-.amount {
-  direction: ltr;
-  unicode-bidi: isolate;
+/* Amounts follow their own direction, so "-$24.50" never reorders inside Arabic text */
+.amount,
+.lr-amt,
+.acct-balance,
+.budget-amount,
+.cdd-amt,
+.cv,
+.cmv,
+.hval,
+.num,
+#cal-total-val {
+  unicode-bidi: plaintext;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

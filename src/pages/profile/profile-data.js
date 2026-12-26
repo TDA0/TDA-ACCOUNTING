@@ -1,3 +1,4 @@
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { PROFILE_KEY, myProfile } from '../../state.js';
 import { markLoadFailed, saveFailed, store } from '../../services/storage.js';
@@ -90,17 +91,17 @@ export function renderJobTitleHistory(){
         <li class="jth-row jth-row-edit" data-date="${escapeHtml(h.date)}">
           <input type="date" class="jth-edit-date" value="${escapeHtml(h.date === '1900-01-01' ? '' : h.date)}">
           <input type="text" class="jth-edit-title" maxlength="60" value="${escapeHtml(h.title)}">
-          <button class="jth-save" type="button" title="Save changes" data-save-date="${escapeHtml(h.date)}">💾</button>
-          <button class="jth-del" type="button" title="Delete this entry" data-del-date="${escapeHtml(h.date)}">🗑️</button>
-          <button class="jth-cancel" type="button" title="Cancel" data-cancel-date="${escapeHtml(h.date)}">✖️</button>
+          <button aria-label="Save changes" class="jth-save" type="button" title="Save changes" data-save-date="${escapeHtml(h.date)}">${icon('check')}</button>
+          <button aria-label="Delete this entry" class="jth-del" type="button" title="Delete this entry" data-del-date="${escapeHtml(h.date)}">${icon('delete')}</button>
+          <button aria-label="Cancel" class="jth-cancel" type="button" title="Cancel" data-cancel-date="${escapeHtml(h.date)}">${icon('close')}</button>
         </li>`;
     }
     return `
       <li class="jth-row" data-date="${escapeHtml(h.date)}">
         <span class="jth-date">${h.date === '1900-01-01' ? 'Since always' : escapeHtml(h.date)}</span>
-        <span class="jth-title">${escapeHtml(h.title) || '<span style="color:var(--muted);">(blank)</span>'}</span>
+        <span class="jth-title">${escapeHtml(h.title) || '<span class="val-note">(blank)</span>'}</span>
         ${isCurrent ? '<span class="jth-current">Current</span>' : ''}
-        <button class="jth-edit" type="button" title="Edit this entry" data-edit-date="${escapeHtml(h.date)}">✏️</button>
+        <button aria-label="Edit this entry" class="jth-edit" type="button" title="Edit this entry" data-edit-date="${escapeHtml(h.date)}">${icon('edit')}</button>
       </li>`;
   }).join('')}</ul>`;
   wrap.querySelectorAll('.jth-edit').forEach(btn=>{
@@ -173,7 +174,7 @@ function updateNavProfileSlot(){
   const label = escapeHtml(myProfile.username) || 'Profile';
   slot.innerHTML = safeDataUrl(myProfile.avatar)
     ? `<img src="${escapeHtml(safeDataUrl(myProfile.avatar))}" alt=""><span class="tab-lbl">${label}</span>`
-    : `<span class="tab-ic">👤</span><span class="tab-lbl">${label}</span>`;
+    : `${icon('profile')}<span class="tab-lbl">${label}</span>`;
 }
 
 export function setupProfileData() {

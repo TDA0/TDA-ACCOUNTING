@@ -165,10 +165,10 @@ export function computeStats(list){
 
 export function statBoxesHtml(s){
   const biggestExpenseHtml = s.biggestExpense
-    ? `${s.biggestExpense.currency === 'USD' ? fmtUSD(s.biggestExpense.amount) : fmtLBP(s.biggestExpense.amount)}<br><span style="font-size:11.5px;color:var(--muted);font-weight:500;">${escapeHtml(s.biggestExpense.category)}</span>`
+    ? `${s.biggestExpense.currency === 'USD' ? fmtUSD(s.biggestExpense.amount) : fmtLBP(s.biggestExpense.amount)}<br><span class="val-note">${escapeHtml(s.biggestExpense.category)}</span>`
     : '—';
   const biggestIncomeHtml = s.biggestIncome
-    ? `${s.biggestIncome.currency === 'USD' ? fmtUSD(s.biggestIncome.amount) : fmtLBP(s.biggestIncome.amount)}<br><span style="font-size:11.5px;color:var(--muted);font-weight:500;">${escapeHtml(s.biggestIncome.category)}</span>`
+    ? `${s.biggestIncome.currency === 'USD' ? fmtUSD(s.biggestIncome.amount) : fmtLBP(s.biggestIncome.amount)}<br><span class="val-note">${escapeHtml(s.biggestIncome.category)}</span>`
     : '—';
   return `
     <div class="stat-grid">
@@ -178,13 +178,13 @@ export function statBoxesHtml(s){
       <div class="stat-box"><div class="lbl">Net (incl. transfers)</div><div class="val">${fmtUSD(s.netUSD)}<br>${fmtLBP(s.netLBP)}</div></div>
     </div>
     <div class="stat-grid">
-      <div class="stat-box transfer"><div class="lbl">Transfers &amp; exchanges</div><div class="val">${s.transferCount} <span style="font-size:11.5px;color:var(--muted);font-weight:500;">(${s.transferCount - s.exchangeCount} transfer${s.transferCount - s.exchangeCount === 1 ? '' : 's'} · ${s.exchangeCount} exchange${s.exchangeCount === 1 ? '' : 's'})</span></div></div>
+      <div class="stat-box transfer"><div class="lbl">Transfers &amp; exchanges</div><div class="val">${s.transferCount} <span class="val-note">(${s.transferCount - s.exchangeCount} transfer${s.transferCount - s.exchangeCount === 1 ? '' : 's'} · ${s.exchangeCount} exchange${s.exchangeCount === 1 ? '' : 's'})</span></div></div>
       <div class="stat-box transfer"><div class="lbl">Total sent</div><div class="val">${fmtUSD(s.transferOutUSD)}<br>${fmtLBP(s.transferOutLBP)}</div></div>
       <div class="stat-box transfer"><div class="lbl">Total received</div><div class="val">${fmtUSD(s.transferInUSD)}<br>${fmtLBP(s.transferInLBP)}</div></div>
       <div class="stat-box transfer"><div class="lbl">Transfer net</div><div class="val">${fmtUSD(s.transferNetUSD)}<br>${fmtLBP(s.transferNetLBP)}</div></div>
     </div>
     <div class="stat-grid">
-      <div class="stat-box"><div class="lbl">Transactions</div><div class="val">${s.count} <span style="font-size:11.5px;color:var(--muted);font-weight:500;">(${s.expenseCount} exp · ${s.incomeCount} inc · ${s.salaryCount} sal${s.transferCount ? ' · ' + s.transferCount + ' trf' : ''})</span></div></div>
+      <div class="stat-box"><div class="lbl">Transactions</div><div class="val">${s.count} <span class="val-note">(${s.expenseCount} exp · ${s.incomeCount} inc · ${s.salaryCount} sal${s.transferCount ? ' · ' + s.transferCount + ' trf' : ''})</span></div></div>
       <div class="stat-box expense"><div class="lbl">Avg expense</div><div class="val">≈ ${fmtUSD(s.avgExpenseRel)}</div></div>
       <div class="stat-box expense"><div class="lbl">Biggest expense</div><div class="val">${biggestExpenseHtml}</div></div>
       <div class="stat-box income"><div class="lbl">Biggest income</div><div class="val">${biggestIncomeHtml}</div></div>
