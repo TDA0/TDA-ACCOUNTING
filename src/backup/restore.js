@@ -85,7 +85,13 @@ function processBackupFile(parsed){
   });
   const newExpenseCats = [...new Set(incomingExpenseCats.filter(Boolean))].filter(c => !existingExpenseCatsLower.has(String(c).toLowerCase()));
   const newIncomeCats = [...new Set(incomingIncomeCats.filter(Boolean))].filter(c => !existingIncomeCatsLower.has(String(c).toLowerCase()));
-  const newJobHistory = incomingJobHistory.filter(h => !existingJobHistoryDates.has(h.date));
+  // A title already in effect on that day here is not new: its job's start
+  // date was probably corrected after the backup was made.
+  const alreadyHeld = (h) => {
+    const held = (myProfile.jobTitleHistory||[]).findLast(own => own.date <= h.date);
+    return !!held && held.title === h.title && !held.endDate;
+  };
+  const newJobHistory = incomingJobHistory.filter(h => !existingJobHistoryDates.has(h.date) && !alreadyHeld(h));
   // The overall budget cap is a single value, not a list, so it can't be
   // "merged" — it's only ever filled in when nothing is set yet. An
   // existing cap, even 0 typed deliberately, is left exactly as it is.
