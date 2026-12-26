@@ -1,0 +1,61 @@
+<div class="panel" id="panel-budgets">
+  <header class="page-head">
+    <div>
+      <h1>Budgets</h1>
+      <p class="page-sub">Only real expenses count. Transfers between your accounts are left out.</p>
+    </div>
+  </header>
+  <div class="columns columns--main">
+    <div class="card">
+      <div class="card-head">
+        <h2>By category</h2>
+        <p>Leave a currency empty if you do not budget in it.</p>
+      </div>
+      <div class="entry-body">
+        <div id="budget-cat-list"></div>
+        <div class="budget-add-section">
+          <h3 class="budget-add-title">Add a category budget</h3>
+          <div class="field-row">
+            <div class="field">
+              <label for="budget-new-cat">Category</label>
+              <select id="budget-new-cat"></select>
+            </div>
+            <div class="field">
+              <label for="budget-new-usd">Monthly budget (USD)</label>
+              <input autocomplete="off" id="budget-new-usd" inputmode="decimal" placeholder="0.00" type="text" />
+            </div>
+            <div class="field">
+              <label for="budget-new-lbp">Monthly budget (LBP)</label>
+              <input autocomplete="off" id="budget-new-lbp" inputmode="decimal" placeholder="0" type="text" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="budget-cat-add"><svg data-icon="add"></svg>Add budget</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Whole month</h2>
+        <p>One spending limit for the month, across every category.</p>
+      </div>
+      <div class="entry-body">
+        <div class="field-row">
+          <div class="field">
+            <label for="budget-overall-usd">Monthly budget (USD)</label>
+            <input autocomplete="off" id="budget-overall-usd" inputmode="decimal" placeholder="0.00" type="text" />
+          </div>
+          <div class="field">
+            <label for="budget-overall-lbp">Monthly budget (LBP)</label>
+            <input autocomplete="off" id="budget-overall-lbp" inputmode="decimal" placeholder="0" type="text" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="budget-overall-save">Save overall budget</button>
+        </div>
+        <div id="budget-overall-status"></div>
+      </div>
+    </div>
+  </div>
+</div>

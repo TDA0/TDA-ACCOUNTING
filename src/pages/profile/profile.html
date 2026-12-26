@@ -1,0 +1,73 @@
+<div class="panel" id="panel-profile">
+  <header class="page-head">
+    <div>
+      <h1>Profile</h1>
+      <p class="page-sub">Your name, photo and job title appear on your reports.</p>
+    </div>
+  </header>
+  <div class="columns columns--main">
+    <div class="stack">
+      <div class="card profile-hero">
+        <div class="avatar-row">
+          <div class="avatar-circle" id="avatar-circle">?</div>
+          <div class="avatar-actions">
+            <label class="btn small quiet" for="avatar-input"><svg data-icon="camera"></svg>Change photo</label>
+            <input
+              accept="image/*,.png,.jpg,.jpeg,.gif,.webp,.bmp,.heic,.heif,.avif,.svg"
+              class="visually-hidden"
+              id="avatar-input"
+              type="file"
+            />
+            <button class="btn small danger-quiet" id="btn-avatar-remove" type="button">Remove photo</button>
+          </div>
+        </div>
+        <div class="profile-hero-meta">
+          <span class="profile-hero-label">Current job title</span>
+          <span class="profile-hero-name" id="profile-jobtitle-current-display">—</span>
+          <button class="profile-hero-history-btn" id="btn-jobtitle-history" type="button">Job title history</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Details</h2>
+        <div class="field-row field-row--save">
+          <div class="field">
+            <label for="profile-username">Username</label>
+            <input id="profile-username" maxlength="30" placeholder="Pick a username" type="text" />
+          </div>
+          <div class="field">
+            <button class="btn small primary" id="btn-username-save" type="button">Save username</button>
+          </div>
+        </div>
+        <div class="field-row field-row--save">
+          <div class="field">
+            <label for="profile-jobtitle">Job title</label>
+            <input id="profile-jobtitle" maxlength="60" placeholder="e.g. Freelance Designer" type="text" />
+          </div>
+          <div class="field">
+            <label for="profile-jobtitle-date">Effective from</label>
+            <input id="profile-jobtitle-date" type="date" />
+          </div>
+          <div class="field">
+            <button class="btn small primary" id="btn-jobtitle-save" type="button">Save job title</button>
+          </div>
+        </div>
+        <p class="profile-section-hint">
+          Reports use whichever job title was in effect on the dates they cover, so a report for an old period keeps your old title even
+          after you update it here. Back-date "Effective from" if you're logging a title change that already happened.
+        </p>
+        <div id="profile-info"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="balance on-deep profile-balance" id="profile-balance-card">
+        <div class="hlbl">Balance still available</div>
+        <div class="hval" id="profile-balance-usd">$0.00</div>
+        <div class="hsub" id="profile-balance-lbp">0 LBP</div>
+      </div>
+      <div class="card" id="profile-account-card">
+        <h2>Account</h2>
+        <div id="profile-account-actions"></div>
+      </div>
+    </div>
+  </div>
+</div>

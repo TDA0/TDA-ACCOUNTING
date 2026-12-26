@@ -1,0 +1,95 @@
+<div class="panel" id="panel-recurring">
+  <header class="page-head">
+    <div>
+      <h1>Recurring</h1>
+      <p class="page-sub">Salary, rent, internet, subscriptions. An entry is added for you each time one is due.</p>
+    </div>
+    <button class="btn quiet phone-only" data-field="rec-name" data-jump="rec-form-title" type="button">
+      <svg data-icon="add"></svg>Add recurring
+    </button>
+  </header>
+  <div class="columns columns--main">
+    <div class="card">
+      <div class="card-head">
+        <h2>Your recurring transactions</h2>
+        <p>Pausing or deleting one never changes entries it already made.</p>
+      </div>
+      <div class="entry-body">
+        <div id="rec-list"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2 id="rec-form-title">New recurring transaction</h2></div>
+      <div class="entry-body">
+        <div class="entry-section">
+          <div class="entry-eyebrow">Type</div>
+          <div class="rtype-toggle" id="rec-type-toggle">
+            <button class="sel-expense on" data-rtype="expense" type="button">Expense</button>
+            <button class="sel-income" data-rtype="income" type="button">Income</button>
+          </div>
+        </div>
+        <div class="entry-section">
+          <div class="entry-eyebrow">Details</div>
+          <div class="field-row rec-grid-2">
+            <div class="field">
+              <label for="rec-name">Name / description</label>
+              <input id="rec-name" placeholder="e.g. Salary, Rent, Internet, Netflix" type="text" />
+            </div>
+            <div class="field">
+              <label for="rec-frequency">Repeats</label>
+              <select id="rec-frequency">
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option selected="" value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="entry-section">
+          <div class="entry-eyebrow">Amount &amp; category</div>
+          <div class="field-row rec-grid-3">
+            <div class="field">
+              <label for="rec-currency">Currency</label>
+              <select id="rec-currency">
+                <option value="USD">USD</option>
+                <option value="LBP">LBP</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rec-amount">Amount</label>
+              <input autocomplete="off" id="rec-amount" inputmode="decimal" placeholder="0.00" type="text" />
+            </div>
+            <div class="field">
+              <label for="rec-category">Category</label>
+              <select id="rec-category"></select>
+            </div>
+          </div>
+        </div>
+        <div class="entry-section">
+          <div class="entry-eyebrow">Schedule</div>
+          <div class="field-row rec-grid-3">
+            <div class="field">
+              <label for="rec-account">Account (optional)</label>
+              <select id="rec-account">
+                <option value="">No account</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rec-start">Start date</label>
+              <input id="rec-start" type="date" />
+            </div>
+            <div class="field">
+              <label for="rec-end">End date (optional)</label>
+              <input id="rec-end" type="date" />
+            </div>
+          </div>
+        </div>
+        <div class="entry-actions">
+          <button class="btn primary" id="btn-rec-add"><svg data-icon="add"></svg>Add recurring transaction</button>
+          <button class="btn quiet" id="btn-rec-cancel-edit" style="display: none">Cancel edit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

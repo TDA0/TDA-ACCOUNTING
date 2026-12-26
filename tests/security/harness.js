@@ -1,12 +1,13 @@
-// Loads index.html in a real browser against a fake, in-memory Supabase.
+// Loads the built site in a real browser against a fake, in-memory Supabase.
 // Nothing here contacts the live site, the live database or any other host:
 // every request is answered locally or blocked.
-const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
 const ORIGIN = 'http://app.test';
-const INDEX = process.env.TDA_INDEX || path.join(__dirname, '..', '..', 'index.html');
+// Built with `vite build --mode test`, which swaps supabase-js for window.supabase below.
+const SITE = path.join(__dirname, '..', '..', 'dist-test');
+const { siteFile } = require('../support/site-files');
 
 // Runs in the page instead of the supabase-js library.
 function installFakeSupabase({ user, kv, notifications, admin, users, userEntries }){
@@ -81,7 +82,7 @@ async function openApp(browser, state){
   page.on('pageerror', e => pageErrors.push(e.message));
   await page.route('**/*', route => {
     const url = route.request().url();
-    if(url === ORIGIN + '/') return route.fulfill({ contentType: 'text/html', body: fs.readFileSync(INDEX, 'utf8') });
+    if(url.startsWith(ORIGIN + '/')) return route.fulfill(siteFile(SITE, new URL(url).pathname));
     return route.abort();
   });
   await page.addInitScript(installFakeSupabase, {

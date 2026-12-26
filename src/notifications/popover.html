@@ -1,0 +1,39 @@
+<div aria-label="Reminders, notifications and updates" class="rem-popover" id="bell-popover" role="dialog">
+  <div class="rem-popover-head">
+    <span>Reminders, notifications &amp; updates</span>
+    <button aria-label="Close" class="rem-popover-close" id="bell-popover-close" type="button"><svg data-icon="close"></svg></button>
+  </div>
+  <div class="scope-toggle" id="bell-popover-tabs">
+    <button class="on" data-bell-tab="reminders" type="button">
+      <svg data-icon="bell"></svg>Reminders<span class="rem-badge" id="rem-tab-badge" style="display: none">0</span>
+    </button>
+    <button data-bell-tab="notifications" type="button">
+      Notifications<span class="rem-badge" id="notif-tab-badge" style="display: none">0</span>
+    </button>
+    <button data-bell-tab="updates" type="button">Updates<span class="rem-badge" id="upd-tab-badge" style="display: none">0</span></button>
+  </div>
+  <div class="rem-popover-body" id="rem-popover-list"></div>
+  <div class="rem-popover-body" id="notif-popover-list" style="display: none"></div>
+  <div class="rem-popover-body" id="upd-popover-wrap" style="display: none">
+    <p class="upd-intro">Product updates and known issues from the TDA team — everyone sees these, including new accounts.</p>
+    <div class="upd-admin-box" id="upd-admin-box" style="display: none">
+      <button class="btn small primary" id="upd-open-compose" type="button"><svg data-icon="add"></svg>Post an update or error</button>
+      <div id="upd-compose" style="display: none">
+        <input id="upd-edit-id" type="hidden" value="" />
+        <select aria-label="Kind of update" id="upd-kind">
+          <option value="update">Update (new feature / change)</option>
+          <option value="error">Known issue / error</option>
+          <option value="fixed">Fixed</option>
+        </select>
+        <input aria-label="Title" id="upd-title" maxlength="120" placeholder="Title, e.g. Sync is slow right now" type="text" />
+        <textarea aria-label="Message" id="upd-body" maxlength="1500" placeholder="Write what's new or what's wrong…" rows="3"></textarea>
+        <div class="auth-error" id="upd-error" role="alert" style="display: none"></div>
+        <div class="upd-compose-btns">
+          <button class="btn small primary" id="upd-post" type="button"><svg data-icon="send"></svg>Post</button>
+          <button class="btn small quiet" id="upd-cancel" type="button">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div id="upd-popover-list"></div>
+  </div>
+</div>

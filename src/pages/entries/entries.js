@@ -1,0 +1,262 @@
+import { icon } from '../../icons/icons.js';
+import { state } from '../../state.js';
+import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
+import { entryRate } from '../../domain/exchange-rate.js';
+import { accountNameOf, fmtConverted, relUSD } from '../overview/gold-fuel-calculator.js';
+import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
+import { saveEntries } from '../../services/records.js';
+import { openReceiptViewer } from '../entry/receipts.js';
+import { loadEntryIntoForm } from '../entry/entry-form.js';
+
+// ---------- list: filter option population ----------
+// Category options come from whatever's actually in use (current config
+// plus anything on an existing entry, even a renamed/removed category),
+// so the filter always has something real to match against.
+function populateListFilterOptions(){
+  const catSel = $('list-category-filter');
+  const prevCat = catSel.value;
+  const catSet = new Set([...state.EXPENSE_CATS, ...state.INCOME_CATS]);
+  state.entries.forEach(e=>{ if(e.category) catSet.add(e.category); });
+  const cats = Array.from(catSet).sort((a,b)=>a.localeCompare(b));
+  catSel.innerHTML = '<option value="">All categories</option>' +
+    cats.map(c=>`<option value="${escapeHtml(c)}" data-saved>${escapeHtml(c)}</option>`).join('');
+  if(cats.includes(prevCat)) catSel.value = prevCat;
+
+  const acctSel = $('list-account-filter');
+  const prevAcct = acctSel.value;
+  const acctIds = new Set(state.accounts.map(a=>a.id));
+  state.entries.forEach(e=>{ if(e.accountId) acctIds.add(e.accountId); if(e.toAccountId) acctIds.add(e.toAccountId); });
+  const acctOptions = ['<option value="">All accounts</option>', '<option value="_none">No account</option>']
+    .concat(Array.from(acctIds).map(id => `<option value="${escapeHtml(id)}" data-saved>${escapeHtml(accountNameOf(id))}</option>`));
+  acctSel.innerHTML = acctOptions.join('');
+  if(prevAcct && (prevAcct === '_none' || acctIds.has(prevAcct))) acctSel.value = prevAcct;
+}
+
+function countActiveListFilters(){
+  let n = 0;
+  if($('list-date-start').value) n++;
+  if($('list-date-end').value) n++;
+  if($('list-type-filter').value) n++;
+  if($('list-category-filter').value) n++;
+  if($('list-account-filter').value) n++;
+  if($('list-currency-filter').value) n++;
+  if($('list-amount-min').value) n++;
+  if($('list-amount-max').value) n++;
+  return n;
+}
+
+function updateListFilterBadge(){
+  const n = countActiveListFilters();
+  const badge = $('list-filters-badge');
+  badge.style.display = n > 0 ? '' : 'none';
+  badge.textContent = String(n);
+}
+
+// ---------- list ----------
+export function renderList(){
+  populateListFilterOptions();
+
+  const searchFilter = $('list-search').value.trim().toLowerCase();
+  const startFilter = $('list-date-start').value;
+  const endFilter = $('list-date-end').value;
+  const typeFilter = $('list-type-filter').value;
+  const categoryFilter = $('list-category-filter').value;
+  const accountFilter = $('list-account-filter').value;
+  const currencyFilter = $('list-currency-filter').value;
+  const minAmount = rawAmountNumber($('list-amount-min').value);
+  const maxAmount = rawAmountNumber($('list-amount-max').value);
+  const sortMode = $('list-sort').value;
+  const wrap = $('ledger-list');
+
+  let list = state.entries.slice();
+
+  if(startFilter) list = list.filter(e => e.date >= startFilter);
+  if(endFilter) list = list.filter(e => e.date <= endFilter);
+  if(typeFilter) list = list.filter(e => e.type === typeFilter);
+  if(categoryFilter) list = list.filter(e => e.category === categoryFilter);
+  if(accountFilter){
+    list = list.filter(e => accountFilter === '_none'
+      ? !e.accountId
+      : (e.accountId === accountFilter || e.toAccountId === accountFilter));
+  }
+  if(currencyFilter) list = list.filter(e => e.currency === currencyFilter);
+  // Amount range is compared on the USD-equivalent of each entry's own
+  // frozen rate (relUSD) so mixed-currency entries can be filtered on one
+  // consistent scale rather than only matching within a single currency.
+  if(!isNaN(minAmount)) list = list.filter(e => relUSD(e) >= minAmount);
+  if(!isNaN(maxAmount)) list = list.filter(e => relUSD(e) <= maxAmount);
+
+  if(searchFilter){
+    list = list.filter(e => {
+      const amountStr = String(e.amount);
+      const amountFixed = Number(e.amount).toFixed(2);
+      const formatted = e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount);
+      return (
+        (e.category||'').toLowerCase().includes(searchFilter) ||
+        (e.note||'').toLowerCase().includes(searchFilter) ||
+        (e.currency||'').toLowerCase().includes(searchFilter) ||
+        (e.date||'').toLowerCase().includes(searchFilter) ||
+        amountStr.includes(searchFilter) ||
+        amountFixed.includes(searchFilter) ||
+        formatted.toLowerCase().includes(searchFilter)
+      );
+    });
+  }
+
+  // Creation time is baked into every entry id (Date.now() in base-36 is
+  // the first 8 characters), so "recently added" works for all existing
+  // entries — whether typed in, from a bill, or from a recurring rule —
+  // without storing anything new. Editing an entry doesn't change its id.
+  const addedMs = e => {
+    const id = String(e.id || '');
+    if(!/^[0-9a-z]{13}$/.test(id)) return 0;
+    const n = parseInt(id.slice(0,8), 36);
+    return isNaN(n) ? 0 : n;
+  };
+  if(sortMode === 'recent'){
+    list.sort((a,b)=> (addedMs(b) - addedMs(a)) || String(b.id).localeCompare(String(a.id)));
+  } else if(sortMode === 'oldest'){
+    list.sort((a,b)=> a.date.localeCompare(b.date));
+  } else if(sortMode === 'amount-high'){
+    list.sort((a,b)=> relUSD(b) - relUSD(a));
+  } else if(sortMode === 'amount-low'){
+    list.sort((a,b)=> relUSD(a) - relUSD(b));
+  } else {
+    list.sort((a,b)=> b.date.localeCompare(a.date));
+  }
+
+  updateListFilterBadge();
+  const filtersActive = countActiveListFilters() > 0 || !!searchFilter;
+  $('list-summary').textContent = filtersActive
+    ? `Showing ${list.length} of ${state.entries.length} entries`
+    : `${state.entries.length} entries`;
+
+  if(list.length === 0){
+    wrap.innerHTML = state.entries.length === 0
+      ? '<div class="empty">No entries yet. Add your first one from the "New Entry" tab.</div>'
+      : '<div class="empty">No entries match your filters.</div>';
+    return;
+  }
+  // Transfers don't have a spending/income category — instead show
+  // which account moved to which, and (for cross-currency transfers)
+  // both the sent and received amounts, so the ledger stays legible
+  // without pretending a transfer is income or an expense.
+  // Falls back to the currency (e.g. "USD") when a side of the transfer
+  // has no linked account — accounts are optional on a transfer now, so
+  // "Unknown account" would be misleading for one that was never linked.
+  const acctName = (id, fallbackCurrency) => { const a = state.accounts.find(x=>x.id===id); return a ? a.name : (fallbackCurrency || 'No account'); };
+  wrap.innerHTML = list.map(e => {
+    const isTransfer = e.type === 'transfer';
+    const titleHtml = isTransfer
+      ? `${escapeHtml(acctName(e.accountId, e.currency))} → ${escapeHtml(acctName(e.toAccountId, e.toCurrency || e.currency))}`
+      : escapeHtml(e.category);
+    const amtHtml = isTransfer && e.toCurrency && e.toCurrency !== e.currency
+      ? `${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)} → ${e.toCurrency === 'USD' ? fmtUSD(e.toAmount) : fmtLBP(e.toAmount)}`
+      : (e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount));
+    // For non-transfer entries, show the converted value in the other
+    // currency plus the rate actually used for THIS transaction — the
+    // rate is frozen on the entry, so this never shifts just because
+    // today's rate is different.
+    const convertedHtml = !isTransfer
+      ? `<div class="lr-converted">≈ ${fmtConverted(e)} @ ${entryRate(e).toLocaleString('en-US')} LBP/$</div>`
+      : '';
+    return `
+    <div class="ledger-row" data-id="${escapeHtml(e.id)}">
+      <div class="lr-date num">${escapeHtml(e.date)}</div>
+      <span class="lr-tag ${escapeHtml(e.type)}">${isTransfer ? 'transfer' : escapeHtml(e.type)}</span>
+      <div class="lr-cat">
+        <div class="t" data-saved>${titleHtml}</div>
+        ${e.note ? `<div class="n" translate="no">${escapeHtml(e.note)}</div>` : ''}
+      </div>
+      <div class="lr-amt ${escapeHtml(e.type)}">${amtHtml}${convertedHtml}</div>
+      <div class="lr-actions">
+        ${e.receipt ? `<button aria-label="View receipt" class="btn icon quiet view-receipt-btn" data-id="${escapeHtml(e.id)}" title="View receipt">${icon('bills')}</button>` : ''}
+        ${e.id === state.expandedEntryId ? `
+          <button class="btn quiet small edit-btn" data-id="${escapeHtml(e.id)}">Edit</button>
+          <button class="btn danger-quiet small del-btn" data-id="${escapeHtml(e.id)}">Delete</button>
+          <button aria-label="Close" class="btn icon quiet close-actions-btn" data-id="${escapeHtml(e.id)}" title="Close">${icon('close')}</button>
+        ` : `
+          <button aria-label="Edit or delete" class="btn icon quiet toggle-actions-btn" data-id="${escapeHtml(e.id)}" title="Edit or delete">${icon('edit')}</button>
+        `}
+      </div>
+    </div>
+  `;}).join('');
+
+  wrap.querySelectorAll('.toggle-actions-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.expandedEntryId = btn.dataset.id;
+      renderList();
+    });
+  });
+  wrap.querySelectorAll('.close-actions-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.expandedEntryId = null;
+      renderList();
+    });
+  });
+  wrap.querySelectorAll('.view-receipt-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const entry = state.entries.find(e=>e.id===btn.dataset.id);
+      if(entry && entry.receipt) openReceiptViewer(entry.receipt);
+    });
+  });
+  wrap.querySelectorAll('.edit-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const entry = state.entries.find(e=>e.id===btn.dataset.id);
+      if(entry){
+        state.expandedEntryId = null;
+        loadEntryIntoForm(entry);
+      }
+    });
+  });
+  wrap.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      if(btn.dataset.confirm !== '1'){
+        btn.dataset.confirm = '1';
+        btn.textContent = 'Confirm?';
+        btn.classList.add('confirming');
+        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
+      } else {
+        state.entries = state.entries.filter(e => e.id !== btn.dataset.id);
+        state.expandedEntryId = null;
+        const ok = await saveEntries('Entry deleted');
+        if(ok) renderList();
+      }
+    });
+  });
+}
+
+export function setupEntries() {
+  $('list-search').addEventListener('input', renderList);
+  $('list-sort').addEventListener('change', renderList);
+  $('list-date-start').addEventListener('change', renderList);
+  $('list-date-end').addEventListener('change', renderList);
+  $('list-type-filter').addEventListener('change', renderList);
+  $('list-category-filter').addEventListener('change', renderList);
+  $('list-account-filter').addEventListener('change', renderList);
+  $('list-currency-filter').addEventListener('change', renderList);
+  $('list-amount-min').addEventListener('input', renderList);
+  $('list-amount-max').addEventListener('input', renderList);
+
+  $('list-filters-toggle').addEventListener('click', ()=>{
+    const panel = $('list-filters-panel');
+    const willShow = panel.style.display === 'none';
+    panel.style.display = willShow ? '' : 'none';
+    $('list-filters-toggle').innerHTML = (willShow ? 'Hide filters' : 'Filters') + '<span id="list-filters-badge" class="filter-badge" style="display:none;">0</span>';
+    updateListFilterBadge();
+  });
+
+  $('list-clear-filter').addEventListener('click', ()=>{
+    $('list-search').value = '';
+    $('list-sort').value = 'newest';
+    $('list-date-start').value = '';
+    $('list-date-end').value = '';
+    $('list-type-filter').value = '';
+    $('list-category-filter').value = '';
+    $('list-account-filter').value = '';
+    $('list-currency-filter').value = '';
+    $('list-amount-min').value = '';
+    $('list-amount-max').value = '';
+    renderList();
+  });
+}
