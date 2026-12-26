@@ -67,7 +67,7 @@ function populateBudgetCategorySelect(){
   const used = new Set(state.budgets.categories.map(b=>b.category));
   const available = state.EXPENSE_CATS.filter(c=>!used.has(c));
   sel.innerHTML = available.length
-    ? available.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')
+    ? available.map(c=>`<option value="${escapeHtml(c)}" data-saved>${escapeHtml(c)}</option>`).join('')
     : '<option value="">All categories already budgeted</option>';
 }
 
@@ -86,7 +86,7 @@ export function renderBudgetCatList(){
     return `
       <div class="budget-item" data-id="${escapeHtml(b.id)}">
         <div class="budget-item-head">
-          <span class="budget-item-name">${escapeHtml(b.category)}</span>
+          <span class="budget-item-name" data-saved>${escapeHtml(b.category)}</span>
           <div class="budget-item-actions">
             ${isOpen ? `
               <button class="btn quiet small budget-edit">Edit</button>
@@ -133,7 +133,7 @@ function startBudgetEdit(row, b){
   const head = row.querySelector('.budget-item-head');
   head.innerHTML = `
     <div class="budget-edit-form">
-      <span class="budget-item-name">${escapeHtml(b.category)}</span>
+      <span class="budget-item-name" data-saved>${escapeHtml(b.category)}</span>
       <input type="text" inputmode="decimal" autocomplete="off" value="${b.usd ? formatAmountValue(String(b.usd)) : ''}" class="budget-edit-usd" placeholder="USD/month">
       <input type="text" inputmode="decimal" autocomplete="off" value="${b.lbp ? formatAmountValue(String(b.lbp)) : ''}" class="budget-edit-lbp" placeholder="LBP/month">
     </div>
@@ -200,7 +200,7 @@ export function renderDashboardBudgets(){
     if(!stUsd && !stLbp) return '';
     return `
       <div class="budget-item">
-        <div class="budget-item-head"><span class="budget-item-name">${escapeHtml(b.category)}</span></div>
+        <div class="budget-item-head"><span class="budget-item-name" data-saved>${escapeHtml(b.category)}</span></div>
         ${stUsd ? budgetLineHtml('USD', stUsd) : ''}
         ${stLbp ? budgetLineHtml('LBP', stLbp) : ''}
       </div>
@@ -243,7 +243,7 @@ export function renderOverviewBills(){
     return `
       <div class="budget-item" data-billid="${escapeHtml(b.id)}">
         <div class="budget-item-head">
-          <span class="budget-item-name">${escapeHtml(b.name)}</span>
+          <span class="budget-item-name" translate="no">${escapeHtml(b.name)}</span>
           <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
         </div>
         <div class="budget-item-foot">

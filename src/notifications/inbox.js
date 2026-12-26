@@ -1,3 +1,4 @@
+import { askConfirm } from '../components/confirm.js';
 import { icon } from '../icons/icons.js';
 import { state } from '../state.js';
 import { isSupabaseConfigured } from '../config.js';
@@ -69,11 +70,11 @@ export function renderNotifPopoverList(){
   }
   wrap.innerHTML = list.map(n => {
     const isUnread = !state.readNotificationIds.includes(n.id);
-    const when = n.date ? new Date(n.date).toLocaleString() : '';
+    const when = n.date ? new Date(n.date).toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'}) : '';
     return `
       <div class="reminder-item ${isUnread ? 'urgent' : ''}" data-id="${escapeHtml(n.id)}">
         <span class="reminder-icon">${icon(isUnread ? 'bell' : 'message')}</span>
-        <span class="reminder-text"><b>${escapeHtml(n.subject || '')}</b><br>${escapeHtml(n.body || '')}${when ? `<br><span class="val-note">${escapeHtml(when)}</span>` : ''}</span>
+        <span class="reminder-text"><b translate="no">${escapeHtml(n.subject || '')}</b><br>${escapeHtml(n.body || '')}${when ? `<br><span class="val-note">${escapeHtml(when)}</span>` : ''}</span>
       </div>
     `;
   }).join('');
@@ -100,14 +101,14 @@ export function renderUpdatesList(){
   wrap.innerHTML = list.map(n=>{
     const info = parseBoardPost(n);
     const k = BOARD_KINDS[info.kind];
-    const when = n.date ? new Date(n.date).toLocaleString() : '';
+    const when = n.date ? new Date(n.date).toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'}) : '';
     const isUnread = !state.readNotificationIds.includes(n.id);
     return `
       <div class="reminder-item upd-item k-${info.kind} ${info.kind === 'error' ? 'urgent' : ''}" data-id="${escapeHtml(n.id)}">
         <span class="reminder-icon">${icon(k.icon)}</span>
         <span class="reminder-text">
           <span class="upd-kind">${k.label}${isUnread ? ' · new' : ''}</span><br>
-          <b>${escapeHtml(info.title)}</b><br>${escapeHtml(n.body || '')}
+          <b translate="no">${escapeHtml(info.title)}</b><br>${escapeHtml(n.body || '')}
           ${when ? `<br><span class="val-note">${escapeHtml(when)}</span>` : ''}
           ${state.isAdminUser ? `<span class="upd-item-actions"><button type="button" class="upd-edit">Edit</button><button type="button" class="upd-del">Delete</button></span>` : ''}
         </span>
@@ -186,7 +187,7 @@ export function setupInbox() {
       closeUpdCompose();
       toast(editId ? 'Post updated' : 'Posted to everyone');
     }catch(e){
-      showUpdError(e.message || "That didn't work — is send_notification wired up server-side yet?");
+      showUpdError(e.message || "That did not work. Try again.");
     }
     btn.disabled = false; btn.textContent = original;
   });
@@ -196,7 +197,7 @@ export function setupInbox() {
     const post = state.inboxNotifications.find(n=> n.id === row.dataset.id); if(!post) return;
     if(ev.target.closest('.upd-edit')){ openUpdCompose(post); return; }
     if(ev.target.closest('.upd-del')){
-      if(!confirm('Delete this post? It will disappear for everyone.')) return;
+      if(!(await askConfirm('Delete this post?', 'It will disappear for everyone.', 'Delete'))) return;
       try{
         if(isSupabaseConfigured) await adminCall('delete_notification', { id: post.id });
         await sharedStore.deleteNotification(post.id);

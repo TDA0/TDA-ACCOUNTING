@@ -83,7 +83,7 @@ export function renderOverview(){
   const s = computeStats(thisMonthList);
   $('ov-month-label').textContent = '' + MONTH_NAMES[m] + ' ' + y;
   const ovDateEl = $('ov-page-date');
-  if(ovDateEl) ovDateEl.textContent = now.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
+  if(ovDateEl) ovDateEl.textContent = now.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
   $('ov-net-usd').textContent = fmtUSD(s.netUSD);
   $('ov-net-lbp').textContent = fmtLBP(s.netLBP) + ' net this month';
   renderDashboardBudgets();
@@ -222,7 +222,7 @@ export function renderOverview(){
       const pct = Math.round((r.relUSD / max) * 100);
       return `
         <div class="cat-bar-row">
-          <div class="cbl"><span>${escapeHtml(r.c)}</span><span class="cbl-amount">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
+          <div class="cbl"><span data-saved>${escapeHtml(r.c)}</span><span class="cbl-amount">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
           <div class="track"><div class="fill" style="width:${pct}%;"></div></div>
         </div>
       `;
@@ -242,7 +242,7 @@ export function renderOverview(){
       const pct = Math.round((r.relUSD / maxInc) * 100);
       return `
         <div class="cat-bar-row">
-          <div class="cbl"><span>${escapeHtml(r.c)}</span><span class="cbl-amount">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
+          <div class="cbl"><span data-saved>${escapeHtml(r.c)}</span><span class="cbl-amount">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
           <div class="track"><div class="fill" style="width:${pct}%;" data-kind="in"></div></div>
         </div>
       `;
@@ -273,10 +273,10 @@ export function renderOverview(){
   const streak = currentStreakDays();
   const spendingDays = new Set(thisMonthList.filter(e=>e.type==='expense').map(e=>e.date)).size;
   const bigExpHtml = s.biggestExpense
-    ? `${s.biggestExpense.currency === 'USD' ? fmtUSD(s.biggestExpense.amount) : fmtLBP(s.biggestExpense.amount)}<br><span class="val-note">${escapeHtml(s.biggestExpense.category)}</span>`
+    ? `${s.biggestExpense.currency === 'USD' ? fmtUSD(s.biggestExpense.amount) : fmtLBP(s.biggestExpense.amount)}<br><span class="val-note" data-saved>${escapeHtml(s.biggestExpense.category)}</span>`
     : '—';
   const bigIncHtml = s.biggestIncome
-    ? `${s.biggestIncome.currency === 'USD' ? fmtUSD(s.biggestIncome.amount) : fmtLBP(s.biggestIncome.amount)}<br><span class="val-note">${escapeHtml(s.biggestIncome.category)}</span>`
+    ? `${s.biggestIncome.currency === 'USD' ? fmtUSD(s.biggestIncome.amount) : fmtLBP(s.biggestIncome.amount)}<br><span class="val-note" data-saved>${escapeHtml(s.biggestIncome.category)}</span>`
     : '—';
   $('ov-momentum').innerHTML = `
     <div class="stat-box"><div class="lbl">Logging streak</div><div class="val">${streak} day${streak===1?'':'s'}</div></div>
@@ -293,7 +293,7 @@ export function renderOverview(){
       <div class="ledger-row">
         <div class="lr-date">${escapeHtml(e.date)}</div>
         <span class="lr-tag ${escapeHtml(e.type)}">${escapeHtml(e.type)}</span>
-        <div class="lr-cat"><div class="t">${escapeHtml(e.category)}</div></div>
+        <div class="lr-cat"><div class="t" data-saved>${escapeHtml(e.category)}</div></div>
         <div class="lr-amt ${escapeHtml(e.type)}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
       </div>
     `).join('');

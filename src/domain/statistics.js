@@ -165,10 +165,10 @@ export function computeStats(list){
 
 export function statBoxesHtml(s){
   const biggestExpenseHtml = s.biggestExpense
-    ? `${s.biggestExpense.currency === 'USD' ? fmtUSD(s.biggestExpense.amount) : fmtLBP(s.biggestExpense.amount)}<br><span class="val-note">${escapeHtml(s.biggestExpense.category)}</span>`
+    ? `${s.biggestExpense.currency === 'USD' ? fmtUSD(s.biggestExpense.amount) : fmtLBP(s.biggestExpense.amount)}<br><span class="val-note" data-saved>${escapeHtml(s.biggestExpense.category)}</span>`
     : '—';
   const biggestIncomeHtml = s.biggestIncome
-    ? `${s.biggestIncome.currency === 'USD' ? fmtUSD(s.biggestIncome.amount) : fmtLBP(s.biggestIncome.amount)}<br><span class="val-note">${escapeHtml(s.biggestIncome.category)}</span>`
+    ? `${s.biggestIncome.currency === 'USD' ? fmtUSD(s.biggestIncome.amount) : fmtLBP(s.biggestIncome.amount)}<br><span class="val-note" data-saved>${escapeHtml(s.biggestIncome.category)}</span>`
     : '—';
   return `
     <div class="stat-grid">

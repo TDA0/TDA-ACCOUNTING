@@ -101,8 +101,8 @@ function renderDayActivityOptions(){
   $('day-activity-list').innerHTML = enabledActivityTypes().map(t => `
     <label class="day-activity-opt${state.dayModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}">
       <input type="checkbox" ${state.dayModalSelected.includes(t.id) ? 'checked' : ''}>
-      <span class="ic-badge" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</span>
-      <span class="nm">${escapeHtml(t.name)}</span>
+      <span class="ic-badge" style="background:${safeColor(t.color)}" data-saved>${escapeHtml(t.icon)}</span>
+      <span class="nm" data-saved>${escapeHtml(t.name)}</span>
       <span class="ck">${icon('check')}</span>
     </label>
   `).join('') || '<p class="hint">Add an activity type below first.</p>';

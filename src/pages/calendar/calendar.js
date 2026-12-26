@@ -1,3 +1,4 @@
+import { askConfirm } from '../../components/confirm.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { MONTH_NAMES } from '../../state.js';
@@ -49,7 +50,7 @@ export function renderActivityCalendar(){
       // on the chip itself so it's visible at a glance without hovering.
       const holidayNames = (id === 'holiday' && rec && rec.note) ? rec.note.split(/\s*&\s*/).filter(Boolean) : [];
       const title = (id === 'holiday' && rec && rec.note) ? `${t.name}: ${rec.note}` : t.name;
-      const chip = `<span class="actchip" style="background:${safeColor(t.color)}" title="${escapeHtml(title)}"><span class="ic">${escapeHtml(t.icon)}</span></span>`;
+      const chip = `<span class="actchip" style="background:${safeColor(t.color)}" title="${escapeHtml(title)}"><span class="ic" data-saved>${escapeHtml(t.icon)}</span></span>`;
       if(holidayNames.length > 1){
         return `<span class="actchip-wrap" title="${escapeHtml(title)}">${chip}<span class="actchip-count">${holidayNames.length}</span></span>`;
       }
@@ -165,8 +166,8 @@ export function renderActivityTypeManager(){
     }
     return `
     <div class="acttype-row${t.enabled === false ? ' disabled' : ''}" data-id="${escapeHtml(t.id)}">
-      <div class="acttype-swatch" style="background:${safeColor(t.color)}">${escapeHtml(t.icon)}</div>
-      <div class="acttype-name">${escapeHtml(t.name)}</div>
+      <div class="acttype-swatch" style="background:${safeColor(t.color)}" data-saved>${escapeHtml(t.icon)}</div>
+      <div class="acttype-name" data-saved>${escapeHtml(t.name)}</div>
       <div class="acttype-actions">
         <button type="button" class="acttype-toggle" title="${t.enabled === false ? 'Enable' : 'Disable'}">${t.enabled === false ? 'Off' : 'On'}</button>
         <button aria-label="Edit" type="button" class="acttype-edit" title="Edit">${icon('edit')}</button>
@@ -202,7 +203,7 @@ export function renderActivityTypeManager(){
         }
       });
       row.querySelector('.acttype-delete').addEventListener('click', async ()=>{
-        if(!confirm(`Delete "${activityTypeById(id).name}"? Past days keep their record, but you won't be able to pick this activity anymore.`)) return;
+        if(!(await askConfirm('Delete this activity type?', 'Past days keep their record, but you will not be able to pick it again.', 'Delete'))) return;
         state.activityTypes = state.activityTypes.filter(t=>t.id !== id);
         editingActTypeId = null;
         await saveActivityTypes('Activity type deleted');

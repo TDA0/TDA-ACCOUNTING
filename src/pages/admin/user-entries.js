@@ -19,8 +19,8 @@ export function renderAdminUserEntries(){
       <div class="lr-date">${escapeHtml(e.date)}</div>
       <span class="lr-tag ${escapeHtml(e.type)}">${escapeHtml(e.type)}</span>
       <div class="lr-cat">
-        <div class="t">${escapeHtml(e.category)}</div>
-        ${e.note ? `<div class="n">${escapeHtml(e.note)}</div>` : ''}
+        <div class="t" data-saved>${escapeHtml(e.category)}</div>
+        ${e.note ? `<div class="n" translate="no">${escapeHtml(e.note)}</div>` : ''}
       </div>
       <div class="lr-amt ${escapeHtml(e.type)}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
       <div class="lr-actions">

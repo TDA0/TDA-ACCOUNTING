@@ -93,7 +93,6 @@ main:focus,
 [dir='rtl'] .icon--directional {
   transform: scaleX(-1);
 }
-/* Amounts follow their own direction, so "-$24.50" never reorders inside Arabic text */
 .amount,
 .lr-amt,
 .acct-balance,
@@ -104,7 +103,6 @@ main:focus,
 .hval,
 .num,
 #cal-total-val {
-  unicode-bidi: plaintext;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

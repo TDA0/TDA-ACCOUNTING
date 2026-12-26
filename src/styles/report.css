@@ -81,7 +81,7 @@
   }
 }
 .report-doc table.report-table th {
-  text-align: left;
+  text-align: start;
   font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -151,7 +151,7 @@
 .actcal-print .pd-note-badge {
   position: absolute;
   top: 2px;
-  right: 3px;
+  inset-inline-end: 3px;
   font-size: 9px;
   line-height: 1;
 }
@@ -311,7 +311,7 @@
     gap: 10px;
   }
   .report-head .meta-right {
-    text-align: left;
+    text-align: start;
   }
   .report-head h1 {
     font-size: 19px;
@@ -421,7 +421,7 @@ so this is scoped to native
   color: var(--ink-soft);
 }
 .report-head .meta-right {
-  text-align: right;
+  text-align: end;
   line-height: 1.6;
 }
 .report-user-block {
@@ -522,11 +522,11 @@ so this is scoped to native
 }
 .report-doc table.report-table th:first-child,
 .report-doc table.report-table td:first-child {
-  padding-left: 2px;
+  padding-inline-start: 2px;
 }
 .report-doc table.report-table th:last-child,
 .report-doc table.report-table td:last-child {
-  padding-right: 2px;
+  padding-inline-end: 2px;
 }
 .report-doc .highlight-grid {
   display: grid;
@@ -582,7 +582,7 @@ so this is scoped to native
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  text-align: left;
+  text-align: start;
   padding: 0 0 10px;
   margin: 0 0 20px;
   border-bottom: 1px solid var(--line);
@@ -608,7 +608,7 @@ so this is scoped to native
 .report-letterhead .lh-tagline {
   font-size: 9.5px;
   letter-spacing: 2px;
-  text-align: right;
+  text-align: end;
 }
 .report-head {
   border-bottom: none;
@@ -651,7 +651,7 @@ so this is scoped to native
     align-items: flex-start;
   }
   .report-head .meta-right {
-    text-align: left;
+    text-align: start;
   }
 }
 .report-user-block {
@@ -716,8 +716,8 @@ so this is scoped to native
 .rpt-hero-side {
   display: grid;
   gap: 12px;
-  padding-left: 18px;
-  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.2);
 }
 .rpt-hero-side span {
   display: block;
@@ -832,7 +832,7 @@ so this is scoped to native
   }
   .rpt-hero-side {
     padding: 14px 0 0;
-    border-left: none;
+    border-inline-start: none;
     border-top: 1px solid rgba(255, 255, 255, 0.2);
     grid-template-columns: 1fr 1fr;
   }
@@ -842,7 +842,7 @@ so this is scoped to native
     gap: 4px;
   }
   .report-letterhead .lh-tagline {
-    text-align: left;
+    text-align: start;
   }
 }
 .report-doc.pdf-export .rpt-kpis {
@@ -1009,7 +1009,7 @@ body.pdf-zoom-lock {
   .report-doc .stat-box,
   .report-doc .actstat-box {
     border: 1px solid #999;
-    border-left: 3px solid #333;
+    border-inline-start: 3px solid #333;
     background: #fff;
   }
   .report-doc .month-block {
@@ -1133,7 +1133,7 @@ body.pdf-zoom-lock {
   flex: 1;
   height: 1px;
   background: var(--line);
-  margin-left: 6px;
+  margin-inline-start: 6px;
 }
 .rpt-hero {
   padding: 26px 28px;
@@ -1151,25 +1151,25 @@ body.pdf-zoom-lock {
   border-radius: 14px;
   padding: 14px 14px 15px;
   border-top-width: 0;
-  border-left: 4px solid var(--line);
+  border-inline-start: 4px solid var(--line);
 }
 .rpt-kpi.inc {
-  border-left-color: var(--in);
+  border-inline-start-color: var(--in);
 }
 .rpt-kpi.exp {
-  border-left-color: var(--out);
+  border-inline-start-color: var(--out);
 }
 .rpt-kpi.sav {
-  border-left-color: var(--move);
+  border-inline-start-color: var(--move);
 }
 .rpt-kpi.trx {
-  border-left-color: var(--sheet-accent);
+  border-inline-start-color: var(--sheet-accent);
 }
 .rpt-kpi.trf {
-  border-left-color: var(--sheet-accent);
+  border-inline-start-color: var(--sheet-accent);
 }
 .rpt-kpi.net {
-  border-left-color: var(--sheet-brand);
+  border-inline-start-color: var(--sheet-brand);
 }
 .rpt-kpi .v {
   font-size: 13px;
@@ -1291,12 +1291,12 @@ body.pdf-zoom-lock {
   }
   .report-doc:not(.pdf-export) table.report-table.tx-table td:nth-child(5) {
     grid-area: amt;
-    text-align: right !important;
+    text-align: end !important;
     font-weight: 700;
   }
   .report-doc:not(.pdf-export) table.report-table.tx-table td:nth-child(6) {
     grid-area: lbp;
-    text-align: right !important;
+    text-align: end !important;
     font-weight: 700;
   }
   .report-doc:not(.pdf-export)
@@ -1417,7 +1417,7 @@ body.pdf-zoom-lock {
     background: none !important;
     white-space: normal !important;
     font-size: 11px !important;
-    text-align: left !important;
+    text-align: start !important;
   }
   .report-doc:not(.pdf-export) table.rpt-acct-table td:nth-child(1) {
     grid-area: name;
@@ -1429,11 +1429,11 @@ body.pdf-zoom-lock {
   }
   .report-doc:not(.pdf-export) table.rpt-acct-table td:nth-child(3) {
     grid-area: chg;
-    text-align: right !important;
+    text-align: end !important;
   }
   .report-doc:not(.pdf-export) table.rpt-acct-table td:nth-child(4) {
     grid-area: close;
-    text-align: right !important;
+    text-align: end !important;
     font-size: 14px !important;
   }
   .report-doc:not(.pdf-export)
@@ -1467,7 +1467,7 @@ body.pdf-zoom-lock {
   border-radius: 14px;
   background: var(--surface-sunken);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--sheet-accent);
+  border-inline-start: 4px solid var(--sheet-accent);
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
@@ -1500,8 +1500,8 @@ body.pdf-zoom-lock {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  padding-left: 18px;
-  border-left: 1px solid var(--line);
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid var(--line);
 }
 .rpt-bal-side span.lbl,
 .rpt-bal-side > div > span:first-child {
@@ -1532,7 +1532,7 @@ body.pdf-zoom-lock {
   }
   .rpt-bal-side {
     padding: 12px 0 0;
-    border-left: none;
+    border-inline-start: none;
     border-top: 1px solid var(--line);
   }
 }
@@ -1647,7 +1647,7 @@ body.pdf-zoom-lock {
   }
   .rpt-hero2 .rpt-hero-side {
     padding: 14px 0 0;
-    border-left: none;
+    border-inline-start: none;
     border-top: 1px solid rgba(255, 255, 255, 0.2);
   }
 }
@@ -1658,7 +1658,7 @@ body.pdf-zoom-lock {
 }
 .report-doc.pdf-export .rpt-hero2 .rpt-hero-side {
   padding: 0 0 0 20px;
-  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.2);
   border-top: none;
 }
 table.rpt-stats-table td {
@@ -1839,7 +1839,7 @@ table.rpt-stats-table .rpt-neg {
 }
 .pdf-thumb .tn {
   position: absolute;
-  right: 3px;
+  inset-inline-end: 3px;
   bottom: 3px;
   min-width: 16px;
   height: 16px;
@@ -1886,7 +1886,7 @@ table.rpt-stats-table .rpt-neg {
 }
 .report-doc table.report-table th.rpt-share-h {
   width: 34%;
-  text-align: left;
+  text-align: start;
 }
 .report-doc td.rpt-share {
   white-space: nowrap;
@@ -1918,7 +1918,7 @@ table.rpt-stats-table .rpt-neg {
 .rpt-share-pct {
   flex: 0 0 auto;
   min-width: 34px;
-  text-align: right;
+  text-align: end;
   font-size: 11px;
   color: var(--ink-soft);
 }
@@ -1935,7 +1935,7 @@ table.rpt-stats-table .rpt-neg {
   padding: 12px 16px;
   border-radius: 12px;
   background: var(--surface-sunken);
-  border-left: 4px solid var(--sheet-accent);
+  border-inline-start: 4px solid var(--sheet-accent);
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
@@ -1948,7 +1948,7 @@ table.rpt-stats-table .rpt-neg {
 }
 .rpt-insights ul {
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
   font-size: 12.5px;
   line-height: 1.65;
   color: var(--ink);
@@ -2023,4 +2023,9 @@ table.rpt-stats-table .rpt-neg {
 }
 .report-doc.pdf-export table.rpt-stats-table th:first-child {
   width: 8%;
+}
+
+/* Arabic letters are joined, so spaced-out capitals become plain text. */
+[dir='rtl'] :is(.report-doc, .pdf-sheet) * {
+  letter-spacing: 0 !important;
 }

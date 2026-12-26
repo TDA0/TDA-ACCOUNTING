@@ -1,3 +1,4 @@
+import { translate, translateTree } from '../../i18n/index.js';
 import { state } from '../../state.js';
 import { SHORT_TABLE_ROWS } from './report.js';
 
@@ -239,8 +240,11 @@ function paginateReportClone(container, pageH){
 // edge) and returns what is needed to draw each page later.
 export async function layoutPdfReport(frame, sourceEl, g){
   const doc = frame.contentDocument;
+  doc.documentElement.dir = document.documentElement.dir;
+  doc.documentElement.lang = document.documentElement.lang;
   const stage = doc.createElement('div');
   stage.style.cssText = 'position:relative;width:' + g.innerWmm + 'mm;background:#fff;';
+  translateTree(sourceEl);
   const rep = sourceEl.cloneNode(true);
   rep.classList.add('pdf-export');
   stage.appendChild(rep);
@@ -288,7 +292,7 @@ export function makePdfSheet(ctx, k){
   foot.style.left = g.ml + 'mm';
   foot.style.right = g.mr + 'mm';
   const l = doc.createElement('span'); l.textContent = 'TDA Accounting';
-  const r = doc.createElement('span'); r.textContent = 'Page ' + (k + 1) + ' of ' + ctx.pages;
+  const r = doc.createElement('span'); r.textContent = translate(`Page ${k + 1} of ${ctx.pages}`);
   foot.appendChild(l); foot.appendChild(r);
   sheet.appendChild(foot);
   return sheet;

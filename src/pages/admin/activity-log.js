@@ -7,7 +7,7 @@ import { downloadTextFile } from '../../backup/full-backup.js';
 import { toast } from '../../components/toast.js';
 import { adminCallRaw } from './admin-api.js';
 import { admAgo } from './user-list.js';
-import { admConfirm } from './confirm.js';
+import { askConfirm } from '../../components/confirm.js';
 
 // ---------- admin: activity log (local to this browser) ----------
 const ADM_LOG_KEY = 'tda_admin_log';
@@ -45,7 +45,7 @@ export function admRenderLog(){
     <div class="adm-log-row${l.ok ? '' : ' fail'}">
       <span class="adm-log-ico">${icon(l.ok ? 'check' : 'close')}</span>
       <div class="adm-log-main"><b>${escapeHtml(ADM_LABELS[l.action] || l.action)}</b>${l.target ? ' — ' + escapeHtml(l.target) : ''}${l.ok ? '' : `<small>Failed: ${escapeHtml(l.err || 'unknown error')}</small>`}</div>
-      <span class="adm-log-t" title="${escapeHtml(new Date(l.t).toLocaleString())}">${admAgo(new Date(l.t).toISOString())}</span>
+      <span class="adm-log-t" title="${escapeHtml(new Date(l.t).toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'}))}">${admAgo(new Date(l.t).toISOString())}</span>
     </div>`).join('');
 }
 
@@ -57,7 +57,7 @@ export function setupActivityLog() {
       log.map(l => [new Date(l.t).toISOString(), l.action, l.target, l.ok ? 'ok' : 'failed', l.err || ''].map(csvEscape).join(',')).join('\n'));
   });
   $('admin-log-clear').addEventListener('click', async ()=>{
-    if(!(await admConfirm('Clear activity log?', 'This removes the log stored in this browser. It cannot be undone.', 'Clear log'))) return;
+    if(!(await askConfirm('Clear activity log?', 'This removes the log stored in this browser. It cannot be undone.', 'Clear log'))) return;
     admLogWrite([]); admRenderLog();
   });
 }

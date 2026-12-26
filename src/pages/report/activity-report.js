@@ -29,7 +29,7 @@ export function renderOverviewActivities(y, m){
     const unit = t.id === 'holiday' ? `holiday${n===1?'':'s'}` : `day${n===1?'':'s'}`;
     return `
     <div class="stat-box" style="border-left-color:${safeColor(t.color)};">
-      <div class="lbl">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
+      <div class="lbl" data-saved>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
       <div class="val">${n} ${unit}</div>
     </div>
   `;
@@ -41,7 +41,7 @@ function activitySummaryGridHtml(y, m){
     <div class="actcal-summary-grid">
       ${state.activityTypes.map(t => `
         <div class="stat-box" style="border-left-color:${safeColor(t.color)};">
-          <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;color:var(--ink-soft);font-weight:700;margin-bottom:4px;">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
+          <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;color:var(--ink-soft);font-weight:700;margin-bottom:4px;" data-saved>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
           <div style="font-weight:700;font-size:17px;color:var(--sheet-brand);">${stats[t.id]||0}</div>
         </div>
       `).join('')}
@@ -63,7 +63,7 @@ function printableActivityCalendarHtml(y, m){
     const acts = (rec && rec.activities) || [];
     const chips = acts.map(id=>{
       const t = activityTypeById(id);
-      return t ? `<div class="pdchip">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>` : '';
+      return t ? `<div class="pdchip" data-saved>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>` : '';
     }).join('');
     // The note (e.g. a holiday's name, or several joined with " & ")
     // gets a small 📝 badge in the cell's top-right corner — matching
@@ -71,7 +71,7 @@ function printableActivityCalendarHtml(y, m){
     // another activity. The text itself still prints inline below the
     // activity chips, since a printed page can't show hover tooltips.
     const noteBadge = rec && rec.note ? `<span class="pd-note-badge" title="${escapeHtml(rec.note)}">${icon('note')}</span>` : '';
-    const noteHtml = rec && rec.note ? `<div class="pdnote">${escapeHtml(rec.note)}</div>` : '';
+    const noteHtml = rec && rec.note ? `<div class="pdnote" data-saved>${escapeHtml(rec.note)}</div>` : '';
     cellArr.push(`<td><div class="pdn">${day}</div>${noteBadge}<div class="pdacts">${chips}${noteHtml}</div></td>`);
   }
   let bodyRows = '';
@@ -101,9 +101,9 @@ export function activityYearReportHtml(y){
   }));
   const table = `
     <table class="report-table">
-      <thead><tr><th>Activity</th>${MONTH_NAMES.map(n=>`<th style="text-align:right;">${n.slice(0,3)}</th>`).join('')}<th style="text-align:right;">Year</th></tr></thead>
+      <thead><tr><th>Activity</th>${MONTH_NAMES.map(n=>`<th style="text-align:end;">${n.slice(0,3)}</th>`).join('')}<th style="text-align:end;">Year</th></tr></thead>
       <tbody>
-        ${rows.map(r => `<tr><td>${escapeHtml(r.t.icon)} ${escapeHtml(r.t.name)}</td>${r.months.map(v=>`<td style="text-align:right;">${v||''}</td>`).join('')}<td style="text-align:right;font-weight:700;">${countActivityInstances(r.t.id, {year:y})}</td></tr>`).join('')}
+        ${rows.map(r => `<tr><td data-saved>${escapeHtml(r.t.icon)} ${escapeHtml(r.t.name)}</td>${r.months.map(v=>`<td style="text-align:end;">${v||''}</td>`).join('')}<td style="text-align:end;font-weight:700;">${countActivityInstances(r.t.id, {year:y})}</td></tr>`).join('')}
       </tbody>
     </table>
   `;

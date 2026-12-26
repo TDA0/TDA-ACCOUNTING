@@ -30,7 +30,7 @@ export function renderAccountList(){
     <div class="acct-item" data-id="${escapeHtml(a.id)}">
       <div class="acct-icon" aria-hidden="true">${accountTypeIcon(a.type)}</div>
       <div class="acct-info">
-        <div class="acct-name">${escapeHtml(a.name)}</div>
+        <div class="acct-name" data-saved>${escapeHtml(a.name)}</div>
         <div class="acct-meta">
           <span class="acct-type-badge">${accountTypeLabel(a.type)}</span>
           <span>${escapeHtml(a.currency)}</span>

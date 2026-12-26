@@ -2,7 +2,7 @@ import { state } from '../state.js';
 import { myProfile } from '../state.js';
 import { $, LBP_PER_USD, fmtLBP, fmtUSD } from '../utils/format.js';
 import { saveExchangeRateSetting } from '../domain/exchange-rate.js';
-import { TRANSLATIONS, applyTranslations, saveLanguageSetting } from '../i18n/index.js';
+import { applyTranslations, isLanguage, saveLanguageSetting } from '../i18n/index.js';
 import { fuelPrices, renderFuelKpis, saveFuelPricesSetting } from '../pages/overview/fuel-prices.js';
 import { formatAmountValue } from '../utils/amount-input.js';
 import { BACKUP_SCHEMA } from './full-backup.js';
@@ -111,7 +111,7 @@ function processBackupFile(parsed){
       });
       if(Object.keys(fill).length){ settingsFill.fuelPrices = fill; if(fp.asOf) settingsFill.fuelPricesAsOf = fp.asOf; }
     }
-    if(state.currentLang === 'en' && incomingSettings.language && incomingSettings.language !== 'en' && TRANSLATIONS[incomingSettings.language]){
+    if(state.currentLang === 'en' && incomingSettings.language && incomingSettings.language !== 'en' && isLanguage(incomingSettings.language)){
       settingsFill.language = incomingSettings.language;
     }
     const remDefault = state.reminderPrefs.enabled === true && state.reminderPrefs.bills === true && state.reminderPrefs.budgets === true;
@@ -145,7 +145,7 @@ function processBackupFile(parsed){
 function renderImportPreview(parsed){
   const p = pendingImport;
   $('import-preview-sub').textContent = parsed.exportedAt
-    ? `Backup exported ${new Date(parsed.exportedAt).toLocaleString()}`
+    ? `Backup exported ${new Date(parsed.exportedAt).toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'})}`
     : 'Backup file';
   const rows = [
     ['Transactions &amp; transfers', p.newEntries.length, p.counts.dupEntries],

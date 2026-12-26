@@ -72,7 +72,7 @@ export function adminSummaryHtml(list){
     <div class="stat-box income"><div class="lbl">New this month</div><div class="val">${newMonth}</div></div>
     <div class="stat-box"><div class="lbl">Total entries (all users)</div><div class="val">${totalEntries}</div></div>
     <div class="stat-box"><div class="lbl">Avg entries / user</div><div class="val">${avgEntries}</div></div>
-    <div class="stat-box"><div class="lbl">Most active user</div><div class="val">${mostActive && mostActive.entryCount ? escapeHtml(mostActive.email||mostActive.id) + '<br><span class="val-note">'+(Number(mostActive.entryCount)||0)+' entries</span>' : '—'}</div></div>
+    <div class="stat-box"><div class="lbl">Most active user</div><div class="val">${mostActive && mostActive.entryCount ? '<span class="val-id" translate="no">' + escapeHtml(mostActive.email||mostActive.id) + '</span><br><span class="val-note">'+(Number(mostActive.entryCount)||0)+' entries</span>' : '—'}</div></div>
   `;
 }
 
@@ -179,9 +179,9 @@ export function admPaint(){
         <input type="checkbox" class="adm-chk" aria-label="Select ${escapeHtml(u.email || 'user')}"${admSel.has(u.id) ? ' checked' : ''}>
         <div class="au-avatar${u.banned ? ' is-banned' : ''}">${escapeHtml((u.email||'?').charAt(0).toUpperCase())}${on ? '<i class="adm-on" title="Online now"></i>' : ''}</div>
         <div>
-          <div class="au-email">${escapeHtml(u.email || '(no email)')}${self ? ' <span class="adm-you">You</span>' : ''} ${adminBadgeHtml(u)}</div>
+          <div class="au-email"><span translate="no">${escapeHtml(u.email || '(no email)')}</span>${self ? ' <span class="adm-you">You</span>' : ''} ${adminBadgeHtml(u)}</div>
           <div class="au-meta">Joined ${admDate(u.created_at)} · Active ${admAgo(u.last_sign_in_at)} · ${Number(u.entryCount)||0} entries</div>
-          ${u.banned && u.ban_reason ? `<div class="au-ban-reason">“${escapeHtml(u.ban_reason)}”${u.ban_until ? ' · until ' + admDate(u.ban_until) : ' · forever'}</div>` : ''}
+          ${u.banned && u.ban_reason ? `<div class="au-ban-reason"><span translate="no">“${escapeHtml(u.ban_reason)}”</span>${u.ban_until ? ' · until ' + admDate(u.ban_until) : ' · forever'}</div>` : ''}
         </div>
       </div>
       <div class="au-actions">
@@ -237,8 +237,8 @@ export async function openAdminUserModal(u){
   $('admin-user-modal-title').textContent = '' + (u.email || u.id);
   $('admin-user-modal-sub').textContent = `Joined ${u.created_at ? new Date(u.created_at).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}) : '—'} · ${u.banned ? 'Banned' : 'Active'}`;
   $('admin-user-meta').innerHTML = `
-    <div class="stat-box"><div class="lbl">Email</div><div class="val">${escapeHtml(u.email || '—')}</div></div>
-    <div class="stat-box"><div class="lbl">User ID</div><div class="val">${escapeHtml(u.id)}</div></div>
+    <div class="stat-box"><div class="lbl">Email</div><div class="val val-id" translate="no">${escapeHtml(u.email || '—')}</div></div>
+    <div class="stat-box"><div class="lbl">User ID</div><div class="val val-id" translate="no">${escapeHtml(u.id)}</div></div>
     <div class="stat-box"><div class="lbl">Email confirmed</div><div class="val">${u.email_confirmed_at ? 'Yes' : 'No'}</div></div>
     <div class="stat-box"><div class="lbl">Last active</div><div class="val">${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}) : 'Never'}</div></div>
   `;

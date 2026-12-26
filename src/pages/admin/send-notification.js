@@ -5,7 +5,7 @@ import { $, setButtonText } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { adminCall } from './activity-log.js';
-import { admConfirm } from './confirm.js';
+import { askConfirm } from '../../components/confirm.js';
 import { refreshInboxNotifications } from '../../notifications/inbox.js';
 import { renderAdminNotifList } from './sent-notifications.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
@@ -46,7 +46,7 @@ export async function openAdminNotifyModal(existing, preselectIds){
     ? state.adminUsersCache.map(u=>`
         <label class="notify-bunch-row">
           <input type="checkbox" value="${escapeHtml(u.email||'')}" data-id="${escapeHtml(u.id)}">
-          <span class="nb-email">${escapeHtml(u.email || '(no email)')}</span>
+          <span class="nb-email" translate="no">${escapeHtml(u.email || '(no email)')}</span>
         </label>
       `).join('')
     : '<div class="empty">No users loaded — open the Admin tab and refresh first.</div>';
@@ -74,7 +74,6 @@ export async function openAdminNotifyModal(existing, preselectIds){
   if(preselectIds && preselectIds.length){
     $('notify-bunch-list').querySelectorAll('input[type=checkbox]').forEach(cb=>{ cb.checked = preselectIds.includes(cb.dataset.id); });
   }
-  $('notify-config-note').style.display = isSupabaseConfigured ? '' : '';
   setButtonText($('notify-send'), existing ? 'Save changes' : 'Send');
   // Delete only ever makes sense once a notification already exists —
   // composing a brand-new one has nothing to delete yet.
@@ -111,7 +110,7 @@ export function setupSendNotification() {
   $('notify-delete').addEventListener('click', async ()=>{
     const id = $('notify-edit-id').value;
     if(!id) return;
-    if(!(await admConfirm('Delete notification?', 'It will disappear from everyone\'s inbox.', 'Delete'))) return;
+    if(!(await askConfirm('Delete notification?', 'It will disappear from everyone\'s inbox.', 'Delete'))) return;
     const btn = $('notify-delete');
     const original = btn.textContent;
     btn.disabled = true; btn.textContent = 'Deleting…';
@@ -123,7 +122,7 @@ export function setupSendNotification() {
       toast('Notification deleted');
       closeModal('modal-admin-notify');
     }catch(e){
-      showNotifyError(e.message || "Could not delete this notification — is delete_notification wired up server-side yet?");
+      showNotifyError(e.message || "Could not delete this notification");
     }
     btn.disabled = false; btn.textContent = original;
   });
@@ -166,7 +165,7 @@ export function setupSendNotification() {
         toast('Notification updated');
         closeModal('modal-admin-notify');
       } catch(e){
-        showNotifyError(e.message || "That didn't work — is edit_notification wired up server-side yet?");
+        showNotifyError(e.message || "That did not work. Try again.");
       }
       btn.disabled = false; btn.textContent = original;
       return;
@@ -189,7 +188,7 @@ export function setupSendNotification() {
       toast(`Sent to ${sentCount} recipient${sentCount===1?'':'s'}`);
       closeModal('modal-admin-notify');
     } catch(e){
-      showNotifyError(e.message || "That didn't work — is send_notification wired up server-side yet?");
+      showNotifyError(e.message || "That did not work. Try again.");
     }
     btn.disabled = false; btn.textContent = original;
   });

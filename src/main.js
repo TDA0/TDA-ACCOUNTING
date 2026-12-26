@@ -10,7 +10,7 @@ import { setupRestore } from './backup/restore.js';
 import { setupUserActions } from './pages/admin/user-actions.js';
 import { setupUserList } from './pages/admin/user-list.js';
 import { setupActivityLog } from './pages/admin/activity-log.js';
-import { setupConfirm } from './pages/admin/confirm.js';
+import { setupConfirm } from './components/confirm.js';
 import { setupBulkActions } from './pages/admin/bulk-actions.js';
 import { setupViewAsBanner } from './pages/admin/view-as-banner.js';
 import { setupSetPassword } from './pages/admin/set-password.js';
@@ -39,6 +39,7 @@ import { setupReport } from './pages/report/report.js';
 import { setupPreview } from './pages/report/preview.js';
 import { setupApp } from './app.js';
 import { setupBanWatch } from './services/ban-watch.js';
+import { applyDeviceLanguage } from './i18n/index.js';
 import { setupAuth } from './pages/auth/auth.js';
 
 /* Order matters: later steps rely on controls that earlier ones prepare. */
@@ -82,4 +83,5 @@ setupReport();
 setupPreview();
 setupApp();
 setupBanWatch();
+applyDeviceLanguage();
 setupAuth();

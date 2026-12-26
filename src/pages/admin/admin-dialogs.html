@@ -23,7 +23,7 @@
       <button class="btn small quiet" id="admin-btn-toggle-admin">Make admin</button>
       <button class="btn small danger-quiet" id="admin-btn-delete-user">Delete account</button>
     </div>
-    <div class="stat-grid" id="admin-user-summary"></div>
+    <div id="admin-user-summary"></div>
     <h3>Add / fix an entry for this user</h3>
     <div class="field-row">
       <div class="field"><label for="admin-e-date">Date</label><input id="admin-e-date" type="date" /></div>
@@ -83,8 +83,7 @@
       <button class="btn quiet" id="admin-setpw-cancel">Cancel</button>
     </div>
     <p>
-      This overwrites their password — it doesn't reveal the current one (nothing can). Tell the user their new password through a safe
-      channel.
+      This replaces their password. Give the user the new one through a safe channel.
     </p>
   </div>
 </div>
@@ -115,26 +114,15 @@
     </div>
   </div>
 </div>
-<div class="modal-overlay" id="modal-admin-confirm">
-  <div aria-labelledby="admin-confirm-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
-    <h2 id="admin-confirm-title">Are you sure?</h2>
-    <p class="modal-sub" id="admin-confirm-msg"></p>
-    <input aria-label="Type to confirm" autocomplete="off" id="admin-confirm-type" style="display: none" type="text" />
-    <div class="btn-row">
-      <button class="btn danger" id="admin-confirm-ok" type="button">Confirm</button>
-      <button class="btn quiet" id="admin-confirm-cancel" type="button">Cancel</button>
-    </div>
-  </div>
-</div>
 <div class="modal-overlay" id="modal-admin-notify">
   <div aria-labelledby="notify-modal-title" aria-modal="true" class="modal-box modal-box-wide" role="dialog" tabindex="-1">
     <button aria-label="Close" class="modal-close" id="modal-admin-notify-close" type="button"><svg data-icon="close"></svg></button>
     <h2 id="notify-modal-title">Send a notification</h2>
     <p class="modal-sub" id="notify-modal-sub">
-      Delivered straight to each user's in-app inbox through the server-side <code>admin-actions</code> function — no email is sent.
+      Goes straight to each user's inbox in the app. No email is sent.
     </p>
     <p class="keep-hint" id="notify-edit-note" style="display: none">
-      Editing an existing notification — this updates the message already sitting in everyone's inbox. It does not resend the email.
+      This changes the message already in everyone's inbox. It is not sent again.
     </p>
     <input id="notify-edit-id" type="hidden" value="" />
     <div class="field">
@@ -159,8 +147,7 @@
       <div class="notify-bunch-list" id="notify-bunch-list"></div>
     </div>
     <p class="keep-hint" id="notify-all-note" style="display: none">
-      This will email every account currently loaded in the admin user list — refresh the user list first if it might be stale. Only send to
-      people who opted in via the bell in their footer.
+      This reaches every account in the loaded list. Refresh the list first if it may be out of date.
     </p>
     <div class="field">
       <label for="notify-subject">Subject</label>
@@ -171,10 +158,6 @@
       <textarea id="notify-body" maxlength="4000" placeholder="Write your message…" rows="5"></textarea>
     </div>
     <div class="auth-error" id="notify-error" role="alert" style="display: none"></div>
-    <p id="notify-config-note">
-      This posts straight into every targeted user's in-app inbox — no email is sent. "All users" still reaches everyone regardless of their
-      opt-in toggle, since that toggle is for email only and isn't wired to anything right now.
-    </p>
     <div class="btn-row">
       <button class="btn primary" id="notify-send"><svg data-icon="send"></svg>Send</button>
       <button class="btn danger-quiet" id="notify-delete" style="display: none" type="button">Delete</button>

@@ -19,7 +19,7 @@ function populateListFilterOptions(){
   state.entries.forEach(e=>{ if(e.category) catSet.add(e.category); });
   const cats = Array.from(catSet).sort((a,b)=>a.localeCompare(b));
   catSel.innerHTML = '<option value="">All categories</option>' +
-    cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    cats.map(c=>`<option value="${escapeHtml(c)}" data-saved>${escapeHtml(c)}</option>`).join('');
   if(cats.includes(prevCat)) catSel.value = prevCat;
 
   const acctSel = $('list-account-filter');
@@ -27,7 +27,7 @@ function populateListFilterOptions(){
   const acctIds = new Set(state.accounts.map(a=>a.id));
   state.entries.forEach(e=>{ if(e.accountId) acctIds.add(e.accountId); if(e.toAccountId) acctIds.add(e.toAccountId); });
   const acctOptions = ['<option value="">All accounts</option>', '<option value="_none">No account</option>']
-    .concat(Array.from(acctIds).map(id => `<option value="${escapeHtml(id)}">${escapeHtml(accountNameOf(id))}</option>`));
+    .concat(Array.from(acctIds).map(id => `<option value="${escapeHtml(id)}" data-saved>${escapeHtml(accountNameOf(id))}</option>`));
   acctSel.innerHTML = acctOptions.join('');
   if(prevAcct && (prevAcct === '_none' || acctIds.has(prevAcct))) acctSel.value = prevAcct;
 }
@@ -162,11 +162,11 @@ export function renderList(){
       : '';
     return `
     <div class="ledger-row" data-id="${escapeHtml(e.id)}">
-      <div class="lr-date">${escapeHtml(e.date)}</div>
+      <div class="lr-date num">${escapeHtml(e.date)}</div>
       <span class="lr-tag ${escapeHtml(e.type)}">${isTransfer ? 'transfer' : escapeHtml(e.type)}</span>
       <div class="lr-cat">
-        <div class="t">${titleHtml}</div>
-        ${e.note ? `<div class="n">${escapeHtml(e.note)}</div>` : ''}
+        <div class="t" data-saved>${titleHtml}</div>
+        ${e.note ? `<div class="n" translate="no">${escapeHtml(e.note)}</div>` : ''}
       </div>
       <div class="lr-amt ${escapeHtml(e.type)}">${amtHtml}${convertedHtml}</div>
       <div class="lr-actions">

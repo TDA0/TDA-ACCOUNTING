@@ -4,7 +4,7 @@ import { $ } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { adminCall } from './activity-log.js';
-import { admConfirm } from './confirm.js';
+import { askConfirm } from '../../components/confirm.js';
 import { refreshInboxNotifications } from '../../notifications/inbox.js';
 import { openAdminNotifyModal } from './send-notification.js';
 
@@ -20,15 +20,15 @@ export async function renderAdminNotifList(){
     return;
   }
   wrap.innerHTML = list.map(n=>{
-    const when = n.date ? new Date(n.date).toLocaleString() : '';
+    const when = n.date ? new Date(n.date).toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'}) : '';
     const targets = (n.targets && n.targets.includes('all')) ? 'All users' : ((n.targets||[]).join(', ') || 'All users');
     return `
       <div class="admin-user-row" data-id="${escapeHtml(n.id)}">
         <div class="au-left">
           <div>
-            <div class="au-email">${escapeHtml(n.subject || '(no subject)')}</div>
+            <div class="au-email" translate="no">${escapeHtml(n.subject || '(no subject)')}</div>
             <div class="au-meta">${escapeHtml(targets)}${when ? ' · ' + escapeHtml(when) : ''}</div>
-            <div class="au-body">${escapeHtml(n.body || '')}</div>
+            <div class="au-body" translate="no">${escapeHtml(n.body || '')}</div>
           </div>
         </div>
         <div class="au-actions">
@@ -48,7 +48,7 @@ export async function renderAdminNotifList(){
   wrap.querySelectorAll('.admin-notif-delete').forEach(btn=>{
     btn.addEventListener('click', async ()=>{
       const id = btn.closest('.admin-user-row').dataset.id;
-      if(!(await admConfirm('Delete notification?', 'It will disappear from everyone\'s inbox.', 'Delete'))) return;
+      if(!(await askConfirm('Delete notification?', 'It will disappear from everyone\'s inbox.', 'Delete'))) return;
       try{
         if(isSupabaseConfigured) await adminCall('delete_notification', { id });
         await sharedStore.deleteNotification(id);
@@ -56,7 +56,7 @@ export async function renderAdminNotifList(){
         await renderAdminNotifList();
         toast('Notification deleted');
       }catch(e){
-        toast(e.message || "Could not delete this notification — is delete_notification wired up server-side yet?", true);
+        toast(e.message || "Could not delete this notification", true);
       }
     });
   });
