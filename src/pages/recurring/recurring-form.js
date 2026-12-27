@@ -1,9 +1,11 @@
 // The form that adds or edits a recurring transaction.
+import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { toast } from '../../components/toast.js';
 import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { renderList } from '../entries/entries.js';
 import { renderOverview } from '../overview/overview.js';
 import { renderRecurringList } from './recurring.js';
+import { defaultAccountId } from '../../domain/link-entries.js';
 import { addRecord, editedIndex, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveRecurring } from '../../services/records.js';
 import { firstOccurrence, processRecurringTransactions } from '../../services/run-recurring.js';
@@ -35,7 +37,7 @@ export function populateRecCategorySelect(selectedCat){
 export function populateRecAccountSelect(selectedId){
   const sel = $('rec-account');
   if(!sel) return;
-  sel.innerHTML = '<option value="">No account</option>';
+  sel.innerHTML = CHOOSE_ACCOUNT;
   const list = state.accounts.filter(a => a.currency === $('rec-currency').value);
   list.forEach(a=>{
     const opt = document.createElement('option');
@@ -44,7 +46,7 @@ export function populateRecAccountSelect(selectedId){
     opt.dataset.saved = '';
     sel.appendChild(opt);
   });
-  sel.value = (selectedId && list.some(a=>a.id===selectedId)) ? selectedId : '';
+  sel.value = (selectedId && list.some(a=>a.id===selectedId)) ? selectedId : defaultAccountId($('rec-currency').value);
 }
 
 export function startRecurringEdit(rule){
@@ -103,13 +105,14 @@ export function setupRecurringForm() {
     const amount = rawAmountNumber($('rec-amount').value);
     const currency = $('rec-currency').value;
     const category = $('rec-category').value || 'Other';
-    const accountId = $('rec-account') && $('rec-account').value ? $('rec-account').value : null;
+    const accountId = $('rec-account').value;
     const frequency = $('rec-frequency').value;
     const startDate = $('rec-start').value || todayISO();
     const endDate = $('rec-end').value || null;
 
     if(!name){ toast('Enter a name or description', true); return; }
     if(!amount || amount <= 0){ toast('Enter an amount greater than 0', true); return; }
+    if(!accountId){ toast('Choose an account', true); $('rec-account').focus(); return; }
     if(endDate && endDate < startDate){ toast('End date must be on or after the start date', true); return; }
 
     const idx = editedIndex(state.recurring, state.editingRecurringId);

@@ -11,6 +11,7 @@ state.EXPENSE_CATS = DEFAULT_EXPENSE_CATS.slice();
 state.INCOME_CATS = DEFAULT_INCOME_CATS.slice();
 state.accounts = [];
 state.accountsLegacyMigrated = false;
+state.startingCashAdded = false;
 export const ACCOUNT_TYPES = [
   {value:'cash', label:'Cash'},
   {value:'bank', label:'Bank'},

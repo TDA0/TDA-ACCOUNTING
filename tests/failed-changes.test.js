@@ -7,14 +7,14 @@ const { FakeSupabase } = require('./support/fake-supabase');
 const { openDevice, shutdown, login, submitForm, clickIn, textOf, until, visible } = require('./support/app');
 
 const ALICE = 'alice@example.test';
-const entry = (id, over) => ({ id, date: '2026-03-04', type: 'expense', currency: 'USD', amount: 10, category: 'Food', note: id, accountId: null, rate: 90000, ...over });
+const entry = (id, over) => ({ id, date: '2026-03-04', type: 'expense', currency: 'USD', amount: 10, category: 'Food', note: id, accountId: 'usd', rate: 90000, ...over });
 let server, alice, device, page;
 beforeEach(async () => {
   server = new FakeSupabase();
   alice = server.addUser(ALICE);
   server.seed(alice.id, {
     entries: [entry('e1'), entry('e2')],
-    recurring: [], accounts: { list: [], legacyMigrated: true },
+    recurring: [], accounts: { list: [{ id: 'usd', name: 'Cash USD', type: 'cash', currency: 'USD', startingBalance: 0 }], legacyMigrated: true, startingCashAdded: true },
     bills: [{ id: 'b1', name: 'Internet', amount: 45, currency: 'USD', category: 'Food', frequency: 'monthly', dueDay: 5, paidPeriods: {}, createdAt: '2026-01-01' }],
     categories: { expense: ['Food', 'Other'], income: ['Business'] },
     budgets: { overallUSD: 0, overallLBP: 0, categories: [{ id: 'c1', category: 'Food', usd: 20, lbp: 0 }] },

@@ -27,7 +27,7 @@ const ledger = (over = {}) => ({
       { id: 'usd', name: 'Cash USD', type: 'cash', currency: 'USD', startingBalance: 0 },
       { id: 'lbp', name: 'Cash LBP', type: 'cash', currency: 'LBP', startingBalance: 0 },
     ],
-    legacyMigrated: true,
+    legacyMigrated: true, startingCashAdded: true,
   },
   profile: { username: 'Alice', avatar: 'data:,', notifyOptIn: false, jobTitle: '', jobTitleHistory: [] },
   ...over,
@@ -167,8 +167,6 @@ test('a new entry goes to the only account in its currency unless another is cho
   assert.deepEqual([usd.currency, usd.accountId], ['USD', 'usd']);
   const lbp = await add('pounds', async () => { await page.selectOption('#f-currency', 'LBP'); await page.fill('#f-amount', '90000'); });
   assert.deepEqual([lbp.currency, lbp.accountId], ['LBP', 'lbp']);
-  const none = await add('none', async () => { await page.selectOption('#f-account', ''); await page.fill('#f-amount', '1'); });
-  assert.equal(none.accountId, null);
   const swap = await add('swap', async () => {
     await clickIn(page, '.type-toggle [data-type="transfer"]');
     await page.selectOption('#f-currency', 'LBP');
@@ -178,7 +176,7 @@ test('a new entry goes to the only account in its currency unless another is cho
   assert.deepEqual([swap.currency, swap.accountId, swap.toCurrency, swap.toAccountId], ['LBP', 'lbp', 'USD', 'usd']);
 });
 
-test('editing an old entry never gives it an account by itself', async () => {
+test('an old entry without an account asks for one when it is edited, and never picks one by itself', async () => {
   const page = await open(ledger());
   await tab(page, 'list');
   for (const id of ['food', 'swap']) {
@@ -186,12 +184,18 @@ test('editing an old entry never gives it an account by itself', async () => {
     await clickIn(page, `.edit-btn[data-id="${id}"]`);
     await page.fill('#f-note', id + ' edited');
     await page.click('#btn-add');
+    await until(async () => /Choose (an|the) account/.test(await textOf(page, '#toast')), 'the question for ' + id);
+    assert.equal(byId()[id].note, id);
+    await page.selectOption('#f-account', 'usd');
+    if (id === 'swap') await page.selectOption('#f-to-account', 'lbp');
+    await page.click('#btn-add');
     await until(async () => byId()[id].note === id + ' edited', 'the edit of ' + id);
     await until(async () => await page.inputValue('#f-amount') === '', 'an empty form');
     await tab(page, 'list');
-    assert.equal(byId()[id].accountId, null);
+    assert.equal(byId()[id].accountId, 'usd');
   }
-  assert.equal(byId().swap.toAccountId, null);
+  assert.equal(byId().swap.toAccountId, 'lbp');
+  assert.equal(byId().salary.accountId, null, 'entries that were not opened stay as they were');
 });
 
 test('Quick Add keeps the amount in the currency shown', async () => {

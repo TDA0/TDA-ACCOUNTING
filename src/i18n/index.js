@@ -18,8 +18,9 @@ const DICTIONARIES = {
 };
 export const isLanguage = (lang) => lang === 'en' || Object.hasOwn(DICTIONARIES, lang);
 
-// data-l and data-type are column names that narrow tables show through CSS.
-const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt', 'label', 'data-l', 'data-type'];
+// data-l is a column name that narrow tables show through CSS. Never list an
+// attribute here that code reads: it would get the translated word.
+const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt', 'label', 'data-l'];
 const SKIP = 'script, style, textarea, code, [translate="no"]';
 const OBSERVE = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES };
 

@@ -24,7 +24,7 @@ const ledger = (over = {}) => ({
       { id: 'bank', name: 'Bank', type: 'bank', currency: 'USD', startingBalance: 100 },
       { id: 'lira', name: 'Lira', type: 'cash', currency: 'LBP', startingBalance: 0 },
     ],
-    legacyMigrated: true,
+    legacyMigrated: true, startingCashAdded: true,
   },
   profile: { username: 'Alice', avatar: 'data:,', notifyOptIn: false, jobTitle: '', jobTitleHistory: [] },
   ...over,

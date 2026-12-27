@@ -12,7 +12,16 @@ import { applyProfile } from '../pages/profile/profile-data.js';
 // from another device both go through apply(). A load that fails leaves
 // the data alone and calls markLoadFailed, which blocks saving that key.
 const wrongShape = () => { throw new Error('Saved data has an unexpected format'); };
-function applyEntries(v){ state.entries = Array.isArray(v) ? v : wrongShape(); }
+// On 26 and 27 December 2026 the entry form saved the type in the language on
+// screen when Arabic or French was in use, so expenses counted as money in.
+const TRANSLATED_TYPES = {
+  'مصروف': 'expense', 'دخل': 'income', 'راتب': 'salary', 'تحويل': 'transfer',
+  'dépense': 'expense', 'revenu': 'income', 'salaire': 'salary', 'virement': 'transfer'
+};
+function applyEntries(v){
+  state.entries = Array.isArray(v) ? v : wrongShape();
+  state.entries.forEach(e => { if(Object.hasOwn(TRANSLATED_TYPES, e.type)) e.type = TRANSLATED_TYPES[e.type]; });
+}
 function applyRecurring(v){ state.recurring = Array.isArray(v) ? v : wrongShape(); }
 export function applyActivityRecords(v){ state.activityRecords = isPlainObject(v) ? v : wrongShape(); }
 export function applyBirthdays(v){ state.birthdays = Array.isArray(v) ? v : wrongShape(); }
@@ -24,7 +33,9 @@ function applyCategories(v){
 function applyAccounts(v){
   state.accounts = Array.isArray(v.list) ? v.list : [];
   state.accountsLegacyMigrated = !!v.legacyMigrated;
+  state.startingCashAdded = !!v.startingCashAdded;
 }
+const readAccounts = () => ({list:state.accounts, legacyMigrated:state.accountsLegacyMigrated, startingCashAdded:state.startingCashAdded});
 function applyBudgets(v){
   state.budgets = {
     overallUSD: Number(v.overallUSD) || 0,
@@ -54,7 +65,7 @@ export const syncedDocs = {
   [ENTRIES_KEY]: { label: 'entries', read: () => state.entries, apply: applyEntries },
   [CATS_KEY]: { label: 'categories', read: () => ({expense:state.EXPENSE_CATS, income:state.INCOME_CATS}), apply: applyCategories },
   [PROFILE_KEY]: { label: 'profile', read: () => myProfile, apply: (v) => applyProfile(v) },
-  [ACCOUNTS_KEY]: { label: 'accounts', read: () => ({list:state.accounts, legacyMigrated:state.accountsLegacyMigrated}), apply: applyAccounts },
+  [ACCOUNTS_KEY]: { label: 'accounts', read: readAccounts, apply: applyAccounts },
   [BUDGETS_KEY]: { label: 'budgets', read: () => state.budgets, apply: applyBudgets },
   [RECURRING_KEY]: { label: 'recurring transactions', read: () => state.recurring, apply: applyRecurring },
   [BILLS_KEY]: { label: 'bills', read: () => state.bills, apply: applyBills },
@@ -124,7 +135,7 @@ export async function loadAccounts(){
 export async function saveAccounts(successMsg){
   busySaving();
   try{
-    const res = await store.set(ACCOUNTS_KEY, JSON.stringify({list:state.accounts, legacyMigrated:state.accountsLegacyMigrated}));
+    const res = await store.set(ACCOUNTS_KEY, JSON.stringify(readAccounts()));
     if(!res){ toast('Could not save accounts', true); return false; }
     if(successMsg) toast(successMsg); else { $('save-indicator').textContent='All changes saved'; $('save-dot').classList.remove('busy'); }
     return true;

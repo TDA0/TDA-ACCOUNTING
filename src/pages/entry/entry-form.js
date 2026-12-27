@@ -1,4 +1,5 @@
 import { scrollStyle } from '../../components/motion.js';
+import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { showPage } from '../../layout/navigation.js';
 import { ENTRIES_KEY, state } from '../../state.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
@@ -42,7 +43,7 @@ export function populateAccountsSelect(selectedId){
   const sel = $('f-account');
   if(!sel) return;
   if(autoAccount) selectedId = defaultAccountId($('f-currency').value);
-  sel.innerHTML = '<option value="">No account</option>';
+  sel.innerHTML = CHOOSE_ACCOUNT;
   state.accounts.forEach(a=>{
     const opt = document.createElement('option');
     opt.value = a.id;
@@ -179,7 +180,7 @@ export function setupEntryForm() {
     const amount = rawAmountNumber($('f-amount').value);
     const category = state.currentType === 'salary' ? 'Salary' : ($('f-category').value || 'Other');
     const note = $('f-note').value.trim();
-    const accountId = $('f-account') && $('f-account').value ? $('f-account').value : null;
+    const accountId = $('f-account').value;
     // The rate typed into the form is frozen onto this specific entry —
     // it's what makes historical transactions immune to today's rate
     // changing later. A missing/invalid value falls back to whatever the
@@ -189,6 +190,11 @@ export function setupEntryForm() {
 
     if(!amount || amount <= 0){
       toast('Enter an amount greater than 0', true);
+      return;
+    }
+    if(!accountId){
+      toast('Choose an account', true);
+      $('f-account').focus();
       return;
     }
 

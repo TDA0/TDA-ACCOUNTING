@@ -6,7 +6,7 @@ import { escapeHtml } from '../../utils/amount-input.js';
 import { saveRecurring } from '../../services/records.js';
 import { renderReminders } from '../overview/reminders.js';
 import { addDueEntries, resetRecurringForm, startRecurringEdit } from './recurring-form.js';
-import { firstOccurrence, recAccountMismatch } from '../../services/run-recurring.js';
+import { firstOccurrence, recurringAccountId } from '../../services/run-recurring.js';
 
 // ---------- recurring transactions ----------
 
@@ -23,7 +23,7 @@ export function renderRecurringList(){
   const countLabel = list.length + (list.length === 1 ? ' rule' : ' rules');
   wrap.innerHTML = `<div class="list-toolbar"><span class="list-count-chip">${countLabel}</span></div>` + list.map(r=>{
     const isOpen = state.expandedRecurringId === r.id;
-    const acct = acctName(r.accountId);
+    const acct = acctName(recurringAccountId(r));
     const amtHtml = r.currency === 'USD' ? fmtUSD(r.amount) : fmtLBP(r.amount);
     const statusHtml = r.active
       ? `<span class="lr-tag income">active</span>`
@@ -43,7 +43,7 @@ export function renderRecurringList(){
           <span class="dot">·</span>
           <span>${FREQ_LABEL[r.frequency] || escapeHtml(r.frequency)}</span>
           ${acct ? `<span class="dot">·</span><span data-saved>${escapeHtml(acct)}</span>` : ''}
-          ${recAccountMismatch(r) ? `<span class="rec-mismatch">Different currency, so new entries go to no account. Edit to choose another.</span>` : ''}
+          ${!acct ? `<span class="rec-mismatch">Waiting for an account. Edit to choose one, then what is due is added.</span>` : ''}
           <span class="dot">·</span>
           <span class="next">${r.active ? 'Next ' + escapeHtml(r.nextDate) : 'Paused'}${r.endDate ? ' · Ends ' + escapeHtml(r.endDate) : ''}</span>
         </div>

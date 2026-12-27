@@ -37,7 +37,7 @@ async function openApp(t, data = {}) {
   const seed = {
     profile: { username: 'Test Person' },
     entries: data.entries || [],
-    accounts: { list: data.accounts || [], legacyMigrated: true },
+    accounts: { list: data.accounts || [], legacyMigrated: true, startingCashAdded: true },
     bills: data.bills || [],
     recurring: data.recurring || [],
     exchangeRateSetting: { rate: data.rate || 89500 },
@@ -140,10 +140,11 @@ test('adding, editing and deleting an account updates the footer total at once',
   await page.click('#acct-list .acct-save');
   await page.waitForSelector('#acct-list .acct-toggle');
   assert.equal(num(await text(page, '#footer-stat-net-usd')), 800);
-  await page.click('#acct-list .acct-toggle');
+  await addAccount(page, 'Second', '0');
+  await page.click('#acct-list .acct-toggle >> nth=0');
   await page.click('#acct-list .acct-del');
   await page.click('#acct-list .acct-del');
-  await page.waitForSelector('#acct-list .empty');
+  await page.waitForFunction(() => document.querySelectorAll('#acct-list .acct-item').length === 1);
   assert.equal(num(await text(page, '#footer-stat-net-usd')), 0);
 });
 
@@ -200,8 +201,8 @@ test('the statement on a report adds up, also when a month in between is left ou
 
 test('editing an old entry keeps the default exchange rate', async (t) => {
   const page = await openApp(t, {
-    rate: 89500,
-    entries: [entry('old', 'expense', 'USD', 20, { rate: 1500, date: '2019-06-01' })],
+    rate: 89500, accounts: [account('usd1', 'USD', 0)],
+    entries: [entry('old', 'expense', 'USD', 20, { accountId: 'usd1', rate: 1500, date: '2019-06-01' })],
   });
   await openEntryEditor(page, 'old');
   assert.equal(await page.inputValue('#f-rate'), '1,500');
@@ -217,7 +218,7 @@ test('editing an old entry keeps the default exchange rate', async (t) => {
 });
 
 test('a new entry still makes its rate the default, as before', async (t) => {
-  const page = await openApp(t, { rate: 89500 });
+  const page = await openApp(t, { rate: 89500, accounts: [account('usd1', 'USD', 0)] });
   await tab(page, 'add');
   await page.fill('#f-amount', '10');
   await page.fill('#f-rate', '91000');
@@ -260,12 +261,11 @@ test('ordinary amounts still cannot be negative', async (t) => {
 
 const bill = (id, currency, amount, extra = {}) =>
   ({ id, name: `${id} bill`, frequency: 'monthly', dueDay: null, dueMonth: null, currency, amount, category: '', createdAt: '2025-01-01', paidPeriods: {}, ...extra });
-async function toggleBill(page, id, account) {
+async function toggleBill(page, id) {
   await tab(page, 'bills');
   const before = JSON.stringify((await stored(page, 'bills')).find((b) => b.id === id).paidPeriods);
   await page.click(`#bill-list .bill-toggle-btn[data-id="${id}"]`);
   if (await page.isVisible('#modal-pay-bill')) {
-    if (account !== undefined) await page.selectOption('#pay-usd-account', account);
     await page.click('#btn-pay-bill');
     await page.waitForSelector('#modal-pay-bill', { state: 'hidden' });
   }
@@ -300,10 +300,10 @@ test('a bill without an account, or with a deleted one, offers the only account 
     accounts: [account('usd1', 'USD', 1000)],
     bills: [bill('plain', 'USD', 10), bill('orphan', 'USD', 20, { accountId: 'gone' })],
   });
-  await toggleBill(page, 'plain', '');
+  await toggleBill(page, 'plain');
   await toggleBill(page, 'orphan');
-  assert.deepEqual((await stored(page, 'entries')).map((e) => e.accountId), [null, 'usd1']);
-  assert.deepEqual(await accountBalances(page), { usd1: 980 });
+  assert.deepEqual((await stored(page, 'entries')).map((e) => e.accountId), ['usd1', 'usd1']);
+  assert.deepEqual(await accountBalances(page), { usd1: 970 });
   assert.equal((await overviewBalance(page)).usd, 970);
 });
 
@@ -350,8 +350,7 @@ test('a recurring rule can only use an account in its own currency', async (t) =
   await page.selectOption('#rec-account', 'usd1');
   await page.selectOption('#rec-currency', 'LBP');
   assert.deepEqual(await options(), ['', 'lbp1']);
-  assert.equal(await page.inputValue('#rec-account'), '');
-  await page.selectOption('#rec-account', 'lbp1');
+  assert.equal(await page.inputValue('#rec-account'), 'lbp1');
   await page.fill('#rec-name', 'Generator');
   await page.fill('#rec-amount', '200000');
   await page.selectOption('#rec-frequency', 'yearly');
@@ -367,20 +366,29 @@ test('a recurring rule can only use an account in its own currency', async (t) =
   assert.equal(await page.inputValue('#rec-account'), 'lbp1');
 });
 
-test('an older rule with a mismatched account is kept, and its new entries use no account', async (t) => {
+test('an older rule with a mismatched account is kept, and waits until an account is chosen', async (t) => {
   const old = rule('old', 'USD', 100, 'lbp1', { startDate: '2025-01-01', nextDate: '2026-01-01' });
   const past = entry('p', 'expense', 'USD', 100, { accountId: 'lbp1', recurringId: 'old', occurrenceDate: '2025-01-01', date: '2025-01-01' });
   const page = await openApp(t, { accounts: [account('lbp1', 'LBP', 500000)], entries: [past], recurring: [old] });
-  const [first, ...added] = await stored(page, 'entries');
-  assert.deepEqual(first, past);
-  assert.ok(added.length >= 1);
-  assert.ok(added.every((e) => e.accountId === null));
-  const [kept] = await stored(page, 'recurring');
-  assert.deepEqual({ ...kept, nextDate: old.nextDate }, old);
+  assert.deepEqual(await stored(page, 'entries'), [past]);
+  assert.deepEqual(await stored(page, 'recurring'), [old]);
   // Only the entry recorded before still counts against the account.
   assert.deepEqual(await accountBalances(page), { lbp1: 499900 });
   await tab(page, 'recurring');
   assert.equal(await page.locator('#rec-list .rec-mismatch').count(), 1);
+  assert.match(await text(page, '#ov-reminders-list'), /waiting for you to choose its account/);
+
+  // Once it has an account, everything that was due is added to it.
+  await addAccount(page, 'Dollars', '1000');
+  await tab(page, 'recurring');
+  await page.click('#rec-list .rec-open');
+  await page.click('#rec-list .rec-edit');
+  await page.click('#btn-rec-add');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('accounting:entries')).length > 1);
+  const usd = (await stored(page, 'accounts')).list[1].id;
+  const [, ...added] = await stored(page, 'entries');
+  assert.equal(added[0].date, '2026-01-01');
+  assert.ok(added.every((e) => e.accountId === usd));
 });
 
 test('account names and ids in the bill and recurring screens are shown as text, never run', async (t) => {

@@ -23,7 +23,7 @@ async function open(list, viewport) {
   server.seed(user.id, {
     entries: [], recurring: [], bills: [],
     categories: { expense: ['Food', 'Other'], income: ['Business'] },
-    accounts: { list, legacyMigrated: true },
+    accounts: { list, legacyMigrated: true, startingCashAdded: true },
     profile: { username: 'Amal', avatar: 'data:,', notifyOptIn: false, jobTitle: '', jobTitleHistory: [] },
   });
   const device = await openDevice(server, { viewport, motion: false });
@@ -105,6 +105,8 @@ test('a transfer between two accounts in one currency needs one amount', async (
 test('an incomplete transfer is refused and the window stays open', async () => {
   const page = await open([USD, BANK, LBP]);
   await openQuick(page, 'transfer');
+  await refused(page, 'Choose the account'); // two in USD, so none is chosen yet
+  await account(page, 'qa-account-row', 'usd');
   await refused(page, 'greater than 0');
   await page.fill('#qa-amount', '20');
   await refused(page, 'received amount');
@@ -112,8 +114,6 @@ test('an incomplete transfer is refused and the window stays open', async () => 
   await account(page, 'qa-account-row', 'bank');
   await account(page, 'qa-to-account-row', 'bank');
   await refused(page, 'two different accounts');
-  await account(page, 'qa-to-account-row', '');
-  await refused(page, 'two different currencies');
   // Back to an exchange: the copied amount must not stay as pounds.
   await page.selectOption('#qa-to-currency', 'LBP');
   assert.equal(await page.inputValue('#qa-to-amount'), '');

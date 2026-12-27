@@ -48,16 +48,13 @@ function qaRenderCategories(){
 
 function qaRenderAccounts(side){
   if(!accountOf(side)) side.accountId = '';
-  const chips = [`<button type="button" class="qa-acct-chip${!side.accountId?' on':''}" data-acct="">No account</button>`]
-    .concat(state.accounts.map(a => `<button type="button" class="qa-acct-chip${a.id===side.accountId?' on':''}" data-acct="${escapeHtml(a.id)}" data-saved>${escapeHtml(a.name)}</button>`));
-  $(side.row).innerHTML = chips.join('');
+  $(side.row).innerHTML = state.accounts.map(a => `<button type="button" class="qa-acct-chip${a.id===side.accountId?' on':''}" data-acct="${escapeHtml(a.id)}" data-saved>${escapeHtml(a.name)}</button>`).join('');
   $(side.row).querySelectorAll('.qa-acct-chip').forEach(chip=>{
     chip.addEventListener('click', ()=>{
-      side.accountId = chip.dataset.acct || '';
+      side.accountId = chip.dataset.acct;
       $(side.row).querySelectorAll('.qa-acct-chip').forEach(b=>b.classList.toggle('on', b===chip));
-      const acct = accountOf(side);
-      if(acct) $(side.currency).value = acct.currency;
-      if(side === TO) TO.byHand = !!acct;
+      $(side.currency).value = accountOf(side).currency;
+      if(side === TO) TO.byHand = true;
       qaUpdateTransfer(side);
     });
   });
@@ -176,13 +173,14 @@ function qaFields(){
   const acct = accountOf(FROM);
   const amount = rawAmountNumber($('qa-amount').value);
   if(qaType === 'transfer'){
-    return transferFields({ account: acct, currency: $('qa-currency').value, amount },
-      { account: accountOf(TO), currency: $('qa-to-currency').value, amount: rawAmountNumber($('qa-to-amount').value) });
+    return transferFields({ account: acct, amount },
+      { account: accountOf(TO), amount: rawAmountNumber($('qa-to-amount').value) });
   }
   if(!(amount > 0)) return { problem: 'Enter an amount greater than 0' };
+  if(!acct) return { problem: 'Choose an account' };
   return { fields: {
-    type: qaType, currency: acct ? acct.currency : $('qa-currency').value, amount,
+    type: qaType, currency: acct.currency, amount,
     category: qaType === 'salary' ? 'Salary' : qaCategory || 'Other',
-    accountId: acct ? acct.id : null, rate: state.currentExchangeRate,
+    accountId: acct.id, rate: state.currentExchangeRate,
   } };
 }

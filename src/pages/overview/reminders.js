@@ -4,6 +4,7 @@ import { $, fmtByCurrency, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { saveDismissedReminders } from '../../services/records.js';
+import { recurringAccountId } from '../../services/run-recurring.js';
 import { billDueDateForPeriod, billPeriodKey, billPeriodLabel, billsActiveAsOf } from '../../domain/bill-periods.js';
 import { isMine, upcomingBirthdays } from '../../domain/birthdays.js';
 import { computeBudgetStatus, currentMonthExpenseTotals } from '../../domain/budget-status.js';
@@ -46,6 +47,12 @@ export function computeReminders(){
     const horizon = addDaysISO(today, 3);
     state.recurring.forEach(rule=>{
       if(!rule.active || !rule.nextDate) return;
+      if(rule.nextDate <= today && !recurringAccountId(rule)){
+        const id = `rec-account:${rule.id}:${rule.nextDate}`;
+        if(state.dismissedReminders.includes(id)) return;
+        list.push({ id, icon:'recurring', urgent: true, text:`${rule.name || rule.category || 'A recurring payment'} is waiting for you to choose its account.` });
+        return;
+      }
       if(rule.nextDate < today || rule.nextDate > horizon) return;
       const id = `rec:${rule.id}:${rule.nextDate}`;
       if(state.dismissedReminders.includes(id)) return;

@@ -112,6 +112,7 @@ test('text the user typed is shown and saved as typed', async () => {
   await page.fill('#f-amount', '12.5');
   await page.selectOption('#f-category', 'Food');
   await page.fill('#f-note', 'Settings');
+  await page.selectOption('#f-account', 'a1');
   await clickIn(page, '#btn-add');
   const entry = await (async () => {
     await until(() => page.evaluate(() => JSON.parse(localStorage.getItem('accounting:entries')).some((e) => e.note === 'Settings')), 'the entry');
@@ -161,4 +162,34 @@ test('reminders due today or tomorrow are translated', async () => {
       assert.doesNotMatch(translate(`Generator subscription ($45.00) is due ${when}.`), /due|day|tomorrow/, `${lang}: ${when}`);
     }
   }
+});
+
+for (const lang of ['ar', 'fr']) {
+  test(`the entry form saves the real type while the page is in another language (${lang})`, async () => {
+    const { device, page } = await openSample({ lang });
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('accounting:entries')));
+    await openTab(page, 'add');
+    // Expense comes second: pressing another type first is what used to go wrong.
+    for (const [at, type] of [[1, 'income'], [0, 'expense'], [2, 'salary']]) {
+      await page.locator('.type-toggle button').nth(at).click();
+      await page.fill('#f-amount', '5');
+      await page.fill('#f-note', 'typed ' + type);
+      await page.selectOption('#f-account', 'a1');
+      await clickIn(page, '#btn-add');
+      await until(async () => (await stored()).some((e) => e.note === 'typed ' + type), type);
+      assert.equal((await stored()).find((e) => e.note === 'typed ' + type).type, type);
+    }
+    await page.locator('.type-toggle button').nth(3).click();
+    assert.equal(await page.isVisible('#f-to-account'), true);
+    await device.close();
+  });
+}
+
+test('entries saved with a translated type count as what they are', async () => {
+  const entry = (id, type) => ({ id, type, date: '2026-12-27', currency: 'USD', amount: 10, category: 'Other', note: '', accountId: 'a1', rate: 89500 });
+  const { device, page } = await openSample({ storage: { 'accounting:entries': JSON.stringify([entry('1', 'مصروف'), entry('2', 'dépense'), entry('3', 'راتب')]) } });
+  await openTab(page, 'accounts');
+  // Starts at 200: two expenses out, one salary in.
+  assert.match(await page.locator('.acct-item[data-id="a1"] .acct-balance').textContent(), /190\.00/);
+  await device.close();
 });

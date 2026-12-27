@@ -133,9 +133,16 @@ async function updateAccount(id, updates){
 
 // Deleting an account never touches or removes the entries that point at
 // it — same non-destructive rule the category manager follows. Those
-// entries simply keep their own date/amount/currency/type and fall back
-// to "No account" the next time they're opened for editing.
+// entries simply keep their own date/amount/currency/type, and ask for an
+// account the next time they're opened for editing. The last account in a
+// currency stays, or money in that currency could no longer be recorded.
 async function deleteAccount(id, row){
+  const { currency } = state.accounts.find(a => a.id === id);
+  if(!state.accounts.some(a => a.id !== id && a.currency === currency)){
+    toast(`This is your only ${currency} account. Add another one before deleting it.`, true);
+    renderAccountList();
+    return;
+  }
   state.accounts = state.accounts.filter(a => a.id !== id);
   const ok = await saveAccounts('Account deleted');
   if(ok){

@@ -1,4 +1,5 @@
 // The transfer and currency exchange part of the entry form.
+import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { toast } from '../../components/toast.js';
 import { resetForm } from './entry-form.js';
 import { addRecord, editedIndex } from '../../services/add-record.js';
@@ -16,14 +17,14 @@ import { $, todayISO } from '../../utils/format.js';
 // it only ever affects the two accounts' balances (see
 // computeAccountBalance) and shows up in the ledger for visibility.
 // As on the "From" side, the account follows the currency until one is chosen
-// by hand. chooseToAccount(null) goes back to that; '' means no account.
+// by hand. chooseToAccount(null) goes back to that; '' means none chosen yet.
 let autoAccount = true;
 export function chooseToAccount(id){ autoAccount = id === null; populateToAccountSelect(id); }
 function populateToAccountSelect(selectedId){
   const sel = $('f-to-account');
   if(!sel) return;
   if(autoAccount) selectedId = defaultAccountId($('f-to-currency').value);
-  sel.innerHTML = '<option value="">No account</option>';
+  sel.innerHTML = CHOOSE_ACCOUNT;
   state.accounts.forEach(a=>{
     const opt = document.createElement('option');
     opt.value = a.id;
@@ -37,8 +38,7 @@ function populateToAccountSelect(selectedId){
 
 // Mirrors applyAccountCurrencyLock, but for the "To" side of a transfer.
 // Choosing a to-account locks the "To currency" select to that account's
-// currency; leaving it on "No account" frees the currency select back up
-// so an exchange can be logged by currency alone, with no account at all.
+// currency; until one is chosen the currency select stays free.
 export function applyToAccountCurrencyLock(){
   const sel = $('f-to-account');
   const curSel = $('f-to-currency');
@@ -59,9 +59,8 @@ export function applyToAccountCurrencyLock(){
 // never stored separately, so it can't drift from what's really entered.
 // The currency on each side of a transfer/exchange comes from the linked
 // account when one is chosen (locked, see applyAccountCurrencyLock /
-// applyToAccountCurrencyLock above), and otherwise straight from the
-// "From currency" / "To currency" selects — accounts are optional, so an
-// exchange can always be described by currency alone.
+// applyToAccountCurrencyLock above), and until then from the
+// "From currency" / "To currency" selects.
 function effectiveFromCurrency(){
   const fromAcct = state.accounts.find(a=>a.id===($('f-account')?$('f-account').value:''));
   return fromAcct ? fromAcct.currency : ($('f-currency') ? $('f-currency').value : 'USD');
@@ -86,7 +85,7 @@ function updateExchangeRateReadout(){
   const sent = rawAmountNumber($('f-amount') ? $('f-amount').value : '');
   const received = rawAmountNumber($('f-to-amount') ? $('f-to-amount').value : '');
   hintEl.textContent = exchangeRateText(fromCur, sent, received)
-    || 'Enter the amount you sent and the amount you actually received to see your effective exchange rate. Linking accounts below is optional.';
+    || 'Enter the amount you sent and the amount you actually received to see your effective exchange rate.';
 }
 
 export function updateTransferAmountFields(){
@@ -106,7 +105,7 @@ export function applyTransferUI(){
   $('f-to-currency-row').style.display = isTransfer ? '' : 'none';
   $('f-to-account-row').style.display = isTransfer ? '' : 'none';
   $('f-exchange-hint-row').style.display = isTransfer ? '' : 'none';
-  $('f-account-label-text').textContent = isTransfer ? 'From account (optional)' : 'Account (optional)';
+  $('f-account-label-text').textContent = isTransfer ? 'From account' : 'Account';
   if($('f-currency-label-text')) $('f-currency-label-text').textContent = isTransfer ? 'From currency' : 'Currency';
   if(isTransfer){
     // Default "To currency" to whatever isn't picked as "From currency",
@@ -126,8 +125,8 @@ export function applyTransferUI(){
 export async function saveTransfer(){
   const accountIn = (id) => state.accounts.find(a=>a.id===$(id).value);
   const { problem, fields } = transferFields(
-    { account: accountIn('f-account'), currency: $('f-currency').value, amount: rawAmountNumber($('f-amount').value) },
-    { account: accountIn('f-to-account'), currency: $('f-to-currency').value, amount: rawAmountNumber($('f-to-amount').value) });
+    { account: accountIn('f-account'), amount: rawAmountNumber($('f-amount').value) },
+    { account: accountIn('f-to-account'), amount: rawAmountNumber($('f-to-amount').value) });
   if(problem){
     toast(problem, true);
     return;

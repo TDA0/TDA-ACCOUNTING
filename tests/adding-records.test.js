@@ -15,7 +15,7 @@ const ledger = () => ({
       { id: 'bank', name: 'Bank', type: 'bank', currency: 'USD', startingBalance: 100 },
       { id: 'cash', name: 'Cash', type: 'cash', currency: 'USD', startingBalance: 0 },
     ],
-    legacyMigrated: true,
+    legacyMigrated: true, startingCashAdded: true,
   },
   budgets: { overallUSD: 0, overallLBP: 0, categories: [] },
   activityTypes: [{ id: 'holiday', icon: 'H', name: 'Holiday', color: '#222222', enabled: true }],
@@ -42,7 +42,7 @@ const failed = () => until(async () => /Could not save/.test(await textOf(page, 
 
 const FORMS = {
   entry: {
-    key: 'entries', add: () => submitForm(page, { 'f-amount': '12', 'f-note': 'Lunch' }, 'btn-add'),
+    key: 'entries', add: () => submitForm(page, { 'f-amount': '12', 'f-note': 'Lunch', 'f-account': 'bank' }, 'btn-add'),
     count: (v) => v.filter((e) => e.note === 'Lunch').length, field: ['f-amount', '12'],
   },
   transfer: {
@@ -59,7 +59,7 @@ const FORMS = {
   },
   'recurring transaction': {
     key: 'recurring',
-    add: () => submitForm(page, { 'rec-name': 'Gym', 'rec-amount': '30', 'rec-start': '2099-01-01' }, 'btn-rec-add'),
+    add: () => submitForm(page, { 'rec-account': 'bank', 'rec-name': 'Gym', 'rec-amount': '30', 'rec-start': '2099-01-01' }, 'btn-rec-add'),
     count: (v) => v.length, field: ['rec-name', 'Gym'],
   },
   account: {
@@ -154,7 +154,7 @@ test('after a failed save, a different entry does not bring the first one along'
   await failed();
   server.fail = null;
   await clickIn(page, '#btn-clear-form');
-  await submitForm(page, { 'f-amount': '9', 'f-note': 'Taxi' }, 'btn-add');
+  await submitForm(page, { 'f-amount': '9', 'f-note': 'Taxi', 'f-account': 'bank' }, 'btn-add');
   await until(() => value('entries').length > 0, 'the entry');
   assert.deepEqual(value('entries').map((e) => e.note), ['Taxi']);
 });
@@ -187,7 +187,9 @@ test('Quick Add during a slow save waits its turn and is not lost', async () => 
   const held = new Promise((r) => { release = r; });
   server.beforeWrite = async ({ key }) => { if (key === 'entries') await held; };
   await FORMS.entry.add();
+  await clickIn(page, '#btn-fab-quickadd');
   await submitForm(page, { 'qa-amount': '3', 'qa-note': 'Coffee' }, 'qa-save');
+  await clickIn(page, '#qa-account-row [data-acct="bank"]');
   await clickIn(page, '#qa-save');
   await pause(100);
   release();

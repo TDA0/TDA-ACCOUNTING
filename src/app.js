@@ -44,7 +44,7 @@ import { checkAdminAccess } from './pages/admin/admin-access.js';
 import { resetBillForm } from './pages/bills/bill-form.js';
 import { renderTracker } from './pages/calendar/tracker.js';
 import { populateRecAccountSelect, populateRecCategorySelect } from './pages/recurring/recurring-form.js';
-import { migrateLegacyEntriesToAccounts } from './services/migrate-accounts.js';
+import { addStartingAccounts } from './services/starting-accounts.js';
 import { processRecurringTransactions } from './services/run-recurring.js';
 
 // ---------- init ----------
@@ -80,7 +80,7 @@ async function init(){
   initFuelPricesCard();
   initGoldFuelCalculator();
   renderFuelKpis();
-  await migrateLegacyEntriesToAccounts();
+  await addStartingAccounts();
   await processRecurringTransactions();
   $('save-indicator').textContent = 'All changes saved';
   $('save-dot').classList.remove('busy');

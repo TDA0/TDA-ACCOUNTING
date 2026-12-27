@@ -20,7 +20,7 @@ const bill = (id, over = {}) => ({
 const ledger = (over = {}) => ({
   entries: [entry('e1'), entry('e2', { amount: 20 })],
   categories: { expense: ['Food', 'Rent'], income: ['Business'] },
-  accounts: { list: [{ id: 'acc1', name: 'Wallet', type: 'cash', currency: 'USD', startingBalance: 5 }], legacyMigrated: true },
+  accounts: { list: [{ id: 'acc1', name: 'Wallet', type: 'cash', currency: 'USD', startingBalance: 5 }], legacyMigrated: true, startingCashAdded: true },
   budgets: { overallUSD: 500, overallLBP: 0, categories: [{ id: 'b1', category: 'Food', usd: 100, lbp: 0 }] },
   recurring: [], bills: [bill('Office rent')],
   profile: { username: 'Alice', avatar: 'data:,', notifyOptIn: false, jobTitle: '', jobTitleHistory: [] },
@@ -364,7 +364,7 @@ describe('a second device cannot silently overwrite changes', () => {
     await submitLogin(b, ALICE);
     await Promise.all([ready(a), ready(b)]);
     const { list } = server.value(alice.id, 'accounts');
-    assert.equal(list.length, 1, 'one Cash account, not one per device');
+    assert.deepEqual(list.map((x) => x.name), ['Cash USD', 'Cash LBP'], 'one of each, not one per device');
     assert.deepEqual(server.value(alice.id, 'entries').map((e) => e.accountId), [list[0].id, list[0].id]);
   });
 
