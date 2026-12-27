@@ -67,7 +67,9 @@ test('the preview shows the exact result, nothing is saved before confirming, an
     ['usd', '$0.00', '$309.50'], ['lbp', '-23,000,000.00 LBP', '3,700,000.00 LBP'],
   ]);
   const totals = await total(page);
-  assert.deepEqual(totals, ['$309.50', '3,700,000.00 LBP']);
+  assert.deepEqual(totals, ['$0.00', '-23,000,000.00 LBP'], 'the balance is the total of the accounts');
+  const after = ['$309.50', '3,700,000.00 LBP'];
+  assert.equal(await textOf(page, '#link-total'), after.join(' · '));
 
   await page.click('#link-apply');
   await page.click('#confirm-cancel');
@@ -77,8 +79,8 @@ test('the preview shows the exact result, nothing is saved before confirming, an
   await link(page);
   await linked();
   await until(async () => (await balances(page))[0] === '$309.50', 'the new balances');
-  assert.deepEqual(await balances(page), totals, 'the accounts add up to the total balance');
-  assert.deepEqual(await total(page), totals, 'the total itself does not move');
+  assert.deepEqual(await balances(page), after);
+  assert.deepEqual(await total(page), after, 'the balance follows the accounts');
   assert.equal(byId().swap.accountId, 'usd');
   assert.equal(byId().swap.toAccountId, 'lbp');
   const without = (list) => list.map((e) => ({ ...e, accountId: 0, toAccountId: 0 }));

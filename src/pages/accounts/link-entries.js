@@ -50,6 +50,7 @@ export function renderLinkCard(){
       <span class="link-figure"><span class="lbl">After</span> <b class="link-after">${fmtByCurrency(after, account.currency)}</b></span>
     </div>`).join('');
   const total = totalBalance(state.entries);
+  plan.links.forEach(l => { total[l.currency === 'LBP' ? 'lbp' : 'usd'] += l.change; });
   $('link-total').textContent = `${fmtUSD(total.usd)} · ${fmtLBP(total.lbp)}`;
   $('link-apply').disabled = !plan.links.length;
 }

@@ -1,13 +1,12 @@
 // Account balances and the total balance.
-import { computeStats } from './statistics.js';
 import { state } from '../state.js';
 
 // currentBalance is always derived from startingBalance + every entry
 // pointing at this account — never stored — so it can't drift out of sync
 // no matter how entries are created, edited, or deleted.
-export function computeAccountBalance(acct){
+export function computeAccountBalance(acct, list = state.entries){
   let bal = Number(acct.startingBalance) || 0;
-  state.entries.forEach(e => {
+  list.forEach(e => {
     if(e.type === 'transfer'){
       // Transfers touch two accounts at once: decrease the source by the
       // sent amount, increase the destination by the received amount
@@ -31,21 +30,22 @@ export function openingBalances(){
   return o;
 }
 
-// The money actually available, per currency: every account's opening
-// balance plus the given entries. Used by every "balance" figure (Overview,
-// footer, Profile, reports) so they agree with the Accounts tab.
+// The balance, per currency: the total of all accounts, counting the given
+// entries. Used by every "balance" figure (Overview, footer, Profile,
+// reports) so they agree with the Accounts tab.
 export function totalBalance(list){
-  const s = computeStats(list), o = openingBalances();
-  return {usd: s.balanceUSD + o.usd, lbp: s.balanceLBP + o.lbp};
+  const total = {usd:0, lbp:0};
+  state.accounts.forEach(a => { total[a.currency === 'LBP' ? 'lbp' : 'usd'] += computeAccountBalance(a, list); });
+  return total;
 }
 
-// The part of that total no account shows: entries with no account, or
-// whose account was deleted. Total balance = accounts + this.
-export function unlinkedBalance(){
+// What the balance leaves out: entries with no account, or whose account was
+// deleted.
+export function unlinkedBalance(list){
   const ids = new Set(state.accounts.map(a => a.id));
   const u = {usd:0, lbp:0};
   const add = (acctId, currency, n) => { if(!ids.has(acctId)) u[currency === 'USD' ? 'usd' : 'lbp'] += n; };
-  state.entries.forEach(e => {
+  list.forEach(e => {
     if(e.type === 'transfer'){
       add(e.accountId, e.currency, -e.amount);
       add(e.toAccountId, e.toCurrency || e.currency, e.toAmount != null ? e.toAmount : e.amount);

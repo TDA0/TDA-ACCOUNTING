@@ -36,12 +36,12 @@ export function renderOverview(){
   const total = totalBalance(state.entries);
   showFigure($('ov-kpi-balance-usd'), fmtUSD(total.usd));
   showFigure($('ov-kpi-balance-lbp'), fmtLBP(total.lbp));
-  const unlinked = unlinkedBalance();
+  const unlinked = unlinkedBalance(state.entries);
   const unlinkedParts = [];
   if(Math.abs(unlinked.usd) >= 0.005) unlinkedParts.push(fmtUSD(unlinked.usd));
   if(Math.abs(unlinked.lbp) >= 0.005) unlinkedParts.push(fmtLBP(unlinked.lbp));
-  $('ov-kpi-balance-unlinked').textContent = 'Includes ' + unlinkedParts.join(' and ') + ' not in any account';
-  $('ov-kpi-balance-unlinked').style.display = (state.accounts.length && unlinkedParts.length) ? '' : 'none';
+  $('ov-kpi-balance-unlinked-text').textContent = unlinkedParts.length ? `Not counted: ${unlinkedParts.join(' and ')} without an account` : '';
+  $('ov-kpi-balance-unlinked').style.display = unlinkedParts.length ? '' : 'none';
   showFigure($('ov-kpi-income'), `${fmtUSD(s.incomeUSD + s.salaryUSD)}<br>${fmtLBP(s.incomeLBP + s.salaryLBP)}`);
   showFigure($('ov-kpi-expense'), `${fmtUSD(s.expenseUSD)}<br>${fmtLBP(s.expenseLBP)}`);
 
