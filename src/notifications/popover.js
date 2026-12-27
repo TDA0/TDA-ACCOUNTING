@@ -1,3 +1,4 @@
+import { closeOnBack } from '../components/back-button.js';
 import { state } from '../state.js';
 import { $ } from '../utils/format.js';
 import { saveReminderPrefs } from '../services/records.js';
@@ -33,12 +34,14 @@ function onDocClickForBellPopover(ev){
 function onKeydownForBellPopover(ev){
   if(ev.key === 'Escape') closeBellPopover();
 }
+let stopBack = null;
 function openBellPopover(){
   const pop = $('bell-popover');
   const btn = $('btn-bell');
   if(!pop) return;
   setBellTab(state.bellActiveTab);
   pop.classList.add('open');
+  stopBack = closeOnBack(closeBellPopover);
   if(btn) btn.setAttribute('aria-expanded', 'true');
   document.addEventListener('click', onDocClickForBellPopover, true);
   document.addEventListener('keydown', onKeydownForBellPopover);
@@ -48,6 +51,8 @@ function closeBellPopover(){
   const btn = $('btn-bell');
   if(!pop) return;
   pop.classList.remove('open');
+  stopBack?.();
+  stopBack = null;
   if(btn) btn.setAttribute('aria-expanded', 'false');
   document.removeEventListener('click', onDocClickForBellPopover, true);
   document.removeEventListener('keydown', onKeydownForBellPopover);

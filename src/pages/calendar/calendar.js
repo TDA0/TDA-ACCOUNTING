@@ -1,3 +1,4 @@
+import { scrollStyle } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { MONTH_NAMES, state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
@@ -135,7 +136,7 @@ export function setupCalendar() {
     const show = card.style.display === 'none';
     card.style.display = show ? '' : 'none';
     $('holiday-toggle').setAttribute('aria-expanded', show ? 'true' : 'false');
-    if(show) card.scrollIntoView({behavior:'smooth', block:'nearest'});
+    if(show) card.scrollIntoView({behavior:scrollStyle(), block:'nearest'});
   });
   $('actcal-bulk-cancel').addEventListener('click', ()=> setBulkSelectMode(false));
   $('actcal-bulk-clear').addEventListener('click', ()=>{

@@ -1,3 +1,4 @@
+import { scrollStyle } from '../../components/motion.js';
 import { state } from '../../state.js';
 import { store } from '../../services/storage.js';
 import { $, fmtUSD, todayISO } from '../../utils/format.js';
@@ -221,7 +222,7 @@ export function initFuelPricesCard(){
   }
 
   const jumpToCard = ()=>{
-    $('ov-fuel-card').scrollIntoView({behavior:'smooth', block:'center'});
+    $('ov-fuel-card').scrollIntoView({behavior:scrollStyle(), block:'center'});
     $('fuel-95-lbp').focus();
   };
   const btn95 = $('ov-fuel95-edit'); if(btn95) btn95.addEventListener('click', (e)=>{ e.stopPropagation(); jumpToCard(); });

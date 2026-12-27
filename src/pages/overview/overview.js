@@ -5,6 +5,7 @@ import { renderConverter } from './converter.js';
 import { renderFuelKpis } from './fuel-prices.js';
 import { computeStats, filterEntries } from '../../domain/statistics.js';
 import { pctChangeHtml } from '../stats/insights.js';
+import { showFigure } from '../../components/motion.js';
 import { donutChartHtml } from '../../components/charts.js';
 import { renderFooterStats } from '../../layout/footer.js';
 import { renderOverviewActivities } from './activities-card.js';
@@ -31,16 +32,16 @@ export function renderOverview(){
 
   // ---- top KPI row: balance, this month's income, this month's expenses ----
   const total = totalBalance(state.entries);
-  $('ov-kpi-balance-usd').textContent = fmtUSD(total.usd);
-  $('ov-kpi-balance-lbp').textContent = fmtLBP(total.lbp);
+  showFigure($('ov-kpi-balance-usd'), fmtUSD(total.usd));
+  showFigure($('ov-kpi-balance-lbp'), fmtLBP(total.lbp));
   const unlinked = unlinkedBalance();
   const unlinkedParts = [];
   if(Math.abs(unlinked.usd) >= 0.005) unlinkedParts.push(fmtUSD(unlinked.usd));
   if(Math.abs(unlinked.lbp) >= 0.005) unlinkedParts.push(fmtLBP(unlinked.lbp));
   $('ov-kpi-balance-unlinked').textContent = 'Includes ' + unlinkedParts.join(' and ') + ' not in any account';
   $('ov-kpi-balance-unlinked').style.display = (state.accounts.length && unlinkedParts.length) ? '' : 'none';
-  $('ov-kpi-income').innerHTML = `${fmtUSD(s.incomeUSD + s.salaryUSD)}<br>${fmtLBP(s.incomeLBP + s.salaryLBP)}`;
-  $('ov-kpi-expense').innerHTML = `${fmtUSD(s.expenseUSD)}<br>${fmtLBP(s.expenseLBP)}`;
+  showFigure($('ov-kpi-income'), `${fmtUSD(s.incomeUSD + s.salaryUSD)}<br>${fmtLBP(s.incomeLBP + s.salaryLBP)}`);
+  showFigure($('ov-kpi-expense'), `${fmtUSD(s.expenseUSD)}<br>${fmtLBP(s.expenseLBP)}`);
 
   renderIncomeExpenseBars(s);
 

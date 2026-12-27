@@ -11,7 +11,7 @@ import { initGoldKpi } from './pages/overview/gold-price.js';
 import { initFuelPricesCard, loadFuelPricesSetting, loadFuelProxyPref, loadFuelSourcePref, renderFuelKpis } from './pages/overview/fuel-prices.js';
 import { initGoldFuelCalculator } from './pages/overview/gold-fuel-calculator.js';
 import { formatAmountValue } from './utils/amount-input.js';
-import { busySaving, toast } from './components/toast.js';
+import { busyLoading, toast } from './components/toast.js';
 import { loadAccounts, loadBills, loadBudgets, loadCategories, loadDismissedReminders, loadEntries, loadInboxNotifications, loadReadNotificationIds, loadRecurring, loadReminderPrefs } from './services/records.js';
 import { loadActivityRecords, loadActivityTypes } from './domain/activities.js';
 import { renderBills } from './pages/bills/bills.js';
@@ -32,6 +32,7 @@ import { renderOverview } from './pages/overview/overview.js';
 import { renderFooterStats } from './layout/footer.js';
 import { loadHolidayApiSettings } from './pages/calendar/holidays.js';
 import { waitForLoadRetry } from './pages/report/preview.js';
+import { renderOpenPage } from './layout/navigation.js';
 import { startNewDayWatch } from './layout/new-day.js';
 import { initAppSettings } from './layout/display-settings.js';
 import { checkIfIAmBanned, isLockedOut, startSelfBanWatch } from './services/ban-watch.js';
@@ -56,14 +57,16 @@ async function init(){
   $('stats-year').value = now.getFullYear();
   $('rec-start').value = todayISO();
   renderReceiptField();
-  busySaving();
+  busyLoading();
+  document.documentElement.classList.add('is-loading');
   for(;;){
     failedLoads.clear();
     await Promise.all([loadEntries(), loadCategories(), loadProfile(), loadAccounts(), loadBudgets(), loadRecurring(), loadBills(), loadExchangeRateSetting(), loadReminderPrefs(), loadDismissedReminders(), loadReadNotificationIds(), loadInboxNotifications(), loadActivityTypes(), loadActivityRecords(), loadFuelPricesSetting(), loadFuelSourcePref(), loadFuelProxyPref(), loadLanguageSetting(), loadHolidayApiSettings()]);
     if(!failedLoads.size) break;
     await waitForLoadRetry();
-    busySaving();
+    busyLoading();
   }
+  document.documentElement.classList.remove('is-loading');
   applyTranslations();
   initLanguageSetting();
   $('f-rate').value = formatAmountValue(String(state.currentExchangeRate));
@@ -102,6 +105,7 @@ async function init(){
   startSelfBanWatch();
   startNewDayWatch();
   renderFooterStats();
+  renderOpenPage();
   // Required for every new profile — a brand-new signup, a first login
   // right after confirming email, or a first-time "Skip" into local-only
   // mode all land here with no profile record saved yet. Shown last, on

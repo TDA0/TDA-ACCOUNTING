@@ -1,3 +1,4 @@
+import { scrollStyle } from '../../components/motion.js';
 import { showPage } from '../../layout/navigation.js';
 import { ENTRIES_KEY, state } from '../../state.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
@@ -149,7 +150,7 @@ export function loadEntryIntoForm(entry){
     populateCategories(entry.category);
   }
   showPage('add');
-  window.scrollTo({top:0, behavior:'smooth'});
+  window.scrollTo({top:0, behavior:scrollStyle()});
 }
 
 export function setupEntryForm() {

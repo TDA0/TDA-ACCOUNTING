@@ -1,4 +1,5 @@
 import { $ } from '../utils/format.js';
+import { closeOnBack } from './back-button.js';
 
 // ---------- modals ----------
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex="0"]';
@@ -11,17 +12,34 @@ const topDialog = () => {
   return open.length ? open[open.length - 1] : null;
 };
 
+/* The button that closes a dialog. A dialog that has to be answered has none. */
+export const closeButtonOf = (dialog) => dialog.querySelector('.modal-close, [id$="-cancel"]');
+const backStops = new Map(); // dialog id -> stops listening to the Back button
+
 export function openModal(id){
   const dialog = $(id);
-  if(!dialog.classList.contains('open')) openedFrom.set(id, document.activeElement);
+  if(!dialog.classList.contains('open')){
+    openedFrom.set(id, document.activeElement);
+    if(closeButtonOf(dialog)) backStops.set(id, closeOnBack(()=> closeButtonOf(dialog).click()));
+  }
   dialog.classList.add('open');
   dialog.querySelector('.modal-box').focus({preventScroll:true});
 }
 export function closeModal(id){
   $(id).classList.remove('open');
+  backStops.get(id)?.();
+  backStops.delete(id);
   const before = openedFrom.get(id);
   openedFrom.delete(id);
   if(before && before.isConnected) before.focus({preventScroll:true});
+}
+
+/* Closes the dialog on top the way its own button does. False when none is open. */
+export function closeTopDialog(){
+  const dialog = topDialog();
+  if(!dialog) return false;
+  closeButtonOf(dialog)?.click();
+  return true;
 }
 
 /* Escape closes the top dialog through its own close or cancel button, so
@@ -30,7 +48,7 @@ function onDialogKeydown(ev){
   const dialog = topDialog();
   if(!dialog) return;
   if(ev.key === 'Escape'){
-    const close = dialog.querySelector('.modal-close, [id$="-cancel"]');
+    const close = closeButtonOf(dialog);
     if(close){ ev.preventDefault(); close.click(); }
     return;
   }

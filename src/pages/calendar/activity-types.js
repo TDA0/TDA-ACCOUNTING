@@ -1,3 +1,4 @@
+import { scrollStyle } from '../../components/motion.js';
 import { askConfirm } from '../../components/confirm.js';
 import { toast } from '../../components/toast.js';
 import { activityTypeById, saveActivityTypes } from '../../domain/activities.js';
@@ -115,7 +116,7 @@ export function setupActivityTypes() {
     const show = card.style.display === 'none';
     card.style.display = show ? '' : 'none';
     $('acttype-toggle').setAttribute('aria-expanded', show ? 'true' : 'false');
-    if(show) card.scrollIntoView({behavior:'smooth', block:'nearest'});
+    if(show) card.scrollIntoView({behavior:scrollStyle(), block:'nearest'});
   });
   onPress('acttype-add', async ()=>{
     const name = $('acttype-name').value.trim();

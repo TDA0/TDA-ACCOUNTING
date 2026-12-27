@@ -29,7 +29,7 @@ export function createTranslator({ names, phrases, dates }, { rtl = false } = {}
     .filter(([key]) => key.includes('{}'))
     .sort((a, b) => b[0].replaceAll('{}', '').length - a[0].replaceAll('{}', '').length)
     .map(([key, value]) => {
-      const loose = !key.startsWith('{}') || key.replace(/[^A-Za-z]/g, '').length > 10;
+      const loose = !key.startsWith('{}') || key.replace(/[^A-Za-z]/g, '').length > 10 || key.endsWith('.'); // a whole sentence is sure enough
       const re = new RegExp('^' + key.split('{}').map(escapeRe).join(loose ? '(.+?)' : PLAIN_PART) + '$', 's');
       return { re, value, joined: SEPARATORS.some(separator => key.includes(separator)) };
     });

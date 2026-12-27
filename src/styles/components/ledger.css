@@ -12,6 +12,32 @@
 .ledger-row:last-child {
   border-block-end: 0;
 }
+.ledger-month {
+  position: sticky;
+  inset-block-start: var(--topbar);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--s3);
+  padding-block: var(--s3) var(--s2);
+  border-block-end: 1px solid var(--line);
+  background: var(--surface);
+  font-size: var(--text-md);
+}
+.ledger-row:has(+ .ledger-month) {
+  border-block-end: 0;
+}
+.ledger-month__count {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.ledger-more {
+  width: 100%;
+  margin-block-start: var(--s3);
+}
 .lr-top,
 .lr-sub {
   grid-column: 1;

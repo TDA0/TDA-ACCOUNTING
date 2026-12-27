@@ -1,3 +1,4 @@
+import { foldAway } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { ACCOUNTS_KEY, ACCOUNT_TYPES, accountTypeIcon, accountTypeLabel, state } from '../../state.js';
 import { $, fmtByCurrency } from '../../utils/format.js';
@@ -73,7 +74,7 @@ export function renderAccountList(){
         setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
       } else {
         expandedAcct = null;
-        deleteAccount(id);
+        deleteAccount(id, row);
       }
     });
   });
@@ -134,10 +135,11 @@ async function updateAccount(id, updates){
 // it — same non-destructive rule the category manager follows. Those
 // entries simply keep their own date/amount/currency/type and fall back
 // to "No account" the next time they're opened for editing.
-async function deleteAccount(id){
+async function deleteAccount(id, row){
   state.accounts = state.accounts.filter(a => a.id !== id);
   const ok = await saveAccounts('Account deleted');
   if(ok){
+    await foldAway(row);
     renderAccountList();
     renderFooterStats();
     populateAccountsSelect($('f-account') ? $('f-account').value : null);

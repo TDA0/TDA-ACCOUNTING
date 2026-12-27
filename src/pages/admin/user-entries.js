@@ -1,3 +1,4 @@
+import { scrollStyle } from '../../components/motion.js';
 import { state } from '../../state.js';
 import { $, fmtLBP, fmtUSD, setButtonText, todayISO } from '../../utils/format.js';
 import { entryRate } from '../../domain/exchange-rate.js';
@@ -47,7 +48,7 @@ export function renderAdminUserEntries(){
       $('admin-e-rate').value = formatAmountValue(String(entryRate(entry)));
       $('admin-e-category').value = entry.category;
       $('admin-e-note').value = entry.note || '';
-      $('admin-e-amount').scrollIntoView({behavior:'smooth',block:'center'}); $('admin-e-amount').focus();
+      $('admin-e-amount').scrollIntoView({behavior:scrollStyle(),block:'center'}); $('admin-e-amount').focus();
     });
   });
   wrap.querySelectorAll('.admin-entry-del').forEach(btn=>{

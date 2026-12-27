@@ -15,8 +15,10 @@ export function toast(msg, isErr){
   $('save-dot').classList.remove('busy');
   $('save-dot').classList.toggle('failed', !!isErr);
 }
-export function busySaving(){
-  $('save-indicator').textContent = 'Saving…';
+export const busyLoading = ()=> showBusy('Loading…');
+export const busySaving = ()=> showBusy('Saving…');
+function showBusy(words){
+  $('save-indicator').textContent = words;
   $('save-dot').classList.remove('failed');
   $('save-dot').classList.add('busy');
 }

@@ -152,3 +152,13 @@ test('nothing stays in English on the admin page and its windows', async (t) => 
   assert.deepEqual([...new Set(found)], []);
   assert.deepEqual(pageErrors, []);
 });
+
+test('reminders due today or tomorrow are translated', async () => {
+  const { createTranslator } = await import('../src/i18n/translate.js');
+  for (const lang of ['ar', 'fr']) {
+    const { translate } = createTranslator(await import(`../src/i18n/${lang}.js`), { rtl: lang === 'ar' });
+    for (const when of ['today', 'tomorrow', 'in 2 days']) {
+      assert.doesNotMatch(translate(`Generator subscription ($45.00) is due ${when}.`), /due|day|tomorrow/, `${lang}: ${when}`);
+    }
+  }
+});

@@ -2,6 +2,7 @@
 // and, above the bars, the exact amounts of the group that is selected.
 import { MONTH_NAMES } from '../state.js';
 import { fmtByCurrency } from '../utils/format.js';
+import { drawCharts } from './motion.js';
 
 // ---- groups: what stands under the bars ----
 // `label` is the text; `letter` and `digit` replace it where the column is narrow
@@ -135,7 +136,8 @@ export function renderBarChart(el, { groups, series, currency, everySub = false,
     : groups.findLastIndex((g) => g.values.some(some));
   // What the person chose stays selected when the same chart is drawn again.
   const kept = Boolean(same && before.chosen);
-  charts.set(el, { groups, series, format });
+  const changed = !same || before.values.some((v, i) => v !== values[i]);
+  charts.set(el, { groups, series, format, values });
   if (!before) listen(el);
   select(el, kept ? before.selected : first, kept);
   // A long chart opens at its newest end, or where the selected group is.
@@ -146,4 +148,5 @@ export function renderBarChart(el, { groups, series, currency, everySub = false,
     if (col.left < box.left) scroller.scrollLeft -= box.left - col.left;
     else if (col.right > box.right) scroller.scrollLeft += col.right - box.right;
   }
+  if (changed) drawCharts(el);
 }

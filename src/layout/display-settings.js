@@ -21,6 +21,11 @@ function applyQuickAddVisibility(visible, persist){
 export function initAppSettings(){
   applyTheme(document.documentElement.dataset.theme === 'dark', false);
   applyQuickAddVisibility(!document.documentElement.classList.contains('quick-add-hidden'), false);
-  $('setting-darkmode-toggle').addEventListener('change', (e)=> applyTheme(e.target.checked, true));
+  $('setting-darkmode-toggle').addEventListener('change', (e)=>{
+    const root = document.documentElement;
+    root.classList.add('theme-changing');
+    applyTheme(e.target.checked, true);
+    setTimeout(()=> root.classList.remove('theme-changing'), 300);
+  });
   $('setting-quickadd-toggle').addEventListener('change', (e)=> applyQuickAddVisibility(e.target.checked, true));
 }

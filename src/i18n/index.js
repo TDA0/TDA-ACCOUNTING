@@ -132,6 +132,7 @@ export function initLanguageSetting(){
     state.currentLang = sel.value;
     await saveLanguageSetting();
     await applyTranslations();
+    document.dispatchEvent(new Event('tda:language'));
     toast('Language changed');
   });
 }
