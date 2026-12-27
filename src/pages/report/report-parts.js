@@ -15,8 +15,8 @@ const tone = v => v < -0.004 ? 'neg' : (v > 0.004 ? 'pos' : 'zero');
 const fmtBy = (cur, v) => cur === 'LBP' ? fmtLBP(v) : fmtUSD(v);
 export const signed = (cur, v) => (tone(v) === 'pos' ? '+' : (tone(v) === 'neg' ? '-' : '')) + fmtBy(cur, Math.abs(v));
 // A balance is only coloured when it is below zero; a change is coloured both ways.
-const balance = (cur, v) => `<span class="${v < 0 ? 'neg' : ''}">${fmtBy(cur, v)}</span>`;
-const change = (cur, v) => `<span class="${tone(v)}">${signed(cur, v)}</span>`;
+export const balance = (cur, v) => `<span class="${v < 0 ? 'neg' : ''}">${fmtBy(cur, v)}</span>`;
+export const change = (cur, v) => `<span class="${tone(v)}">${signed(cur, v)}</span>`;
 // USD with LBP under it, for tables with a column per figure.
 const stacked = (cell, usd, lbp) => `${cell('USD', usd)}<br>${cell('LBP', lbp)}`;
 
@@ -69,12 +69,10 @@ export function coverHtml({ title, period, count, genDate, asOfDate, rateLabel, 
 // "Balance still available": the same running balance the Profile page shows
 // (the total of all accounts, per currency), cut off at a date. Opening
 // balances carry no date, so they count from the very start.
-function balanceBefore(startISO){
-  return totalBalance(startISO ? state.entries.filter(e => e.date < startISO) : []);
-}
-function balanceUpTo(endISO){
-  return totalBalance(state.entries.filter(e => e.date <= endISO));
-}
+export const entriesBefore = startISO => startISO ? state.entries.filter(e => e.date < startISO) : [];
+export const entriesUpTo = endISO => state.entries.filter(e => e.date <= endISO);
+const balanceBefore = startISO => totalBalance(entriesBefore(startISO));
+const balanceUpTo = endISO => totalBalance(entriesUpTo(endISO));
 const minus = (a, b) => ({ usd: a.usd - b.usd, lbp: a.lbp - b.lbp });
 
 export function monthPeriod(y, m0){

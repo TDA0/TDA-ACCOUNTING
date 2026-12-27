@@ -56,6 +56,18 @@ export function birthdaysOn(date){
     .map(b => ({ birthday: b, age: ageIn(b, year) }))
     .sort((a, b) => isMine(b.birthday) - isMine(a.birthday));
 }
+// How many birthdays fall between two dates, both included, by the same rules:
+// { family, friend, mine }. Over several years a person counts once a year.
+export function countBirthdays(start, end){
+  const count = { family: 0, friend: 0, mine: 0 };
+  for(let year = Number(start.slice(0, 4)); year <= Number(end.slice(0, 4)); year++){
+    state.birthdays.filter(b => isShown(b) && !(b.year > year)).forEach(b => {
+      const date = dateIn(b, year);
+      if(date >= start && date <= end) count[isMine(b) ? 'mine' : (b.who === 'friend' ? 'friend' : 'family')]++;
+    });
+  }
+  return count;
+}
 export const isMyBirthday = (date) => birthdaysOn(date).some(({ birthday }) => isMine(birthday));
 
 // The next time it comes round, today included: { date, days, age }.

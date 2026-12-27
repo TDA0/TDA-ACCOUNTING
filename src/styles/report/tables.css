@@ -114,6 +114,9 @@
   background: var(--out-soft);
   color: var(--out);
 }
+.report-doc .rpt-acc-table .num {
+  width: 22%;
+}
 /* The year of activities: 14 columns. */
 .report-doc .wide-table :is(th, td) {
   padding-inline: 3px;

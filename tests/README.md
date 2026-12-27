@@ -14,14 +14,14 @@
 | `backup.test.js` | Full backup and restore: everything comes back, older files, nothing counted twice, failed settings, all Excel sheets |
 | `data-safety.test.js` | Saved records are never lost or mixed: failed load, change of user, two devices |
 | `adding-records.test.js` | Every Add form stores a record exactly once: failed save and retry, lost reply, double press |
-| `money-figures.test.js` | Balances, opening balances, exchange rates, bill payments, recurring rules |
+| `money-figures.test.js` | Balances, each account on reports as it was then, opening balances, exchange rates, bill payments, recurring rules |
 | `account-linking.test.js` | Linking entries to accounts: preview, undo, failed save, two devices, and the account a new entry gets |
 | `starting-accounts.test.js` | Everyone has a USD and an LBP cash account, once, and no form records money without an account |
 | `quick-add.test.js` | Quick Add: salary, transfers and exchanges are saved like in the full form, and every type fits a phone |
 | `search-totals.test.js` | Totals of a search on Entries: by month, by year and overall, both currencies, transfers apart, every match counted |
 | `bills.test.js` | Paying a bill in USD, LBP or both, paying ahead, undoing it, a failed save, and bills that start on a chosen date |
 | `holidays.test.js` | Holidays by name on top of a day, days saved the old way, several on one day, adding, editing, clearing, print |
-| `birthdays.test.js` | Birthdays: on the calendar every year, turned off, deleted, the user's own day, reminders, two devices, backup |
+| `birthdays.test.js` | Birthdays: on the calendar every year, turned off, deleted, the user's own day, reminders, two devices, backup, the count on reports |
 | `job-time.test.js` | Jobs on Profile: time in each job, title changes, data saved before, two devices, backup |
 | `failed-changes.test.js` | A change that could not be saved is taken back on the page, and the form keeps what was typed |
 | `everyday-use.test.js` | Recurring rules, a page left open overnight, damaged backups, receipts, bill counts |
