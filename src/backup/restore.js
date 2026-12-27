@@ -31,6 +31,10 @@ import { populateRecAccountSelect } from '../pages/recurring/recurring-form.js';
 // what will be added before anything is written.
 let pendingImport = null;
 
+// A damaged file could hold entries that no page can show.
+const usableEntry = (e) => !!e && !!e.id && isRealDate(e.date) && Number.isFinite(e.amount)
+  && ['expense', 'income', 'salary', 'transfer'].includes(e.type) && ['USD', 'LBP'].includes(e.currency);
+
 function processBackupFile(parsed){
   if(!parsed || typeof parsed !== 'object' || !parsed.data || parsed.schema !== BACKUP_SCHEMA){
     toast("This doesn't look like a TDA Accounting backup file", true);
@@ -69,12 +73,12 @@ function processBackupFile(parsed){
   const existingIncomeCatsLower = new Set(state.INCOME_CATS.map(c => c.toLowerCase()));
   const existingJobHistoryDates = new Set((myProfile.jobTitleHistory||[]).map(h => h.date));
 
-  const newEntries = incomingEntries.filter(e => e && e.id && !existingEntryIds.has(e.id));
+  const newEntries = incomingEntries.filter(e => usableEntry(e) && !existingEntryIds.has(e.id));
   const newAccounts = incomingAccounts.filter(a => a && a.id && !existingAccountIds.has(a.id));
-  const newRecurring = incomingRecurring.filter(r => r && r.id && !existingRecurringIds.has(r.id));
+  const newRecurring = incomingRecurring.filter(r => r && r.id && isRealDate(r.startDate) && isRealDate(r.nextDate) && !existingRecurringIds.has(r.id));
   const newBills = incomingBills.filter(b => b && b.id && !existingBillIds.has(b.id));
   const newActivityTypes = incomingActivityTypes.filter(t => t && t.id && !existingActivityTypeIds.has(t.id));
-  const newActivityDates = Object.keys(incomingActivityRecords).filter(d => d && !existingActivityDates.has(d) && incomingActivityRecords[d]);
+  const newActivityDates = Object.keys(incomingActivityRecords).filter(d => isRealDate(d) && !existingActivityDates.has(d) && Array.isArray(incomingActivityRecords[d]?.activities));
   const seenBudgetCatNames = new Set();
   const newBudgetCats = incomingBudgetCats.filter(b => {
     if(!b || !b.id || existingBudgetCatIds.has(b.id)) return false;
@@ -139,15 +143,18 @@ function processBackupFile(parsed){
     overall: willSetOverall ? incomingOverall : null,
     profileFill, settingsFill,
     counts: {
-      dupEntries: incomingEntries.length - newEntries.length,
+      dupEntries: incomingEntries.filter(e => e && existingEntryIds.has(e.id)).length,
       dupAccounts: incomingAccounts.length - newAccounts.length,
-      dupRecurring: incomingRecurring.length - newRecurring.length,
+      dupRecurring: incomingRecurring.filter(r => r && existingRecurringIds.has(r.id)).length,
       dupBills: incomingBills.length - newBills.length,
       dupActivityTypes: incomingActivityTypes.length - newActivityTypes.length,
-      dupActivityDates: Object.keys(incomingActivityRecords).length - newActivityDates.length,
+      dupActivityDates: Object.keys(incomingActivityRecords).filter(d => existingActivityDates.has(d)).length,
       dupBudgetCats: incomingBudgetCats.length - newBudgetCats.length
     }
   };
+  const { dupEntries, dupRecurring, dupActivityDates } = pendingImport.counts;
+  pendingImport.damaged = incomingEntries.length - newEntries.length - dupEntries + incomingRecurring.length - newRecurring.length - dupRecurring
+    + Object.keys(incomingActivityRecords).length - newActivityDates.length - dupActivityDates;
   renderImportPreview(parsed);
 }
 
@@ -187,6 +194,7 @@ function renderImportPreview(parsed){
       ? `<p class="hint">${settingsCount} profile/setting field${settingsCount===1?'':'s'} (only the ones you haven't set yet — username, photo, job title, exchange rate, fuel prices, language, or reminder preferences) will be filled in too.</p>`
       : ''
     }
+    ${p.damaged ? `<p class="hint">${p.damaged} damaged item${p.damaged===1?'':'s'} in this file can't be restored, because the date or amount is missing.</p>` : ''}
     <p class="hint">
       ${totalNew === 0 ? 'Nothing new to import — everything in this backup is already in your account.' : `${totalNew} item${totalNew===1?'':'s'} will be added. Nothing already in your account will be changed or removed.`}
     </p>
@@ -285,24 +293,20 @@ export function setupRestore() {
     closeModal('modal-import-preview');
     pendingImport = null;
 
-    if(ok){
-      toast('Backup imported');
-      renderList();
-      renderOverview();
-      renderBudgets();
-      renderRecurringList();
-      populateCategories();
-      populateAccountsSelect();
-      if($('rec-account')) populateRecAccountSelect();
-      renderCalendar();
-      renderTracker();
-      renderBills();
-      renderProfile();
-      renderFuelKpis();
-      if(p.settingsFill.exchangeRate) $('f-rate').value = formatAmountValue(String(state.currentExchangeRate));
-      if(p.settingsFill.language){ applyTranslations(); if($('setting-language')) $('setting-language').value = state.currentLang; }
-    } else {
-      toast('Some parts of the import may not have saved — check your connection and try again', true);
-    }
+    renderList();
+    renderOverview();
+    renderBudgets();
+    renderRecurringList();
+    populateCategories();
+    populateAccountsSelect();
+    if($('rec-account')) populateRecAccountSelect();
+    renderCalendar();
+    renderTracker();
+    renderBills();
+    renderProfile();
+    renderFuelKpis();
+    if(p.settingsFill.exchangeRate) $('f-rate').value = formatAmountValue(String(state.currentExchangeRate));
+    if(p.settingsFill.language){ applyTranslations(); if($('setting-language')) $('setting-language').value = state.currentLang; }
+    toast(ok ? 'Backup imported' : 'Some parts of the import may not have saved — check your connection and try again', !ok);
   });
 }

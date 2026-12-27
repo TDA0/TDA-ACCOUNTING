@@ -58,17 +58,27 @@ export function renderReceiptField(){
     removeBtn.style.display = 'none';
   }
 }
+let pdfUrl = '';
+function closePdf(){
+  if(pdfUrl) URL.revokeObjectURL(pdfUrl);
+  pdfUrl = '';
+}
+function pdfBlob(dataUrl){
+  const text = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
+  return new Blob([Uint8Array.from(text, c => c.charCodeAt(0))], { type: 'application/pdf' });
+}
 export function openReceiptViewer(receipt){
   $('receipt-view-name').textContent = receipt.name || 'Receipt';
   const isPdf = (receipt.type || '').includes('pdf') || /\.pdf$/i.test(receipt.name || '');
   const body = $('receipt-view-body');
   const src = safeDataUrl(receipt.dataUrl);
-  // sandbox (no allow-scripts/allow-same-origin) is defense-in-depth: the
-  // "PDF" label comes from the file's name/type at upload time, which a
-  // renamed file can spoof, so this stops a disguised HTML file from ever
-  // running script even if a browser's PDF viewer treats it as markup.
-  body.innerHTML = isPdf
-    ? `<iframe src="${escapeHtml(src)}" title="Receipt PDF" sandbox=""></iframe>`
+  // Always handed over as a PDF, whatever the saved file says it is, so a
+  // disguised web page can never run. (A sandboxed frame would be safe as
+  // well, but browsers refuse to show PDFs in one.)
+  closePdf();
+  if(isPdf && src) pdfUrl = URL.createObjectURL(pdfBlob(src));
+  body.innerHTML = isPdf && pdfUrl
+    ? `<iframe src="${pdfUrl}" title="Receipt PDF"></iframe>`
     : `<img src="${escapeHtml(src)}" alt="Receipt">`;
   const dl = $('receipt-view-download');
   dl.href = src;

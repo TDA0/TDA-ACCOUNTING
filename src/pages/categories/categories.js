@@ -94,32 +94,37 @@ async function renameCategory(kind, oldName, newName){
     toast('That category already exists', true);
     return;
   }
-  const idx = arr.indexOf(oldName);
-  if(idx === -1) return;
-  arr[idx] = newName;
-  if(newName !== oldName){
-    state.entries.forEach(e=>{ if(e.type === kind && e.category === oldName) e.category = newName; });
-    await saveEntries();
-    // Keep a category budget's key in sync with its category's new name,
-    // so renaming "Food" to "Groceries" doesn't silently orphan its budget.
-    if(kind === 'expense'){
-      const b = state.budgets.categories.find(x => x.category === oldName);
-      if(b){ b.category = newName; await saveBudgets(); }
+  if(renaming || !arr.includes(oldName)) return;
+  renaming = true;
+  try{
+    // The category itself comes last: if a save fails on the way, the old name
+    // is still in the list and saving the new name again finishes the rest.
+    if(newName !== oldName && !(await renameInRecords(kind, oldName, newName))){
+      toast('The new name could not be saved everywhere. Save it again to finish', true);
+      return;
     }
-    // Recurring rules and bills store the category by name too — keep them in
-    // sync so the next generated entry doesn't revert to the old name.
-    let recChanged = false;
-    state.recurring.forEach(r=>{ if(r.type === kind && r.category === oldName){ r.category = newName; recChanged = true; } });
-    if(recChanged) await saveRecurring();
-    if(kind === 'expense'){
-      let billChanged = false;
-      state.bills.forEach(bl=>{ if(bl.category === oldName){ bl.category = newName; billChanged = true; } });
-      if(billChanged) await saveBills();
-    }
-  }
-  const ok = await saveCategories('Category updated');
-  expandedCat = null;
-  if(ok) renderCategoryLists();
+    const list = kind === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
+    list[list.indexOf(oldName)] = newName;
+    if(!(await saveCategories('Category updated'))) return;
+    expandedCat = null;
+    renderCategoryLists();
+    populateRecCategorySelect($('rec-category').value === oldName ? newName : $('rec-category').value);
+  } finally { renaming = false; }
+}
+
+// Entries, budgets, recurring rules and bills store the category by name.
+let renaming = false;
+async function renameInRecords(kind, oldName, newName){
+  const rename = (list) => {
+    const found = list.filter(x => x.category === oldName);
+    found.forEach(x => { x.category = newName; });
+    return found.length > 0;
+  };
+  if(rename(state.entries.filter(e => e.type === kind)) && !(await saveEntries())) return false;
+  if(rename(state.recurring.filter(r => r.type === kind)) && !(await saveRecurring())) return false;
+  if(kind !== 'expense') return true;
+  if(rename(state.budgets.categories) && !(await saveBudgets())) return false;
+  return !rename(state.bills) || saveBills();
 }
 
 async function addCategory(kind){
@@ -157,7 +162,7 @@ async function deleteCategory(kind, name){
   if(ok){
     renderCategoryLists();
     populateCategories();
-    if($('rec-category')) populateRecCategorySelect();
+    if($('rec-category')) populateRecCategorySelect($('rec-category').value);
   }
 }
 

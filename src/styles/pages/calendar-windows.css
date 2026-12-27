@@ -191,9 +191,15 @@ h3 {
   .actcal-note-badge .icon {
     display: none;
   }
+  /* The note mark is hidden while days are chosen, so its corner is free. */
   .bulk-check {
-    inset-block: auto 2px;
-    inset-inline-end: 2px;
+    inset-block-start: 1px;
+    inset-inline-end: 1px;
+  }
+  .bulk-check .icon {
+    width: 11px;
+    height: 11px;
+    display: block;
   }
   .actcal-weekday,
   .cal-weekday {

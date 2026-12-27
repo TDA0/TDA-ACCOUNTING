@@ -27,6 +27,7 @@
   box-shadow: var(--shadow-pop);
 }
 .modal-box h2 {
+  overflow-wrap: anywhere; /* a long email as the title */
   padding-inline-end: var(--s7);
 }
 .modal-sub {

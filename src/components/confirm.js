@@ -5,6 +5,7 @@ import { closeModal, openModal } from './dialogs.js';
    With typeText, the button stays off until that text is typed. */
 let pending = null;
 export function askConfirm(title, message, okText, typeText){
+  if(pending) finish(false); // only the newest question can be answered
   return new Promise(res => {
     const inp = $('confirm-type'), need = (typeText || '').toLowerCase();
     inp.style.display = need ? '' : 'none'; inp.value = '';

@@ -5,7 +5,7 @@ import { defaultAccountId } from '../../domain/link-entries.js';
 import { entryRate, saveExchangeRateSetting } from '../../domain/exchange-rate.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
-import { addRecord, forgetUnsaved, onPress } from '../../services/add-record.js';
+import { addRecord, editedIndex, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
 import { renderReceiptField } from './receipts.js';
 import { applyToAccountCurrencyLock, applyTransferUI, chooseToAccount, saveTransfer, updateTransferAmountFields } from './transfer-fields.js';
@@ -139,7 +139,7 @@ export function loadEntryIntoForm(entry){
   setType(entry.type);
   if(entry.type === 'transfer'){
     chooseToAccount(entry.toAccountId || '');
-    if(!entry.toAccountId && entry.toCurrency) $('f-to-currency').value = entry.toCurrency;
+    if(!$('f-to-account').value && entry.toCurrency) $('f-to-currency').value = entry.toCurrency;
     applyToAccountCurrencyLock();
     updateTransferAmountFields();
     if(entry.toCurrency && entry.toCurrency !== entry.currency && entry.toAmount != null){
@@ -191,11 +191,9 @@ export function setupEntryForm() {
       return;
     }
 
-    if(state.editingId){
-      const idx = state.entries.findIndex(e => e.id === state.editingId);
-      if(idx !== -1){
-        state.entries[idx] = {...state.entries[idx], date, type:state.currentType, currency, amount, category, note, accountId, rate, receipt: state.currentReceipt};
-      }
+    const idx = editedIndex(state.entries, state.editingId);
+    if(idx !== -1){
+      state.entries[idx] = {...state.entries[idx], date, type:state.currentType, currency, amount, category, note, accountId, rate, receipt: state.currentReceipt};
       const ok = await saveEntries('Entry updated');
       // An edit only changes this entry's own rate, never the default for
       // new ones: correcting a 2019 entry must not bring back a 2019 rate.

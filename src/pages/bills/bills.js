@@ -9,7 +9,7 @@ import { renderReminders } from '../overview/reminders.js';
 import { renderList } from '../entries/entries.js';
 import { renderOverview } from '../overview/overview.js';
 import { billDueDateForPeriod, billDueLabel, billPeriodKey, billPeriodLabel, billsActiveAsOf, dailyBillReportStats, monthKeyFor } from '../../domain/bill-periods.js';
-import { loadBillIntoForm } from './bill-form.js';
+import { loadBillIntoForm, resetBillForm } from './bill-form.js';
 import { renderOverviewBills } from '../overview/bills-card.js';
 
 // ---------- bills ----------
@@ -202,7 +202,7 @@ export function renderBills(){
       if(!(await askConfirm('Delete this bill?', 'Past transactions stay as they are.', 'Delete'))) return;
       state.bills = state.bills.filter(x=>x.id!==btn.dataset.id);
       const ok = await saveBills('Bill deleted');
-      if(ok){ renderBills(); renderOverviewBills(); renderReminders(); }
+      if(ok){ if(state.editingBillId === btn.dataset.id) resetBillForm(); renderBills(); renderOverviewBills(); renderReminders(); }
     });
   });
   renderBillSummary(list);
