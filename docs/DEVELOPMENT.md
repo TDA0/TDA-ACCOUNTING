@@ -67,11 +67,13 @@ Holidays (`src/domain/holidays.js`) are names in a day's own `holidays` list, se
 
 Movement lives in `src/components/motion.js` (pages, charts, deleted rows) and `src/styles/components/movement.css` (opening, closing, pressing). It must end where the page looks right without it, stay off when the device asks for less motion, and never touch the report, because the PDF is a picture of the page. `src/layout/page-history.js` keeps the open page in the address, for Back and refresh.
 
+Loading is always shown by the same gold coin (`src/components/loading.js`, `src/styles/components/loading.css`). A button that waits uses `waitOn(button, words)`, a line of text gets `data-tone="busy"`, and an empty part of the page gets `loadingHtml()`. While a signed-in account's data loads, the coin covers the whole screen; `index.html` opens it before the first paint and `finishOpening` always takes it away, also when loading fails.
+
 `src/styles/index.css` lists the style files in the order they apply.
 
 Three tags are expanded at build time: `<!-- include src/pages/bills/bills.html -->`, `<svg data-icon="bills"></svg>` and `<svg data-logo></svg>`.
 
-The logo is drawn once, in `src/icons/logo.js`. After changing it, run `npm run icons` and commit the files it writes to `public/`.
+The logo is drawn once, in `src/icons/logo.js`. The faces of the loading coin come from there too. After changing it, run `npm run icons` and commit the files it writes to `public/` and `src/icons/`.
 
 ## Rules to keep
 

@@ -36,6 +36,7 @@
 @import './pages/calendar-windows.css';
 @import './pages/admin.css';
 @import './pages/report-controls.css';
+@import './components/loading.css';
 @import './report/sheet.css';
 @import './report/tables.css';
 @import './report/figures.css';

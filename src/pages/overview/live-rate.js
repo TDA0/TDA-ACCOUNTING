@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { $ } from '../../utils/format.js';
 import { fetchJsonRobust } from '../../services/fetch-json.js';
 
@@ -18,7 +19,7 @@ async function fetchOverviewLiveRate(){
   const subEl = $('ov-kpi-liverate-sub');
   const btn = $('ov-liverate-refresh');
   if(!valEl || !subEl) return;
-  if(btn) btn.classList.add('spinning');
+  const done = waitOn(btn);
   try{
     const data = await fetchJsonRobust('https://open.er-api.com/v6/latest/USD');
     if(data.result && data.result !== 'success') throw new Error('The exchange-rate API reported an error');
@@ -38,7 +39,7 @@ async function fetchOverviewLiveRate(){
     }
     subEl.dataset.tone = 'bad';
   }finally{
-    if(btn) btn.classList.remove('spinning');
+    done();
   }
 }
 export function initLiveRateKpi(){

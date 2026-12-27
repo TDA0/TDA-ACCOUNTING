@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { supabaseClient } from '../../config.js';
 import { $ } from '../../utils/format.js';
@@ -28,8 +29,7 @@ import { openAdminUserModal } from './user-window.js';
 // `options: { redirectTo: payload.redirectTo }` into generateLink.)
 export async function loginAsUser(u, btnEl){
   if(!(await askConfirm('Log in as this user?', "You'll be switched into " + (u.email || u.id) + "'s account. A banner will let you jump back to your own account at any time.", 'Log in as user'))) return;
-  const original = btnEl ? btnEl.textContent : null;
-  if(btnEl){ btnEl.disabled = true; btnEl.textContent = 'Signing in…'; }
+  const done = waitOn(btnEl, 'Signing in…');
   try{
     const res = await adminCall('impersonate_user', {
       userId: u.id,
@@ -51,7 +51,7 @@ export async function loginAsUser(u, btnEl){
     // this tab ends up back here, now signed in as the target user.
     location.href = res.link;
   } catch(e){
-    if(btnEl){ btnEl.disabled = false; btnEl.textContent = original; }
+    done();
     toast(e.message || 'Could not log in as this user', true);
   }
 }
@@ -64,15 +64,14 @@ export async function loginAsUser(u, btnEl){
 // admin-actions Edge Function — see the note in the chat reply for the
 // snippet. Also called automatically right after a ban goes through.
 export async function signOutUser(u, btnEl){
-  const original = btnEl ? btnEl.textContent : null;
-  if(btnEl){ btnEl.disabled = true; btnEl.textContent = 'Signing out…'; }
+  const done = waitOn(btnEl, 'Signing out…');
   try{
     await adminCall('sign_out_user', { userId: u.id });
     toast('Signed out ' + (u.email || u.id));
   } catch(e){
     toast(e.message || 'Could not sign this user out', true);
   }
-  if(btnEl){ btnEl.disabled = false; btnEl.textContent = original; }
+  done();
 }
 
 // ---------- admin: ban with reason + duration ----------
@@ -89,6 +88,7 @@ export function openAdminBanModal(u){
 // ---------- admin: wipe a user's data ----------
 export async function wipeUserData(u, btnEl){
   if(!(await askConfirm('Clear all data?', 'This permanently deletes every entry for ' + (u.email || u.id) + '. Their login stays active.', 'Clear data'))) return;
+  const done = waitOn(btnEl);
   try{
     await adminCall('wipe_user_data', { userId: u.id });
     toast('Cleared all data for ' + (u.email || u.id));
@@ -97,6 +97,7 @@ export async function wipeUserData(u, btnEl){
     $('admin-user-summary').innerHTML = statBoxesHtml(computeStats([]));
     renderAdminUsers();
   } catch(e){ toast(e.message || 'Could not clear this user\'s data', true); }
+  done();
 }
 
 // ---------- admin: resend the account-confirmation email ----------
@@ -105,15 +106,14 @@ export async function wipeUserData(u, btnEl){
 // type 'signup' or resend() — see ADMIN-SETUP.md). Useful when someone's
 // confirmation email never arrived or expired.
 export async function resendConfirmationEmail(u, btnEl){
-  const original = btnEl ? btnEl.textContent : null;
-  if(btnEl){ btnEl.disabled = true; btnEl.textContent = 'Sending…'; }
+  const done = waitOn(btnEl, 'Sending…');
   try{
     await adminCall('resend_confirmation', { userId: u.id, redirectTo: location.origin + location.pathname });
     toast('Confirmation email re-sent to ' + (u.email || u.id));
   } catch(e){
     toast(e.message || "Could not resend", true);
   }
-  if(btnEl){ btnEl.disabled = false; btnEl.textContent = original; }
+  done();
 }
 
 // ---------- admin: promote / demote another admin ----------
@@ -123,17 +123,16 @@ export async function resendConfirmationEmail(u, btnEl){
 // since it doesn't destroy anything (unlike ban/wipe/delete).
 export async function toggleUserAdmin(u, btnEl){
   const makingAdmin = !u.isAdmin;
-  const original = btnEl ? btnEl.textContent : null;
-  if(btnEl){ btnEl.disabled = true; btnEl.textContent = makingAdmin ? 'Promoting…' : 'Removing…'; }
+  const done = waitOn(btnEl, makingAdmin ? 'Promoting…' : 'Removing…');
   try{
     await adminCall('set_admin', { userId: u.id, isAdmin: makingAdmin });
     u.isAdmin = makingAdmin;
     toast(makingAdmin ? 'Made ' + (u.email || u.id) + ' an admin' : 'Removed admin from ' + (u.email || u.id));
-    if(btnEl) btnEl.disabled = false;
+    done();
     admPaint();
     if(state.adminTargetUser && state.adminTargetUser.id === u.id) openAdminUserModal(u); // also sets the button's words
   } catch(e){
-    if(btnEl){ btnEl.disabled = false; btnEl.textContent = original; }
+    done();
     toast(e.message || "Could not change admin status", true);
   }
 }
@@ -146,6 +145,7 @@ export async function toggleUserAdmin(u, btnEl){
 export async function deleteUserAccount(u, btnEl){
   const label = u.email || u.id;
   if(!(await askConfirm('Delete account forever?', 'This permanently removes ' + label + ' and all of their data. It cannot be undone.', 'Delete account', label))) return;
+  const done = waitOn(btnEl);
   try{
     await adminCall('delete_user', { userId: u.id });
     toast('Deleted account for ' + (u.email || u.id));
@@ -154,6 +154,7 @@ export async function deleteUserAccount(u, btnEl){
     state.adminUsersCache = state.adminUsersCache.filter(x => x.id !== u.id);
     renderAdminUsers();
   } catch(e){ toast(e.message || "Could not delete this account", true); }
+  done();
 }
 
 export function setupUserActions() {
@@ -169,9 +170,7 @@ export function setupUserActions() {
       $('admin-ban-error').style.display = 'block';
       return;
     }
-    const btn = $('admin-ban-submit');
-    const original = btn.textContent;
-    btn.disabled = true; btn.textContent = 'Banning…';
+    const done = waitOn($('admin-ban-submit'), 'Banning…');
     try{
       await adminCall('ban_user', {
         userId: adminBanTarget.id,
@@ -195,6 +194,6 @@ export function setupUserActions() {
       $('admin-ban-error').textContent = e.message || 'Ban failed';
       $('admin-ban-error').style.display = 'block';
     }
-    btn.disabled = false; btn.textContent = original;
+    done();
   });
 }

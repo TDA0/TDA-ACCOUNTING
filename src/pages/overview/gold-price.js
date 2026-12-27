@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { $, fmtUSD } from '../../utils/format.js';
 import { fetchJsonRobust } from '../../services/fetch-json.js';
@@ -45,8 +46,7 @@ async function fetchOverviewGoldPrice(){
   const btn = $('ov-gold-refresh');
   const btn2 = $('ov-gold-card-refresh');
   if(!valEl || !subEl) return;
-  if(btn) btn.classList.add('spinning');
-  if(btn2) btn2.classList.add('spinning');
+  const done = [btn, btn2].map(b => waitOn(b));
   try{
     const data = await fetchJsonRobust('https://xaus.com/api/v1/spot?currency=USD&unit=oz');
     const price = data && Number(data.spot_usd_oz);
@@ -81,8 +81,7 @@ async function fetchOverviewGoldPrice(){
     subEl.dataset.tone = 'bad';
     renderGoldFuelCalc();
   }finally{
-    if(btn) btn.classList.remove('spinning');
-    if(btn2) btn2.classList.remove('spinning');
+    done.forEach(end => end());
   }
 }
 export function initGoldKpi(){

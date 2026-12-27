@@ -23,7 +23,6 @@ const MM_PX = 96 / 25.4;
 // pixel snapping can let the top hairline of the *next* page's first element
 // peek in above the footer.
 const PDF_EDGE_GAP_PX = 8;
-export const PDF_BTN_LABEL = 'Preview & Download PDF';
 export const PDF_DL_LABEL = 'Download PDF';
 
 state.pdfJob = 0;          // bumped to cancel a build that is still running

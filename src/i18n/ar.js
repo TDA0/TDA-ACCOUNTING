@@ -966,7 +966,6 @@ export const phrases = {
   'yesterday': 'أمس',
   'Remove admin': 'إزالة صلاحية الإدارة',
   'You can\'t do this to your own account': 'لا يمكنك فعل ذلك بحسابك',
-  'Loading': 'جارٍ التحميل',
   'Couldn\'t load this account: {}': 'تعذّر تحميل الحساب: {}',
   'User unbanned': 'رُفع الحظر',
   'Unban failed': 'فشل رفع الحظر',

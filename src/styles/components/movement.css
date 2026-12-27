@@ -106,27 +106,6 @@
   }
 }
 
-/* While the ledger loads, figures show a soft bar instead of a wrong zero. */
-.is-loading :is(.hval, .hsub, .balance dd, .footer-stats dd, .stat-box .val) {
-  width: fit-content;
-  min-width: 5rem;
-  border-radius: var(--radius-s);
-  background: rgb(127 160 145 / 0.28);
-  color: transparent !important;
-  animation: waiting 1.1s ease-in-out infinite alternate;
-}
-.is-loading .hsub {
-  margin-block-start: var(--s1);
-}
-.dot.busy {
-  animation: waiting 0.7s ease-in-out infinite alternate;
-}
-@keyframes waiting {
-  to {
-    opacity: 0.4;
-  }
-}
-
 /* Dark mode fades in and out instead of flashing. */
 .theme-changing,
 .theme-changing :is(*, ::before, ::after) {

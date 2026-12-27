@@ -18,8 +18,14 @@ export function onPress(id, action){
   $(id).addEventListener('click', async ()=>{
     if(running.has(id)) return;
     running.add(id);
+    // A save that ends at once shows no coin, only one that keeps the person waiting.
+    const slow = setTimeout(()=> $(id).setAttribute('aria-busy', 'true'), 150);
     try{ await action(); }
-    finally{ running.delete(id); }
+    finally{
+      running.delete(id);
+      clearTimeout(slow);
+      $(id).removeAttribute('aria-busy');
+    }
   });
 }
 

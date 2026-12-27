@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { askConfirm } from '../../components/confirm.js';
 import { countActivityDays, saveActivityRecords } from '../../domain/activities.js';
 import { dayNote, makeDay } from '../../domain/holidays.js';
@@ -49,8 +50,7 @@ export function setupClearHolidays() {
     const label = scope === 'all' ? 'all time' : scope === 'year' ? `${filterYear}` : `${MONTH_NAMES[filterMonth]} ${filterYear}`;
     if(!(await askConfirm('Clear these holidays?', `${n} day${n===1?'':'s'} will lose the Holiday mark and name (${label}). Other activities are kept.`, 'Clear holidays'))) return;
 
-    const btn = $('holiday-clear-btn');
-    btn.disabled = true;
+    const done = waitOn($('holiday-clear-btn'));
     let cleared = 0;
     for(const dateStr in state.activityRecords){
       const rec = state.activityRecords[dateStr];
@@ -65,7 +65,7 @@ export function setupClearHolidays() {
       cleared++;
     }
     const ok = await saveActivityRecords(`Cleared ${cleared} holiday${cleared===1?'':'s'}`);
-    btn.disabled = false;
+    done();
     if(ok){
       statusEl.dataset.tone = 'good';
       statusEl.textContent = `Removed the Holiday tag and name from ${cleared} day${cleared===1?'':'s'}.`;

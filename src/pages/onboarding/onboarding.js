@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { myProfile } from '../../state.js';
 import { $ } from '../../utils/format.js';
@@ -70,10 +71,7 @@ export function setupOnboarding() {
     const name = $('onboarding-username').value.trim();
     if(!name){ $('onboarding-error').textContent = 'Pick a username to continue.'; return; }
     if(!onboardingAvatarDataUrl){ $('onboarding-error').textContent = 'Add a profile photo to continue.'; return; }
-    const btn = $('onboarding-continue');
-    const original = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'Saving…';
+    const done = waitOn($('onboarding-continue'), 'Saving…');
     myProfile.username = name;
     myProfile.avatar = onboardingAvatarDataUrl;
     const ok = await saveProfile();
@@ -84,8 +82,7 @@ export function setupOnboarding() {
       toast('Welcome! Your profile is set up.');
     } else {
       $('onboarding-error').textContent = "Couldn't save — check your connection and try again.";
-      btn.disabled = false;
-      btn.textContent = original;
+      done();
     }
   });
 }

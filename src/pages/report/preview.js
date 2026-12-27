@@ -1,10 +1,11 @@
+import { waitOn } from '../../components/loading.js';
 import { scrollStyle } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
-import { $, setButtonText } from '../../utils/format.js';
+import { $ } from '../../utils/format.js';
 import { toast } from '../../components/toast.js';
 import { lastReportName } from './report.js';
-import { PDF_BTN_LABEL, PDF_DL_LABEL, PDF_JPEG_QUALITY, createPdfFrame, layoutPdfReport, makePdfSheet, nextFrame, pdfCanvasScale, pdfGeometry } from './pdf.js';
+import { PDF_DL_LABEL, PDF_JPEG_QUALITY, createPdfFrame, layoutPdfReport, makePdfSheet, nextFrame, pdfCanvasScale, pdfGeometry } from './pdf.js';
 
 // ---------- preview pager ----------
 function showPdfPage(n){
@@ -19,7 +20,7 @@ function showPdfPage(n){
   } else {
     img.removeAttribute('src');
     img.style.display = 'none';
-    pending.style.display = 'block';
+    pending.style.display = 'grid';
   }
   $('pdf-page-label').textContent = 'Page ' + state.pdfPageNum + ' / ' + state.pdfTotalPages;
   $('btn-pdf-prev').disabled = state.pdfPageNum <= 1;
@@ -58,13 +59,19 @@ function setPdfZoom(on){
   $('pdf-pages-wrap').scrollTop = 0;
 }
 
-// ---------- download button state ----------
-function setPdfDownloadBusy(label){
+// ---------- button states ----------
+let pdfButtonReady = () => {}; // puts the button that builds the PDF back
+function setPdfDownloadBusy(label, building = true){
   const dl = $('btn-download-pdf');
   dl.removeAttribute('href');
   dl.classList.add('is-busy');
   dl.setAttribute('aria-disabled', 'true');
+  dl.setAttribute('aria-busy', String(building));
   dl.textContent = label;
+}
+function showPagesDone(done, total){
+  setPdfDownloadBusy(`Preparing PDF… ${done}/${total}`);
+  $('pdf-page-pending').style.setProperty('--done', done / total);
 }
 function setPdfDownloadReady(url, name){
   const dl = $('btn-download-pdf');
@@ -72,6 +79,7 @@ function setPdfDownloadReady(url, name){
   dl.download = name;
   dl.classList.remove('is-busy');
   dl.removeAttribute('aria-disabled');
+  dl.removeAttribute('aria-busy');
   dl.textContent = PDF_DL_LABEL;
 }
 
@@ -125,26 +133,21 @@ export function setupPreview() {
   // Starting a new report (or a new build) cancels one that is still running.
   $('btn-generate').addEventListener('click', ()=>{
     state.pdfJob++;
-    const b = $('btn-pdf');
-    b.disabled = false;
-    setButtonText(b, PDF_BTN_LABEL);
+    pdfButtonReady();
   });
 
   $('btn-pdf').addEventListener('click', async ()=>{
     const el = document.querySelector('#reportOutput .report-doc');
     if(!el){ toast('Generate a report first', true); return; }
-    const btn = $('btn-pdf');
     const job = ++state.pdfJob;
     const alive = () => job === state.pdfJob;
-    btn.disabled = true;
-    setButtonText(btn, 'Preparing PDF…');
+    pdfButtonReady = waitOn($('btn-pdf'), 'Preparing PDF…');
     let jsPDF, html2canvas;
     try{
       [{ jsPDF }, { default: html2canvas }] = await Promise.all([import('jspdf'), import('html2canvas')]);
     }catch(e){
       toast('PDF engine failed to load — check your connection', true);
-      btn.disabled = false;
-      setButtonText(btn, PDF_BTN_LABEL);
+      pdfButtonReady();
       return;
     }
 
@@ -164,7 +167,7 @@ export function setupPreview() {
       document.querySelector('.pdf-pager-toolbar').style.display = 'flex';
       $('pdf-fallback-note').style.display = 'none';
       showPdfPage(1);
-      setPdfDownloadBusy('Preparing PDF… 0/' + ctx.pages);
+      showPagesDone(0, ctx.pages);
 
       const orient = g.landscape ? 'landscape' : 'portrait';
       const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: orient, compress: true });
@@ -192,10 +195,9 @@ export function setupPreview() {
         state.pdfPages[k] = dataUrl;
         renderPdfThumbs();
         if(state.pdfPageNum === k + 1) showPdfPage(k + 1);
-        setPdfDownloadBusy('Preparing PDF… ' + (k + 1) + '/' + ctx.pages);
+        showPagesDone(k + 1, ctx.pages);
         if(k === 0){
-          btn.disabled = false;
-          setButtonText(btn, PDF_BTN_LABEL);
+          pdfButtonReady();
           $('pdf-preview-wrap').scrollIntoView({behavior:scrollStyle(), block:'start'});
         }
       }
@@ -212,14 +214,13 @@ export function setupPreview() {
           document.querySelector('.pdf-pager-toolbar').style.display = 'none';
           $('pdf-fallback-note').style.display = 'block';
         }
-        setPdfDownloadBusy('Download unavailable');
+        setPdfDownloadBusy('Download unavailable', false);
         toast('Could not build the PDF', true);
       }
     }finally{
       if(frame && frame.parentNode) frame.parentNode.removeChild(frame);
       if(alive()){
-        btn.disabled = false;
-        setButtonText(btn, PDF_BTN_LABEL);
+        pdfButtonReady();
       }
     }
   });

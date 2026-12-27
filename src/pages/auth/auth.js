@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { MIN_PASSWORD_LENGTH, isSupabaseConfigured, supabaseClient } from '../../config.js';
 import { $ } from '../../utils/format.js';
@@ -85,8 +86,7 @@ export function setupAuth() {
     }
 
     const btn = $('auth-submit');
-    btn.disabled = true;
-    btn.textContent = authTab === 'login' ? 'Logging in…' : 'Signing up…';
+    const done = waitOn(btn, authTab === 'login' ? 'Logging in…' : 'Signing up…');
 
     try{
       if(authTab === 'login'){
@@ -109,7 +109,7 @@ export function setupAuth() {
       const handled = authTab === 'login' && showBanNoticeIfApplicable(e.message);
       if(!handled) showAuthError(e.message || 'Something went wrong. Try again.');
     }
-    btn.disabled = false;
+    done();
     btn.textContent = authTab === 'login' ? 'Log In' : 'Sign Up';
   });
 
@@ -150,10 +150,7 @@ export function setupAuth() {
       return;
     }
 
-    const btn = $('forgot-send');
-    const original = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'Sending…';
+    const done = waitOn($('forgot-send'), 'Sending…');
     try{
       const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
         redirectTo: location.origin + location.pathname
@@ -165,8 +162,7 @@ export function setupAuth() {
       $('forgot-error').textContent = e.message || 'Something went wrong. Try again.';
       $('forgot-error').style.display = 'block';
     }
-    btn.disabled = false;
-    btn.textContent = original;
+    done();
   });
   $('modal-change-password-close').addEventListener('click', ()=> closeModal('modal-change-password'));
   $('change-password-cancel').addEventListener('click', ()=> closeModal('modal-change-password'));
@@ -193,10 +189,7 @@ export function setupAuth() {
       return;
     }
 
-    const btn = $('change-password-submit');
-    const original = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'Updating…';
+    const done = waitOn($('change-password-submit'), 'Updating…');
     try{
       const { error } = await supabaseClient.auth.updateUser(recovering ? { password: pw1 } : { password: pw1, current_password: current });
       if(error) throw error;
@@ -206,7 +199,6 @@ export function setupAuth() {
       $('change-password-error').textContent = e.code === 'current_password_mismatch' ? 'That is not your current password.' : e.message || 'Something went wrong. Try again.';
       $('change-password-error').style.display = 'block';
     }
-    btn.disabled = false;
-    btn.textContent = original;
+    done();
   });
 }

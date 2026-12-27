@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { saveActivityRecords } from '../../domain/activities.js';
 import { addHolidays } from '../../domain/holidays.js';
@@ -101,15 +102,11 @@ export function setupReviewHolidays() {
     const toApply = pendingApiHolidays.filter(h => h.include);
     if(toApply.length === 0) return;
     const statusEl = $('holiday-status');
-    const btn = $('holiday-preview-confirm');
-    const original = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'Applying…';
+    const done = waitOn($('holiday-preview-confirm'), 'Applying…');
     const { added, alreadyPresent, skippedBadDate } = await addHolidays(toApply);
     const year = pendingApiHolidayYear;
     const ok = await saveActivityRecords(`Applied ${added} holiday${added===1?'':'s'} for ${year}`);
-    btn.disabled = false;
-    btn.textContent = original;
+    done();
     closeHolidayPreview();
     if(ok){
       statusEl.dataset.tone = 'good';

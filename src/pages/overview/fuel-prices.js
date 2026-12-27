@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { scrollStyle } from '../../components/motion.js';
 import { state } from '../../state.js';
 import { store } from '../../services/storage.js';
@@ -117,7 +118,7 @@ async function attemptLiveFuelFetch(manual){
   const sourcesToTry = fuelSourcePref === 'auto' ? FUEL_SOURCES : FUEL_SOURCES.filter(s => s.id === fuelSourcePref);
   let parsed = null, usedLabel = null;
   for(const source of sourcesToTry){
-    if(manual && statusEl){ statusEl.dataset.tone = 'muted'; statusEl.textContent = 'Checking ' + source.label + '…'; }
+    if(manual && statusEl){ statusEl.dataset.tone = 'busy'; statusEl.textContent = 'Checking ' + source.label + '…'; }
     const html = await fetchFuelPricesHtml(source.url, source.timeoutMs);
     const result = html ? source.parse(html) : null;
     if(result){ parsed = result; usedLabel = source.label; break; }
@@ -241,12 +242,9 @@ export function initFuelPricesCard(){
   const liveFetchBtn = $('fuel-live-fetch-btn');
   if(liveFetchBtn){
     liveFetchBtn.addEventListener('click', async ()=>{
-      liveFetchBtn.disabled = true;
-      const original = liveFetchBtn.textContent;
-      liveFetchBtn.textContent = 'Checking…';
+      const done = waitOn(liveFetchBtn, 'Checking…');
       await attemptLiveFuelFetch(true);
-      liveFetchBtn.disabled = false;
-      liveFetchBtn.textContent = original;
+      done();
     });
   }
 

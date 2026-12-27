@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { supabaseClient } from '../../config.js';
 import { $, todayISO } from '../../utils/format.js';
@@ -119,8 +120,9 @@ export function admPaint(){
 // Sends a password-reset email — the standard Supabase client call, no
 // admin privileges required (and none needed: this never reveals a
 // password, it only lets the user choose a new one via a signed link).
-export async function sendAdminResetLink(u){
+export async function sendAdminResetLink(u, btnEl){
   if(!u.email){ toast('This account has no email on file', true); return; }
+  const done = waitOn(btnEl);
   try{
     const { error } = await supabaseClient.auth.resetPasswordForEmail(u.email, {
       redirectTo: location.origin + location.pathname
@@ -128,6 +130,7 @@ export async function sendAdminResetLink(u){
     if(error) throw error;
     toast('Reset link sent to ' + u.email);
   } catch(e){ toast(e.message || 'Could not send reset link', true); }
+  done();
 }
 
 export function setupUserList() {
@@ -161,7 +164,11 @@ export function setupUserList() {
       ev.preventDefault(); $('admin-user-search').focus();
     }
   });
-  $('admin-refresh-users').addEventListener('click', ()=> renderAdminUsers());
+  $('admin-refresh-users').addEventListener('click', async (ev)=>{
+    const done = waitOn(ev.currentTarget);
+    await renderAdminUsers();
+    done();
+  });
   $('admin-user-search').addEventListener('input', ()=>{ clearTimeout(admT); admT = setTimeout(()=>{ admShown = 25; if(admNarrowed && !$('admin-user-search').value.trim()) renderAdminUsers(); else admPaint(); }, 150); });
   $('admin-user-search').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter') renderAdminUsers(true); });
   ['sort','filter'].forEach(k => $('admin-user-'+k).addEventListener('change', ()=>{ admShown = 25; admPaint(); }));

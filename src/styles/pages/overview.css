@@ -78,14 +78,6 @@
 .live-refresh-btn.btn {
   justify-self: start;
 }
-.spinning .icon {
-  animation: spin 0.9s linear infinite;
-}
-@keyframes spin {
-  to {
-    rotate: 360deg;
-  }
-}
 .live-grid .sub {
   color: var(--ink-soft);
   font-size: var(--text-xs);

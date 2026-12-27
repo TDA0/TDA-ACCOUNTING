@@ -24,13 +24,6 @@
 #pdf-preview-wrap > * + * {
   margin-block-start: var(--s3);
 }
-.pdf-pending {
-  display: none;
-  padding: 70px 10px;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  text-align: center;
-}
 body.pdf-zoom-lock {
   overflow: hidden;
 }

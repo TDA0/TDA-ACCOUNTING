@@ -1,3 +1,4 @@
+import { waitOn } from '../components/loading.js';
 import { ACCOUNTS_KEY, BILLS_KEY, BIRTHDAYS_KEY, BUDGETS_KEY, CATS_KEY, ENTRIES_KEY, PROFILE_KEY, RECURRING_KEY, REMINDER_PREFS_KEY, myProfile, state } from '../state.js';
 import { revertToStored } from '../services/storage.js';
 import { $, fmtLBP, fmtUSD } from '../utils/format.js';
@@ -117,10 +118,7 @@ export function setupRestore() {
   if($('import-preview-confirm')) $('import-preview-confirm').addEventListener('click', async ()=>{
     if(!pendingImport) return;
     const p = pendingImport;
-    const btn = $('import-preview-confirm');
-    const original = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'Importing…';
+    const done = waitOn($('import-preview-confirm'), 'Importing…');
 
     // Purely additive — every existing array/object is only ever appended
     // to, never filtered, edited in place, or replaced wholesale, so a
@@ -191,8 +189,7 @@ export function setupRestore() {
     await setFuelLookup({ source: fuelSource, proxy: fuelProxy });
     if(p.settingsFill.holidaySource) await setHolidaySource(p.settingsFill.holidaySource);
 
-    btn.disabled = false;
-    btn.textContent = original;
+    done();
     closeModal('modal-import-preview');
     pendingImport = null;
 

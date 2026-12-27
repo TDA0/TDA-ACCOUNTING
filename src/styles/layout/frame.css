@@ -83,9 +83,6 @@
 .save-state .dot:not(.busy, .failed) {
   background: #57c99d;
 }
-.save-state .dot.busy {
-  background: var(--accent);
-}
 .bell-btn {
   position: relative;
 }

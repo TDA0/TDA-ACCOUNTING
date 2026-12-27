@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { isSupabaseConfigured } from '../../config.js';
 import { sharedStore } from '../../services/shared-feed.js';
@@ -111,9 +112,7 @@ export function setupSendNotification() {
     const id = $('notify-edit-id').value;
     if(!id) return;
     if(!(await askConfirm('Delete notification?', 'It will disappear from everyone\'s inbox.', 'Delete'))) return;
-    const btn = $('notify-delete');
-    const original = btn.textContent;
-    btn.disabled = true; btn.textContent = 'Deleting…';
+    const done = waitOn($('notify-delete'), 'Deleting…');
     try{
       if(isSupabaseConfigured) await adminCall('delete_notification', { id });
       await sharedStore.deleteNotification(id);
@@ -124,7 +123,7 @@ export function setupSendNotification() {
     }catch(e){
       showNotifyError(e.message || "Could not delete this notification");
     }
-    btn.disabled = false; btn.textContent = original;
+    done();
   });
 
   $('notify-send').addEventListener('click', async ()=>{
@@ -147,9 +146,7 @@ export function setupSendNotification() {
     }
     if(!targets.length){ showNotifyError('Pick at least one recipient.'); return; }
 
-    const btn = $('notify-send');
-    const original = btn.textContent;
-    btn.disabled = true; btn.textContent = editId ? 'Saving…' : 'Sending…';
+    const done = waitOn($('notify-send'), editId ? 'Saving…' : 'Sending…');
 
     if(editId){
       // Editing never re-sends the email — it only rewrites the message
@@ -167,7 +164,7 @@ export function setupSendNotification() {
       } catch(e){
         showNotifyError(e.message || "That did not work. Try again.");
       }
-      btn.disabled = false; btn.textContent = original;
+      done();
       return;
     }
 
@@ -190,6 +187,6 @@ export function setupSendNotification() {
     } catch(e){
       showNotifyError(e.message || "That did not work. Try again.");
     }
-    btn.disabled = false; btn.textContent = original;
+    done();
   });
 }

@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { MIN_PASSWORD_LENGTH } from '../../config.js';
 import { $ } from '../../utils/format.js';
@@ -28,8 +29,7 @@ export function setupSetPassword() {
       $('admin-setpw-error').style.display = 'block';
       return;
     }
-    const btn = $('admin-setpw-submit');
-    btn.disabled = true; btn.textContent = 'Setting…';
+    const done = waitOn($('admin-setpw-submit'), 'Setting…');
     try{
       await adminCall('admin_set_password', { userId: state.adminTargetUser.id, password: pw });
       toast('Password updated for ' + (state.adminTargetUser.email || state.adminTargetUser.id));
@@ -38,6 +38,6 @@ export function setupSetPassword() {
       $('admin-setpw-error').textContent = e.message || "That did not work. Try again.";
       $('admin-setpw-error').style.display = 'block';
     }
-    btn.disabled = false; btn.textContent = 'Set password';
+    done();
   });
 }

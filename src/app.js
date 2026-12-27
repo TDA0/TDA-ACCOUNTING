@@ -12,6 +12,7 @@ import { initFuelPricesCard, loadFuelPricesSetting, loadFuelProxyPref, loadFuelS
 import { initGoldFuelCalculator } from './pages/overview/gold-fuel-calculator.js';
 import { formatAmountValue } from './utils/amount-input.js';
 import { busyLoading, toast } from './components/toast.js';
+import { finishOpening, showProgress, startOpening } from './components/loading.js';
 import { loadAccounts, loadBills, loadBudgets, loadCategories, loadDismissedReminders, loadEntries, loadInboxNotifications, loadReadNotificationIds, loadRecurring, loadReminderPrefs } from './services/records.js';
 import { loadActivityRecords, loadActivityTypes } from './domain/activities.js';
 import { loadBirthdays } from './domain/birthdays.js';
@@ -60,12 +61,18 @@ async function init(){
   $('rec-start').value = todayISO();
   renderReceiptField();
   busyLoading();
+  startOpening();
   document.documentElement.classList.add('is-loading');
   for(;;){
     failedLoads.clear();
-    await Promise.all([loadEntries(), loadCategories(), loadProfile(), loadAccounts(), loadBudgets(), loadRecurring(), loadBills(), loadExchangeRateSetting(), loadReminderPrefs(), loadDismissedReminders(), loadReadNotificationIds(), loadInboxNotifications(), loadActivityTypes(), loadActivityRecords(), loadBirthdays(), loadFuelPricesSetting(), loadFuelSourcePref(), loadFuelProxyPref(), loadLanguageSetting(), loadHolidayApiSettings()]);
+    const loads = [loadEntries(), loadCategories(), loadProfile(), loadAccounts(), loadBudgets(), loadRecurring(), loadBills(), loadExchangeRateSetting(), loadReminderPrefs(), loadDismissedReminders(), loadReadNotificationIds(), loadInboxNotifications(), loadActivityTypes(), loadActivityRecords(), loadBirthdays(), loadFuelPricesSetting(), loadFuelSourcePref(), loadFuelProxyPref(), loadLanguageSetting(), loadHolidayApiSettings()];
+    let loaded = 0;
+    showProgress(0, loads.length);
+    await Promise.all(loads.map(load => load.then(()=> showProgress(++loaded, loads.length))));
     if(!failedLoads.size) break;
+    await finishOpening();
     await waitForLoadRetry();
+    startOpening();
     busyLoading();
   }
   document.documentElement.classList.remove('is-loading');
@@ -126,7 +133,7 @@ export function enterApp(){
   $('main-app').style.display = 'block';
   if(alreadyStarted) return;
   state.appOwner = activeOwner();
-  init();
+  init().finally(finishOpening);
   admImpBanner();
 }
 
@@ -192,5 +199,6 @@ async function bootstrap(){
 }
 
 export function setupApp() {
-  bootstrap();
+  // Nobody came in: uncover the sign-in page or the ban notice.
+  bootstrap().finally(()=>{ if(state.appOwner === null) finishOpening(); });
 }
