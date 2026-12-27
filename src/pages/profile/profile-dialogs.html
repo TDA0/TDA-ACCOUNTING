@@ -21,10 +21,40 @@
       <p class="hint" id="job-end-hint">Leave the end date empty if you still work there. When you add your next job, this one ends by itself.</p>
       <div id="job-changes"></div>
       <button class="btn small quiet job-change-add" id="btn-job-change-add" type="button"><svg data-icon="add"></svg>Add a title change</button>
+      <p class="job-preview" id="job-preview" role="status"></p>
+      <p class="auth-error" id="job-error" role="alert" hidden></p>
       <div class="btn-row">
         <button class="btn primary" id="btn-job-save" type="submit">Save job</button>
         <button class="btn quiet" id="btn-job-cancel" type="button">Cancel</button>
         <button class="btn danger-quiet" id="btn-job-delete" type="button">Delete job</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-job-title">
+  <div aria-labelledby="job-title-dialog-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-job-title-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="job-title-dialog-title">Change title</h2>
+    <p class="modal-sub">For a new title in the same job. The time in your job keeps counting.</p>
+    <form class="job-form" id="job-title-form" novalidate>
+      <div class="field">
+        <span class="field-label">Title now</span>
+        <span class="job-title-now" id="job-title-now" translate="no"></span>
+      </div>
+      <div class="job-dates">
+        <div class="field">
+          <label for="job-new-title">New title</label>
+          <input id="job-new-title" maxlength="60" type="text" />
+        </div>
+        <div class="field">
+          <label for="job-new-title-date">Since which day?</label>
+          <input id="job-new-title-date" type="date" />
+        </div>
+      </div>
+      <p class="auth-error" id="job-title-error" role="alert" hidden></p>
+      <div class="btn-row">
+        <button class="btn primary" id="btn-job-title-save" type="submit">Save title</button>
+        <button class="btn quiet" id="btn-job-title-cancel" type="button">Cancel</button>
       </div>
     </form>
   </div>
