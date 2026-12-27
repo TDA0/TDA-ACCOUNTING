@@ -25,7 +25,8 @@
   max-width: 860px;
 }
 #f-amount,
-#qa-amount {
+#qa-amount,
+#qa-to-amount {
   min-height: 56px;
   font-size: 1.5rem;
   font-weight: 600;
@@ -115,6 +116,15 @@ label:has(+ .visually-hidden:focus-visible),
   background: none;
   color: var(--link);
   font-weight: 500;
+}
+.qa-section-label b {
+  font-weight: inherit;
+}
+#qa-to-amount:read-only {
+  color: var(--ink-soft);
+}
+#qa-rate:empty {
+  display: none;
 }
 .qa-section-label span {
   color: var(--ink-soft);

@@ -5,6 +5,7 @@ import { addRecord, editedIndex } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
 import { ENTRIES_KEY, state } from '../../state.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
+import { exchangeRateText, transferFields } from '../../domain/transfer.js';
 import { rawAmountNumber } from '../../utils/amount-input.js';
 import { $, todayISO } from '../../utils/format.js';
 
@@ -84,14 +85,8 @@ function updateExchangeRateReadout(){
   }
   const sent = rawAmountNumber($('f-amount') ? $('f-amount').value : '');
   const received = rawAmountNumber($('f-to-amount') ? $('f-to-amount').value : '');
-  if(sent > 0 && received > 0){
-    const usdAmt = fromCur === 'USD' ? sent : received;
-    const lbpAmt = fromCur === 'USD' ? received : sent;
-    const rate = lbpAmt / usdAmt;
-    hintEl.textContent = '≈ ' + Math.round(rate).toLocaleString('en-US') + ' LBP per $1 on this exchange';
-  } else {
-    hintEl.textContent = 'Enter the amount you sent and the amount you actually received to see your effective exchange rate. Linking accounts below is optional.';
-  }
+  hintEl.textContent = exchangeRateText(fromCur, sent, received)
+    || 'Enter the amount you sent and the amount you actually received to see your effective exchange rate. Linking accounts below is optional.';
 }
 
 export function updateTransferAmountFields(){
@@ -125,59 +120,19 @@ export function applyTransferUI(){
   }
 }
 
-// A transfer is saved as its own branch: it needs two accounts instead
-// of one, is never assigned a spending/income category, and always
-// carries type:'transfer' so computeStats and computeAccountBalance
-// treat it correctly (see notes near populateToAccountSelect above and
-// computeAccountBalance in domain/balances.js).
-// A transfer/exchange no longer requires accounts at all: currency is the
-// primary way to describe it (effectiveFromCurrency/effectiveToCurrency
-// above), and linking it to an account on either side is an optional
-// second step only needed when you also want that account's balance to
-// move. So this only ever rejects two cases: the same account picked on
-// both sides, or neither a real account-to-account move nor an actual
-// currency change (which would just be a no-op entry).
+// A transfer is saved as its own branch: it can have two accounts instead of
+// one, is never assigned a spending/income category, and always carries
+// type:'transfer' so computeStats and computeAccountBalance treat it correctly.
 export async function saveTransfer(){
-  const date = $('f-date').value || todayISO();
-  const fromId = $('f-account') && $('f-account').value ? $('f-account').value : '';
-  const toId = $('f-to-account') && $('f-to-account').value ? $('f-to-account').value : '';
-  const fromAcct = state.accounts.find(a=>a.id===fromId);
-  const toAcct = state.accounts.find(a=>a.id===toId);
-  const note = $('f-note').value.trim();
-
-  if(fromId && toId && fromId === toId){
-    toast('Pick two different accounts', true);
+  const accountIn = (id) => state.accounts.find(a=>a.id===$(id).value);
+  const { problem, fields } = transferFields(
+    { account: accountIn('f-account'), currency: $('f-currency').value, amount: rawAmountNumber($('f-amount').value) },
+    { account: accountIn('f-to-account'), currency: $('f-to-currency').value, amount: rawAmountNumber($('f-to-amount').value) });
+  if(problem){
+    toast(problem, true);
     return;
   }
-  const currency = fromAcct ? fromAcct.currency : $('f-currency').value;
-  const toCurrency = toAcct ? toAcct.currency : $('f-to-currency').value;
-  const isAccountTransfer = !!(fromId && toId);
-  const isCurrencyExchange = currency !== toCurrency;
-  if(!isAccountTransfer && !isCurrencyExchange){
-    toast('Pick two different currencies to exchange, or two different accounts to transfer between', true);
-    return;
-  }
-  const amount = rawAmountNumber($('f-amount').value);
-  if(!amount || amount <= 0){
-    toast('Enter an amount greater than 0', true);
-    return;
-  }
-  let toAmount = amount;
-  if(isCurrencyExchange){
-    toAmount = rawAmountNumber($('f-to-amount').value);
-    if(!toAmount || toAmount <= 0){
-      toast('Enter the received amount in the destination currency', true);
-      return;
-    }
-  }
-
-  const payload = {
-    date, type:'transfer',
-    accountId: fromId || null, toAccountId: toId || null,
-    currency, amount,
-    toCurrency, toAmount,
-    category: 'Transfer', note, receipt: state.currentReceipt
-  };
+  const payload = { date: $('f-date').value || todayISO(), ...fields, note: $('f-note').value.trim(), receipt: state.currentReceipt };
 
   const idx = editedIndex(state.entries, state.editingId);
   if(idx !== -1){
