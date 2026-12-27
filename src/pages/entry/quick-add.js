@@ -134,8 +134,6 @@ export function setupQuickAdd() {
 
   $('modal-quickadd-close').addEventListener('click', ()=> closeModal('modal-quickadd'));
   $('btn-fab-quickadd').addEventListener('click', ()=> quickAddOpen('expense'));
-  if($('btn-quick-expense')) $('btn-quick-expense').addEventListener('click', ()=> quickAddOpen('expense'));
-  if($('btn-quick-income')) $('btn-quick-income').addEventListener('click', ()=> quickAddOpen('income'));
 
   $('qa-note-toggle').addEventListener('click', ()=>{
     const showing = $('qa-note-wrap').style.display !== 'none';

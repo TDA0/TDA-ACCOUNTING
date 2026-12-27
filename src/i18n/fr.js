@@ -1,5 +1,6 @@
 /* French wording. Keys are the English text used in the pages; {} is a part
    that changes, such as a number. See translate.js. */
+import { quotes } from './quotes-fr.js';
 
 // Names the site starts with. The user can rename them, so they are also
 // looked up on their own when they appear inside a sentence.
@@ -176,8 +177,6 @@ export const phrases = {
   'Add an activity type': 'Ajouter un type d’activité',
   'Add bill': 'Ajouter la facture',
   'Add budget': 'Ajouter le budget',
-  'Add expense': 'Ajouter une dépense',
-  'Add income': 'Ajouter un revenu',
   'Add recurring': 'Ajouter',
   'Add recurring transaction': 'Ajouter la transaction récurrente',
   'Add to calendar': 'Ajouter au calendrier',
@@ -1735,4 +1734,6 @@ export const phrases = {
   'Pay ahead': 'Payer d’avance',
   'Paid ahead for {}': 'Payée d’avance pour {}',
   'Everything that can be paid ahead is already paid': 'Tout ce qui peut être payé d’avance l’est déjà',
+  'Quote of the day': 'Citation du jour',
+  ...quotes,
 };
