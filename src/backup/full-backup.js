@@ -28,6 +28,7 @@ export function buildFullBackup(){
       bills: state.bills,
       activityTypes: state.activityTypes,
       activityRecords: state.activityRecords,
+      birthdays: state.birthdays,
       profile: {
         username: myProfile.username || '',
         avatar: myProfile.avatar || '',

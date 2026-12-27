@@ -1,4 +1,4 @@
-import { ACCOUNTS_KEY, BILLS_KEY, BUDGETS_KEY, CATS_KEY, ENTRIES_KEY, NOTIF_READ_KEY, PROFILE_KEY, RECURRING_KEY, REMINDERS_DISMISSED_KEY, REMINDER_PREFS_KEY, myProfile, state } from '../state.js';
+import { ACCOUNTS_KEY, BILLS_KEY, BIRTHDAYS_KEY, BUDGETS_KEY, CATS_KEY, ENTRIES_KEY, NOTIF_READ_KEY, PROFILE_KEY, RECURRING_KEY, REMINDERS_DISMISSED_KEY, REMINDER_PREFS_KEY, myProfile, state } from '../state.js';
 import { markLoadFailed, saveFailed, store } from './storage.js';
 import { isPlainObject } from './combine-changes.js';
 import { sharedStore } from './shared-feed.js';
@@ -15,6 +15,7 @@ const wrongShape = () => { throw new Error('Saved data has an unexpected format'
 function applyEntries(v){ state.entries = Array.isArray(v) ? v : wrongShape(); }
 function applyRecurring(v){ state.recurring = Array.isArray(v) ? v : wrongShape(); }
 export function applyActivityRecords(v){ state.activityRecords = isPlainObject(v) ? v : wrongShape(); }
+export function applyBirthdays(v){ state.birthdays = Array.isArray(v) ? v : wrongShape(); }
 export function applyActivityTypes(v){ if(Array.isArray(v) && v.length) state.activityTypes = v; }
 function applyCategories(v){
   if(Array.isArray(v.expense) && v.expense.length) state.EXPENSE_CATS = v.expense;
@@ -35,7 +36,8 @@ function applyReminderPrefs(v){
   state.reminderPrefs = {
     enabled: v.enabled !== false,
     bills: v.bills !== false,
-    budgets: v.budgets !== false
+    budgets: v.budgets !== false,
+    birthdays: v.birthdays !== false
   };
 }
 export function applyBills(v){
@@ -60,7 +62,8 @@ export const syncedDocs = {
   [REMINDERS_DISMISSED_KEY]: { label: 'dismissed reminders', read: () => state.dismissedReminders, apply: (v) => { state.dismissedReminders = v; } },
   [NOTIF_READ_KEY]: { label: 'read notifications', read: () => state.readNotificationIds, apply: (v) => { state.readNotificationIds = v; } },
   activityTypes: { label: 'activity types', read: () => state.activityTypes, apply: applyActivityTypes },
-  activityRecords: { label: 'calendar', read: () => state.activityRecords, apply: applyActivityRecords }
+  activityRecords: { label: 'calendar', read: () => state.activityRecords, apply: applyActivityRecords },
+  [BIRTHDAYS_KEY]: { label: 'birthdays', read: () => state.birthdays, apply: applyBirthdays }
 };
 
 // ---------- storage: entries ----------

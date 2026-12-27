@@ -2,7 +2,7 @@ import { icon } from '../icons/icons.js';
 import { state } from '../state.js';
 import { $ } from '../utils/format.js';
 import { escapeHtml } from '../utils/amount-input.js';
-import { computeReminders, dismissReminder } from '../pages/overview/reminders.js';
+import { computeReminders, dismissReminder, reminderTextHtml } from '../pages/overview/reminders.js';
 
 // ---------- bell popover (reminders + notifications, one bell) ----------
 // A single 🔔 opens one popover with two tab buttons inside it — no
@@ -26,7 +26,7 @@ export function renderRemPopoverList(){
   wrap.innerHTML = list.map(r => `
     <div class="reminder-item ${r.urgent ? 'urgent' : ''}" data-id="${escapeHtml(r.id)}">
       <span class="reminder-icon">${icon(r.icon)}</span>
-      <span class="reminder-text">${escapeHtml(r.text)}</span>
+      <span class="reminder-text">${reminderTextHtml(r)}</span>
       <button aria-label="Dismiss" type="button" class="reminder-dismiss" title="Dismiss">${icon('close')}</button>
     </div>
   `).join('');

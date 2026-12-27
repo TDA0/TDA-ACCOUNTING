@@ -14,6 +14,7 @@ import { formatAmountValue } from './utils/amount-input.js';
 import { busyLoading, toast } from './components/toast.js';
 import { loadAccounts, loadBills, loadBudgets, loadCategories, loadDismissedReminders, loadEntries, loadInboxNotifications, loadReadNotificationIds, loadRecurring, loadReminderPrefs } from './services/records.js';
 import { loadActivityRecords, loadActivityTypes } from './domain/activities.js';
+import { loadBirthdays } from './domain/birthdays.js';
 import { renderBills } from './pages/bills/bills.js';
 import { renderBudgets } from './pages/budgets/budgets.js';
 import { renderReminders } from './pages/overview/reminders.js';
@@ -34,6 +35,7 @@ import { loadHolidayApiSettings } from './pages/calendar/holidays.js';
 import { waitForLoadRetry } from './pages/report/preview.js';
 import { renderOpenPage } from './layout/navigation.js';
 import { startNewDayWatch } from './layout/new-day.js';
+import { refreshGreeting } from './layout/greeting.js';
 import { initAppSettings } from './layout/display-settings.js';
 import { checkIfIAmBanned, isLockedOut, startSelfBanWatch } from './services/ban-watch.js';
 import { renderProfile } from './pages/profile/profile.js';
@@ -61,7 +63,7 @@ async function init(){
   document.documentElement.classList.add('is-loading');
   for(;;){
     failedLoads.clear();
-    await Promise.all([loadEntries(), loadCategories(), loadProfile(), loadAccounts(), loadBudgets(), loadRecurring(), loadBills(), loadExchangeRateSetting(), loadReminderPrefs(), loadDismissedReminders(), loadReadNotificationIds(), loadInboxNotifications(), loadActivityTypes(), loadActivityRecords(), loadFuelPricesSetting(), loadFuelSourcePref(), loadFuelProxyPref(), loadLanguageSetting(), loadHolidayApiSettings()]);
+    await Promise.all([loadEntries(), loadCategories(), loadProfile(), loadAccounts(), loadBudgets(), loadRecurring(), loadBills(), loadExchangeRateSetting(), loadReminderPrefs(), loadDismissedReminders(), loadReadNotificationIds(), loadInboxNotifications(), loadActivityTypes(), loadActivityRecords(), loadBirthdays(), loadFuelPricesSetting(), loadFuelSourcePref(), loadFuelProxyPref(), loadLanguageSetting(), loadHolidayApiSettings()]);
     if(!failedLoads.size) break;
     await waitForLoadRetry();
     busyLoading();
@@ -105,6 +107,7 @@ async function init(){
   startSelfBanWatch();
   startNewDayWatch();
   renderFooterStats();
+  refreshGreeting();
   renderOpenPage();
   // Required for every new profile — a brand-new signup, a first login
   // right after confirming email, or a first-time "Skip" into local-only

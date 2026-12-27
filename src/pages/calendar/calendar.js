@@ -4,6 +4,8 @@ import { MONTH_NAMES, state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
 import { activityTypeById, countActivityDays, countActivityInstances, dayRecord, gymStreaks } from '../../domain/activities.js';
+import { isMyBirthday } from '../../domain/birthdays.js';
+import { birthdayChipHtml } from './birthdays.js';
 import { openDayActivityModal } from './day-window.js';
 
 // ---------- activity calendar tracker ----------
@@ -59,11 +61,11 @@ export function renderActivityCalendar(){
     // right corner, separate from the actual activity icons.
     const noteBadge = (rec && rec.note) ? `<span class="actcal-note-badge" title="${escapeHtml(rec.note)}">${icon('note')}</span>` : '';
     html += `
-      <div class="actcal-cell${isToday ? ' today' : ''}${isSelected ? ' bulk-selected' : ''}" data-date="${dateStr}" role="button" tabindex="0">
+      <div class="actcal-cell${isToday ? ' today' : ''}${isMyBirthday(dateStr) ? ' my-birthday' : ''}${isSelected ? ' bulk-selected' : ''}" data-date="${dateStr}" role="button" tabindex="0">
         <span class="bulk-check">${icon('check')}</span>
         ${noteBadge}
         <span class="acn">${day}</span>
-        <div class="acdots">${chips}${more}</div>
+        <div class="acdots">${birthdayChipHtml(dateStr)}${chips}${more}</div>
       </div>
     `;
   }

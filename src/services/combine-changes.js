@@ -22,7 +22,8 @@ export function emptyLike(v){
 // device is a conflict: half of each would be a figure nobody entered.
 const LINKED_FIELDS = [
   ['type', 'currency', 'amount', 'rate', 'accountId', 'toAccountId', 'toCurrency', 'toAmount', 'startingBalance'],
-  ['frequency', 'dueDay', 'dueMonth', 'startDate', 'nextDate', 'endDate']
+  ['frequency', 'dueDay', 'dueMonth', 'startDate', 'nextDate', 'endDate'],
+  ['day', 'month', 'year']
 ];
 export function mergeValue(before, mine, theirs, insideRecord){
   if(sameValue(mine, theirs) || sameValue(before, mine)) return { value: theirs, conflicts: 0 };

@@ -78,6 +78,22 @@ const FORMS = {
     key: 'activityTypes', add: () => submitForm(page, { 'acttype-name': 'Swim' }, 'acttype-add'),
     count: (v) => v.filter((a) => a.name === 'Swim').length, field: ['acttype-name', 'Swim'],
   },
+  birthday: {
+    key: 'birthdays',
+    add: async () => {
+      if (!await visible(page, 'modal-birthday')) await clickIn(page, '#birthday-add');
+      await submitForm(page, { 'birthday-name': 'Sara', 'birthday-day': '5', 'birthday-month': '6' }, 'birthday-save');
+    },
+    count: (v) => (v || []).length, field: ['birthday-name', 'Sara'],
+  },
+  'own birthday': {
+    key: 'birthdays',
+    add: async () => {
+      if (!await visible(page, 'modal-birthday')) await clickIn(page, '#birthday-add-mine');
+      await submitForm(page, { 'birthday-day': '5', 'birthday-month': '6' }, 'birthday-save');
+    },
+    count: (v) => (v || []).length, field: ['birthday-day', '5'],
+  },
 };
 
 for (const [name, form] of Object.entries(FORMS)) {

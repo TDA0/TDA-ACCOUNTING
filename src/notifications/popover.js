@@ -85,4 +85,5 @@ export function setupPopover() {
   $('rem-toggle-enabled').addEventListener('change', (e)=> onReminderPrefToggle('enabled', e.target));
   $('rem-toggle-bills').addEventListener('change', (e)=> onReminderPrefToggle('bills', e.target));
   $('rem-toggle-budgets').addEventListener('change', (e)=> onReminderPrefToggle('budgets', e.target));
+  $('rem-toggle-birthdays').addEventListener('change', (e)=> onReminderPrefToggle('birthdays', e.target));
 }

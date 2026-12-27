@@ -5,6 +5,7 @@ import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { saveDismissedReminders } from '../../services/records.js';
 import { billDueDateForPeriod, billPeriodKey, billPeriodLabel, billsActiveAsOf } from '../../domain/bill-periods.js';
+import { isMine, upcomingBirthdays } from '../../domain/birthdays.js';
 import { computeBudgetStatus, currentMonthExpenseTotals } from '../../domain/budget-status.js';
 
 // ---------- reminders ----------
@@ -90,10 +91,24 @@ export function computeReminders(){
     });
   }
 
+  if(state.reminderPrefs.birthdays){
+    upcomingBirthdays(today, 7).forEach(({ birthday, date, days, age })=>{
+      // Dismissing it before the day must not hide it on the day itself.
+      const id = `birthday:${birthday.id}:${date}${days === 0 ? ':day' : ''}`;
+      if(state.dismissedReminders.includes(id)) return;
+      const when = days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+      const mine = isMine(birthday);
+      const text = !mine ? `Birthday ${when}${age ? ` · turns ${age}` : ''}` : days === 0 ? 'Happy birthday!' : `Your birthday is ${when}.`;
+      list.push({ id, icon:'cake', urgent: days === 0, who: mine ? '' : birthday.name, text });
+    });
+  }
+
   // Most urgent first, then soonest-due / highest-usage.
   list.sort((a,b)=> (b.urgent - a.urgent) || a.id.localeCompare(b.id));
   return list;
 }
+// A person's name stands apart from the text, so it is never translated.
+export const reminderTextHtml = (r) => (r.who ? `<bdi class="reminder-who" translate="no">${escapeHtml(r.who)}</bdi> ` : '') + `<span>${escapeHtml(r.text)}</span>`;
 export async function dismissReminder(id){
   if(!state.dismissedReminders.includes(id)) state.dismissedReminders.push(id);
   renderReminders();
@@ -122,9 +137,12 @@ export function renderReminders(){
   const enabledChk = $('rem-toggle-enabled');
   const billsChk = $('rem-toggle-bills');
   const budgetsChk = $('rem-toggle-budgets');
+  const birthdaysChk = $('rem-toggle-birthdays');
   if(enabledChk) enabledChk.checked = !!state.reminderPrefs.enabled;
   if(billsChk) billsChk.checked = !!state.reminderPrefs.bills;
   if(budgetsChk) budgetsChk.checked = !!state.reminderPrefs.budgets;
+  if(birthdaysChk) birthdaysChk.checked = !!state.reminderPrefs.birthdays;
+  if(birthdaysChk) birthdaysChk.disabled = !state.reminderPrefs.enabled;
   if(billsChk) billsChk.disabled = !state.reminderPrefs.enabled;
   if(budgetsChk) budgetsChk.disabled = !state.reminderPrefs.enabled;
 
@@ -141,7 +159,7 @@ export function renderReminders(){
   wrap.innerHTML = list.map(r => `
     <div class="reminder-item ${r.urgent ? 'urgent' : ''}" data-id="${escapeHtml(r.id)}">
       <span class="reminder-icon">${icon(r.icon)}</span>
-      <span class="reminder-text">${escapeHtml(r.text)}</span>
+      <span class="reminder-text">${reminderTextHtml(r)}</span>
       <button aria-label="Dismiss" type="button" class="reminder-dismiss" title="Dismiss">${icon('close')}</button>
     </div>
   `).join('');

@@ -116,6 +116,12 @@ const seed = {
     "2026-12-01": { activities: ["work"], note: "" },
     "2026-12-05": { activities: ["gym", "dayoff"], note: "x" },
   },
+  birthdays: [
+    { id: "me", day: 14, month: 3, year: 1996, enabled: true },
+    { id: "p1", name: "Sara", who: "family", day: 28, month: 12, year: 2000, enabled: true },
+    { id: "p2", name: "Omar", who: "friend", day: 26, month: 12, year: null, enabled: true },
+    { id: "p3", name: "Leap", who: "friend", day: 29, month: 2, year: 2004, enabled: false },
+  ],
   exchangeRateSetting: { rate: 89500 },
   profile: {
     username: "Test user",
@@ -158,6 +164,11 @@ const large = {
   recurring: [...seed.recurring, { id: "r2", name: "Building generator subscription", type: "expense", amount: 1250000000,
     currency: "LBP", category: "Household maintenance and repairs", accountId: "a4", frequency: "monthly", startDate: ago(20),
     nextDate: "2027-01-06", endDate: "2027-12-06", active: true }],
+  birthdays: [
+    { id: "me", day: 21, month: 12, year: 1996, enabled: true },
+    ...["Sara", "Maximiliano Alexander Abdelrahman-Fitzgerald", "Omar", "Lea", "Karim", "Nour", "Rami"].map((name, i) => (
+      { id: "p" + i, name, who: i % 2 ? "friend" : "family", day: i < 3 ? 21 : 20 + i, month: 12, year: i % 3 ? null : 1990, enabled: true })),
+  ],
   activityTypes: [
     ["work", "\u{1F4BC}", "Work", "#2F6478"], ["dayoff", "\u{1F3D6}\uFE0F", "Day Off", "#A9803F"], ["holiday", "\u{1F389}", "Holiday", "#9C4438"],
     ["gym", "\u{1F3CB}\uFE0F", "Gym", "#3E6B4F"], ["pay", "\u{1F4B0}", "Salary day", "#22ff00"], ["study", "\u{1F4DA}", "Study", "#1E3D32"],

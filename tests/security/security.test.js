@@ -107,7 +107,9 @@ test('no screen of an account runs code hidden in its saved data', async () => {
     recurring: [{ id: e('rec.id'), name: e('rec.name'), type: e('rec.type'), category: e('rec.category'), amount: e('rec.amount'), currency: 'LBP', frequency: e('rec.frequency'), accountId: 'acc2', startDate: '2999-01-01', nextDate: '2999' + e('rec.nextDate'), endDate: '2999' + e('rec.endDate'), active: true }],
     bills: ['daily', 'monthly', 'yearly'].map(f => ({ id: e('bill.id.' + f), name: e('bill.name'), category: e('bill.category'), amount: e('bill.amount'), currency: 'LBP', frequency: f, dueDay: e('bill.dueDay.' + f), dueMonth: 3, paidPeriods: {} })),
     activityTypes: [{ id: e('act.id'), icon: e('act.icon'), name: e('act.name'), color: e('act.color'), enabled: true }, { id: 'holiday', icon: e('act.icon2'), name: 'Holiday', color: '#9C4438', enabled: true }],
-    activityRecords: { [TODAY]: { activities: [e('act.id'), 'holiday'], note: e('act.note') } }
+    activityRecords: { [TODAY]: { activities: [e('act.id'), 'holiday'], note: e('act.note') } },
+    birthdays: [{ id: e('bday.id'), name: e('bday.name'), who: e('bday.who'), day: +TODAY.slice(8), month: +TODAY.slice(5, 7), year: null, enabled: true },
+      { id: 'bad', name: e('bday.name2'), who: 'family', day: e('bday.day'), month: e('bday.month'), year: e('bday.year'), enabled: true }]
   };
   const notifications = [
     { id: e('notif.id'), subject: e('notif.subject'), body: e('notif.body'), targets: ['all'], created_at: e('notif.date') },
@@ -122,7 +124,7 @@ test('no screen of an account runs code hidden in its saved data', async () => {
   assert.deepEqual(pageErrors, [], 'every screen rendered to the end');
   // Open the per-row editors, pickers and pop-ups that only render on demand.
   for(const selector of ['.toggle-actions-btn', '.budget-toggle', '.budget-edit', '.acct-toggle', '.acct-edit', '.cat-toggle', '.cat-edit', '.rec-open', '.bill-edit-btn',
-    '.job-edit', '.acttype-edit', '.actcal-cell.today', '.cal-cell.has-data', '.view-receipt-btn', '#btn-bell', '[data-bell-tab]', '#btn-fab-quickadd']){
+    '.job-edit', '.acttype-edit', '.birthday-edit', '.actcal-cell.today', '.cal-cell.has-data', '.view-receipt-btn', '#btn-bell', '[data-bell-tab]', '#btn-fab-quickadd']){
     const count = await page.evaluate(s => document.querySelectorAll(s).length, selector);
     for(let i = 0; i < count; i++) await page.evaluate(([s, n]) => { const el = document.querySelectorAll(s)[n]; if(el) el.click(); }, [selector, i]);
     await assertClean(page, selector);

@@ -90,6 +90,17 @@ const GROUPS = [
   { when: (d) => d.getMonth() === 0 && d.getDate() === 1, greetings: ['Happy New Year'] },
 ];
 
+/* The user's own birthday, all day long. */
+export const BIRTHDAY = {
+  greetings: ['Happy birthday'],
+  messages: [
+    'Today is your day. Enjoy every minute of it.',
+    'Wishing you health, joy and a wonderful year ahead.',
+    'Cake first, numbers later.',
+    'One more year, and a new one to look forward to.',
+  ],
+};
+
 const nextDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
 const inHours = (hour, [from, until]) => from < until ? hour >= from && hour < until : hour >= from || hour < until;
 
