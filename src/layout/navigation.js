@@ -119,8 +119,7 @@ export function setupNavigation() {
   });
   document.addEventListener('tda:language', ()=> nameTab(document.querySelector('.panel.active').id.slice('panel-'.length)));
 
-  // Delegated on document, so buttons added later (the "Open Admin panel"
-  // button in the profile, for example) work without their own wiring.
+  // Delegated on document, so buttons added later work without their own wiring.
   document.addEventListener('click', (ev)=>{
     const jump = ev.target.closest('[data-jump]');
     if(jump){ jumpToForm(jump.dataset.jump, jump.dataset.field); return; }

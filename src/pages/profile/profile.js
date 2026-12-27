@@ -29,7 +29,7 @@ export function renderProfile(){
       ? new Date(state.currentUser.created_at).toLocaleDateString('en-US', {year:'numeric', month:'long', day:'numeric'})
       : '—';
     info.innerHTML = `
-      ${state.isAdminUser ? `<div class="profile-row"><span class="lbl">Role</span><span class="val"><span class="sync-badge admin">Admin</span> <button class="btn small quiet tab-btn" data-tab="admin" id="profile-open-admin-btn" type="button">Open Admin panel</button></span></div>` : ''}
+      ${state.isAdminUser ? `<div class="profile-row"><span class="lbl">Role</span><span class="val"><span class="sync-badge admin">Admin</span></span></div>` : ''}
       <div class="profile-row"><span class="lbl">Email</span><span class="val" translate="no">${escapeHtml(state.currentUser.email || '')}</span></div>
       <div class="profile-row"><span class="lbl">Member since</span><span class="val">${joined}</span></div>
       <div class="profile-row"><span class="lbl">Total entries</span><span class="val">${state.entries.length}</span></div>

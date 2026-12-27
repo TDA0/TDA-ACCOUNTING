@@ -21,10 +21,7 @@ export async function checkAdminAccess(){
   if(!state.isAdminUser && $('panel-admin').classList.contains('active')){
     document.querySelector('.tab-btn[data-tab="add"]').click();
   }
-  // Admin status resolves async (server round-trip), after the profile
-  // tab may have already rendered without it — refresh so the 🛠️ Admin
-  // label (and the "Open Admin panel" button next to it) on the profile
-  // appears/disappears the moment we know for sure. The admin tab now
-  // lives only on the profile page, not in the main nav bar.
+  // The answer comes from the server after Profile may have been drawn, so
+  // draw it again to show or hide the Admin label beside Role.
   if($('panel-profile')) renderProfile();
 }
