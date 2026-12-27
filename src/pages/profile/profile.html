@@ -8,8 +8,20 @@
   <div class="columns columns--main">
     <div class="stack">
       <div class="card profile-hero">
-        <div class="avatar-row">
-          <div class="avatar-circle" id="avatar-circle">?</div>
+        <div class="profile-id" id="profile-id-row" hidden>
+          <span class="profile-hero-label">User ID</span>
+          <button aria-label="Copy user ID" class="icon-only" id="btn-copy-user-id" title="Copy user ID" type="button"><svg data-icon="copy"></svg></button>
+          <span class="profile-id-value" dir="ltr" id="profile-user-id" translate="no"></span>
+        </div>
+        <div class="profile-photo">
+          <div class="avatar-row">
+            <div class="avatar-circle" id="avatar-circle">?</div>
+            <div class="profile-username">
+              <span class="profile-username-text" id="profile-username-shown" translate="no"></span>
+              <span class="profile-username-text is-empty" id="profile-username-empty">Pick a username</span>
+              <button aria-label="Edit username" class="icon-only" id="btn-username-edit" title="Edit username" type="button"><svg data-icon="edit"></svg></button>
+            </div>
+          </div>
           <div class="avatar-actions">
             <label class="btn small quiet" for="avatar-input"><svg data-icon="camera"></svg>Change photo</label>
             <input
@@ -43,15 +55,6 @@
       </div>
       <div class="card">
         <h2>Details</h2>
-        <div class="field-row field-row--save">
-          <div class="field">
-            <label for="profile-username">Username</label>
-            <input id="profile-username" maxlength="30" placeholder="Pick a username" type="text" />
-          </div>
-          <div class="field">
-            <button class="btn small primary" id="btn-username-save" type="button">Save username</button>
-          </div>
-        </div>
         <div id="profile-info"></div>
       </div>
     </div>

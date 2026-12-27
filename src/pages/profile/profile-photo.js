@@ -1,4 +1,4 @@
-// Profile photo and username, also shown in the menu.
+// Profile photo, also shown in the menu.
 import { toast } from '../../components/toast.js';
 import { icon } from '../../icons/icons.js';
 import { saveProfile } from './profile-data.js';
@@ -69,11 +69,5 @@ export function setupProfilePhoto() {
     myProfile.avatar = '';
     renderAvatar();
     await saveProfile('Profile photo removed');
-  });
-  $('btn-username-save').addEventListener('click', async ()=>{
-    const name = $('profile-username').value.trim();
-    myProfile.username = name;
-    renderAvatar();
-    await saveProfile('Username saved');
   });
 }

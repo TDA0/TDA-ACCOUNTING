@@ -59,3 +59,20 @@
     </form>
   </div>
 </div>
+<div class="modal-overlay" id="modal-username">
+  <div aria-labelledby="username-dialog-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-username-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="username-dialog-title">Edit username</h2>
+    <form class="job-form" id="username-form" novalidate>
+      <div class="field">
+        <label for="profile-username">Username</label>
+        <input aria-describedby="username-error" autocomplete="nickname" id="profile-username" maxlength="30" placeholder="Pick a username" type="text" />
+      </div>
+      <p class="auth-error" id="username-error" role="alert" hidden></p>
+      <div class="btn-row">
+        <button class="btn primary" id="btn-username-save" type="submit">Save username</button>
+        <button class="btn quiet" id="btn-username-cancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>

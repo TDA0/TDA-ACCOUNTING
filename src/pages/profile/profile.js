@@ -1,4 +1,4 @@
-import { myProfile, state } from '../../state.js';
+import { state } from '../../state.js';
 import { isSupabaseConfigured, supabaseClient } from '../../config.js';
 import { finishPendingSaves } from '../../services/storage.js';
 import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
@@ -8,12 +8,13 @@ import { renderGreeting } from '../../layout/greeting.js';
 import { openChangePasswordModal, setAuthTab } from '../auth/auth.js';
 import { renderJobs } from './jobs.js';
 import { renderAvatar } from './profile-photo.js';
+import { renderUsername } from './username.js';
 
 // ---------- profile ----------
 export function renderProfile(){
   const info = $('profile-info');
   const actions = $('profile-account-actions');
-  $('profile-username').value = myProfile.username || '';
+  renderUsername();
   renderGreeting();
   renderJobs();
   renderAvatar();
