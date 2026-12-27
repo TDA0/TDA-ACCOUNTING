@@ -11,7 +11,7 @@ import { saveBills, saveEntries } from '../../services/records.js';
 import { renderReminders } from '../overview/reminders.js';
 import { renderList } from '../entries/entries.js';
 import { renderOverview } from '../overview/overview.js';
-import { billDueLabel, billPeriodKey, billPeriodLabel, billsActiveAsOf, billsStartingLater, dailyBillReportStats, monthKeyFor } from '../../domain/bill-periods.js';
+import { billDueLabel, billPeriodKey, billPeriodLabel, billsActiveAsOf, billsStartingLater, dailyBillReportStats, periodName, periodsPaidAhead, monthKeyFor } from '../../domain/bill-periods.js';
 import { loadBillIntoForm, resetBillForm } from './bill-form.js';
 import { openPayBill } from './pay-bill.js';
 import { renderOverviewBills } from '../overview/bills-card.js';
@@ -23,6 +23,14 @@ function billAccount(b){
   return state.accounts.find(a => a.id === b.accountId && a.currency === b.currency) || null;
 }
 const startLabel = (b) => new Date(b.createdAt.slice(0,10) + 'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+// The periods paid before their time, each with its own way back.
+function paidAheadList(b){
+  const keys = periodsPaidAhead(b);
+  if(!keys.length) return '';
+  return `<ul class="bill-ahead">${keys.map(key => `
+    <li><span>Paid ahead for ${escapeHtml(periodName(key))}</span>
+      <button class="btn small quiet bill-ahead-undo" data-id="${escapeHtml(b.id)}" data-period="${escapeHtml(key)}">Mark unpaid</button></li>`).join('')}</ul>`;
+}
 // How a paid bill was paid, when that differs from the bill's own amount:
 // in the other currency, in both, or not exactly the full amount.
 function paidWith(b, periodKey){
@@ -72,9 +80,11 @@ function billStatusRow(b, periodKey, editable){
       </div>
       <div class="lr-actions">
         ${waiting ? '' : `<button class="btn small ${paid?'quiet':'primary'} bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? 'Mark unpaid' : 'Mark paid'}</button>`}
+        ${waiting || paid ? `<button class="btn small quiet bill-ahead-btn" data-id="${escapeHtml(b.id)}">Pay ahead</button>` : ''}
         <button aria-label="Edit" class="btn icon quiet bill-edit-btn" data-id="${escapeHtml(b.id)}" title="Edit">${icon('edit')}</button>
         <button aria-label="Delete" class="btn icon quiet bill-del-btn" data-id="${escapeHtml(b.id)}" title="Delete">${icon('delete')}</button>
       </div>
+      ${paidAheadList(b)}
     </div>
   `;
 }
@@ -219,6 +229,12 @@ export function renderBills(){
   wrap.innerHTML = rows(list) + (later.length ? `<h3 class="ledger-month">Starting later</h3>${rows(later)}` : '');
   wrap.querySelectorAll('.bill-toggle-btn').forEach(btn=>{
     btn.addEventListener('click', ()=> toggleBillPaid(btn.dataset.id));
+  });
+  wrap.querySelectorAll('.bill-ahead-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=> openPayBill(state.bills.find(b => b.id === btn.dataset.id)));
+  });
+  wrap.querySelectorAll('.bill-ahead-undo').forEach(btn=>{
+    btn.addEventListener('click', ()=> onceAtATime(btn.dataset.id, ()=> changeBillPaid(btn.dataset.id, btn.dataset.period, null)));
   });
   wrap.querySelectorAll('.bill-edit-btn').forEach(btn=>{
     btn.addEventListener('click', ()=> loadBillIntoForm(btn.dataset.id));

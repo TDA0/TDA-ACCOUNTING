@@ -1732,4 +1732,8 @@ export const phrases = {
   'Starting later': 'À venir',
   'Starts {}': 'Commence le {}',
   'Paid with {}': 'Payée avec {}',
+  'Paying for': 'Payer pour',
+  'Pay ahead': 'Payer d’avance',
+  'Paid ahead for {}': 'Payée d’avance pour {}',
+  'Everything that can be paid ahead is already paid': 'Tout ce qui peut être payé d’avance l’est déjà',
 };
