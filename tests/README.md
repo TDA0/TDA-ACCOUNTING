@@ -15,6 +15,7 @@
 | `money-figures.test.js` | Balances, opening balances, exchange rates, bill payments, recurring rules |
 | `account-linking.test.js` | Linking entries to accounts: preview, undo, failed save, two devices, and the account a new entry gets |
 | `quick-add.test.js` | Quick Add: salary, transfers and exchanges are saved like in the full form, and every type fits a phone |
+| `search-totals.test.js` | Totals of a search on Entries: by month, by year and overall, both currencies, transfers apart, every match counted |
 | `holidays.test.js` | Holidays by name on top of a day, days saved the old way, several on one day, adding, editing, clearing, print |
 | `birthdays.test.js` | Birthdays: on the calendar every year, turned off, deleted, the user's own day, reminders, two devices, backup |
 | `job-time.test.js` | Jobs on Profile: time in each job, title changes, data saved before, two devices, backup |

@@ -1,6 +1,6 @@
 import { foldAway, play } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
-import { MONTH_NAMES, state } from '../../state.js';
+import { state } from '../../state.js';
 import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { entryRate } from '../../domain/exchange-rate.js';
 import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
@@ -9,6 +9,7 @@ import { openReceiptViewer } from '../entry/receipts.js';
 import { loadEntryIntoForm, resetForm } from '../entry/entry-form.js';
 import { accountNameOf } from '../../domain/balances.js';
 import { fmtConverted, relUSD } from '../../domain/entry-amounts.js';
+import { monthTitle, renderSearchTotals } from './search-totals.js';
 
 // ---------- list: filter option population ----------
 // Category options come from whatever's actually in use (current config
@@ -60,9 +61,8 @@ let shownCount = PART;
 
 const monthOf = (e) => String(e.date).slice(0, 7);
 function monthHeading(month, list){
-  const [year, number] = month.split('-');
   const n = list.filter(e => monthOf(e) === month).length;
-  return `<h2 class="ledger-month"><span>${escapeHtml(`${MONTH_NAMES[number - 1] || ''} ${year}`)}</span> <span class="ledger-month__count">${n} ${n === 1 ? 'entry' : 'entries'}</span></h2>`;
+  return `<h2 class="ledger-month"><span>${escapeHtml(monthTitle(month))}</span> <span class="ledger-month__count">${n} ${n === 1 ? 'entry' : 'entries'}</span></h2>`;
 }
 
 // ---------- list ----------
@@ -143,6 +143,7 @@ export function renderList(){
   $('list-summary').textContent = filtersActive
     ? `Showing ${list.length} of ${state.entries.length} entries`
     : `${state.entries.length} entries`;
+  renderSearchTotals(list, filtersActive);
 
   if(list.length === 0){
     wrap.innerHTML = state.entries.length === 0

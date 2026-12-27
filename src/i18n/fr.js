@@ -1708,4 +1708,9 @@ export const phrases = {
   'One more year, and a new one to look forward to.': 'Une année de plus, et une nouvelle à savourer.',
   '+ Add a holiday': '+ Ajouter un jour férié',
   'Holiday name (optional)': 'Nom du jour férié (facultatif)',
+  'Total found': 'Total trouvé',
+  'Totals of the entries found': 'Totaux des transactions trouvées',
+  '{} transfer, not counted as income or expense': '{} virement, non compté comme revenu ou dépense',
+  '{} transfers, not counted as income or expense': '{} virements, non comptés comme revenus ou dépenses',
+  '≈ {} together': '≈ {} ensemble',
 };
