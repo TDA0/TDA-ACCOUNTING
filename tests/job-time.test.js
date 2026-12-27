@@ -12,7 +12,12 @@ before(async () => { jobTime = await import('../src/domain/job-time.js'); });
 beforeEach(() => { server = new FakeSupabase(); alice = server.addUser(ALICE); });
 after(shutdown);
 
-const openProfile = (page) => clickIn(page, '.tab-btn[data-tab="profile"]');
+const openProfile = async (page) => {
+  await clickIn(page, '.tab-btn[data-tab="profile"]');
+  await page.click('#btn-jobs-toggle');
+};
+const jobError = (page) => textOf(page, '#job-error');
+const titleError = (page) => textOf(page, '#job-title-error');
 const withJobs = (jobTitleHistory, more) => ({ 'accounting:profile': JSON.stringify({ username: 'T', avatar: '', jobTitle: '', jobTitleHistory, ...more }) });
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('accounting:profile')));
 // The jobs as shown: [title, time, is it the current one], newest first.
@@ -90,9 +95,9 @@ test('adding a job ends the one before it, and an older job goes in its place', 
   assert.equal(await page.locator('#profile-current-job').isVisible(), false);
   await page.click('#btn-job-add');
   await saveJob(page, { 'job-title': 'Manager' });
-  assert.equal(await toastText(page), 'Enter the start date', 'today is never filled in');
+  assert.equal(await jobError(page), 'Enter the start date', 'today is never filled in');
   await saveJob(page, { 'job-start': '2027-01-01' });
-  assert.equal(await toastText(page), 'The start date cannot be in the future');
+  assert.equal(await jobError(page), 'The start date cannot be in the future');
   await saveJob(page, { 'job-start': '2019-06-01' });
   await saved(page);
   await page.click('#btn-job-add');
@@ -100,7 +105,7 @@ test('adding a job ends the one before it, and an older job goes in its place', 
   await saved(page);
   await page.click('#btn-job-add');
   await saveJob(page, { 'job-title': 'Clerk', 'job-start': '2015-03-01', 'job-end': '2014-01-01' });
-  assert.equal(await toastText(page), 'The end date is before the start date');
+  assert.equal(await jobError(page), 'The end date is before the start date');
   await saveJob(page, { 'job-end': '2018-03-01' });
   await saved(page);
   assert.deepEqual(await shown(page), [['Designer', '3 years, 2 months, 5 days', true], ['Manager', '4 years, 4 months, 20 days', false], ['Clerk', '3 years', false]]);
@@ -109,7 +114,7 @@ test('adding a job ends the one before it, and an older job goes in its place', 
   assert.equal((await stored(page)).jobTitle, 'Designer');
   await page.click('#btn-job-add');
   await saveJob(page, { 'job-title': 'Other', 'job-start': '2023-10-21' });
-  assert.match(await toastText(page), /overlap another job/);
+  assert.match(await jobError(page), /overlaps “Designer”/);
   await page.click('#btn-job-cancel');
 
   await page.locator('.job-edit').first().click();
@@ -124,22 +129,73 @@ test('adding a job ends the one before it, and an older job goes in its place', 
 test('a title change keeps the time in the job running, also after the next job', async () => {
   const { device, page } = await openSample({ storage: withJobs([{ date: '2023-10-21', title: 'Designer' }]) });
   await openProfile(page);
-  await page.click('.job-title-changed');
-  await page.fill('.job-change-title', 'Lead');
-  await page.click('#btn-job-save');
-  assert.match(await toastText(page), /Fill in the new title/);
-  await page.fill('.job-change-date', '2020-01-01');
-  await page.click('#btn-job-save');
-  assert.match(await toastText(page), /must be in order/);
-  await page.fill('.job-change-date', '2025-01-01');
-  await page.click('#btn-job-save');
-  await saved(page);
+  await page.click('.job-change-title-btn');
+  const titleOpen = page.locator('#modal-job-title');
+  await page.click('#btn-job-title-save');
+  assert.equal(await titleError(page), 'Enter the new title');
+  await page.fill('#job-new-title', 'Designer');
+  await page.click('#btn-job-title-save');
+  assert.equal(await titleError(page), 'This is already your title');
+  await page.fill('#job-new-title', 'Lead');
+  await page.click('#btn-job-title-save');
+  assert.equal(await titleError(page), 'Enter the day the new title began');
+  await page.fill('#job-new-title-date', '2020-01-01');
+  await page.press('#job-new-title', 'Enter');
+  assert.match(await titleError(page), /Choose a day after Oct 21, 2023/);
+  await page.fill('#job-new-title-date', '2025-01-01');
+  await page.press('#job-new-title', 'Enter');
+  await until(async () => !(await titleOpen.isVisible()), 'the title to be saved');
   assert.deepEqual(await shown(page), [['Lead', '3 years, 2 months, 5 days', true]]);
   assert.match(await textOf(page, '.job-earlier'), /Designer/);
   await page.click('#btn-job-add');
   await saveJob(page, { 'job-title': 'Director', 'job-start': '2026-10-21' });
   await saved(page);
   assert.deepEqual(await shown(page), [['Director', '2 months, 5 days', true], ['Lead', '3 years', false]]);
+  await device.close();
+});
+
+test('the jobs stay hidden until the button is pressed', async () => {
+  const { device, page } = await openSample({ storage: withJobs([{ date: '2019-06-01', title: 'Manager' }, { date: '2023-10-21', title: 'Designer' }]) });
+  const body = page.locator('#jobs-body'), toggle = page.locator('#btn-jobs-toggle');
+  await clickIn(page, '.tab-btn[data-tab="profile"]');
+  assert.equal(await body.isVisible(), false);
+  assert.equal(await page.locator('#profile-current-job').isVisible(), true, 'the current job stays in view');
+  assert.equal(await textOf(page, '#job-count'), '2 jobs');
+  await toggle.click();
+  assert.equal(await body.isVisible(), true);
+  assert.deepEqual([await toggle.innerText(), await toggle.getAttribute('aria-expanded')], ['Hide jobs', 'true']);
+  await page.click('#btn-job-add');
+  await saveJob(page, { 'job-title': 'Clerk', 'job-start': '2015-03-01' });
+  await saved(page);
+  assert.equal(await body.isVisible(), true, 'saving does not close the list');
+  await toggle.click();
+  assert.equal(await body.isVisible(), false);
+  await toggle.click();
+  await clickIn(page, '.tab-btn[data-tab="overview"]');
+  await clickIn(page, '.tab-btn[data-tab="profile"]');
+  assert.equal(await body.isVisible(), false, 'closed again on the next visit');
+  assert.deepEqual(page.problems, []);
+  await device.close();
+});
+
+test('the window says what saving will do, and a job cannot be moved past another', async () => {
+  const { device, page } = await openSample({ storage: withJobs([{ date: '2019-06-01', title: 'Manager' }, { date: '2023-10-21', title: 'Designer' }]) });
+  await openProfile(page);
+  await page.click('#btn-job-add');
+  await page.fill('#job-title', 'Director');
+  await page.fill('#job-start', '2026-10-21');
+  assert.equal((await page.locator('#job-preview').innerText()).replace(/\n+/g, ' | '), 'Time in this job: 2 months, 5 days | “Designer” ends on Oct 21, 2026.');
+  await page.click('#btn-job-cancel');
+  assert.equal((await shown(page)).length, 2, 'cancel saves nothing');
+  await page.locator('.job-edit').last().click();
+  await saveJob(page, { 'job-start': '2024-01-01' });
+  assert.match(await jobError(page), /“Designer” started on Oct 21, 2023. Choose an earlier start date/);
+  assert.equal(await page.getAttribute('#job-start', 'aria-invalid'), 'true');
+  await page.fill('#job-start', '2018-06-01');
+  assert.equal(await page.locator('#job-error').isVisible(), false);
+  await page.click('#btn-job-save');
+  await saved(page);
+  assert.deepEqual((await shown(page)).map((job) => job[0]), ['Designer', 'Manager']);
   await device.close();
 });
 
@@ -161,8 +217,11 @@ for (const [lang, expected] of [['ar', '3 سنوات، وشهران، و5 أيا
     assert.equal((await textOf(page, '#profile-job-time')).replace(/\s/g, ' '), expected); // French uses non-breaking spaces
     // Every wording is looked up in the dictionary, so none may be left as written in the code.
     const words = async () => (await page.locator('#jobs-card').innerText()) + ' ' + (await page.locator('#modal-job').innerText());
-    await page.click('.job-title-changed');
-    const editing = await words();
+    await page.click('.job-change-title-btn');
+    const newTitle = await page.locator('#modal-job-title').innerText();
+    await page.click('#btn-job-title-cancel');
+    await page.locator('.job-edit').first().click();
+    const editing = newTitle + await words();
     await page.click('#btn-job-cancel');
     await page.click('#btn-job-add');
     assert.doesNotMatch(editing + await words(), /\b(job|title|start|end|before|current|today|save|cancel|delete|remove|changed|edit|not|leave|the)\b/i);
