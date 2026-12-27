@@ -2,8 +2,7 @@
 #ov-greeting {
   overflow-wrap: anywhere;
 }
-.chart-card,
-.bars-panel {
+.chart-card {
   display: grid;
   gap: var(--s4);
 }
@@ -13,35 +12,16 @@
   justify-content: space-between;
 }
 .chart-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2) var(--s4);
+  display: grid;
+  gap: var(--s2);
 }
 .range-set {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: var(--s2);
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
 }
-.range-set input:not([type='checkbox']) {
-  width: 72px;
-}
-.range-set select {
-  width: auto;
-}
-#ov-bars {
-  height: 156px;
-}
-#ov-week-bars {
-  height: 92px;
-}
-[dir='rtl'] #ov-bars {
-  height: 178px;
-}
-[dir='rtl'] #ov-week-bars {
-  height: 108px;
+#ov-week-bars .chart-body {
+  --plot: 120px;
 }
 .live-grid .lbl {
   display: flex;

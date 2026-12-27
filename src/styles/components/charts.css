@@ -18,98 +18,203 @@
 .legend i.out {
   background: var(--chart-out);
 }
-.legend i.net {
-  background: var(--chart-net);
-}
-.bars {
-  height: 200px;
-  display: flex;
-  align-items: stretch;
-  gap: var(--s1);
-}
-.bars--short {
-  height: 150px;
-}
-.bars--px {
-  height: 160px;
-}
-.bars.chart-scroll {
-  overflow-x: auto;
-  padding-block-end: var(--s2);
-}
-.bars.chart-scroll .bar-col {
-  flex: 0 0 52px;
-}
-.bar-col {
-  flex: 1 1 0;
+/* The bar chart (components/bar-chart.js). --t and --h are shares of the plot's height,
+   --z is where zero is. */
+.chart-readout {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 6px;
+  gap: 2px var(--s5);
+  margin-block-end: var(--s4);
+  font-size: var(--text-sm);
 }
-.bar-pair {
+.chart-name {
+  font-weight: 600;
+}
+.chart-value {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
-  border-block-end: 1px solid var(--line-strong);
+  align-items: center;
+  gap: var(--s2);
+  color: var(--ink-soft);
 }
-.bar {
-  width: min(22px, 40%);
-  border-radius: 4px 4px 0 0;
+.chart-value i {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 3px;
+}
+.chart-value b {
+  margin-inline-start: auto;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chart-value i.inc,
+.bar.inc {
   background: var(--chart-in);
 }
+.chart-value i.exp,
 .bar.exp {
   background: var(--chart-out);
 }
+.chart-value i.net,
 .bar.net {
   background: var(--chart-net);
 }
-.bar.net.neg {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--chart-net) 0 3px,
-    transparent 3px 6px
-  );
+.chart-body {
+  --plot: 168px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--s2);
 }
-.bar:hover {
-  filter: brightness(1.12);
+.chart-axis {
+  height: var(--plot);
+  display: grid;
+  margin-block-start: 8px;
+  direction: ltr;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: right;
+}
+.chart-axis span {
+  position: relative;
+  top: calc(var(--plot) * var(--t) - 0.5em);
+  grid-area: 1 / 1;
+  align-self: start;
+}
+/* Reversed, so that a chart wider than the screen starts at its newest end. */
+.chart-scroll {
+  display: flex;
+  flex-direction: row-reverse;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 8px 4px;
+}
+.bars {
+  position: relative;
+  flex: 1 0 calc(var(--n) * var(--col, 26px));
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.bars--months {
+  --col: 17px;
+}
+.bars--3 {
+  --col: 34px;
+}
+.chart-grid {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--plot) * var(--t));
+  border-block-start: 1px solid var(--line);
+}
+.chart-grid.zero {
+  border-color: var(--line-strong);
+}
+.bar-col {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+/* With a single group there is nothing to tell apart. */
+.bar-col[aria-pressed='true']:not(:only-of-type) {
+  background: color-mix(in srgb, var(--chart-net) 12%, transparent);
+}
+.bar-col[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.bar-col:focus-visible {
+  outline-offset: -2px;
+}
+.bar-pair {
+  height: var(--plot);
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.bar {
+  width: min(22px, 38%);
+  height: max(2px, var(--plot) * var(--h));
+  margin-block-start: min(var(--plot) * var(--t), var(--plot) * var(--z) - 2px);
+  border-radius: 4px 4px 0 0;
+}
+.bar.neg {
+  margin-block-start: calc(var(--plot) * var(--z));
+  border-radius: 0 0 4px 4px;
+}
+.bar.none {
+  height: 0;
+}
+.bars--3 .bar {
+  width: min(18px, 27%);
 }
 .bl {
-  overflow: hidden;
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  text-align: center;
-  text-overflow: ellipsis;
+  container-type: inline-size;
+  margin-block-start: 6px;
+}
+/* A month's name where it fits, else its first letter, or its number in Arabic. */
+.bl--short::before {
+  content: attr(data-letter);
+  display: none;
+}
+[dir='rtl'] .bl--short::before {
+  content: attr(data-digit);
+}
+.bl > span {
+  display: block;
+}
+.bl-sub {
+  min-height: 1lh;
+  justify-self: center;
+  font-weight: 400;
   white-space: nowrap;
 }
-/* Many columns on a phone: name every second or third one in full, not all of them cut short. */
-@media (max-width: 699px) {
-  .bars:not(.chart-scroll):has(.bar-col:nth-child(8)) .bl {
-    width: max-content;
-    justify-self: center;
-    overflow: visible;
+.bar-col:first-of-type .bl-sub {
+  justify-self: safe center;
+}
+.bars--months .bar-col:last-of-type .bl-sub {
+  justify-self: end;
+}
+@container (max-width: 27px) {
+  .bl--short > span {
+    display: none;
   }
-  .bars:not(.chart-scroll):has(.bar-col:nth-child(8)):not(:has(.bar-col:nth-child(13)))
-    .bar-col:nth-last-child(even)
-    .bl,
-  .bars:not(.chart-scroll):has(.bar-col:nth-child(13))
-    .bar-col:not(:nth-last-child(3n + 2))
-    .bl {
-    visibility: hidden;
+  .bl--short::before {
+    display: block;
   }
 }
-@media (max-width: 479px) {
-  .bl {
-    font-size: min(0.75rem, 3.4vw);
+@container (max-width: 40px) {
+  [dir='rtl'] .bl--short > span {
+    display: none;
   }
-  [dir='rtl'] .bars:not(.chart-scroll):has(.bar-col:nth-child(8)) .bl {
-    width: min-content;
+  [dir='rtl'] .bl--short::before {
+    display: block;
   }
 }
-/* Arabic month names are two words, so they get two lines. */
-[dir='rtl'] .bl {
-  min-height: 2lh;
-  white-space: normal;
+@container (max-width: 32px) {
+  [dir='rtl'] .bl > span {
+    font-size: 0.6875rem;
+  }
+}
+@media (min-width: 700px) {
+  .chart-readout {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .chart-name {
+    flex-basis: 100%;
+  }
 }
 .donut-wrap {
   display: flex;
@@ -127,8 +232,8 @@
   border-radius: 50%;
 }
 .donut-hole {
-  width: 7.5rem;
-  height: 7.5rem;
+  width: 8rem;
+  height: 8rem;
   display: grid;
   place-content: center;
   padding: var(--s1);
@@ -141,6 +246,9 @@
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
+}
+.dh-total--long {
+  font-size: 0.75rem;
 }
 .dh-lbl {
   color: var(--ink-soft);

@@ -1,105 +1,67 @@
 // The bar charts on the Overview page.
 import { computeStats, filterEntries } from '../../domain/statistics.js';
 import { renderOverview } from './overview.js';
-import { MONTH_NAMES, state } from '../../state.js';
+import { state } from '../../state.js';
+import { dayGroup, monthGroup, renderBarChart, weekdayGroup, yearGroup } from '../../components/bar-chart.js';
 import { $, fmtLBP, fmtUSD, isoLocal } from '../../utils/format.js';
 
 // ---- configurable "Last N" range chart ----
+const UNIT_MAX = { day: 90, month: 36, year: 10 };
+const UNIT_LABEL = { day: 'days', month: 'months', year: 'years' };
+const IN_AND_OUT = [{ kind: 'inc', name: 'Income + Salary' }, { kind: 'exp', name: 'Expenses' }];
+let range = { unit: 'month', count: 6, custom: false };
 
-let ovChartUnit = 'month';
-let ovChartCount = 6;
-const OV_UNIT_MAX = {day:90, month:36, year:10};
-const OV_UNIT_LABEL = {day:'days', month:'months', year:'years'};
-function ovApplyRange(unit, count){
-  const max = OV_UNIT_MAX[unit];
-  count = Math.max(2, Math.min(max, Math.round(count) || 2));
-  ovChartUnit = unit;
-  ovChartCount = count;
-  $('ov-chart-count').max = max;
+function applyRange(unit, count, custom = false) {
+  count = Math.max(2, Math.min(UNIT_MAX[unit], Math.round(count) || 2));
+  range = { unit, count, custom };
+  $('ov-chart-count').max = UNIT_MAX[unit];
   $('ov-chart-count').value = count;
   $('ov-chart-unit').value = unit;
-  document.querySelectorAll('#ov-chart-presets button').forEach(b=>{
-    b.classList.toggle('on', b.dataset.unit === unit && Number(b.dataset.count) === count);
+  $('ov-range-custom').hidden = !custom;
+  document.querySelectorAll('#ov-chart-presets button').forEach((b) => {
+    const on = b.dataset.unit ? !custom && b.dataset.unit === unit && Number(b.dataset.count) === count : custom;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
   });
   renderOverview();
 }
-function buildOverviewRangePoints(unit, count){
+
+// What came in and what went out, in the chosen currency.
+function inAndOut(filter) {
+  const s = computeStats(filterEntries(filter)), key = state.ovCurrency;
+  return [s['income' + key] + s['salary' + key], s['expense' + key]];
+}
+
+function rangeGroups(unit, count) {
   const now = new Date();
-  const points = [];
-  if(unit === 'day'){
-    for(let i=count-1; i>=0; i--){
-      const d = new Date(now); d.setDate(d.getDate()-i);
-      const iso = isoLocal(d);
-      points.push({
-        label: d.toLocaleDateString('en-US', count>14 ? {day:'numeric'} : {month:'short', day:'numeric'}),
-        title: d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}),
-        s: computeStats(filterEntries({day: iso}))
-      });
+  return Array.from({ length: count }, (_, i) => {
+    const back = count - 1 - i;
+    if (unit === 'day') {
+      const d = new Date(now);
+      d.setDate(d.getDate() - back);
+      return { ...dayGroup(d), values: inAndOut({ day: isoLocal(d) }) };
     }
-  } else if(unit === 'year'){
-    for(let i=count-1; i>=0; i--){
-      const yy = now.getFullYear() - i;
-      points.push({label:String(yy), title:String(yy), s: computeStats(filterEntries({year: yy}))});
+    if (unit === 'year') {
+      const year = now.getFullYear() - back;
+      return { ...yearGroup(year), values: inAndOut({ year }) };
     }
-  } else {
-    for(let i=count-1; i>=0; i--){
-      const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
-      points.push({
-        label: MONTH_NAMES[d.getMonth()].slice(0,3) + (count>12 ? " '"+String(d.getFullYear()).slice(2) : ''),
-        title: MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear(),
-        s: computeStats(filterEntries({year: d.getFullYear(), month: d.getMonth()}))
-      });
-    }
-  }
-  return points;
+    const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
+    return { ...monthGroup(d), values: inAndOut({ year: d.getFullYear(), month: d.getMonth() }) };
+  });
 }
 
-export function renderRangeChart(){
-  const key = state.ovCurrency;
-  const rangePoints = buildOverviewRangePoints(ovChartUnit, ovChartCount);
-  $('ov-chart-title').textContent = `Last ${ovChartCount} ${OV_UNIT_LABEL[ovChartUnit]}`;
-  const maxVal = Math.max(1, ...rangePoints.map(x => Math.max(x.s['income'+key]+x.s['salary'+key], x.s['expense'+key])));
-  const barsEl = $('ov-bars');
-  barsEl.classList.toggle('chart-scroll', rangePoints.length > 14);
-  barsEl.innerHTML = rangePoints.map(x=>{
-    const inc = x.s['income'+key] + x.s['salary'+key];
-    const exp = x.s['expense'+key];
-    const incH = Math.max(2, Math.round((inc/maxVal)*120));
-    const expH = Math.max(2, Math.round((exp/maxVal)*120));
-    return `
-      <div class="bar-col">
-        <div class="bar-pair">
-          <div class="bar inc" style="height:${incH}px;" title="${x.title} — Income ${key==='USD'?fmtUSD(inc):fmtLBP(inc)}"></div>
-          <div class="bar exp" style="height:${expH}px;" title="${x.title} — Expense ${key==='USD'?fmtUSD(exp):fmtLBP(exp)}"></div>
-        </div>
-        <div class="bl">${x.label}</div>
-      </div>
-    `;
-  }).join('');
+export function renderRangeChart() {
+  $('ov-chart-title').textContent = `Last ${range.count} ${UNIT_LABEL[range.unit]}`;
+  renderBarChart($('ov-bars'), { groups: rangeGroups(range.unit, range.count), series: IN_AND_OUT, currency: state.ovCurrency });
 }
 
-export function renderWeekChart(now){
-  const key = state.ovCurrency;
-  const weekDays = [];
-  for(let i=6;i>=0;i--){ const d = new Date(now); d.setDate(d.getDate()-i); weekDays.push(isoLocal(d)); }
-  const weekDayStats = weekDays.map(iso => ({iso, s: computeStats(filterEntries({day: iso}))}));
-  const wkMax = Math.max(1, ...weekDayStats.map(x => Math.max(x.s['income'+key]+x.s['salary'+key], x.s['expense'+key])));
-  $('ov-week-bars').innerHTML = weekDayStats.map(x=>{
-    const inc = x.s['income'+key] + x.s['salary'+key];
-    const exp = x.s['expense'+key];
-    const incH = Math.max(2, Math.round((inc/wkMax)*54));
-    const expH = Math.max(2, Math.round((exp/wkMax)*54));
-    const wd = new Date(x.iso+'T00:00:00').toLocaleDateString('en-US',{weekday:'short'});
-    return `
-      <div class="bar-col">
-        <div class="bar-pair">
-          <div class="bar inc" style="height:${incH}px;" title="Income ${key==='USD'?fmtUSD(inc):fmtLBP(inc)}"></div>
-          <div class="bar exp" style="height:${expH}px;" title="Expense ${key==='USD'?fmtUSD(exp):fmtLBP(exp)}"></div>
-        </div>
-        <div class="bl">${wd}</div>
-      </div>
-    `;
-  }).join('');
+export function renderWeekChart(now) {
+  const groups = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 6 + i);
+    return { ...weekdayGroup(d), values: inAndOut({ day: isoLocal(d) }) };
+  });
+  renderBarChart($('ov-week-bars'), { groups, series: IN_AND_OUT, currency: state.ovCurrency, everySub: true });
 }
 
 // This month's income against expenses, one pair of bars per currency in use.
@@ -133,9 +95,12 @@ export function renderIncomeExpenseBars(s){
 }
 
 export function setupOverviewCharts() {
-  document.querySelectorAll('#ov-chart-presets button').forEach(btn=>{
-    btn.addEventListener('click', ()=> ovApplyRange(btn.dataset.unit, Number(btn.dataset.count)));
+  document.querySelectorAll('#ov-chart-presets button').forEach((btn) => {
+    btn.addEventListener('click', () => (btn.dataset.unit
+      ? applyRange(btn.dataset.unit, Number(btn.dataset.count))
+      : applyRange(range.unit, range.count, true)));
   });
-  $('ov-chart-count').addEventListener('change', ()=> ovApplyRange($('ov-chart-unit').value, Number($('ov-chart-count').value)));
-  $('ov-chart-unit').addEventListener('change', ()=> ovApplyRange($('ov-chart-unit').value, Number($('ov-chart-count').value)));
+  for (const id of ['ov-chart-count', 'ov-chart-unit']) {
+    $(id).addEventListener('change', () => applyRange($('ov-chart-unit').value, Number($('ov-chart-count').value), true));
+  }
 }
