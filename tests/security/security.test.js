@@ -38,7 +38,7 @@ test('admin opening a user never runs code hidden in any entry field', async () 
       const { page } = await openApp(browser, {
         admin: true, users: [target], userEntries: [entry({ currency, [field]: evil(field) })]
       });
-      await page.waitForSelector('#profile-open-admin-btn', { state: 'attached' });
+      await page.waitForSelector('#profile-info .sync-badge.admin', { state: 'attached' });
       await showTab(page, 'admin');
       await page.click('.admin-view-btn');
       await page.waitForSelector('#admin-user-entries .ledger-row');
@@ -54,7 +54,7 @@ test('admin user list, ban box and log never run code from account fields', asyn
     banned: true, ban_reason: evil('user.ban_reason'), ban_until: evil('user.ban_until'), entryCount: evil('user.entryCount')
   };
   const { page } = await openApp(browser, { admin: true, users: [target], userEntries: [] });
-  await page.waitForSelector('#profile-open-admin-btn', { state: 'attached' });
+  await page.waitForSelector('#profile-info .sync-badge.admin', { state: 'attached' });
   await showTab(page, 'admin');
   await page.waitForSelector('.admin-user-row');
   await assertClean(page, 'admin list');
@@ -62,11 +62,28 @@ test('admin user list, ban box and log never run code from account fields', asyn
   await assertClean(page, 'admin user window');
 });
 
+test('an admin reaches the Admin page from the menu, on a phone and a computer; Profile only names the role', async () => {
+  for(const width of [360, 1280]){
+    const { page } = await openApp(browser, { admin: true, users: [{ id: 'u1', email: 'user@example.test' }] });
+    await page.setViewportSize({ width, height: 740 });
+    await showTab(page, 'profile');
+    await page.waitForSelector('#profile-info .sync-badge.admin');
+    assert.equal(await page.locator('#panel-profile [data-tab="admin"]').count(), 0);
+    if(width < 600) await page.click('#btn-menu-toggle');
+    await page.click('#nav-admin-tab');
+    await page.waitForSelector('#panel-admin.active .admin-user-row');
+    await page.close();
+  }
+  const { page } = await openApp(browser, {});
+  assert.equal(await page.locator('#nav-admin-tab').isVisible(), false, 'others do not see it');
+  await page.close();
+});
+
 test('admin can still view, edit and delete an entry with an awkward id', async () => {
   const id = `a"b'c<d>&e`;
   const target = { id: 'u1', email: 'user@example.test', created_at: '2026-01-01T00:00:00Z' };
   const { page } = await openApp(browser, { admin: true, users: [target], userEntries: [entry({ id, note: 'Tom & <Jerry>' })] });
-  await page.waitForSelector('#profile-open-admin-btn', { state: 'attached' });
+  await page.waitForSelector('#profile-info .sync-badge.admin', { state: 'attached' });
   await showTab(page, 'admin');
   await page.click('.admin-view-btn');
   await page.waitForSelector('#admin-user-entries .ledger-row');
@@ -196,7 +213,7 @@ test('the online list shares no email, and admins still see who is online', asyn
   const { page: admin } = await openApp(browser, { admin: true, users: [
     { id: 'me', email: 'me@example.test' }, { id: 'u1', email: 'on@example.test' }, { id: 'u2', email: 'off@example.test' }
   ] });
-  await admin.waitForSelector('#profile-open-admin-btn', { state: 'attached' });
+  await admin.waitForSelector('#profile-info .sync-badge.admin', { state: 'attached' });
   await showTab(admin, 'admin');
   await admin.waitForSelector('.admin-user-row');
   await admin.evaluate(() => { window.__presence.u1 = [{}]; window.__syncPresence(); });
@@ -218,7 +235,7 @@ test('the inbox asks the database for this account only, never the whole table',
 const target = { id: 'u1', email: 'user@example.test', created_at: '2026-01-01T00:00:00Z' };
 async function openTarget(answers){
   const opened = await openApp(browser, { admin: true, users: [target], answers });
-  await opened.page.waitForSelector('#profile-open-admin-btn', { state: 'attached' });
+  await opened.page.waitForSelector('#profile-info .sync-badge.admin', { state: 'attached' });
   await showTab(opened.page, 'admin');
   await opened.page.click('.admin-view-btn');
   return opened.page;

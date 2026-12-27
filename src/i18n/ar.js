@@ -1414,7 +1414,6 @@ export const phrases = {
   'Sync': 'المزامنة',
   'Cloud (Supabase)': 'السحابة (Supabase)',
   'Role': 'الدور',
-  'Open Admin panel': 'فتح لوحة الإدارة',
   'Sign out': 'تسجيل الخروج',
   'You\'re browsing without an account, so your ledger only lives in this browser. Create an account to sync it across your devices.': 'تستخدم الموقع بدون حساب، فسجلك محفوظ في هذا المتصفح فقط. أنشئ حسابًا لمزامنته بين أجهزتك.',
   'Create an account': 'إنشاء حساب',
