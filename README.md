@@ -9,7 +9,11 @@ TDA Accounting keeps your daily money in one place, for people who earn and spen
 
 [![A tour of the app: adding an expense, spending by month, budgets, three languages and reports](docs/video/preview.gif)](https://github.com/TDA0/TDA-ACCOUNTING/blob/main/docs/video/TDA-Accounting-video.mp4)
 
-**[Watch with sound](https://github.com/TDA0/TDA-ACCOUNTING/blob/main/docs/video/TDA-Accounting-video.mp4)** (36 seconds)
+| Watch or read | |
+| --- | --- |
+| **Video with sound** | [Watch it](https://github.com/TDA0/TDA-ACCOUNTING/blob/main/docs/video/TDA-Accounting-video.mp4) (36 seconds) |
+| **PDF** | [Read it here](docs/TDA-Accounting-presentation.pdf) (8 pages) |
+| **PowerPoint** | [Download it](https://github.com/TDA0/TDA-ACCOUNTING/raw/main/docs/TDA-Accounting-presentation.pptx) (8 slides) |
 
 ## What you can do
 
