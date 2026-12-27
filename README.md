@@ -1,10 +1,32 @@
-# TDA Accounting
+![TDA Accounting: spending and income in US dollars and Lebanese pounds, on a computer and a phone](docs/images/cover.png)
 
-Daily spending and income in USD and LBP: entries, accounts, budgets, bills, recurring payments, a calendar, statistics and printable A4 reports. In English, Arabic and French, on phone, tablet and computer.
+[![Open the app](https://img.shields.io/badge/Open_the_app-f5b82e?style=for-the-badge)](https://tda0.github.io/TDA-ACCOUNTING/)
+[![Publish site](https://github.com/TDA0/TDA-ACCOUNTING/actions/workflows/static.yml/badge.svg)](https://github.com/TDA0/TDA-ACCOUNTING/actions/workflows/static.yml)
 
-Live site: https://tda0.github.io/TDA-ACCOUNTING/
+TDA Accounting keeps your daily money in one place, for people who earn and spend in both USD and LBP. It runs in the browser on phone, tablet and computer. Use it on one device without an account, or sign in to sync your devices.
 
-## Run it
+## What you can do
+
+- **Record money in and out:** expenses, income, salary, transfers and exchanges
+- **Keep each day's rate:** every entry stores its own exchange rate, so changing today's rate never changes the past
+- **Stay on budget:** monthly limits by category, with a reminder when one runs high
+- **Never miss a bill:** due dates, recurring payments and reminders
+- **See where it goes:** statistics by day, month, year or any range
+- **Take your data with you:** printable A4 reports, PDF, Excel, CSV and a full backup
+
+![Budgets with the amount left in each category, and statistics for a whole year](docs/images/features.png)
+
+## In your language
+
+The whole app works in English, Arabic and French, with a right-to-left layout for Arabic.
+
+![The same Overview page in English, Arabic and French](docs/images/languages.png)
+
+## Built with
+
+JavaScript, Vite and Supabase, with automated browser tests in Playwright. Publishing runs on GitHub Actions.
+
+## Run it yourself
 
 Needs Node 22 or newer.
 
@@ -13,70 +35,12 @@ npm ci
 npm run dev
 ```
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Runs the site locally and reloads on change |
-| `npm run build` | Builds the site into `dist/` |
-| `npm run preview` | Serves the built site |
-| `npm run lint` | Checks the code |
-| `npm test` | Builds, then runs every test in a browser (first time: `npx playwright install chromium`) |
+`npm run dev` talks to the live database unless you set your own project: copy `.env.example` to `.env.local`.
 
-`npm run dev` talks to the live database unless you set your own project: copy `.env.example` to `.env.local`. Leave both values empty to work on your device only.
+**Changing the code?** Read the [development guide](docs/DEVELOPMENT.md) first. It covers the commands, folders, rules to keep, translations, database and publishing.
 
-## Publishing
+---
 
-**A push to `main` publishes the live site.** GitHub Actions installs, lints, builds and uploads `dist/` (`.github/workflows/static.yml`). Work on a branch and open a pull request: `checks.yml` runs the tests on it.
+Made by [TDA](https://github.com/TDA0) · [YouTube](https://www.youtube.com/@TDA0)
 
-## Where things are
-
-```
-index.html            page shell; pulls in the HTML files below
-public/               web manifest and app icons (made by `npm run icons`)
-src/
-  main.js, app.js     start-up order, loading the account's data
-  state.js            the data every page shares
-  config.js           Supabase address, contact addresses
-  pages/<page>/       one folder per page: its HTML and its code
-  layout/             menu, header, footer and its windows, phone bar
-  notifications/      reminders, notifications, updates
-  components/         dialogs, confirmations, messages, charts, password toggle
-  domain/             the rules: balances, bill periods, budgets, exchange rates, statistics
-  services/           storage and sync, sign-in checks, records, recurring payments
-  backup/             CSV, Excel, full backup, restore
-  i18n/               languages
-  icons/              icons and logo
-  utils/              formatting, safe output, amount fields
-  styles/             tokens.css and base.css, then:
-    components/       one file per element: buttons, cards, tables, dialogs
-    layout/           page frame, menu, bottom bar, footer
-    pages/            styles used by one page
-    report/           the A4 report: on screen, on paper and in the PDF
-supabase/           server function and database changes
-tests/                see tests/README.md
-```
-
-`index.html` stays short: a page's HTML belongs in its folder under `src/pages/`. Inside a page folder, each file covers one part of the page. `bills.js` is the list and `bill-form.js` the form, for example. `npm run lint` fails when a code file grows past 350 lines, or when `domain/`, `utils/` or `components/` imports from a page.
-
-Every bar chart in the app is drawn by `renderBarChart` in `src/components/bar-chart.js`, so they all have the same scale, labels and keyboard use. The report has its own chart, because it is made for paper.
-
-`src/styles/index.css` lists the style files in the order they apply.
-
-Three tags are expanded at build time: `<!-- include src/pages/bills/bills.html -->`, `<svg data-icon="bills"></svg>` and `<svg data-logo></svg>`.
-
-The logo is drawn once, in `src/icons/logo.js`. After changing it, run `npm run icons` and commit the files it writes to `public/`.
-
-## Rules to keep
-
-- **Saved data on screen** goes through `escapeHtml` (text and attributes), `safeDataUrl` (photos, receipts) or `safeColor` (colours). Amounts go through `fmtUSD` and `fmtLBP`.
-- **A new saved list** must be added to `syncedDocs`, so changes from another device are merged. When loading fails, call `markLoadFailed`; never reset the data. When saving fails, call `saveFailed`.
-- **A form that adds a record** uses `addRecord` and `onPress` from `services/add-record.js`, so a retry or a double press never stores it twice.
-- **Exchange rates** are stored on each entry. Changing today's rate never changes past entries.
-- **Notifications** are read only through the `my_notifications()` database function.
-
-## Languages
-
-Pages are written in English. `src/i18n/ar.js` and `fr.js` map each English phrase to its translation, with `{}` for a changing part. When you change or add text, add it to both files; `tests/languages.test.js` lists anything left in English. Text the user typed is never translated: mark it `translate="no"`, or `data-saved` for names that may be one of the defaults, such as a category.
-
-## Database
-
-Accounts and sync use Supabase. The publishable key in `src/config.js` is public by design; row-level rules decide what each account can read. The `admin-actions` server function is in `supabase/functions/admin-actions`; publishing the site does not deploy it. Its permanent admins come from the `ADMIN_EMAILS` secret in Supabase. The original table setup lives only in the Supabase project.
+<sub>The pictures show sample data.</sub>
