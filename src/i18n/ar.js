@@ -1706,4 +1706,6 @@ export const phrases = {
   'Wishing you health, joy and a wonderful year ahead.': 'أطيب التمنيات بالصحة والفرح وسنة رائعة.',
   'Cake first, numbers later.': 'الكعكة أولاً، والأرقام لاحقًا.',
   'One more year, and a new one to look forward to.': 'سنة مضت وسنة جديدة جميلة في الطريق.',
+  '+ Add a holiday': '+ إضافة عطلة',
+  'Holiday name (optional)': 'اسم العطلة (اختياري)',
 };

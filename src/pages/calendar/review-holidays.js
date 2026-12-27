@@ -1,9 +1,9 @@
 import { closeModal, openModal } from '../../components/dialogs.js';
-import { activityTypeById, saveActivityRecords, saveActivityTypes } from '../../domain/activities.js';
+import { saveActivityRecords } from '../../domain/activities.js';
+import { addHolidays } from '../../domain/holidays.js';
 import { icon } from '../../icons/icons.js';
 import { renderActivityTypeManager } from './activity-types.js';
 import { actCalState, renderActivityCalendar, renderActivityStats } from './calendar.js';
-import { state } from '../../state.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { $ } from '../../utils/format.js';
 import { renderOverviewActivities } from '../overview/activities-card.js';
@@ -17,20 +17,6 @@ import { renderOverviewActivities } from '../overview/activities-card.js';
 // selected" is clicked.
 let pendingApiHolidays = null; // array of {date, name, include} under review
 let pendingApiHolidayYear = null;
-
-// Combines multiple holiday names that land on the same day into one
-// note, e.g. "Christmas Day & Boxing Day" — instead of only keeping
-// whichever holiday was applied first. Skips re-adding a name that's
-// already part of the note (so re-fetching the same country/year
-// doesn't pile up duplicates).
-export function mergeHolidayNote(existingNote, newName){
-  const name = (newName || '').trim();
-  if(!name) return existingNote || '';
-  if(!existingNote) return name;
-  const parts = existingNote.split(/\s*&\s*/).map(p => p.trim().toLowerCase());
-  if(parts.includes(name.toLowerCase())) return existingNote;
-  return `${existingNote} & ${name}`;
-}
 
 function renderHolidayPreview(){
   const listEl = $('holiday-preview-list');
@@ -119,34 +105,7 @@ export function setupReviewHolidays() {
     const original = btn.textContent;
     btn.disabled = true;
     btn.textContent = 'Applying…';
-    if(!activityTypeById('holiday')){
-      state.activityTypes.push({id:'holiday', icon:'🎉', name:'Holiday', color:'#9C4438', enabled:true});
-      await saveActivityTypes();
-    }
-    let added = 0, skippedBadDate = 0, alreadyPresent = 0;
-    toApply.forEach(h=>{
-      const dateStr = h.date;
-      if(!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)){ skippedBadDate++; return; }
-      const existing = state.activityRecords[dateStr];
-      const existingActs = (existing && existing.activities) || [];
-      const existingNote = (existing && existing.note) || '';
-      const newName = (h.name || '').trim();
-      let note;
-      if(existingActs.includes('holiday') && existingNote){
-        // Already a holiday day with a name — stack additional holiday
-        // names onto the same note (e.g. two holidays landing on the same
-        // date) instead of skipping the day outright.
-        note = mergeHolidayNote(existingNote, newName);
-        if(note === existingNote){ alreadyPresent++; return; } // exact duplicate, nothing to add
-      } else {
-        note = existingNote || newName;
-      }
-      state.activityRecords[dateStr] = {
-        activities: Array.from(new Set([...existingActs, 'holiday'])),
-        note
-      };
-      added++;
-    });
+    const { added, alreadyPresent, skippedBadDate } = await addHolidays(toApply);
     const year = pendingApiHolidayYear;
     const ok = await saveActivityRecords(`Applied ${added} holiday${added===1?'':'s'} for ${year}`);
     btn.disabled = false;

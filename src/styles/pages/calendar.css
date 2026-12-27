@@ -330,6 +330,64 @@
 .reminder-who {
   font-weight: 600;
 }
+/* Holidays, on the calendar and on top of a day's window. */
+.actcal-cell.holiday:not(.my-birthday):not(.bulk-selected) {
+  background-image: linear-gradient(160deg, color-mix(in oklab, var(--holiday) 14%, transparent), transparent 75%);
+}
+.day-holidays {
+  padding: var(--s1) var(--s3);
+  border: 1px solid color-mix(in oklab, var(--c) 35%, var(--surface));
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--c) 7%, var(--surface));
+}
+.day-holidays:empty {
+  display: none;
+}
+.holiday-head,
+.holiday-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 52px;
+  padding-block: var(--s1);
+}
+.day-holidays + .modal-sub {
+  margin-block-start: var(--s2);
+}
+/* While a name is typed it gets the room of the mark before it. */
+.holiday-row:has(.holiday-name) {
+  gap: var(--s2);
+}
+.holiday-row:has(.holiday-name) > :is(.holiday-dot, .ic-badge) {
+  display: none;
+}
+.holiday-row .btn.icon {
+  flex: none;
+  margin-inline-end: calc(-1 * var(--s2));
+}
+.day-holidays.several .holiday-row {
+  border-block-start: 1px solid color-mix(in oklab, var(--c) 20%, var(--surface));
+}
+.day-holidays.several .holiday-row .birthday-name {
+  font-weight: 500;
+}
+.holiday-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-inline: 12px; /* centred under the badge above */
+  border-radius: var(--radius-full);
+  background: var(--c);
+}
+.holiday-row .holiday-name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.day-adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s5);
+}
 /* On a phone the name gets the whole width, with the buttons beside the date. */
 @media (max-width: 480px) {
   .birthday-row {

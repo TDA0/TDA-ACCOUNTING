@@ -1,9 +1,11 @@
 // The window that sets the activities and note of one day.
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { dayRecord, enabledActivityTypes, saveActivityRecords } from '../../domain/activities.js';
+import { dayNote, makeDay } from '../../domain/holidays.js';
 import { icon } from '../../icons/icons.js';
 import { renderDayBirthdays } from './birthdays.js';
 import { renderActivityCalendar, renderActivityStats } from './calendar.js';
+import { openDayHolidays, renderDayHolidays, setupDayHolidays } from './day-holidays.js';
 import { state } from '../../state.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
 import { $ } from '../../utils/format.js';
@@ -12,12 +14,14 @@ export function openDayActivityModal(dateStr){
   state.dayModalDate = dateStr;
   const rec = dayRecord(dateStr) || {activities:[], note:''};
   state.dayModalSelected = (rec.activities || []).slice();
+  const note = dayNote(rec);
   const d = new Date(dateStr + 'T00:00:00');
   $('day-modal-datelabel').textContent = d.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
-  $('day-note').value = rec.note || '';
-  $('day-note-wrap').style.display = rec.note ? '' : 'none';
-  $('day-note-toggle').textContent = rec.note ? '– Hide note' : '+ Add a note';
+  $('day-note').value = note;
+  $('day-note-wrap').style.display = note ? '' : 'none';
+  $('day-note-toggle').textContent = note ? '– Hide note' : '+ Add a note';
   renderDayBirthdays(dateStr);
+  openDayHolidays(rec);
   renderDayActivityOptions();
   openModal('modal-day-activity');
 }
@@ -39,11 +43,13 @@ function renderDayActivityOptions(){
       else state.dayModalSelected.push(id);
       opt.classList.toggle('checked', state.dayModalSelected.includes(id));
       opt.querySelector('input').checked = state.dayModalSelected.includes(id);
+      if(id === 'holiday') renderDayHolidays();
     });
   });
 }
 
 export function setupDayWindow() {
+  setupDayHolidays(renderDayActivityOptions);
   $('day-note-toggle').addEventListener('click', ()=>{
     const showing = $('day-note-wrap').style.display !== 'none';
     $('day-note-wrap').style.display = showing ? 'none' : '';
@@ -55,7 +61,7 @@ export function setupDayWindow() {
     if(state.dayModalSelected.length === 0 && !note){
       delete state.activityRecords[state.dayModalDate];
     } else {
-      state.activityRecords[state.dayModalDate] = {activities: state.dayModalSelected.slice(), note};
+      state.activityRecords[state.dayModalDate] = makeDay({ activities: state.dayModalSelected, note, holidays: state.dayModalHolidays });
     }
     const ok = await saveActivityRecords('Day saved');
     if(ok){

@@ -1,13 +1,12 @@
 import { icon } from '../../icons/icons.js';
-import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
-import { activityTypeById, saveActivityRecords, saveActivityTypes } from '../../domain/activities.js';
+import { saveActivityRecords } from '../../domain/activities.js';
+import { addHolidays } from '../../domain/holidays.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { actCalState, renderActivityCalendar, renderActivityStats } from './calendar.js';
 import { renderActivityTypeManager } from './activity-types.js';
 import { parseIcsHolidays } from './ics-file.js';
-import { mergeHolidayNote } from './review-holidays.js';
 import { renderOverviewActivities } from '../overview/activities-card.js';
 
 // ---------- public holidays: import from .ics calendar file ----------
@@ -68,34 +67,7 @@ export function setupHolidayFiles() {
     const original = btn.textContent;
     btn.disabled = true;
     btn.textContent = 'Adding…';
-    if(!activityTypeById('holiday')){
-      state.activityTypes.push({id:'holiday', icon:'🎉', name:'Holiday', color:'#9C4438', enabled:true});
-      await saveActivityTypes();
-    }
-    let added = 0, skippedBadDate = 0, alreadyPresent = 0;
-    pendingIcsEvents.forEach(ev=>{
-      const dateStr = ev.date;
-      if(!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)){ skippedBadDate++; return; }
-      const existing = state.activityRecords[dateStr];
-      const existingActs = (existing && existing.activities) || [];
-      const existingNote = (existing && existing.note) || '';
-      const newName = (ev.name || '').trim();
-      // Same as the API-fetch handler: stack additional holiday names onto
-      // the same note instead of skipping the day outright when it's
-      // already marked Holiday.
-      let note;
-      if(existingActs.includes('holiday') && existingNote){
-        note = mergeHolidayNote(existingNote, newName);
-        if(note === existingNote){ alreadyPresent++; return; }
-      } else {
-        note = existingNote || newName;
-      }
-      state.activityRecords[dateStr] = {
-        activities: Array.from(new Set([...existingActs, 'holiday'])),
-        note
-      };
-      added++;
-    });
+    const { added, alreadyPresent, skippedBadDate } = await addHolidays(pendingIcsEvents);
     const ok = await saveActivityRecords(`Imported ${added} holiday${added===1?'':'s'} from calendar file`);
     btn.disabled = false;
     btn.textContent = original;
