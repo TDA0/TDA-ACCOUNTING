@@ -31,11 +31,15 @@
         <div class="card-head card-head--row">
           <div>
             <h2>Jobs</h2>
-            <p>Reports show the job title you had at the time.</p>
+            <p id="job-count"></p>
           </div>
-          <button class="btn small primary" id="btn-job-add" type="button"><svg data-icon="add"></svg>Add job</button>
+          <button aria-controls="jobs-body" aria-expanded="false" class="btn small quiet disclosure" id="btn-jobs-toggle" type="button">Show jobs</button>
         </div>
-        <div id="job-list"></div>
+        <div class="jobs-body" id="jobs-body" hidden>
+          <div id="job-list"></div>
+          <button class="btn small primary" id="btn-job-add" type="button"><svg data-icon="add"></svg>Add job</button>
+          <p class="hint">Reports show the job title you had at the time.</p>
+        </div>
       </div>
       <div class="card">
         <h2>Details</h2>

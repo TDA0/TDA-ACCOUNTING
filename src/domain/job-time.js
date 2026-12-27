@@ -100,8 +100,14 @@ function titlesFromStart({ start, titles }){
   return [{ ...first, date: start }, ...titles.filter(h => h.date > start)];
 }
 const span = (job) => [job.start || job.titles[0].date, titlesFromStart(job).at(-1).date];
-// Whether one of the job's start or title dates falls within another job.
-export function overlapsAnother(job, others){
+// The other job that this one's start or title dates fall within, if any.
+export function overlappedJob(job, others){
   const [from, to] = span(job);
-  return others.some(other => { const [a, b] = span(other); return from <= b && a <= to; });
+  return others.find(other => { const [a, b] = span(other); return from <= b && a <= to; });
+}
+// The other job that changing `before` into `job` would move it past, if any.
+// Letting that happen would quietly make a different job the current one.
+export function passedJob(before, job, others){
+  const [was] = span(before), [is] = span(job);
+  return others.find(other => { const [start] = span(other); return (was < start) !== (is < start); });
 }
