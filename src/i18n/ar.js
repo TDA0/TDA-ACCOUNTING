@@ -1708,4 +1708,9 @@ export const phrases = {
   'One more year, and a new one to look forward to.': 'سنة مضت وسنة جديدة جميلة في الطريق.',
   '+ Add a holiday': '+ إضافة عطلة',
   'Holiday name (optional)': 'اسم العطلة (اختياري)',
+  'Total found': 'مجموع النتائج',
+  'Totals of the entries found': 'مجاميع المعاملات الموجودة',
+  '{} transfer, not counted as income or expense': 'التحويلات: {}، لا تُحسب دخلاً ولا مصروفًا',
+  '{} transfers, not counted as income or expense': 'التحويلات: {}، لا تُحسب دخلاً ولا مصروفًا',
+  '≈ {} together': '≈ {} معًا',
 };

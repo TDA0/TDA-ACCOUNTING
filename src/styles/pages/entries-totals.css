@@ -1,0 +1,121 @@
+/* Totals of a search on Entries: everything found, then each year with its months */
+.list-totals {
+  container: totals / inline-size;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: clip;
+}
+.list-totals :is(h2, h3, h4) {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.list-totals h4 {
+  font-weight: 500;
+}
+.totals-all {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s4);
+  background: var(--surface-sunken);
+}
+.totals-all .amt {
+  font-size: var(--text-lg);
+}
+.totals-lines {
+  display: grid;
+  gap: var(--s1);
+  min-width: 0;
+}
+/* Name and number of entries on one side, amounts on the other. Amounts that do not fit move below. */
+.totals-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s2);
+}
+.totals-count,
+.totals-approx,
+.totals-note {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.totals-note {
+  margin: 0;
+}
+.totals-amounts,
+.totals-amounts .amt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0 var(--s3);
+  font-variant-numeric: tabular-nums;
+}
+.totals-amounts {
+  margin-inline-start: auto;
+}
+.totals-amounts .amt {
+  font-weight: 600;
+}
+.totals-year {
+  border-block-start: 1px solid var(--line);
+}
+.totals-year > summary {
+  position: relative;
+  display: grid;
+  gap: var(--s1);
+  padding: var(--s3) var(--s4);
+  cursor: pointer;
+  list-style: none;
+}
+.totals-year > summary:hover {
+  background: var(--surface-hover);
+}
+.totals-year > summary:focus-visible {
+  outline-offset: -3px;
+}
+.totals-year > summary::-webkit-details-marker {
+  display: none;
+}
+.totals-year > summary::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 18px;
+  inset-inline-end: var(--s4);
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.totals-year[open] > summary::after {
+  inset-block-start: 22px;
+  rotate: 225deg;
+}
+.totals-year ul {
+  margin: 0;
+  padding: 0 var(--s4) var(--s2);
+  list-style: none;
+}
+.totals-year li {
+  display: grid;
+  gap: var(--s1);
+  padding-block: var(--s2);
+  border-block-start: 1px solid var(--line);
+}
+@container totals (min-width: 600px) {
+  .totals-year > summary,
+  .totals-year li {
+    grid-template-columns: 10rem minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--s3);
+  }
+  .totals-year > summary {
+    padding-inline-end: 48px;
+  }
+  .totals-year ul {
+    padding-inline-end: 48px;
+  }
+}
