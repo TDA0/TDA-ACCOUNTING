@@ -4,7 +4,7 @@ import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { renderBills } from './bills.js';
 import { renderOverviewBills } from '../overview/bills-card.js';
 import { renderReminders } from '../overview/reminders.js';
-import { addRecord, forgetUnsaved, onPress } from '../../services/add-record.js';
+import { addRecord, editedIndex, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveBills } from '../../services/records.js';
 import { BILLS_KEY, state } from '../../state.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
@@ -92,8 +92,11 @@ export function setupBillForm() {
     const amount = rawAmountNumber($('bill-amount').value);
     if(!amount || amount <= 0){ toast('Enter an amount greater than 0', true); return; }
     const frequency = $('bill-frequency') ? $('bill-frequency').value : 'monthly';
-    let dueDay = parseInt($('bill-due-day').value, 10);
-    if(!dueDay || dueDay < 1 || dueDay > 31) dueDay = null;
+    let dueDay = $('bill-due-day').value ? Number($('bill-due-day').value) : null;
+    if(frequency !== 'daily' && ($('bill-due-day').validity.badInput || (dueDay !== null && !(Number.isInteger(dueDay) && dueDay >= 1 && dueDay <= 31)))){
+      toast('The due day must be a day from 1 to 31', true);
+      return;
+    }
     let dueMonth = $('bill-due-month') ? parseInt($('bill-due-month').value, 10) : null;
     if(!dueMonth || dueMonth < 1 || dueMonth > 12) dueMonth = null;
     if(frequency === 'daily'){ dueDay = null; dueMonth = null; }
@@ -103,9 +106,9 @@ export function setupBillForm() {
     const category = $('bill-category').value || '';
     const accountId = $('bill-account').value || null;
 
-    if(state.editingBillId){
-      const b = state.bills.find(x=>x.id===state.editingBillId);
-      if(b){ b.name = name; b.frequency = frequency; b.dueDay = dueDay; b.dueMonth = dueMonth; b.currency = currency; b.amount = amount; b.category = category; b.accountId = accountId; }
+    const b = state.bills[editedIndex(state.bills, state.editingBillId)];
+    if(b){
+      b.name = name; b.frequency = frequency; b.dueDay = dueDay; b.dueMonth = dueMonth; b.currency = currency; b.amount = amount; b.category = category; b.accountId = accountId;
       const ok = await saveBills('Bill updated');
       if(ok){ resetBillForm(); renderBills(); renderOverviewBills(); renderReminders(); }
     } else {

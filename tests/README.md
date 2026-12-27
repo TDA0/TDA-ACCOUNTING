@@ -15,6 +15,8 @@
 | `money-figures.test.js` | Balances, opening balances, exchange rates, bill payments, recurring rules |
 | `account-linking.test.js` | Linking entries to accounts: preview, undo, failed save, two devices, and the account a new entry gets |
 | `job-time.test.js` | Jobs on Profile: time in each job, title changes, data saved before, two devices, backup |
+| `failed-changes.test.js` | A change that could not be saved is taken back on the page, and the form keeps what was typed |
+| `everyday-use.test.js` | Recurring rules, a page left open overnight, damaged backups, receipts, bill counts |
 | `money-saving.test.js` | The same records reach the database correctly, also with a failed save |
 | `security/` | Saved text never runs as code, and emails are not shared between users |
 

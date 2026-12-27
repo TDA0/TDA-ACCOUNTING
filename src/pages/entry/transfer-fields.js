@@ -1,7 +1,7 @@
 // The transfer and currency exchange part of the entry form.
 import { toast } from '../../components/toast.js';
 import { resetForm } from './entry-form.js';
-import { addRecord } from '../../services/add-record.js';
+import { addRecord, editedIndex } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
 import { ENTRIES_KEY, state } from '../../state.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
@@ -179,9 +179,9 @@ export async function saveTransfer(){
     category: 'Transfer', note, receipt: state.currentReceipt
   };
 
-  if(state.editingId){
-    const idx = state.entries.findIndex(e => e.id === state.editingId);
-    if(idx !== -1) state.entries[idx] = {...state.entries[idx], ...payload};
+  const idx = editedIndex(state.entries, state.editingId);
+  if(idx !== -1){
+    state.entries[idx] = {...state.entries[idx], ...payload};
     const ok = await saveEntries('Transfer updated');
     if(ok) resetForm(true);
   } else {

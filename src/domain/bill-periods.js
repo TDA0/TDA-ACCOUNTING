@@ -77,10 +77,11 @@ export function dailyBillReportStats(b, y, mZeroIndexed){
   const isFutureMonth = (y > now.getFullYear()) || (y === now.getFullYear() && mZeroIndexed > now.getMonth());
   const isCurrentMonth = (y === now.getFullYear() && mZeroIndexed === now.getMonth());
   const totalDays = isFutureMonth ? 0 : (isCurrentMonth ? now.getDate() : daysInMonth);
-  let paidDays = 0;
+  let paidDays = 0, daysBefore = 0;
   for(let d=1; d<=totalDays; d++){
     const key = `${y}-${String(mZeroIndexed+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    if(b.createdAt && key < b.createdAt.slice(0,10)){ daysBefore++; continue; } // not a bill yet
     if(b.paidPeriods && b.paidPeriods[key]) paidDays++;
   }
-  return {paidDays, totalDays};
+  return {paidDays, totalDays: totalDays - daysBefore};
 }

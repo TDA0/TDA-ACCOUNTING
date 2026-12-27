@@ -8,6 +8,8 @@ function currentStreakDays(){
   const datesWithEntries = new Set(state.entries.map(e=>e.date));
   let streak = 0;
   const d = new Date();
+  // Nothing entered yet today doesn't break a streak that was alive yesterday.
+  if(!datesWithEntries.has(isoLocal(d))) d.setDate(d.getDate()-1);
   while(true){
     const iso = isoLocal(d);
     if(datesWithEntries.has(iso)){ streak++; d.setDate(d.getDate()-1); } else break;
@@ -53,7 +55,7 @@ export function renderNotableDays(thisMonthList){
   });
   const fmtDay = (iso) => iso ? new Date(iso+'T00:00:00').toLocaleDateString('en-US',{month:'short', day:'numeric'}) : '—';
   $('ov-notable-days').innerHTML = `
-    <div class="stat-box expense"><div class="lbl">Highest spending day</div><div class="val">${worstDay ? fmtDay(worstDay) + '<br><span class="val-note">≈ '+fmtUSD(dayTotals[worstDay].exp)+'</span>' : '—'}</div></div>
+    <div class="stat-box expense"><div class="lbl">Highest spending day</div><div class="val">${worstDay && dayTotals[worstDay].exp > 0 ? fmtDay(worstDay) + '<br><span class="val-note">≈ '+fmtUSD(dayTotals[worstDay].exp)+'</span>' : '—'}</div></div>
     <div class="stat-box income"><div class="lbl">Highest income day</div><div class="val">${bestIncDay && dayTotals[bestIncDay].inc > 0 ? fmtDay(bestIncDay) + '<br><span class="val-note">≈ '+fmtUSD(dayTotals[bestIncDay].inc)+'</span>' : '—'}</div></div>
   `;
 }

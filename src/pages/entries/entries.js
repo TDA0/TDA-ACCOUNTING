@@ -5,7 +5,7 @@ import { entryRate } from '../../domain/exchange-rate.js';
 import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
 import { saveEntries } from '../../services/records.js';
 import { openReceiptViewer } from '../entry/receipts.js';
-import { loadEntryIntoForm } from '../entry/entry-form.js';
+import { loadEntryIntoForm, resetForm } from '../entry/entry-form.js';
 import { accountNameOf } from '../../domain/balances.js';
 import { fmtConverted, relUSD } from '../../domain/entry-amounts.js';
 
@@ -226,7 +226,10 @@ export function renderList(){
         state.entries = state.entries.filter(e => e.id !== btn.dataset.id);
         state.expandedEntryId = null;
         const ok = await saveEntries('Entry deleted');
-        if(ok) renderList();
+        if(ok){
+          if(state.editingId === btn.dataset.id) resetForm(true);
+          renderList();
+        }
       }
     });
   });
@@ -248,8 +251,8 @@ export function setupEntries() {
     const panel = $('list-filters-panel');
     const willShow = panel.style.display === 'none';
     panel.style.display = willShow ? '' : 'none';
-    $('list-filters-toggle').innerHTML = (willShow ? 'Hide filters' : 'Filters') + '<span id="list-filters-badge" class="filter-badge" style="display:none;">0</span>';
-    updateListFilterBadge();
+    // Only the words change; the icon and the number of filters stay.
+    [...$('list-filters-toggle').childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.data.trim()).data = willShow ? 'Hide filters' : 'Filters';
   });
 
   $('list-clear-filter').addEventListener('click', ()=>{
