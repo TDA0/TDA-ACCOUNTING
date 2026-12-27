@@ -26,7 +26,8 @@ export async function loadExchangeRateSetting(){
   }catch(e){ /* keep default already set */ }
 }
 export async function saveExchangeRateSetting(){
-  try{ await store.set(RATE_KEY, JSON.stringify({rate: state.currentExchangeRate})); }catch(e){ /* best-effort only, never blocks saving the entry itself */ }
+  // Never blocks saving an entry; the cards that set the rate check the answer.
+  try{ return !!(await store.set(RATE_KEY, JSON.stringify({rate: state.currentExchangeRate}))); }catch(e){ return false; }
 }
 // The rate actually in effect for a given entry: its own stored rate if
 // present, otherwise the legacy fallback constant. NEVER mutates the

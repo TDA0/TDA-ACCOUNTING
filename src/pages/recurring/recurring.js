@@ -1,11 +1,11 @@
 import { icon } from '../../icons/icons.js';
 import { FREQ_LABEL, state } from '../../state.js';
-import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
+import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { saveRecurring } from '../../services/records.js';
 import { renderReminders } from '../overview/reminders.js';
-import { startRecurringEdit } from './recurring-form.js';
-import { recAccountMismatch } from '../../services/run-recurring.js';
+import { addDueEntries, resetRecurringForm, startRecurringEdit } from './recurring-form.js';
+import { firstOccurrence, recAccountMismatch } from '../../services/run-recurring.js';
 
 // ---------- recurring transactions ----------
 
@@ -87,16 +87,16 @@ export function renderRecurringList(){
   });
 }
 
-// Pausing only flips `active` — it never rewinds or clears nextDate, so
-// resuming later picks up exactly where it left off rather than
-// silently backfilling every occurrence that was skipped while paused.
+// Resuming goes on with the first occurrence from today: what was skipped
+// while the rule was paused is not added afterwards.
 async function toggleRecurringActive(id){
   const idx = state.recurring.findIndex(r=>r.id===id);
   if(idx === -1) return;
-  state.recurring[idx].active = !state.recurring[idx].active;
+  const rule = state.recurring[idx], active = !rule.active, today = todayISO();
+  rule.active = active;
+  if(active && (!rule.nextDate || rule.nextDate < today)) rule.nextDate = firstOccurrence(rule, today);
   state.expandedRecurringId = null;
-  const ok = await saveRecurring(state.recurring[idx].active ? 'Recurring transaction resumed' : 'Recurring transaction paused');
-  if(ok) renderRecurringList();
+  if(await saveRecurring(active ? 'Recurring transaction resumed' : 'Recurring transaction paused')) await addDueEntries();
 }
 
 // Deleting a rule only removes the rule itself — every entry it already
@@ -105,6 +105,9 @@ async function toggleRecurringActive(id){
 async function deleteRecurring(id){
   state.recurring = state.recurring.filter(r=>r.id!==id);
   const ok = await saveRecurring('Recurring transaction deleted');
-  if(ok) renderRecurringList();
+  if(ok){
+    if(state.editingRecurringId === id) resetRecurringForm();
+    renderRecurringList();
+  }
 }
 

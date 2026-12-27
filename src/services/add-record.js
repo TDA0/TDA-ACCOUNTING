@@ -6,6 +6,10 @@ import { lastSynced } from './storage.js';
 const copy = (v) => JSON.parse(JSON.stringify(v));
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 
+// Where the record open in an edit form is in its list. -1 when nothing is being
+// edited, or it was deleted meanwhile: saving the form then adds it as new.
+export const editedIndex = (list, id) => id ? list.findIndex(x => x.id === id) : -1;
+
 // Runs a button's action, ignoring further presses until it has finished.
 // Not `disabled`, which would take the keyboard focus away.
 const running = new Set();

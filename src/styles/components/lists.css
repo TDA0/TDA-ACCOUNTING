@@ -129,10 +129,18 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
 }
 .acct-item:has(.acct-edit-form),
-.cat-item:has(input),
+.cat-item:has(input, .cat-del),
 .acct-item:has(.acct-del),
 .rec-item:has(.rec-del) {
   flex-wrap: wrap;
+}
+/* The buttons go below the name rather than break it. */
+.cat-item:has(.cat-del) .cat-item-name {
+  flex-basis: auto;
+  overflow-wrap: break-word;
+}
+.cat-item:has(.cat-del) .cat-actions {
+  margin-inline-start: auto;
 }
 @media (max-width: 599px) {
   .acct-item:has(.acct-del) .acct-body,

@@ -20,7 +20,7 @@ const SEPARATORS = [' | ', ' · ', ' — ', ' – '];
 // Amounts, percentages and dates in digits: read left to right in every language.
 const AMOUNT = /\d[\d,]*–\d[\d,]* LBP|1 USD = [\d,]+ LBP|1\$ = [\d,]+(?: LBP)?|\d{4}-\d{2}(?:-\d{2})?|(?<![\d-])[-−+]?(?:\$[\d,]+(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?:%(?: USD| LBP)?| LBP(?:\/[$L])?))|(?<![\d-])[-−+]\d[\d,]*(?:\.\d+)?(?:[KMB]\b)?/g;
 
-const hasWords = (s) => /[A-Za-z]{2}|e\.g\./.test(s.replace(SAME_EVERYWHERE, ''));
+const hasWords = (s) => s.includes('e.g.') || /[A-Za-z]{2}/.test(s.replace(SAME_EVERYWHERE, ''));
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function createTranslator({ names, phrases, dates }, { rtl = false } = {}){

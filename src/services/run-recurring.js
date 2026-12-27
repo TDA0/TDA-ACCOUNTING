@@ -1,6 +1,7 @@
 // Adds the entries of recurring transactions that have come due.
 import { saveEntries, saveRecurring } from './records.js';
-import { state } from '../state.js';
+import { revertToStored } from './storage.js';
+import { RECURRING_KEY, state } from '../state.js';
 import { todayISO } from '../utils/format.js';
 
 // Advances a YYYY-MM-DD date string forward by exactly one occurrence of
@@ -31,6 +32,16 @@ function addRecurringInterval(dateStr, frequency, anchorDay){
     dt.setUTCFullYear(targetYear, targetMonth, Math.min(wantDay, lastDay));
   }
   return dt.toISOString().slice(0,10);
+}
+
+const startDay = (rule) => rule.startDate ? Number(rule.startDate.slice(8,10)) : null;
+
+// The first date of the rule's own schedule, counted from its start date, that
+// is not before `from`.
+export function firstOccurrence(rule, from){
+  let date = rule.startDate || from;
+  while(date < from) date = addRecurringInterval(date, rule.frequency, startDay(rule));
+  return date;
 }
 
 // Generates ledger entries for every active recurring rule whose next
@@ -78,13 +89,13 @@ export async function processRecurringTransactions(){
         });
         entriesChanged = true;
       }
-      rule.nextDate = addRecurringInterval(rule.nextDate, rule.frequency, rule.startDate ? Number(rule.startDate.slice(8,10)) : null);
+      rule.nextDate = addRecurringInterval(rule.nextDate, rule.frequency, startDay(rule));
       rulesChanged = true;
     }
   });
 
   // The rules only move on once the entries they created are saved.
-  if(entriesChanged && !(await saveEntries('Recurring transactions added'))) return;
+  if(entriesChanged && !(await saveEntries('Recurring transactions added'))){ revertToStored(RECURRING_KEY); return; }
   if(rulesChanged) await saveRecurring();
 }
 

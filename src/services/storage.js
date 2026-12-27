@@ -144,7 +144,16 @@ export const store = {
     }
   },
   set(key, value){
-    const save = () => saveKey(key, value);
+    const save = async () => {
+      try{ return await saveKey(key, value); }
+      catch(e){
+        // The user is told it was not saved, so the page must not go on showing
+        // it, or a later save would store it silently. A newer save that is
+        // already waiting still gets its chance.
+        if(saveQueues.get(key) === result) revertToStored(key);
+        throw e;
+      }
+    };
     const result = (saveQueues.get(key) || Promise.resolve()).then(save, save);
     saveQueues.set(key, result);
     const done = () => { if(saveQueues.get(key) === result) saveQueues.delete(key); };
@@ -219,8 +228,8 @@ function combineWithStored(doc, before, mine, stored){
 // Puts back what is stored for a key, after a change to it could not be saved.
 export function revertToStored(key){
   const synced = lastSynced.get(key);
-  if(!synced) return;
   const doc = syncedDocs[key];
+  if(!synced || !doc) return;
   const value = synced.value === undefined ? emptyLike(doc.read()) : synced.value;
   doc.apply(JSON.parse(JSON.stringify(value)));
   scheduleSyncRender();

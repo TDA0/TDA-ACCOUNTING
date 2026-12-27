@@ -22,7 +22,7 @@ const LEBANON_HOLIDAYS = {
     ['02-14','Rafic Hariri Memorial Day'], ['03-25','Feast of the Annunciation'],
     ['03-31','Eid al-Fitr (est.)'], ['04-01','Eid al-Fitr Holiday (est.)'],
     ['04-18','Good Friday'], ['04-20','Easter Sunday'], ['04-21','Easter Monday'],
-    ['04-25','Orthodox Good Friday'], ['04-27','Orthodox Easter'], ['04-28','Orthodox Easter Monday'],
+    // Both churches kept Easter on the same days in 2025.
     ['05-01','Labour Day'], ['05-06','Martyrs\' Day'], ['05-25','Liberation and Resistance Day'],
     ['06-06','Eid al-Adha (est.)'], ['06-07','Eid al-Adha Holiday (est.)'],
     ['06-27','Islamic New Year (est.)'], ['07-05','Ashura (est.)'],

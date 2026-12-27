@@ -69,6 +69,13 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* The warning needs the room, so the name makes way and the logo stays. */
+  .topbar:has(.dot.failed) .brand > span {
+    display: none;
+  }
+  .save-state:has(.failed) {
+    line-height: 1.3;
+  }
 }
 .save-state .dot.failed {
   background: #ff9c8f;

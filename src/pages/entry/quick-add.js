@@ -1,19 +1,17 @@
-import { isRunning, onPress } from '../../services/add-record.js';
-import { finishPendingSaves } from '../../services/storage.js';
-import { state } from '../../state.js';
+import { addRecord, forgetUnsaved, onPress } from '../../services/add-record.js';
+import { saveEntries } from '../../services/records.js';
+import { scheduleSyncRender } from '../../layout/refresh-pages.js';
+import { ENTRIES_KEY, state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
-import { chooseAccount, populateCategories, resetForm, setType } from './entry-form.js';
 
 // ---------- Quick Add (fast-entry FAB + modal) ----------
 // A chip-based fast path to a simple expense/income entry — the FAB is
-// reachable from every tab. It drives the same hidden Add-Entry form
-// and #btn-add save pipeline as the full form (setType/populateCategories/
-// chooseAccount) instead of duplicating validation or storage
-// logic, so Quick Add can never drift out of sync with a normal entry.
+// reachable from every tab. It saves on its own, so an entry that is being
+// typed or edited in the full form stays as it is.
 let qaType = 'expense';
 let qaCategory = null;
 let qaAccountId = '';
@@ -61,6 +59,7 @@ function qaSetType(type){
 }
 
 function quickAddOpen(type){
+  forgetUnsaved('quickadd');
   $('qa-amount').value = '';
   $('qa-note').value = '';
   $('qa-note-wrap').style.display = 'none';
@@ -107,18 +106,17 @@ export function setupQuickAdd() {
       $('qa-amount').focus();
       return;
     }
-    // Both share one form, so let an entry that is still being saved finish.
-    if(isRunning('btn-add')) await finishPendingSaves();
-    if(isRunning('btn-add')){ toast('The last entry is still being saved. Try again in a moment', true); return; }
-    resetForm(true);
-    setType(qaType);
-    $('f-date').value = todayISO();
-    $('f-currency').value = $('qa-currency').value;
-    $('f-amount').value = $('qa-amount').value;
-    chooseAccount(qaAccountId);
-    populateCategories(qaCategory);
-    $('f-note').value = $('qa-note').value.trim();
+    const acct = state.accounts.find(a=>a.id===qaAccountId);
+    const words = $('qa-save').textContent;
+    $('qa-save').textContent = 'Saving…';
+    const ok = await addRecord('quickadd', ENTRIES_KEY, v => v, {
+      date: todayISO(), type: qaType, currency: acct ? acct.currency : $('qa-currency').value, amount,
+      category: qaCategory || 'Other', note: $('qa-note').value.trim(), accountId: acct ? acct.id : null,
+      rate: state.currentExchangeRate, receipt: null
+    }, ()=> saveEntries('Entry saved'));
+    $('qa-save').textContent = words;
+    if(!ok) return; // the window stays open, so nothing has to be typed again
     closeModal('modal-quickadd');
-    $('btn-add').click();
+    scheduleSyncRender();
   });
 }

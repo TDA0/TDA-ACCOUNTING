@@ -4,7 +4,7 @@ import { $ } from '../../utils/format.js';
 import { toast } from '../../components/toast.js';
 import { askConfirm } from '../../components/confirm.js';
 import { admSel } from './bulk-actions.js';
-import { renderAdminUsers } from './user-list.js';
+import { admPaint, renderAdminUsers } from './user-list.js';
 import { renderAdminUserEntries, setAdminUserEntries } from './user-entries.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
@@ -129,11 +129,13 @@ export async function toggleUserAdmin(u, btnEl){
     await adminCall('set_admin', { userId: u.id, isAdmin: makingAdmin });
     u.isAdmin = makingAdmin;
     toast(makingAdmin ? 'Made ' + (u.email || u.id) + ' an admin' : 'Removed admin from ' + (u.email || u.id));
-    if(state.adminTargetUser && state.adminTargetUser.id === u.id) openAdminUserModal(u);
+    if(btnEl) btnEl.disabled = false;
+    admPaint();
+    if(state.adminTargetUser && state.adminTargetUser.id === u.id) openAdminUserModal(u); // also sets the button's words
   } catch(e){
+    if(btnEl){ btnEl.disabled = false; btnEl.textContent = original; }
     toast(e.message || "Could not change admin status", true);
   }
-  if(btnEl){ btnEl.disabled = false; btnEl.textContent = original; }
 }
 
 // ---------- admin: permanently delete an account ----------

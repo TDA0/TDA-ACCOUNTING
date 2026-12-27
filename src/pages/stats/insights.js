@@ -87,7 +87,6 @@ export function extraInsightsHtml(s, prevS, daysInPeriod, list, curr='USD', opts
     const mid = Math.floor(expenseVals.length/2);
     median = expenseVals.length % 2 ? expenseVals[mid] : (expenseVals[mid-1]+expenseVals[mid])/2;
   }
-  const monthsInPeriod = daysInPeriod / 30.44;
   // For a period that's still in progress (the current day/month/year/range),
   // "average daily" must divide by the days that have actually elapsed, not
   // the full period length — otherwise it's understated until the period ends.
@@ -99,13 +98,15 @@ export function extraInsightsHtml(s, prevS, daysInPeriod, list, curr='USD', opts
     }
   }
 
+  const monthsInPeriod = avgDays <= 31 ? 1 : avgDays / 30.44;
+
   const boxes = [];
   // Secondary figures go last so the headline ones (vs previous period, top
   // category, daily average, biggest changes) are what you see first.
   const late = [];
   boxes.push(`<div class="stat-box"><div class="lbl">Spending vs previous period</div><div class="val">${pctChangeHtml(relExpense, relExpensePrev, false, fmt)}</div></div>`);
   boxes.push(`<div class="stat-box"><div class="lbl">Income vs previous period</div><div class="val">${pctChangeHtml(relInflow, relInflowPrev, true, fmt)}</div></div>`);
-  boxes.push(`<div class="stat-box expense"><div class="lbl">Top spending category</div><div class="val">${top ? escapeHtml(top.name) + '<br><span class="val-note">≈ '+fmt(top[relKey] !== undefined ? top[relKey] : top.relUSD)+'</span>' : '—'}</div></div>`);
+  boxes.push(`<div class="stat-box expense"><div class="lbl">Top spending category</div><div class="val">${top ? '<span data-saved>' + escapeHtml(top.name) + '</span><br><span class="val-note">≈ '+fmt(top[relKey] !== undefined ? top[relKey] : top.relUSD)+'</span>' : '—'}</div></div>`);
   if(daysInPeriod > 1){
     boxes.push(`<div class="stat-box"><div class="lbl">Average daily spending</div><div class="val">≈ ${fmt(relExpense / avgDays)}</div></div>`);
   }
@@ -157,7 +158,7 @@ export function extraInsightsHtml(s, prevS, daysInPeriod, list, curr='USD', opts
   // comparison would miss.
   if(opts.yoyS){
     const relExpenseYoy = opts.yoyS[curr==='USD'?'expenseRelUSD':'expenseRelLBP'];
-    boxes.push(`<div class="stat-box"><div class="lbl">Spending vs same month last year</div><div class="val">${pctChangeHtml(relExpense, relExpenseYoy)}</div></div>`);
+    boxes.push(`<div class="stat-box"><div class="lbl">Spending vs same month last year</div><div class="val">${pctChangeHtml(relExpense, relExpenseYoy, false, fmt)}</div></div>`);
   }
 
   boxes.push(...late);
