@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { fetchJsonRobust } from '../../services/fetch-json.js';
@@ -78,8 +79,8 @@ export function initConverter(){
 async function fetchLiveRate(){
   const statusEl = $('conv-live-status');
   const btn = $('conv-live-btn');
-  btn.disabled = true;
-  statusEl.dataset.tone = 'muted';
+  const done = waitOn(btn);
+  statusEl.dataset.tone = 'busy';
   statusEl.textContent = 'Fetching live rate…';
   try{
     const data = await fetchJsonRobust('https://open.er-api.com/v6/latest/USD');
@@ -100,6 +101,6 @@ async function fetchLiveRate(){
     statusEl.dataset.tone = 'bad';
     statusEl.textContent = '' + ((e && e.message) || 'Could not fetch a live rate') + ' — check your connection, or enter one manually.';
   }finally{
-    btn.disabled = false;
+    done();
   }
 }

@@ -1,0 +1,337 @@
+/* ---------- Loading ----------
+   One gold coin everywhere. Small, it turns in front of the words of a button or a
+   line. Large, it is tossed from a line that fills as things load. Its faces are in
+   icons/coin-faces.svg. base.css keeps it still on devices that ask for less motion. */
+@property --hole {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* ---------- small ---------- */
+[data-tone='busy']::before,
+[aria-busy='true']:not(.toss)::before,
+.dot.busy {
+  content: '';
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  display: inline-block;
+  border-radius: 50%;
+  background: url('../../icons/coin-faces.svg') 0 0 / 300% 100%;
+  animation:
+    coin-turn 0.9s ease-in-out infinite,
+    coin-faces 2.7s step-end infinite;
+}
+[data-tone='busy']::before {
+  margin-inline-end: 0.45em;
+  vertical-align: -0.2em;
+}
+[data-tone='busy']:empty::before {
+  display: none;
+}
+@keyframes coin-turn {
+  50% {
+    scale: 0.06 1;
+  }
+}
+@keyframes coin-faces {
+  16.67% {
+    background-position-x: 50%;
+  }
+  50% {
+    background-position-x: 100%;
+  }
+  83.33% {
+    background-position-x: 0;
+  }
+}
+
+/* A working button keeps its colour, and light passes over it. */
+[aria-busy='true'] > .icon {
+  display: none;
+}
+.btn[aria-busy='true'] {
+  opacity: 1;
+  cursor: progress;
+  background-image: linear-gradient(100deg, transparent 35%, rgb(245 184 46 / 0.3) 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: glint 1.5s linear infinite;
+}
+/* Still waiting for an answer, not working yet. */
+:root:has(#modal-confirm.open) .btn[aria-busy='true']::before {
+  display: none;
+}
+@keyframes glint {
+  from {
+    background-position-x: 125%;
+  }
+  to {
+    background-position-x: -25%;
+  }
+}
+
+/* Figures and rows that are on their way: a soft bar with the same light. */
+.is-loading :is(.hval, .hsub, .balance dd, .footer-stats dd, .stat-box .val),
+.stat-box:has(> [data-tone='busy']) .val,
+.adm-skel {
+  border-radius: var(--radius-s);
+  background: linear-gradient(100deg, transparent 35%, rgb(245 184 46 / 0.45) 50%, transparent 65%) 0 0 / 250% 100%
+    rgb(127 160 145 / 0.24);
+  color: transparent !important;
+  animation: glint 1.5s linear infinite;
+}
+.is-loading :is(.hval, .hsub, .balance dd, .footer-stats dd, .stat-box .val),
+.stat-box:has(> [data-tone='busy']) .val {
+  width: fit-content;
+  min-width: 5rem;
+}
+.is-loading .hsub {
+  margin-block-start: var(--s1);
+}
+
+/* ---------- large ---------- */
+.toss {
+  --coin: 56px;
+  position: relative;
+  width: calc(var(--coin) * 2.6);
+  display: grid;
+  justify-items: center;
+  padding-block-start: calc(var(--coin) * 0.95);
+}
+.coin {
+  position: relative;
+  z-index: 1;
+  width: var(--coin);
+  height: var(--coin);
+  transform-origin: 50% 100%;
+  animation: coin-hop 1.5s infinite;
+}
+.coin::before,
+.coin::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+/* The edge, all that shows when the coin is seen from the side. */
+.coin::before {
+  background: #a86f06;
+  animation: coin-edge 1.5s infinite;
+}
+.coin::after {
+  background: url('../../icons/coin-faces.svg') 0 0 / 300% 100%;
+  animation:
+    coin-flip 1.5s infinite,
+    coin-tossed-faces 4.5s step-end infinite;
+}
+.toss__line {
+  width: 100%;
+  height: 4px;
+  margin-block-start: 5px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(var(--accent), var(--accent)) 0 0 / calc(var(--done, 0) * 100%) 100% no-repeat
+    rgb(127 160 145 / 0.35);
+  transition: background-size 320ms var(--ease);
+}
+[dir='rtl'] .toss__line {
+  background-position-x: 100%;
+}
+/* The ring the coin leaves on the line, and two sparks. */
+.toss::after {
+  content: '';
+  position: absolute;
+  inset-block-end: -7px;
+  width: 100%;
+  height: 18px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: toss-ring 1.5s ease-out infinite;
+}
+.toss__line::before,
+.toss__line::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 4px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  animation: toss-spark 1.5s ease-out infinite;
+}
+.toss__line::before {
+  --way: -1;
+}
+@keyframes coin-hop {
+  0% {
+    scale: 1.1 0.86;
+    animation-timing-function: ease-out;
+  }
+  9% {
+    scale: 0.97 1.05;
+  }
+  16% {
+    scale: 1;
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  56% {
+    translate: 0 -92%;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
+  }
+  95% {
+    scale: 1;
+    translate: 0 0;
+  }
+  100% {
+    scale: 1.1 0.86;
+  }
+}
+@keyframes coin-flip {
+  0%,
+  22% {
+    scale: 1 1;
+    animation-timing-function: ease-in;
+  }
+  40% {
+    scale: 1 0;
+    animation-timing-function: ease-out;
+  }
+  55% {
+    scale: 1 1;
+    animation-timing-function: ease-in;
+  }
+  70% {
+    scale: 1 0;
+    animation-timing-function: ease-out;
+  }
+  88%,
+  100% {
+    scale: 1 1;
+  }
+}
+@keyframes coin-edge {
+  0%,
+  22% {
+    scale: 1 1;
+    animation-timing-function: ease-in;
+  }
+  40% {
+    scale: 1 0.14;
+    animation-timing-function: ease-out;
+  }
+  55% {
+    scale: 1 1;
+    animation-timing-function: ease-in;
+  }
+  70% {
+    scale: 1 0.14;
+    animation-timing-function: ease-out;
+  }
+  88%,
+  100% {
+    scale: 1 1;
+  }
+}
+/* The face changes while the coin is seen from the side, twice in each toss. */
+@keyframes coin-tossed-faces {
+  13.33% {
+    background-position-x: 50%;
+  }
+  23.33% {
+    background-position-x: 100%;
+  }
+  46.67% {
+    background-position-x: 0;
+  }
+  56.67% {
+    background-position-x: 50%;
+  }
+  80% {
+    background-position-x: 100%;
+  }
+  90% {
+    background-position-x: 0;
+  }
+}
+@keyframes toss-ring {
+  0% {
+    opacity: 0.9;
+    scale: 0.35;
+  }
+  40%,
+  100% {
+    opacity: 0;
+    scale: 1.25;
+  }
+}
+@keyframes toss-spark {
+  0% {
+    opacity: 1;
+    translate: calc(var(--way, 1) * 22px) 0;
+  }
+  18% {
+    opacity: 1;
+    translate: calc(var(--way, 1) * 46px) -20px;
+    animation-timing-function: ease-in;
+  }
+  36%,
+  100% {
+    opacity: 0;
+    translate: calc(var(--way, 1) * 62px) 0;
+  }
+}
+
+.loading-block {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: var(--s4);
+  padding: var(--s5) var(--s3) var(--s6);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* ---------- the whole screen, while the account's data loads ---------- */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: none;
+  align-content: center;
+  justify-items: center;
+  background: radial-gradient(circle at 50% 42%, var(--deep-raised), var(--deep) 60vmin);
+  color: var(--on-deep);
+}
+:root[data-opening] .opening {
+  display: grid;
+}
+.opening .toss {
+  --coin: 88px;
+}
+.opening__name {
+  margin-block-start: var(--s6);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.opening__words {
+  color: var(--on-deep-soft);
+  font-size: var(--text-sm);
+}
+/* After a press that is usually quick, the screen stays away for a moment. */
+:root[data-opening='later'] .opening {
+  animation: appear 220ms 180ms backwards;
+}
+:root[data-opening='done'] .opening {
+  pointer-events: none;
+  mask-image: radial-gradient(circle at 50% 46%, transparent var(--hole), #000 calc(var(--hole) + 1px));
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

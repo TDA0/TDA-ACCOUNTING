@@ -1,4 +1,5 @@
 // The download buttons: one CSV per kind of data, Excel, and the full backup.
+import { waitOn } from '../components/loading.js';
 import { accountsToCsv, budgetsToCsv, categoriesToCsv, entriesToCsv, recurringToCsv } from './csv.js';
 import { downloadWorkbook } from './excel.js';
 import { buildFullBackup, downloadTextFile } from './full-backup.js';
@@ -44,13 +45,15 @@ export function setupExportButtons() {
     });
   }
   if($('btn-export-excel')){
-    $('btn-export-excel').addEventListener('click', async ()=>{
+    $('btn-export-excel').addEventListener('click', async (ev)=>{
+      const done = waitOn(ev.currentTarget);
       try{
         await downloadWorkbook(`tda-accounting-backup-${todayISO()}.xlsx`);
         toast('Excel file downloaded');
       }catch(e){
         toast('Could not build the Excel file — try the CSV exports instead', true);
       }
+      done();
     });
   }
   if($('btn-export-full-backup')){

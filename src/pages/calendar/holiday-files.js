@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { icon } from '../../icons/icons.js';
 import { $ } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
@@ -63,14 +64,10 @@ export function setupHolidayFiles() {
   $('ics-preview-confirm') && $('ics-preview-confirm').addEventListener('click', async ()=>{
     if(!pendingIcsEvents || pendingIcsEvents.length === 0) return;
     const statusEl = $('holiday-ics-status');
-    const btn = $('ics-preview-confirm');
-    const original = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'Adding…';
+    const done = waitOn($('ics-preview-confirm'), 'Adding…');
     const { added, alreadyPresent, skippedBadDate } = await addHolidays(pendingIcsEvents);
     const ok = await saveActivityRecords(`Imported ${added} holiday${added===1?'':'s'} from calendar file`);
-    btn.disabled = false;
-    btn.textContent = original;
+    done();
     closeModal('modal-holiday-ics-preview');
     pendingIcsEvents = null;
     pendingIcsFileName = '';
@@ -97,7 +94,7 @@ export function setupHolidayFiles() {
     e.target.value = ''; // allow re-selecting the same file later
     if(!file) return;
     const statusEl = $('holiday-ics-status');
-    statusEl.dataset.tone = 'muted';
+    statusEl.dataset.tone = 'busy';
     statusEl.textContent = 'Reading calendar file…';
     try{
       const raw = await file.text();

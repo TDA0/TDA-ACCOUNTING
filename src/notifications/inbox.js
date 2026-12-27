@@ -1,3 +1,4 @@
+import { waitOn } from '../components/loading.js';
 import { askConfirm } from '../components/confirm.js';
 import { icon } from '../icons/icons.js';
 import { state } from '../state.js';
@@ -165,8 +166,7 @@ export function setupInbox() {
     const editId = $('upd-edit-id').value || '';
     if(!title || !body){ showUpdError('Write a title and a message.'); return; }
     const subject = `[${kind}] ${title}`;
-    const btn = $('upd-post'); const original = btn.textContent;
-    btn.disabled = true; btn.textContent = editId ? 'Saving…' : 'Posting…';
+    const done = waitOn($('upd-post'), editId ? 'Saving…' : 'Posting…');
     try{
       if(editId){
         const patch = { subject, body, targets:['all'] };
@@ -189,7 +189,7 @@ export function setupInbox() {
     }catch(e){
       showUpdError(e.message || "That did not work. Try again.");
     }
-    btn.disabled = false; btn.textContent = original;
+    done();
   });
   $('upd-popover-list').addEventListener('click', async (ev)=>{
     if(!state.isAdminUser) return;

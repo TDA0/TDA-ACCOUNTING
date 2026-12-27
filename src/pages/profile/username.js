@@ -1,4 +1,5 @@
 // The username beside the profile photo, the window that changes it, and the user ID above them.
+import { waitOn } from '../../components/loading.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { toast } from '../../components/toast.js';
 import { renderGreeting } from '../../layout/greeting.js';
@@ -43,13 +44,13 @@ async function submitUsername(){
   const before = myProfile.username;
   if(name === before){ closeModal('modal-username'); return; }
   saving = true;
-  $('btn-username-save').disabled = true;
+  const done = waitOn($('btn-username-save'));
   myProfile.username = name;
   const ok = await saveProfile('Username saved');
   // Not saved: keep the old name on the page and what was typed in the window.
   if(!ok && myProfile.username === name) myProfile.username = before;
   saving = false;
-  $('btn-username-save').disabled = false;
+  done();
   showName();
   if(ok) closeModal('modal-username');
 }

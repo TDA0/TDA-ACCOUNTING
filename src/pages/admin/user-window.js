@@ -1,4 +1,5 @@
 // The window with one user's account and entries.
+import { loadingHtml, waitOn } from '../../components/loading.js';
 import { entriesToCsv } from '../../backup/csv.js';
 import { downloadTextFile } from '../../backup/full-backup.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
@@ -61,7 +62,7 @@ export async function openAdminUserModal(u){
     const el = $('admin-btn-'+k); el.disabled = admSelf;
     el.title = admSelf ? "You can't do this to your own account" : '';
   });
-  $('admin-user-summary').innerHTML = '<div class="stat-box"><div class="lbl">Loading</div><div class="val">…</div></div>';
+  $('admin-user-summary').innerHTML = loadingHtml();
   $('admin-user-entries').innerHTML = '';
   clearAdminUserEntries();
   resetAdminEntryForm();
@@ -86,8 +87,9 @@ export function setupUserWindow() {
   $('admin-btn-ban').addEventListener('click', ()=>{
     if(state.adminTargetUser) openAdminBanModal(state.adminTargetUser);
   });
-  $('admin-btn-unban').addEventListener('click', async ()=>{
+  $('admin-btn-unban').addEventListener('click', async (ev)=>{
     if(!state.adminTargetUser) return;
+    const done = waitOn(ev.currentTarget);
     try{
       await adminCall('unban_user', { userId: state.adminTargetUser.id });
       toast('User unbanned');
@@ -96,6 +98,7 @@ export function setupUserWindow() {
       openAdminUserModal(u);
       renderAdminUsers();
     } catch(e){ toast(e.message || 'Unban failed', true); }
+    done();
   });
   $('admin-btn-wipe').addEventListener('click', (ev)=>{
     if(state.adminTargetUser) wipeUserData(state.adminTargetUser, ev.currentTarget);
@@ -113,8 +116,8 @@ export function setupUserWindow() {
     if(!state.adminTargetEntries.length){ toast('This user has no entries', true); return; }
     downloadTextFile(`entries-${(state.adminTargetUser.email||state.adminTargetUser.id)}-${todayISO()}.csv`, entriesToCsv(state.adminTargetEntries));
   });
-  $('admin-btn-reset-link').addEventListener('click', async ()=>{
-    if(state.adminTargetUser) await sendAdminResetLink(state.adminTargetUser);
+  $('admin-btn-reset-link').addEventListener('click', async (ev)=>{
+    if(state.adminTargetUser) await sendAdminResetLink(state.adminTargetUser, ev.currentTarget);
   });
   $('admin-btn-resend-confirm').addEventListener('click', (ev)=>{
     if(state.adminTargetUser) resendConfirmationEmail(state.adminTargetUser, ev.currentTarget);

@@ -137,8 +137,6 @@
 .adm-skel {
   height: 60px;
   margin-block-end: var(--s2);
-  border-radius: var(--radius);
-  background: var(--surface-sunken);
 }
 .adm-log-row {
   display: flex;

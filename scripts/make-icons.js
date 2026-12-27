@@ -1,8 +1,9 @@
-// Draws the browser tab and home screen icons in public/ from src/icons/logo.js.
+// Draws the browser tab and home screen icons in public/, and the faces of the
+// loading coin, from src/icons/logo.js.
 // Run `npm run icons` after changing the logo and commit the files it writes.
 import { writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { logoTile } from '../src/icons/logo.js';
+import { coinFaces, logoTile } from '../src/icons/logo.js';
 
 const out = (name) => new URL(`../public/${name}`, import.meta.url);
 const PICTURES = [
@@ -14,6 +15,7 @@ const PICTURES = [
 ];
 
 await writeFile(out('favicon.svg'), logoTile({ radius: 12 }) + '\n');
+await writeFile(new URL('../src/icons/coin-faces.svg', import.meta.url), coinFaces() + '\n');
 
 const browser = await chromium.launch();
 const page = await browser.newPage();

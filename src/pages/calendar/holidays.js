@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { store } from '../../services/storage.js';
 import { $ } from '../../utils/format.js';
 import { wirePasswordToggle } from '../../components/password-toggle.js';
@@ -62,8 +63,8 @@ export function setupHolidays() {
     const source = $('holiday-api-source').value;
     const statusEl = $('holiday-status');
     const btn = $('holiday-load-btn');
-    btn.disabled = true;
-    statusEl.dataset.tone = 'muted';
+    const done = waitOn(btn);
+    statusEl.dataset.tone = 'busy';
     statusEl.textContent = 'Fetching holidays…';
     try{
       let holidays;
@@ -89,7 +90,7 @@ export function setupHolidays() {
       statusEl.dataset.tone = 'bad';
       statusEl.textContent = (e && e.isKnown) ? e.message : '' + (e.message || 'Could not fetch holidays — check your connection and try again.');
     }finally{
-      btn.disabled = false;
+      done();
     }
   });
 }

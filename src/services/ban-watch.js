@@ -1,3 +1,4 @@
+import { waitOn } from '../components/loading.js';
 import { state } from '../state.js';
 import { SUPPORT_EMAIL, supabaseClient } from '../config.js';
 import { $ } from '../utils/format.js';
@@ -63,8 +64,7 @@ function showBannedLockScreen(info){
 
 export function setupBanWatch() {
   $('banned-lock-logout').addEventListener('click', async ()=>{
-    const btn = $('banned-lock-logout');
-    btn.disabled = true; btn.textContent = 'Logging out…';
+    waitOn($('banned-lock-logout'), 'Logging out…');
     try{ if(supabaseClient) await supabaseClient.auth.signOut(); } catch(e){ /* still reload below */ }
     location.reload();
   });

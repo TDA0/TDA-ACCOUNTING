@@ -85,7 +85,10 @@
     </div>
     <div id="pdf-pages-wrap">
       <img alt="Report page" id="pdf-page-img" style="display: none" />
-      <div class="pdf-pending" id="pdf-page-pending">Rendering page…</div>
+      <div class="loading-block" id="pdf-page-pending" role="status" style="display: none">
+        <span aria-hidden="true" class="toss"><span class="coin"></span><span class="toss__line"></span></span>
+        <p>Rendering page…</p>
+      </div>
     </div>
     <div aria-label="Report pages" class="pdf-thumbs" id="pdf-thumbs" role="tablist"></div>
     <p class="pdf-meta" id="pdf-meta"></p>

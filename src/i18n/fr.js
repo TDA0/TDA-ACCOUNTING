@@ -966,7 +966,6 @@ export const phrases = {
   'yesterday': 'hier',
   'Remove admin': 'Retirer le rôle administrateur',
   'You can\'t do this to your own account': 'Impossible sur votre propre compte',
-  'Loading': 'Chargement',
   'Couldn\'t load this account: {}': 'Chargement du compte impossible : {}',
   'User unbanned': 'Bannissement levé',
   'Unban failed': 'Échec',

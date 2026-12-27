@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { fetchJsonRobust } from '../../services/fetch-json.js';
@@ -45,8 +46,8 @@ export function initDefaultRateCard(){
   $('default-rate-live').addEventListener('click', async ()=>{
     const btn = $('default-rate-live');
     const statusEl = $('default-rate-status');
-    btn.disabled = true;
-    statusEl.dataset.tone = 'muted';
+    const done = waitOn(btn);
+    statusEl.dataset.tone = 'busy';
     statusEl.textContent = 'Fetching live rate…';
     try{
       const data = await fetchJsonRobust('https://open.er-api.com/v6/latest/USD');
@@ -61,7 +62,7 @@ export function initDefaultRateCard(){
       statusEl.dataset.tone = 'bad';
       statusEl.textContent = '' + ((e && e.message) || 'Could not fetch a live rate') + ' — check your connection, or enter one manually.';
     }finally{
-      btn.disabled = false;
+      done();
     }
   });
 }

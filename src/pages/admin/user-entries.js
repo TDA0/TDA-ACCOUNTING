@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { scrollStyle } from '../../components/motion.js';
 import { state } from '../../state.js';
 import { $, fmtLBP, fmtUSD, setButtonText, todayISO } from '../../utils/format.js';
@@ -88,6 +89,7 @@ async function saveAdminUserEntries(){
   const user = state.adminTargetUser;
   const stillOpen = () => state.adminTargetUser === user;
   saving = true;
+  const done = waitOn($('admin-e-save'));
   try{
     const res = await adminCall('save_user_entries', {
       userId: user.id, entries: state.adminTargetEntries, expectedUpdatedAt: state.adminEntriesVersion
@@ -104,7 +106,7 @@ async function saveAdminUserEntries(){
     else toast((e.message || 'Save failed') + ' — nothing was changed', true);
     if(stillOpen()) showAdminUserEntries();
     return false;
-  } finally { saving = false; }
+  } finally { saving = false; done(); }
 }
 
 function showAdminUserEntries(){

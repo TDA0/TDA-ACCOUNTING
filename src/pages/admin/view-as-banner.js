@@ -1,3 +1,4 @@
+import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { supabaseClient } from '../../config.js';
 import { $ } from '../../utils/format.js';
@@ -21,8 +22,8 @@ export let switchingAccount = false; // "Return to admin" is replacing the sessi
 export function setupViewAsBanner() {
   $('imp-return').addEventListener('click', async ()=>{
     switchingAccount = true;
-    const s = admImpRead(), btn = $('imp-return');
-    btn.disabled = true; btn.textContent = 'Switching back…';
+    const s = admImpRead();
+    waitOn($('imp-return'), 'Switching back…');
     const fallback = async (msg)=>{
       sessionStorage.removeItem(IMP_KEY);
       toast(msg, true);

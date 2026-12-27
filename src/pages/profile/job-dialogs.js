@@ -1,4 +1,5 @@
 // The windows of the Jobs section: add or edit a job, and a new title in the current one.
+import { waitOn } from '../../components/loading.js';
 import { askConfirm } from '../../components/confirm.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { toast } from '../../components/toast.js';
@@ -81,11 +82,10 @@ async function saveJobs(jobs, message, modal, button){
   myProfile.jobTitleHistory = history;
   delete myProfile.jobStartDate; // each job now holds its own
   myProfile.jobTitle = history.length ? currentJobTitle() : '';
-  const label = button.textContent;
   saving = true;
-  button.textContent = 'Saving…';
+  const done = waitOn(button, 'Saving…');
   const ok = await saveProfile(message);
-  button.textContent = label;
+  done();
   saving = false;
   // Not saved, and nothing newer came in from another device meanwhile.
   if(!ok && myProfile.jobTitleHistory === history){
