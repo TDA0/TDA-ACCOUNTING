@@ -44,9 +44,11 @@ async function open() {
 const value = (key) => server.value(alice.id, key);
 const saved = (key, check, what) => until(async () => { const v = value(key); return v && check(v); }, what);
 const total = (page) => textOf(page, '#footer-stat-net-usd');
+const payWindowOpen = (page) => page.evaluate(() => document.getElementById('modal-pay-bill').classList.contains('open'));
 async function toggle(page) {
   await page.waitForSelector('#bill-list .bill-toggle-btn', { state: 'attached' });
   await clickIn(page, '#bill-list .bill-toggle-btn');
+  if (await payWindowOpen(page)) await clickIn(page, '#btn-pay-bill');
 }
 // Other settings, such as fuel prices, save themselves in the background.
 const billsAndEntries = () => ({ bills: value('bills'), entries: value('entries') });
@@ -94,9 +96,10 @@ for (const kind of ['offline', 'error']) {
     await until(async () => /Mark paid/.test(await textOf(page, '#bill-list')), 'the bill to go back to unpaid');
     assert.deepEqual(billsAndEntries(), before);
     assert.equal(await total(page), '$100.00');
+    assert.equal(await payWindowOpen(page), true); // nothing has to be typed again
 
     server.fail = null;
-    await toggle(page);
+    await clickIn(page, '#btn-pay-bill');
     await saved('bills', (l) => l[0].paidPeriods[PERIOD] === true, 'the second try');
     assert.equal(value('entries').length, 1);
   });
@@ -118,7 +121,8 @@ test('undoing a payment that cannot be removed leaves the bill paid', async () =
 test('a double click on Mark paid pays once', async () => {
   server.seed(alice.id, ledger());
   const page = await open();
-  await page.evaluate(() => { const b = document.querySelector('#bill-list .bill-toggle-btn'); b.click(); b.click(); });
+  await clickIn(page, '#bill-list .bill-toggle-btn');
+  await page.evaluate(() => { const b = document.getElementById('btn-pay-bill'); b.click(); b.click(); });
   await saved('bills', (l) => l[0].paidPeriods[PERIOD] === true, 'the payment');
   await until(async () => /Mark unpaid/.test(await textOf(page, '#bill-list')), 'the bill to show as paid');
   assert.equal(value('entries').length, 1);
@@ -134,6 +138,5 @@ test('account set on one device and payment made on the other are both kept', as
   await toggle(b);
   await saved('bills', (l) => l[0].paidPeriods[PERIOD] === true, 'the payment');
   assert.equal(value('bills')[0].accountId, 'bank');
-  // B did not know about the account yet, so its payment is outside accounts.
-  assert.equal(value('entries')[0].accountId, null);
+  assert.equal(value('entries')[0].accountId, 'bank');
 });

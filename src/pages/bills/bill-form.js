@@ -57,6 +57,7 @@ export function resetBillForm(){
   if($('bill-amount')) $('bill-amount').value = '';
   populateBillCategories();
   if($('bill-category')) $('bill-category').value = '';
+  if($('bill-start')) $('bill-start').value = todayISO();
   populateBillAccountSelect(null);
   updateBillFormFieldsVisibility();
 }
@@ -76,6 +77,7 @@ export function loadBillIntoForm(id){
   $('bill-amount').value = formatAmountValue(String(b.amount));
   populateBillCategories();
   $('bill-category').value = b.category || '';
+  $('bill-start').value = (b.createdAt || '').slice(0,10);
   populateBillAccountSelect(b.accountId);
   updateBillFormFieldsVisibility();
   showPage('bills');
@@ -107,14 +109,24 @@ export function setupBillForm() {
     const accountId = $('bill-account').value || null;
 
     const b = state.bills[editedIndex(state.bills, state.editingBillId)];
+    // Bills from before start dates were kept may stay without one.
+    const start = $('bill-start').value;
+    if(!start && (!b || b.createdAt)){ toast('Enter the start date', true); return; }
+    // Starting after a payment would drop that payment from the reports.
+    if(b && start && Object.entries(b.paidPeriods || {}).some(([period, paid]) => paid && period < start.slice(0, period.length))
+      && start !== (b.createdAt || '').slice(0,10)){
+      toast('This bill was already paid before that date. Choose an earlier start date', true);
+      return;
+    }
     if(b){
+      if(start && start !== (b.createdAt || '').slice(0,10)) b.createdAt = start;
       b.name = name; b.frequency = frequency; b.dueDay = dueDay; b.dueMonth = dueMonth; b.currency = currency; b.amount = amount; b.category = category; b.accountId = accountId;
       const ok = await saveBills('Bill updated');
       if(ok){ resetBillForm(); renderBills(); renderOverviewBills(); renderReminders(); }
     } else {
       const ok = await addRecord('bill', BILLS_KEY, v => v, {
         name, frequency, dueDay, dueMonth, currency, amount, category, accountId,
-        createdAt: todayISO(), paidPeriods: {}
+        createdAt: start, paidPeriods: {}
       }, ()=> saveBills('Bill added'));
       if(ok){ resetBillForm(); renderBills(); renderOverviewBills(); renderReminders(); }
     }

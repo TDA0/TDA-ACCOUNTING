@@ -1,5 +1,5 @@
 // The bills sections of the report.
-import { billsActiveAsOf, dailyBillReportStats, monthKeyFor } from '../../domain/bill-periods.js';
+import { billInPeriod, billsActiveAsOf, dailyBillReportStats, monthKeyFor } from '../../domain/bill-periods.js';
 import { billReportRow } from '../bills/bills.js';
 import { BILL_FREQ_LABEL, state } from '../../state.js';
 import { escapeHtml } from '../../utils/amount-input.js';
@@ -14,7 +14,7 @@ const billsTitle = (ownSection, text) => ownSection ? `<h3>${text}</h3>` : `<h5>
 // (above) passes false because it is already inside one.
 export function billsReportSectionHtml(y, mZeroIndexed, ownSection){
   const monthKey = monthKeyFor(y, mZeroIndexed);
-  const list = state.bills.filter(b => !b.createdAt || b.createdAt.slice(0,7) <= monthKey);
+  const list = state.bills.filter(b => billInPeriod(b, monthKey));
   if(list.length === 0) return '';
   const rows = list.map(b => billReportRow(b, y, mZeroIndexed)).join('');
   const totals = {USD:{paid:0,unpaid:0}, LBP:{paid:0,unpaid:0}};
@@ -49,7 +49,7 @@ export function billsReportSectionHtml(y, mZeroIndexed, ownSection){
 // annual report shows the full year's bill activity in one table instead
 // of needing 12 separate month sections.
 export function billsYearSummaryHtml(y, ownSection){
-  const list = state.bills.filter(b => !b.createdAt || b.createdAt.slice(0,4) <= String(y));
+  const list = state.bills.filter(b => billInPeriod(b, String(y)));
   if(list.length === 0) return '';
   const thisMonth = todayISO().slice(0,7);
   const rows = list.map(b=>{

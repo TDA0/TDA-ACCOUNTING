@@ -72,7 +72,8 @@ export const FREQ_LABEL = { daily:'Daily', weekly:'Weekly', monthly:'Monthly', y
 // "unpaid" again once a new day/month/year starts. createdAt lets past
 // reports show only the bills that actually existed at that point in
 // time, instead of retroactively listing a bill added today as "unpaid"
-// in last year's report. Older bills predate frequency (they were all
+// in last year's report. The user picks that day ("Starts on"), and it can
+// be in the future: until then the bill only waits on the Bills page. Older bills predate frequency (they were all
 // effectively monthly) and stored paid status in paidMonths — loadBills
 // normalizes both on read so the rest of the app only deals with
 // frequency + paidPeriods.
