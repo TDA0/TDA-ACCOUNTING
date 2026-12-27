@@ -59,6 +59,8 @@ tests/                see tests/README.md
 
 Every bar chart in the app is drawn by `renderBarChart` in `src/components/bar-chart.js`, so they all have the same scale, labels and keyboard use. The report has its own chart, because it is made for paper.
 
+Birthdays (`src/domain/birthdays.js`) are one record per person. The calendar works out the date for each year, so nothing is written to the days. The user's own birthday always has the id `me`.
+
 Movement lives in `src/components/motion.js` (pages, charts, deleted rows) and `src/styles/components/movement.css` (opening, closing, pressing). It must end where the page looks right without it, stay off when the device asks for less motion, and never touch the report, because the PDF is a picture of the page. `src/layout/page-history.js` keeps the open page in the address, for Back and refresh.
 
 `src/styles/index.css` lists the style files in the order they apply.

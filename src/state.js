@@ -79,6 +79,9 @@ export const FREQ_LABEL = { daily:'Daily', weekly:'Weekly', monthly:'Monthly', y
 state.bills = [];
 state.editingBillId = null;
 export const BILLS_KEY = 'bills';
+// Birthdays shown on the calendar every year, see domain/birthdays.js.
+state.birthdays = [];
+export const BIRTHDAYS_KEY = 'birthdays';
 export const BILL_FREQ_LABEL = { daily:'Daily', monthly:'Monthly', yearly:'Yearly' };
 export const BILL_FREQ_ORDER = { daily:0, monthly:1, yearly:2 };
 
@@ -90,7 +93,7 @@ export const BILL_FREQ_ORDER = { daily:0, monthly:1, yearly:2 };
 // "rec:<ruleId>:2026-08-27" or "budget:category:Food:USD:2026-08:80" —
 // so dismissing today's warning never silently hides next month's, and
 // the same due bill or crossed threshold is never surfaced twice.
-state.reminderPrefs = { enabled:true, bills:true, budgets:true };
+state.reminderPrefs = { enabled:true, bills:true, budgets:true, birthdays:true };
 state.dismissedReminders = [];
 export const REMINDER_PREFS_KEY = 'reminderPrefs';
 export const REMINDERS_DISMISSED_KEY = 'remindersDismissed';

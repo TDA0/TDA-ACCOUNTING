@@ -1,4 +1,4 @@
-import { ACCOUNTS_KEY, BILLS_KEY, BUDGETS_KEY, CATS_KEY, ENTRIES_KEY, PROFILE_KEY, RECURRING_KEY, myProfile, state } from '../state.js';
+import { ACCOUNTS_KEY, BILLS_KEY, BIRTHDAYS_KEY, BUDGETS_KEY, CATS_KEY, ENTRIES_KEY, PROFILE_KEY, RECURRING_KEY, myProfile, state } from '../state.js';
 import { revertToStored } from '../services/storage.js';
 import { $, LBP_PER_USD, fmtLBP, fmtUSD } from '../utils/format.js';
 import { saveExchangeRateSetting } from '../domain/exchange-rate.js';
@@ -9,6 +9,7 @@ import { BACKUP_SCHEMA } from './full-backup.js';
 import { toast } from '../components/toast.js';
 import { saveAccounts, saveBills, saveBudgets, saveCategories, saveEntries, saveRecurring, saveReminderPrefs } from '../services/records.js';
 import { saveActivityRecords, saveActivityTypes } from '../domain/activities.js';
+import { isRealBirthday, saveBirthdays } from '../domain/birthdays.js';
 import { isRealDate } from '../domain/job-time.js';
 import { renderBills } from '../pages/bills/bills.js';
 import { renderBudgets } from '../pages/budgets/budgets.js';
@@ -79,6 +80,8 @@ function processBackupFile(parsed){
   const newBills = incomingBills.filter(b => b && b.id && !existingBillIds.has(b.id));
   const newActivityTypes = incomingActivityTypes.filter(t => t && t.id && !existingActivityTypeIds.has(t.id));
   const newActivityDates = Object.keys(incomingActivityRecords).filter(d => isRealDate(d) && !existingActivityDates.has(d) && Array.isArray(incomingActivityRecords[d]?.activities));
+  const incomingBirthdays = Array.isArray(data.birthdays) ? data.birthdays.filter(b => b && b.id && isRealBirthday(b)) : [];
+  const newBirthdays = incomingBirthdays.filter(b => !state.birthdays.some(own => own.id === b.id));
   const seenBudgetCatNames = new Set();
   const newBudgetCats = incomingBudgetCats.filter(b => {
     if(!b || !b.id || existingBudgetCatIds.has(b.id)) return false;
@@ -127,19 +130,20 @@ function processBackupFile(parsed){
     if(state.currentLang === 'en' && incomingSettings.language && incomingSettings.language !== 'en' && isLanguage(incomingSettings.language)){
       settingsFill.language = incomingSettings.language;
     }
-    const remDefault = state.reminderPrefs.enabled === true && state.reminderPrefs.bills === true && state.reminderPrefs.budgets === true;
+    const remDefault = state.reminderPrefs.enabled === true && state.reminderPrefs.bills === true && state.reminderPrefs.budgets === true && state.reminderPrefs.birthdays === true;
     if(remDefault && incomingSettings.reminderPrefs){
       settingsFill.reminderPrefs = {
         enabled: incomingSettings.reminderPrefs.enabled !== false,
         bills: incomingSettings.reminderPrefs.bills !== false,
-        budgets: incomingSettings.reminderPrefs.budgets !== false
+        budgets: incomingSettings.reminderPrefs.budgets !== false,
+        birthdays: incomingSettings.reminderPrefs.birthdays !== false
       };
     }
   }
 
   pendingImport = {
     newEntries, newAccounts, newRecurring, newBills, newActivityTypes, newActivityDates,
-    incomingActivityRecords, newBudgetCats, newExpenseCats, newIncomeCats, newJobHistory,
+    newBirthdays, incomingActivityRecords, newBudgetCats, newExpenseCats, newIncomeCats, newJobHistory,
     overall: willSetOverall ? incomingOverall : null,
     profileFill, settingsFill,
     counts: {
@@ -149,6 +153,7 @@ function processBackupFile(parsed){
       dupBills: incomingBills.length - newBills.length,
       dupActivityTypes: incomingActivityTypes.length - newActivityTypes.length,
       dupActivityDates: Object.keys(incomingActivityRecords).filter(d => existingActivityDates.has(d)).length,
+      dupBirthdays: incomingBirthdays.length - newBirthdays.length,
       dupBudgetCats: incomingBudgetCats.length - newBudgetCats.length
     }
   };
@@ -170,6 +175,7 @@ function renderImportPreview(parsed){
     ['Bills', p.newBills.length, p.counts.dupBills],
     ['Activity types', p.newActivityTypes.length, p.counts.dupActivityTypes],
     ['Calendar tracker days', p.newActivityDates.length, p.counts.dupActivityDates],
+    ['Birthdays', p.newBirthdays.length, p.counts.dupBirthdays],
     ['Budget categories', p.newBudgetCats.length, p.counts.dupBudgetCats],
     ['Expense categories', p.newExpenseCats.length, 0],
     ['Income categories', p.newIncomeCats.length, 0],
@@ -248,6 +254,7 @@ export function setupRestore() {
     if(p.newBills.length) state.bills = state.bills.concat(p.newBills);
     if(p.newActivityTypes.length) state.activityTypes = state.activityTypes.concat(p.newActivityTypes);
     if(p.newActivityDates.length) p.newActivityDates.forEach(d => { state.activityRecords[d] = p.incomingActivityRecords[d]; });
+    if(p.newBirthdays.length) state.birthdays = state.birthdays.concat(p.newBirthdays);
     if(p.newExpenseCats.length) state.EXPENSE_CATS = state.EXPENSE_CATS.concat(p.newExpenseCats);
     if(p.newIncomeCats.length) state.INCOME_CATS = state.INCOME_CATS.concat(p.newIncomeCats);
     if(p.newBudgetCats.length) state.budgets.categories = state.budgets.categories.concat(p.newBudgetCats);
@@ -280,6 +287,7 @@ export function setupRestore() {
     if(p.newBills.length) await saveOrRevert(BILLS_KEY, saveBills('Bills restored'));
     if(p.newActivityTypes.length) await saveOrRevert('activityTypes', saveActivityTypes('Activity types restored'));
     if(p.newActivityDates.length) await saveOrRevert('activityRecords', saveActivityRecords('Calendar tracker restored'));
+    if(p.newBirthdays.length) await saveOrRevert(BIRTHDAYS_KEY, saveBirthdays('Birthdays restored'));
     if(p.newExpenseCats.length || p.newIncomeCats.length) await saveOrRevert(CATS_KEY, saveCategories('Categories restored'));
     if(p.newBudgetCats.length || p.overall) await saveOrRevert(BUDGETS_KEY, saveBudgets('Budgets restored'));
     if(profileChanged) await saveOrRevert(PROFILE_KEY, saveProfile('Profile restored'));

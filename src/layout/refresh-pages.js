@@ -1,6 +1,7 @@
 // Redraws the pages after another device changed the data, or after a change
 // that could not be saved was taken back.
 import { renderFooterStats } from '../layout/footer.js';
+import { refreshGreeting } from './greeting.js';
 import { renderNotifications } from '../notifications/inbox.js';
 import { renderAccountList } from '../pages/accounts/accounts.js';
 import { populateBillAccountSelect } from '../pages/bills/bill-form.js';
@@ -65,6 +66,7 @@ export function scheduleSyncRender(){
     renderReminders();
     renderNotifications();
     renderFooterStats();
+    refreshGreeting();
     renderJobs();
     renderAvatar();
     if(document.activeElement !== $('f-category')) populateCategories($('f-category').value);

@@ -267,3 +267,83 @@
 .cal-total-row {
   font-weight: 600;
 }
+
+/* Birthdays. The user's own day is gold, on the calendar and in the lists. */
+.actcal-cell.my-birthday:not(.bulk-selected) {
+  background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 42%, var(--surface)), var(--warn-soft));
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.birthday-row,
+.day-birthday {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 60px;
+  padding-block: var(--s2);
+}
+.birthday-row:not(.mine):not(:last-child) {
+  border-block-end: 1px solid var(--line);
+}
+.birthday-row.mine,
+.day-birthday.mine {
+  padding-inline: var(--s3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: linear-gradient(120deg, color-mix(in oklab, var(--accent) 30%, var(--surface)), var(--warn-soft));
+}
+.birthday-row.mine .birthday-meta,
+.day-birthday.mine .birthday-meta {
+  color: var(--ink);
+}
+.birthday-row.off .ic-badge,
+.birthday-row.off .birthday-name {
+  opacity: 0.6;
+}
+.birthday-info {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.birthday-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.birthday-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s3);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+#day-birthdays:empty {
+  display: none;
+}
+.birthday-person {
+  display: grid;
+  gap: var(--s4);
+}
+.birthday-date {
+  display: grid;
+  gap: var(--s3);
+  align-items: end;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 4fr);
+}
+.reminder-who {
+  font-weight: 600;
+}
+/* On a phone the name gets the whole width, with the buttons beside the date. */
+@media (max-width: 480px) {
+  .birthday-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 0 var(--s2);
+  }
+  .birthday-row .ic-badge {
+    grid-row: 1 / 3;
+  }
+  .birthday-row .birthday-info {
+    display: contents;
+  }
+  .birthday-row .birthday-name {
+    grid-column: 2 / -1;
+  }
+}

@@ -56,7 +56,7 @@ describe('a failed load never triggers a save', () => {
     entries: [entry('e1', { accountId: null }), entry('e2', { accountId: null })],
     recurring: [dueRule],
   });
-  for (const key of ['entries', 'accounts', 'recurring', 'categories', 'activityTypes', 'activityRecords', 'profile', 'bills', 'budgets']) {
+  for (const key of ['entries', 'accounts', 'recurring', 'categories', 'activityTypes', 'activityRecords', 'profile', 'bills', 'budgets', 'birthdays']) {
     test(`${key} cannot be read`, async () => {
       server.seed(alice.id, risky());
       const before = server.snapshot(alice.id);

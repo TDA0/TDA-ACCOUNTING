@@ -2,6 +2,7 @@
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { dayRecord, enabledActivityTypes, saveActivityRecords } from '../../domain/activities.js';
 import { icon } from '../../icons/icons.js';
+import { renderDayBirthdays } from './birthdays.js';
 import { renderActivityCalendar, renderActivityStats } from './calendar.js';
 import { state } from '../../state.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
@@ -16,6 +17,7 @@ export function openDayActivityModal(dateStr){
   $('day-note').value = rec.note || '';
   $('day-note-wrap').style.display = rec.note ? '' : 'none';
   $('day-note-toggle').textContent = rec.note ? '– Hide note' : '+ Add a note';
+  renderDayBirthdays(dateStr);
   renderDayActivityOptions();
   openModal('modal-day-activity');
 }

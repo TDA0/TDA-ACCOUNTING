@@ -15,6 +15,7 @@
 | `money-figures.test.js` | Balances, opening balances, exchange rates, bill payments, recurring rules |
 | `account-linking.test.js` | Linking entries to accounts: preview, undo, failed save, two devices, and the account a new entry gets |
 | `quick-add.test.js` | Quick Add: salary, transfers and exchanges are saved like in the full form, and every type fits a phone |
+| `birthdays.test.js` | Birthdays: on the calendar every year, turned off, deleted, the user's own day, reminders, two devices, backup |
 | `job-time.test.js` | Jobs on Profile: time in each job, title changes, data saved before, two devices, backup |
 | `failed-changes.test.js` | A change that could not be saved is taken back on the page, and the form keeps what was typed |
 | `everyday-use.test.js` | Recurring rules, a page left open overnight, damaged backups, receipts, bill counts |

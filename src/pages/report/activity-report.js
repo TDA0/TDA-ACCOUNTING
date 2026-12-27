@@ -1,6 +1,7 @@
 import { MONTH_NAMES, state } from '../../state.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
 import { tilesHtml } from './report-parts.js';
+import { birthdaysOn, isMine } from '../../domain/birthdays.js';
 import { activityMonthSummary, activityTypeById, countActivityInstances, dayRecord } from '../../domain/activities.js';
 
 // ---------- printable activity calendar (used by the Report tab) ----------
@@ -27,9 +28,12 @@ function printableActivityCalendarHtml(y, m){
       const t = activityTypeById(id);
       return t ? `<div class="pdchip" data-saved>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>` : '';
     }).join('');
+    const birthdays = birthdaysOn(dateStr).map(({ birthday: b }) => isMine(b)
+      ? '<div class="pdchip">👑 <span>Birthday</span></div>'
+      : `<div class="pdchip" translate="no">🎂 ${escapeHtml(b.name)}</div>`).join('');
     // A printed page can't show hover tooltips, so a note prints in full.
     const noteHtml = rec && rec.note ? `<div class="pdnote" data-saved>${escapeHtml(rec.note)}</div>` : '';
-    cellArr.push(`<td><div class="pdn">${day}</div><div class="pdacts">${chips}${noteHtml}</div></td>`);
+    cellArr.push(`<td><div class="pdn">${day}</div><div class="pdacts">${birthdays}${chips}${noteHtml}</div></td>`);
   }
   let bodyRows = '';
   for(let r=0;r<cellArr.length/7;r++){
