@@ -32,6 +32,15 @@
   background: var(--brand);
   color: var(--on-brand);
 }
+@media (max-width: 480px) {
+  .rep-quick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .rep-chip {
+    justify-content: center;
+  }
+}
 .rep-summary {
   display: grid;
   gap: 2px;

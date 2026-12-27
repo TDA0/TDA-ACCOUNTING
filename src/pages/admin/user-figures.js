@@ -1,7 +1,7 @@
 // The figures and sign-up chart above the user list.
 import { isSupabaseConfigured } from '../../config.js';
 import { getOnlineUserIds } from '../../services/presence.js';
-import { MONTH_NAMES } from '../../state.js';
+import { monthGroup, renderBarChart } from '../../components/bar-chart.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 
 export function adminSummaryHtml(list){
@@ -32,27 +32,16 @@ export function adminSummaryHtml(list){
   `;
 }
 
-export function adminGrowthChartHtml(list){
+export function renderSignupsChart(el, list){
   const now = new Date();
-  const months = [];
-  for(let i=5;i>=0;i--){ months.push(new Date(now.getFullYear(), now.getMonth()-i, 1)); }
-  const counts = months.map(d=> list.filter(u=>{
-    if(!u.created_at) return false;
-    const c = new Date(u.created_at);
-    return c.getFullYear() === d.getFullYear() && c.getMonth() === d.getMonth();
-  }).length);
-  const max = Math.max(1, ...counts);
-  return `
-    <div class="bars bars--px">
-      ${months.map((d,i)=>{
-        const h = Math.max(2, Math.round((counts[i]/max)*80));
-        return `
-          <div class="bar-col">
-            <div class="bar-pair"><span class="adm-bv">${counts[i]||''}</span><div class="bar inc" style="height:${h}px;" title="${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}: ${counts[i]} new"></div></div>
-            <div class="bl">${MONTH_NAMES[d.getMonth()].slice(0,3)}</div>
-          </div>
-        `;
-      }).join('')}
-    </div>
-  `;
+  const groups = Array.from({ length: 6 }, (_, i) => {
+    const month = new Date(now.getFullYear(), now.getMonth()-5+i, 1);
+    const count = list.filter(u=>{
+      if(!u.created_at) return false;
+      const c = new Date(u.created_at);
+      return c.getFullYear() === month.getFullYear() && c.getMonth() === month.getMonth();
+    }).length;
+    return { ...monthGroup(month), values: [count] };
+  });
+  renderBarChart(el, { groups, series: [{ kind: 'inc', name: 'New accounts' }], empty: 'No new accounts in these months.' });
 }

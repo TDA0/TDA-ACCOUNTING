@@ -49,9 +49,9 @@
             <button class="on" data-count="6" data-unit="month">6 Months</button>
             <button data-count="12" data-unit="month">12 Months</button>
             <button data-count="3" data-unit="year">3 Years</button>
+            <button>Custom</button>
           </div>
-          <div class="range-set">
-            <span>or custom:</span>
+          <div class="range-set" hidden id="ov-range-custom">
             <input aria-label="Number of periods" id="ov-chart-count" max="60" min="2" type="number" value="6" />
             <select aria-label="Period" id="ov-chart-unit">
               <option value="day">Days</option>
@@ -60,17 +60,11 @@
             </select>
           </div>
         </div>
-        <div class="bars-panel"><div class="bars" id="ov-bars"></div></div>
-        <div class="legend">
-          <span><i class="in"></i>Income + Salary</span><span><i class="out"></i>Expenses</span>
-        </div>
+        <div id="ov-bars"></div>
       </div>
       <div class="card chart-card">
         <h2>This week</h2>
-        <div class="bars-panel"><div class="bars ov-week-bars-h" id="ov-week-bars"></div></div>
-        <div class="legend">
-          <span><i class="in"></i>Income + Salary</span><span><i class="out"></i>Expenses</span>
-        </div>
+        <div id="ov-week-bars"></div>
       </div>
       <div class="card">
         <h2>Recent entries</h2>
