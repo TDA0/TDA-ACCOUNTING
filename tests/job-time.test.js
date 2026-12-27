@@ -283,3 +283,33 @@ test('full backups: old ones still restore, and a corrected start date is not un
     await device.close();
   }
 });
+
+test('a report shows the jobs of its own period, with the time in each by then', async () => {
+  const history = [{ date: '1900-01-01', title: 'Helper' }, { date: '2015-03-01', title: 'Clerk', endDate: '2018-03-01' }, { date: '2019-06-01', title: 'Manager' },
+    { date: '2023-10-21', title: 'Designer', sameJob: false }, { date: '2025-01-01', title: 'Lead', sameJob: true }];
+  const { device, page } = await openSample({ storage: withJobs(history) });
+  await clickIn(page, '.tab-btn[data-tab="report"]');
+  const jobs = (type, scope, fields = {}) => page.evaluate(({ type, scope, fields }) => {
+    const set = (id, value) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
+    document.querySelector(`[data-reptype="${type}"]`).click();
+    set('rep-scope', scope);
+    for (const [id, value] of Object.entries(fields)) set(id, value);
+    document.getElementById('btn-generate').click();
+    const part = [...document.querySelectorAll('#reportOutput .report-section')].find((s) => s.querySelector('h3').textContent === 'Jobs');
+    return part ? [part.querySelector('.rpt-note').textContent, ...[...part.querySelectorAll('tbody tr')].map((r) => [...r.cells].map((c) => c.textContent.trim()))] : null;
+  }, { type, scope, fields });
+  const month = (m, type = 'financial') => jobs(type, 'month', { 'rep-month': m });
+  const now = 'Time in each job up to Dec 26, 2026.';
+  const lead = ['Lead', 'Oct 21, 2023', 'Still in this job', '3 years, 2 months, 5 days'];
+  for (const type of ['financial', 'activity', 'combined']) assert.deepEqual(await month('2026-12', type), [now, lead], type);
+  assert.deepEqual(await month('2024-10'), ['Time in each job up to Oct 31, 2024.', ['Designer', 'Oct 21, 2023', 'Still in this job', '1 year, 10 days']], 'the title and time of back then');
+  assert.deepEqual((await month('2023-10')).slice(1), [['Manager', 'Jun 1, 2019', 'Oct 21, 2023', '4 years, 4 months, 20 days'], ['Designer', 'Oct 21, 2023', 'Still in this job', '10 days']], 'a change of job');
+  assert.deepEqual((await month('2018-03')).slice(1), [['Clerk', 'Mar 1, 2015', 'Mar 1, 2018', '3 years']]);
+  assert.equal(await month('2018-04'), null, 'between two jobs');
+  assert.equal(await month('2027-02'), null, 'a month still to come');
+  assert.deepEqual((await month('2010-01')).slice(1), [['Helper', 'Start date not set', 'Still in this job', '—']]);
+  assert.deepEqual((await jobs('financial', 'year', { 'rep-year': '2019' }))[1], ['Manager', 'Jun 1, 2019', 'Still in this job', '6 months, 30 days']);
+  assert.equal((await jobs('financial', 'all')).length, 5);
+  assert.deepEqual(page.problems, []);
+  await device.close();
+});

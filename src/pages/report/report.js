@@ -6,7 +6,7 @@ import { computeStats, filterEntries } from '../../domain/statistics.js';
 import { categoryTableHtml } from '../stats/insights.js';
 import { activityReportHtml, activityYearReportHtml } from './activity-report.js';
 import { ALL_TIME, balanceTableHtml, comparisonTableHtml, coverHtml, daysAxis, highlightsHtml, monthPeriod, monthsAxis, periodBalance, statementHtml, transactionsHtml, transfersHtml, trendChartHtml, yearPeriod, yearsAxis } from './report-parts.js';
-import { accountsHtml, birthdaysHtml } from './report-extras.js';
+import { accountsHtml, birthdaysHtml, jobsHtml } from './report-extras.js';
 import { billsCurrentStatusHtml, billsReportSectionHtml, billsYearSummaryHtml } from './report-bills.js';
 import { monthGrid, reportType } from './report-controls.js';
 
@@ -109,13 +109,13 @@ function generateActivityOnlyReport(scope, genDate){
     const [y,m] = val.split('-').map(Number);
     lastReportName = reportBaseName(y, m, reportType);
     return documentHtml({ title: 'Calendar &amp; Activity Report', period: `${MONTH_NAMES[m-1]} ${y}`, genDate, asOfDate: monthPeriod(y, m-1).end },
-      activityReportHtml(y, m-1) + birthdaysHtml([monthPeriod(y, m-1)]));
+      activityReportHtml(y, m-1) + jobsHtml([monthPeriod(y, m-1)]) + birthdaysHtml([monthPeriod(y, m-1)]));
   } else if(scope === 'year'){
     const y = parseInt($('rep-year').value, 10);
     if(!y){ alertInline('Enter a year first.'); return null; }
     lastReportName = reportBaseName(y, null, reportType);
     return documentHtml({ title: 'Annual Calendar &amp; Activity Report', period: `Year ${y}`, genDate, asOfDate: yearPeriod(y).end },
-      activityYearReportHtml(y) + birthdaysHtml([yearPeriod(y)]));
+      activityYearReportHtml(y) + jobsHtml([yearPeriod(y)]) + birthdaysHtml([yearPeriod(y)]));
   }
   alertInline('Calendar &amp; Activity reports support Single month or Full year scope.');
   return null;
@@ -157,7 +157,7 @@ export function setupReport() {
         + section('All transactions', transactionsHtml(list, s))
         + billsReportSectionHtml(y, m-1, true)
         + (reportType === 'combined' ? activityReportHtml(y, m-1) : '')
-        + birthdaysHtml([monthPeriod(y, m-1)]));
+        + jobsHtml([monthPeriod(y, m-1)]) + birthdaysHtml([monthPeriod(y, m-1)]));
     } else if(scope === 'multi'){
       const y = parseInt($('rep-multi-year').value, 10);
       const checked = Array.from(monthGrid.querySelectorAll('input:checked')).map(cb=>parseInt(cb.value,10)).sort((a,b)=>a-b);
@@ -176,7 +176,7 @@ export function setupReport() {
         + accountsHtml(whole)
         + section('Statistics by month', comparisonTableHtml(rows, 'Total'))
         + section('Detail per month', checked.map(m => monthSection(y, m)).join(''))
-        + birthdaysHtml(periods),
+        + jobsHtml(periods) + birthdaysHtml(periods),
         `${checked.length} ${checked.length === 1 ? 'month' : 'months'} of ${y}`);
     } else if(scope === 'year'){
       const y = parseInt($('rep-year').value, 10);
@@ -196,7 +196,7 @@ export function setupReport() {
         + section('By category (full year)', categoriesHtml(yearStats))
         + billsYearSummaryHtml(y, true)
         + (reportType === 'combined' ? activityYearReportHtml(y) : '')
-        + birthdaysHtml([yearPeriod(y)]));
+        + jobsHtml([yearPeriod(y)]) + birthdaysHtml([yearPeriod(y)]));
     } else {
       const allStats = computeStats(state.entries);
       const years = Array.from(new Set(state.entries.map(e=> new Date(e.date+'T00:00:00').getFullYear()))).sort();
@@ -212,7 +212,7 @@ export function setupReport() {
         + (years.length ? section('Statistics by year', comparisonTableHtml(rows, 'Grand total')) : '')
         + section('By category (all time)', categoriesHtml(allStats))
         + billsCurrentStatusHtml(true)
-        + birthdaysHtml(recorded));
+        + jobsHtml([ALL_TIME]) + birthdaysHtml(recorded));
     }
 
     $('reportOutput').innerHTML = html;
