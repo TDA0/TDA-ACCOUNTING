@@ -5,9 +5,12 @@ import { ENTRIES_KEY, state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
+import { notEnoughMoney } from '../../domain/enough-money.js';
+import { addWaitingPayments } from '../recurring/recurring-form.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
 import { otherCurrency } from '../../domain/entry-amounts.js';
 import { exchangeRateText, transferFields } from '../../domain/transfer.js';
+import { showAccountBalance } from '../../components/account-balance.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 
 // ---------- Quick Add (fast-entry FAB + modal) ----------
@@ -49,9 +52,11 @@ function qaRenderCategories(){
 function qaRenderAccounts(side){
   if(!accountOf(side)) side.accountId = '';
   $(side.row).innerHTML = state.accounts.map(a => `<button type="button" class="qa-acct-chip${a.id===side.accountId?' on':''}" data-acct="${escapeHtml(a.id)}" data-saved>${escapeHtml(a.name)}</button>`).join('');
+  showAccountBalance(side.row + '-balance', side.accountId);
   $(side.row).querySelectorAll('.qa-acct-chip').forEach(chip=>{
     chip.addEventListener('click', ()=>{
       side.accountId = chip.dataset.acct;
+      showAccountBalance(side.row + '-balance', side.accountId);
       $(side.row).querySelectorAll('.qa-acct-chip').forEach(b=>b.classList.toggle('on', b===chip));
       $(side.currency).value = accountOf(side).currency;
       if(side === TO) TO.byHand = true;
@@ -149,7 +154,8 @@ export function setupQuickAdd() {
   $('qa-to-amount').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter'){ ev.preventDefault(); $('qa-save').click(); } });
 
   onPress('qa-save', async ()=>{
-    const { problem, fields } = qaFields();
+    const { problem: missing, fields } = qaFields();
+    const problem = missing || notEnoughMoney(fields);
     if(problem){
       toast(problem, true);
       const empty = [$('qa-amount'), $('qa-to-amount')].find(el => el.offsetParent && !(rawAmountNumber(el.value) > 0));
@@ -164,6 +170,7 @@ export function setupQuickAdd() {
     $('qa-save').textContent = words;
     if(!ok) return; // the window stays open, so nothing has to be typed again
     closeModal('modal-quickadd');
+    await addWaitingPayments();
     scheduleSyncRender();
   });
 }

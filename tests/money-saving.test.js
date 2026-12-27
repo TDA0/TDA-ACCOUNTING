@@ -22,7 +22,7 @@ const ledger = (over = {}) => ({
   accounts: {
     list: [
       { id: 'bank', name: 'Bank', type: 'bank', currency: 'USD', startingBalance: 100 },
-      { id: 'lira', name: 'Lira', type: 'cash', currency: 'LBP', startingBalance: 0 },
+      { id: 'lira', name: 'Lira', type: 'cash', currency: 'LBP', startingBalance: 1000000 },
     ],
     legacyMigrated: true, startingCashAdded: true,
   },

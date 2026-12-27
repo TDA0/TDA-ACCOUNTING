@@ -20,7 +20,7 @@ const bill = (id, over = {}) => ({
 const ledger = (over = {}) => ({
   entries: [entry('e1'), entry('e2', { amount: 20 })],
   categories: { expense: ['Food', 'Rent'], income: ['Business'] },
-  accounts: { list: [{ id: 'acc1', name: 'Wallet', type: 'cash', currency: 'USD', startingBalance: 5 }], legacyMigrated: true, startingCashAdded: true },
+  accounts: { list: [{ id: 'acc1', name: 'Wallet', type: 'cash', currency: 'USD', startingBalance: 5000 }], legacyMigrated: true, startingCashAdded: true },
   budgets: { overallUSD: 500, overallLBP: 0, categories: [{ id: 'b1', category: 'Food', usd: 100, lbp: 0 }] },
   recurring: [], bills: [bill('Office rent')],
   profile: { username: 'Alice', avatar: 'data:,', notifyOptIn: false, jobTitle: '', jobTitleHistory: [] },
@@ -55,7 +55,7 @@ describe('a failed load never triggers a save', () => {
   const risky = () => ledger({
     accounts: { list: [], legacyMigrated: false },
     entries: [entry('e1', { accountId: null }), entry('e2', { accountId: null })],
-    recurring: [dueRule],
+    recurring: [{ ...dueRule, type: 'income' }],
   });
   for (const key of ['entries', 'accounts', 'recurring', 'categories', 'activityTypes', 'activityRecords', 'profile', 'bills', 'budgets', 'birthdays']) {
     test(`${key} cannot be read`, async () => {
@@ -134,7 +134,7 @@ describe("one user's data never reaches another", () => {
   beforeEach(() => {
     bob = server.addUser(BOB);
     server.seed(alice.id, ledger({ categories: { expense: ['Alice only'], income: ['Alice income'] } }));
-    server.seed(bob.id, { profile: { username: 'Bob', avatar: 'data:,' } });
+    server.seed(bob.id, { profile: { username: 'Bob', avatar: 'data:,' }, accounts: { list: [{ id: 'cash-usd', name: 'Cash USD', type: 'cash', currency: 'USD', startingBalance: 100 }], legacyMigrated: true } });
   });
   const kickOut = async (page) => {
     // The client only gives a session up once its token has expired as well.
@@ -292,16 +292,17 @@ describe('a second device cannot silently overwrite changes', () => {
     assert.equal(server.value(alice.id, 'entries').length, 2);
   });
 
+  const withLira = { list: [...ledger().accounts.list, { id: 'lira', name: 'Lira', type: 'cash', currency: 'LBP', startingBalance: 1000000 }], legacyMigrated: true, startingCashAdded: true };
   test('amount changed on one device and currency on the other is a conflict, not a mix', async () => {
-    const [a, b] = await twoDevices();
+    const [a, b] = await twoDevices(ledger({ accounts: withLira }));
     await openEntry(a, 'e1');
     await openEntry(b, 'e1');
-    await submitForm(a, { 'f-amount': '900000' }, 'btn-add');
-    await saved('entries', (l) => l.find((e) => e.id === 'e1').amount === 900000, "A's edit");
-    await submitForm(b, { 'f-account': '', 'f-currency': 'LBP' }, 'btn-add');
-    await b.waitForSelector('#sync-notice', { state: 'visible' }).catch(() => {});
+    await submitForm(a, { 'f-amount': '900' }, 'btn-add');
+    await saved('entries', (l) => l.find((e) => e.id === 'e1').amount === 900, "A's edit");
+    await submitForm(b, { 'f-account': 'lira' }, 'btn-add');
+    await b.waitForSelector('#sync-notice', { state: 'visible' });
     const e1 = server.value(alice.id, 'entries').find((e) => e.id === 'e1');
-    assert.deepEqual([e1.amount, e1.currency], [900000, 'USD']);
+    assert.deepEqual([e1.amount, e1.currency], [900, 'USD']);
   });
 
   test('an entry deleted on one device while being edited on the other', async () => {

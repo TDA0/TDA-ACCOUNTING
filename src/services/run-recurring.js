@@ -1,6 +1,7 @@
 // Adds the entries of recurring transactions that have come due.
 import { saveEntries, saveRecurring } from './records.js';
 import { revertToStored } from './storage.js';
+import { notEnoughMoney } from '../domain/enough-money.js';
 import { defaultAccountId } from '../domain/link-entries.js';
 import { RECURRING_KEY, state } from '../state.js';
 import { todayISO } from '../utils/format.js';
@@ -61,7 +62,9 @@ export async function processRecurringTransactions(){
   let entriesChanged = false;
   let rulesChanged = false;
 
-  state.recurring.forEach(rule=>{
+  // Money coming in first, so a salary and the rent it pays can fall due together.
+  const inOrder = [...state.recurring.filter(r => r.type !== 'expense'), ...state.recurring.filter(r => r.type === 'expense')];
+  inOrder.forEach(rule=>{
     if(!rule.active || !rule.nextDate) return;
     const accountId = recurringAccountId(rule);
     if(!accountId) return; // what is due stays due until an account is chosen
@@ -75,6 +78,8 @@ export async function processRecurringTransactions(){
       }
       const already = state.entries.some(e => e.recurringId === rule.id && e.occurrenceDate === rule.nextDate);
       if(!already){
+        // What the account can't pay yet stays due, and so does the rest of this rule.
+        if(notEnoughMoney({ type: rule.type, amount: rule.amount, accountId })) break;
         state.entries.push({
           id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
           date: rule.nextDate,
@@ -109,4 +114,12 @@ export async function processRecurringTransactions(){
 export function recurringAccountId(rule){
   const own = state.accounts.some(a => a.id === rule.accountId && a.currency === rule.currency);
   return own ? rule.accountId : defaultAccountId(rule.currency);
+}
+
+// Why an occurrence that is due has not been added: 'account', 'money', or ''.
+export function recurringWaitsFor(rule){
+  if(!rule.active || !rule.nextDate || rule.nextDate > todayISO() || (rule.endDate && rule.nextDate > rule.endDate)) return '';
+  const accountId = recurringAccountId(rule);
+  if(!accountId) return 'account';
+  return notEnoughMoney({ type: rule.type, amount: rule.amount, accountId }) ? 'money' : '';
 }

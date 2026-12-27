@@ -156,3 +156,10 @@ label:has(+ .visually-hidden:focus-visible),
     grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
   }
 }
+/* What the chosen account holds, under every account list. */
+.account-balance {
+  margin: var(--s2) 0 0;
+}
+.account-balance:empty {
+  display: none;
+}

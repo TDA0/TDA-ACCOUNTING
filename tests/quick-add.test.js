@@ -95,11 +95,11 @@ test('a transfer between two accounts in one currency needs one amount', async (
   await openQuick(page, 'transfer');
   await account(page, 'qa-account-row', 'usd');
   await account(page, 'qa-to-account-row', 'bank');
-  await page.fill('#qa-amount', '1250');
-  assert.equal(await page.inputValue('#qa-to-amount'), '1,250');
+  await page.fill('#qa-amount', '450');
+  assert.equal(await page.inputValue('#qa-to-amount'), '450');
   await page.click('#qa-save');
   const e = await saved(page, 1);
-  assert.deepEqual([e.accountId, e.toAccountId, e.currency, e.amount, e.toCurrency, e.toAmount], ['usd', 'bank', 'USD', 1250, 'USD', 1250]);
+  assert.deepEqual([e.accountId, e.toAccountId, e.currency, e.amount, e.toCurrency, e.toAmount], ['usd', 'bank', 'USD', 450, 'USD', 450]);
 });
 
 test('an incomplete transfer is refused and the window stays open', async () => {

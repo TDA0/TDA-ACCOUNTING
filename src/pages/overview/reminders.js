@@ -4,7 +4,7 @@ import { $, fmtByCurrency, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { saveDismissedReminders } from '../../services/records.js';
-import { recurringAccountId } from '../../services/run-recurring.js';
+import { recurringAccountId, recurringWaitsFor } from '../../services/run-recurring.js';
 import { billDueDateForPeriod, billPeriodKey, billPeriodLabel, billsActiveAsOf } from '../../domain/bill-periods.js';
 import { isMine, upcomingBirthdays } from '../../domain/birthdays.js';
 import { computeBudgetStatus, currentMonthExpenseTotals } from '../../domain/budget-status.js';
@@ -51,6 +51,14 @@ export function computeReminders(){
         const id = `rec-account:${rule.id}:${rule.nextDate}`;
         if(state.dismissedReminders.includes(id)) return;
         list.push({ id, icon:'recurring', urgent: true, text:`${rule.name || rule.category || 'A recurring payment'} is waiting for you to choose its account.` });
+        return;
+      }
+      if(recurringWaitsFor(rule) === 'money'){
+        const id = `rec-money:${rule.id}:${rule.nextDate}`;
+        if(state.dismissedReminders.includes(id)) return;
+        const account = state.accounts.find(a => a.id === recurringAccountId(rule));
+        list.push({ id, icon:'recurring', urgent: true,
+          text:`${rule.name || rule.category || 'A recurring payment'} (${fmtByCurrency(rule.amount, rule.currency)}) is waiting until ${account.name} has enough money.` });
         return;
       }
       if(rule.nextDate < today || rule.nextDate > horizon) return;

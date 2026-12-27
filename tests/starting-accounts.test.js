@@ -9,7 +9,7 @@ const layoutProblems = require('./support/layout-check');
 const ALICE = 'alice@example.test';
 const profile = { username: 'Alice', avatar: 'data:,', notifyOptIn: false, jobTitle: '', jobTitleHistory: [] };
 const account = (id, type, currency, over = {}) => ({ id, name: id, type, currency, startingBalance: 0, ...over });
-const TWO_USD = [account('wallet', 'cash', 'USD'), account('bank', 'bank', 'USD'), account('lira', 'cash', 'LBP')];
+const TWO_USD = [account('wallet', 'cash', 'USD'), account('bank', 'bank', 'USD', { startingBalance: 45 }), account('lira', 'cash', 'LBP')];
 
 let server, alice, devices;
 beforeEach(() => { server = new FakeSupabase(); alice = server.addUser(ALICE); devices = []; });
@@ -33,6 +33,7 @@ const STARTING = [['Cash USD', 'cash', 'USD', 0], ['Cash LBP', 'cash', 'LBP', 0]
 test('a new user has both cash accounts, and a first entry lands in one', async () => {
   const page = await login(await device(), ALICE);
   assert.deepEqual(accounts(), STARTING);
+  await clickIn(page, '.type-toggle [data-type="income"]');
   await submitForm(page, { 'f-amount': '5' }, 'btn-add');
   await until(() => value('entries')?.length === 1, 'the entry');
   assert.equal(value('entries')[0].accountId, 'cash-usd');

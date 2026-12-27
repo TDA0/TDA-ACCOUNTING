@@ -233,7 +233,7 @@ test('editing an old entry keeps the default exchange rate', async (t) => {
 });
 
 test('a new entry still makes its rate the default, as before', async (t) => {
-  const page = await openApp(t, { rate: 89500, accounts: [account('usd1', 'USD', 0)] });
+  const page = await openApp(t, { rate: 89500, accounts: [account('usd1', 'USD', 10)] });
   await tab(page, 'add');
   await page.fill('#f-amount', '10');
   await page.fill('#f-rate', '91000');

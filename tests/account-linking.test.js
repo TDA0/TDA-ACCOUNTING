@@ -33,6 +33,13 @@ const ledger = (over = {}) => ({
   ...over,
 });
 
+const funded = (over) => {
+  const data = ledger(over);
+  data.accounts.list[0].startingBalance = 1000;
+  data.accounts.list[1].startingBalance = 50000000;
+  return data;
+};
+
 let server, alice, devices;
 beforeEach(() => { server = new FakeSupabase(); alice = server.addUser(ALICE); devices = []; });
 afterEach(async () => { for (const d of devices) await d.close(); });
@@ -131,7 +138,7 @@ test('a failed save changes nothing, and can be tried again', async () => {
 });
 
 test('entries changed on another device meanwhile keep that change', async () => {
-  const page = await open(ledger());
+  const page = await open(funded());
   const other = await open();
   await tab(other, 'add');
   await submitForm(other, { 'f-amount': '7', 'f-note': 'new one' }, 'btn-add');
@@ -139,7 +146,7 @@ test('entries changed on another device meanwhile keep that change', async () =>
   await link(page);
   await until(async () => byId().salary.accountId === 'usd', 'the link');
   assert.equal(value('entries').length, 7);
-  await until(async () => (await balances(page))[0] === '$302.50', 'both changes on screen');
+  await until(async () => (await balances(page))[0] === '$1,302.50', 'both changes on screen');
 });
 
 test('typing what an account holds now sets its starting balance', async () => {
@@ -155,7 +162,7 @@ test('typing what an account holds now sets its starting balance', async () => {
 });
 
 test('a new entry goes to the only account in its currency unless another is chosen', async () => {
-  const page = await open(ledger({ entries: [] }));
+  const page = await open(funded({ entries: [] }));
   const add = async (note, steps) => {
     await tab(page, 'add');
     await steps();
@@ -179,7 +186,7 @@ test('a new entry goes to the only account in its currency unless another is cho
 });
 
 test('an old entry without an account asks for one when it is edited, and never picks one by itself', async () => {
-  const page = await open(ledger());
+  const page = await open(funded());
   await tab(page, 'list');
   for (const id of ['food', 'swap']) {
     await clickIn(page, `.toggle-actions-btn[data-id="${id}"]`);
@@ -201,7 +208,7 @@ test('an old entry without an account asks for one when it is edited, and never 
 });
 
 test('Quick Add keeps the amount in the currency shown', async () => {
-  const page = await open(ledger({ entries: [] }));
+  const page = await open(funded({ entries: [] }));
   const quick = async (note, currency, amount) => {
     await clickIn(page, '#btn-fab-quickadd');
     // The dialog moves the focus to the amount shortly after opening.
