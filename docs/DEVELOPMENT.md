@@ -61,6 +61,8 @@ Every bar chart in the app is drawn by `renderBarChart` in `src/components/bar-c
 
 Birthdays (`src/domain/birthdays.js`) are one record per person. The calendar works out the date for each year, so nothing is written to the days. The user's own birthday always has the id `me`.
 
+Holidays (`src/domain/holidays.js`) are names in a day's own `holidays` list, separate from its note. Days saved before 2026-12-27 kept the names in the note, joined with " & "; always read a day through `holidayNames` and `dayNote`, and build it with `makeDay`, so both kinds work.
+
 Movement lives in `src/components/motion.js` (pages, charts, deleted rows) and `src/styles/components/movement.css` (opening, closing, pressing). It must end where the page looks right without it, stay off when the device asks for less motion, and never touch the report, because the PDF is a picture of the page. `src/layout/page-history.js` keeps the open page in the address, for Back and refresh.
 
 `src/styles/index.css` lists the style files in the order they apply.

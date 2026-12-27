@@ -1,5 +1,6 @@
 import { askConfirm } from '../../components/confirm.js';
 import { countActivityDays, saveActivityRecords } from '../../domain/activities.js';
+import { dayNote, makeDay } from '../../domain/holidays.js';
 import { renderActivityTypeManager } from './activity-types.js';
 import { actCalState, renderActivityCalendar, renderActivityStats } from './calendar.js';
 import { MONTH_NAMES, state } from '../../state.js';
@@ -16,11 +17,9 @@ function syncHolidayClearUI(){
 
 export function setupClearHolidays() {
   // ---------- public holidays: clear ----------
-  // Removes the built-in 'holiday' activity — and its note (the holiday's
-  // name) — from days (optionally scoped to a year or a single month).
-  // Only the 'holiday' tag and note are touched; any other activity logged
-  // that day is left alone. If nothing else is left on the day (no other
-  // activity, note now empty), the whole record is removed.
+  // Removes the built-in 'holiday' activity and the holiday names from days
+  // (optionally scoped to a year or a single month). Other activities and the
+  // user's own note stay. If nothing else is left, the whole record is removed.
   if($('holiday-clear-month')){
     $('holiday-clear-month').innerHTML = MONTH_NAMES.map((name,i)=>`<option value="${i}">${name}</option>`).join('');
   }
@@ -60,12 +59,9 @@ export function setupClearHolidays() {
       if(filterYear !== undefined && d.getFullYear() !== filterYear) continue;
       if(filterMonth !== undefined && d.getMonth() !== filterMonth) continue;
       const remaining = rec.activities.filter(a => a !== 'holiday');
-      if(remaining.length === 0){
-        delete state.activityRecords[dateStr];
-      } else {
-        rec.activities = remaining;
-        rec.note = '';
-      }
+      const note = dayNote(rec);
+      if(remaining.length === 0 && !note) delete state.activityRecords[dateStr];
+      else state.activityRecords[dateStr] = makeDay({ activities: remaining, note });
       cleared++;
     }
     const ok = await saveActivityRecords(`Cleared ${cleared} holiday${cleared===1?'':'s'}`);

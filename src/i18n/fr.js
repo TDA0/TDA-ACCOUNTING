@@ -1706,4 +1706,6 @@ export const phrases = {
   'Wishing you health, joy and a wonderful year ahead.': 'Santé, joie et une très belle année à venir.',
   'Cake first, numbers later.': 'Le gâteau d’abord, les chiffres ensuite.',
   'One more year, and a new one to look forward to.': 'Une année de plus, et une nouvelle à savourer.',
+  '+ Add a holiday': '+ Ajouter un jour férié',
+  'Holiday name (optional)': 'Nom du jour férié (facultatif)',
 };

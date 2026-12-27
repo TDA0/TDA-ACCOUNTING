@@ -212,8 +212,8 @@ test('a change that could not be saved is taken back', async () => {
   assert.equal(await visible(page, 'modal-birthday'), true);
   assert.equal(await page.inputValue('#birthday-name'), 'Sarah');
   server.fail = null;
-  await clickIn(page, '#birthday-save');
-  await until(() => server.value(alice.id, 'birthdays')[0].name === 'Sarah', 'the new name');
+  // A press while the failed save is still finishing is ignored, so press until it takes.
+  await until(async () => { await clickIn(page, '#birthday-save'); return server.value(alice.id, 'birthdays')[0].name === 'Sarah'; }, 'the new name');
   await device.close();
 });
 

@@ -3,13 +3,17 @@
     <button aria-label="Close" class="modal-close" id="modal-day-activity-close" type="button"><svg data-icon="close"></svg></button>
     <h2 class="day-modal-datelabel" id="day-modal-datelabel"></h2>
     <div id="day-birthdays"></div>
+    <div class="day-holidays" id="day-holidays"></div>
     <p class="modal-sub">Select everything that applies to this day.</p>
     <div class="day-activity-list" id="day-activity-list"></div>
     <button class="qa-note-toggle" id="day-note-toggle" type="button">+ Add a note</button>
     <div class="field" id="day-note-wrap" style="display: none">
       <input aria-label="Note for this day" id="day-note" placeholder="Optional note for this day" type="text" />
     </div>
-    <button class="qa-note-toggle" id="day-birthday-add" type="button">+ Add a birthday</button>
+    <div class="day-adds">
+      <button class="qa-note-toggle" id="day-holiday-add" type="button">+ Add a holiday</button>
+      <button class="qa-note-toggle" id="day-birthday-add" type="button">+ Add a birthday</button>
+    </div>
     <div class="btn-row">
       <button class="btn primary" id="day-activity-save" type="button">Save Day</button>
       <button class="btn danger-quiet" id="day-activity-clear" type="button">Clear Day</button>
@@ -59,6 +63,10 @@
     <h2 id="bulk-modal-title">Apply to selected days</h2>
     <p class="modal-sub" id="bulk-modal-sub"></p>
     <div class="day-activity-list" id="bulk-activity-list"></div>
+    <div class="field" id="bulk-holiday-wrap" hidden>
+      <label for="bulk-holiday">Holiday name (optional)</label>
+      <input autocomplete="off" id="bulk-holiday" maxlength="120" type="text" />
+    </div>
     <button class="qa-note-toggle" id="bulk-note-toggle" type="button">+ Add a note</button>
     <div class="field" id="bulk-note-wrap" style="display: none">
       <input aria-label="Note for the selected days" id="bulk-note" placeholder="Optional note for all selected days" type="text" />

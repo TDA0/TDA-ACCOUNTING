@@ -2,11 +2,13 @@ import { state } from '../state.js';
 import { markLoadFailed, saveFailed, store } from '../services/storage.js';
 import { $, isoLocal, todayISO } from '../utils/format.js';
 import { busySaving, toast } from '../components/toast.js';
+import { holidayNames } from './holidays.js';
 import { applyActivityRecords, applyActivityTypes } from '../services/records.js';
 
 // ---------- storage: activity types & calendar records ----------
 // activityTypes: [{id, icon, name, color, enabled}]
-// activityRecords: { 'YYYY-MM-DD': { activities:[typeId,...], note:'' } }
+// activityRecords: { 'YYYY-MM-DD': { activities:[typeId,...], note:'', holidays:[name,...] } }
+// (holidays only on days with the 'holiday' activity, see holidays.js)
 // Both are per-user data via the same store adapter used everywhere else
 // in the app (Supabase -> host window.storage -> localStorage), so this
 // never touches or overlaps another user's data, and never mutates any
@@ -104,8 +106,7 @@ export function countActivityDays(typeId, {year, month} = {}){
 }
 // Same restriction (year, year+month) as countActivityDays, but for
 // 'holiday' specifically counts individual holidays rather than days —
-// a day with two holidays stacked in its note (joined with " & ", see
-// mergeHolidayNote) counts as 2, not 1. Falls back to countActivityDays
+// a day with two holidays counts as 2, not 1. Falls back to countActivityDays
 // for every other type, where "one day = one instance" already holds.
 export function countActivityInstances(typeId, {year, month} = {}){
   if(typeId !== 'holiday') return countActivityDays(typeId, {year, month});
@@ -116,8 +117,7 @@ export function countActivityInstances(typeId, {year, month} = {}){
     const d = new Date(dateStr + 'T00:00:00');
     if(year !== undefined && d.getFullYear() !== year) continue;
     if(month !== undefined && d.getMonth() !== month) continue;
-    const names = (rec.note || '').split(/\s*&\s*/).filter(Boolean);
-    n += names.length > 0 ? names.length : 1;
+    n += holidayNames(rec).length || 1;
   }
   return n;
 }

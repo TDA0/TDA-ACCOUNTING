@@ -5,7 +5,9 @@ import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
 import { activityTypeById, countActivityDays, countActivityInstances, dayRecord, gymStreaks } from '../../domain/activities.js';
 import { isMyBirthday } from '../../domain/birthdays.js';
+import { dayNote } from '../../domain/holidays.js';
 import { birthdayChipHtml } from './birthdays.js';
+import { holidayChipHtml, holidayColor } from './day-holidays.js';
 import { openDayActivityModal } from './day-window.js';
 
 // ---------- activity calendar tracker ----------
@@ -39,37 +41,30 @@ export function renderActivityCalendar(){
     const acts = (rec && rec.activities) || [];
     const isToday = dateStr === todayStr;
     const isSelected = bulkSelectMode && bulkSelectedDates.has(dateStr);
-    const chips = acts.slice(0,6).map(id=>{
+    // Named holidays come first, like birthdays, so their mark isn't repeated here.
+    const holidays = holidayChipHtml(dateStr);
+    const others = holidays ? acts.filter(id => id !== 'holiday') : acts;
+    const chips = others.slice(0,6).map(id=>{
       const t = activityTypeById(id);
-      if(!t) return '';
-      // For Holiday specifically, the note holds the actual holiday
-      // name(s) — multiple holidays landing on the same day are joined
-      // with " & " (see mergeHolidayNote). Surface the full list in the
-      // tooltip, and if there's more than one, show a small count badge
-      // on the chip itself so it's visible at a glance without hovering.
-      const holidayNames = (id === 'holiday' && rec && rec.note) ? rec.note.split(/\s*&\s*/).filter(Boolean) : [];
-      const title = (id === 'holiday' && rec && rec.note) ? `${t.name}: ${rec.note}` : t.name;
-      const chip = `<span class="actchip" style="--c:${safeColor(t.color)}" title="${escapeHtml(title)}"><span class="ic" data-saved>${escapeHtml(t.icon)}</span></span>`;
-      if(holidayNames.length > 1){
-        return `<span class="actchip-wrap" title="${escapeHtml(title)}">${chip}<span class="actchip-count">${holidayNames.length}</span></span>`;
-      }
-      return chip;
+      return t ? `<span class="actchip" style="--c:${safeColor(t.color)}" title="${escapeHtml(t.name)}"><span class="ic" data-saved>${escapeHtml(t.icon)}</span></span>` : '';
     }).join('');
-    const more = acts.length > 6 ? `<span class="acmore">+${acts.length-6}</span>` : '';
+    const more = others.length > 6 ? `<span class="acmore">+${others.length-6}</span>` : '';
     // A note is no longer shown as its own activity-style chip in the
     // dots row — instead a small 📝 pen badge sits in the cell's top
     // right corner, separate from the actual activity icons.
-    const noteBadge = (rec && rec.note) ? `<span class="actcal-note-badge" title="${escapeHtml(rec.note)}">${icon('note')}</span>` : '';
+    const note = dayNote(rec);
+    const noteBadge = note ? `<span class="actcal-note-badge" title="${escapeHtml(note)}">${icon('note')}</span>` : '';
     html += `
-      <div class="actcal-cell${isToday ? ' today' : ''}${isMyBirthday(dateStr) ? ' my-birthday' : ''}${isSelected ? ' bulk-selected' : ''}" data-date="${dateStr}" role="button" tabindex="0">
+      <div class="actcal-cell${isToday ? ' today' : ''}${isMyBirthday(dateStr) ? ' my-birthday' : ''}${acts.includes('holiday') ? ' holiday' : ''}${isSelected ? ' bulk-selected' : ''}" data-date="${dateStr}" role="button" tabindex="0">
         <span class="bulk-check">${icon('check')}</span>
         ${noteBadge}
         <span class="acn">${day}</span>
-        <div class="acdots">${birthdayChipHtml(dateStr)}${chips}${more}</div>
+        <div class="acdots">${birthdayChipHtml(dateStr)}${holidays}${chips}${more}</div>
       </div>
     `;
   }
   for(let i=startOffset+daysInMonth; i%7; i++) html += `<div class="actcal-cell empty"></div>`;
+  $('actcal-grid-wrap').style.setProperty('--holiday', holidayColor());
   $('actcal-grid-wrap').innerHTML = html;
   $('actcal-grid-wrap').querySelectorAll('.actcal-cell:not(.empty)').forEach(cell=>{
     cell.addEventListener('click', ()=>{

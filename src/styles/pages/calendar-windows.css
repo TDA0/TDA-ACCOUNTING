@@ -175,9 +175,19 @@ h3 {
     border-radius: 5px;
     font-size: 0.625rem;
   }
-  /* The day's window lists every holiday by name. */
+  /* Too small for a number on the corner, so it stands beside the icon. */
+  .actchip-wrap {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
   .actchip-count {
-    display: none;
+    position: static;
+    min-width: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 0.6875rem;
+    font-weight: 700;
   }
   /* A note is a small mark in the corner, clear of the day number. */
   .actcal-note-badge {

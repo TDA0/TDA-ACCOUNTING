@@ -7,6 +7,7 @@ import { $ } from '../../utils/format.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { enabledActivityTypes, saveActivityRecords } from '../../domain/activities.js';
+import { dayNote, holidayNames, makeDay } from '../../domain/holidays.js';
 import { bulkSelectedDates, renderActivityCalendar, renderActivityStats, updateBulkBar } from './calendar.js';
 
 function openBulkActivityModal(){
@@ -17,9 +18,13 @@ function openBulkActivityModal(){
   $('bulk-note-wrap').style.display = 'none';
   $('bulk-note-toggle').textContent = '+ Add a note';
   $('bulk-apply-mode').value = 'add';
+  $('bulk-holiday').value = '';
+  syncHolidayField();
   renderBulkActivityOptions();
   openModal('modal-bulk-activity');
 }
+
+const syncHolidayField = () => { $('bulk-holiday-wrap').hidden = !state.bulkModalSelected.includes('holiday'); };
 
 function renderBulkActivityOptions(){
   $('bulk-activity-list').innerHTML = enabledActivityTypes().map(t => `
@@ -38,6 +43,7 @@ function renderBulkActivityOptions(){
       else state.bulkModalSelected.push(id);
       opt.classList.toggle('checked', state.bulkModalSelected.includes(id));
       opt.querySelector('input').checked = state.bulkModalSelected.includes(id);
+      syncHolidayField();
     });
   });
 }
@@ -55,20 +61,12 @@ export function setupSeveralDaysWindow() {
     const mode = $('bulk-apply-mode').value; // 'add' | 'replace'
     const dates = Array.from(bulkSelectedDates);
     dates.forEach(dateStr=>{
-      const existing = state.activityRecords[dateStr];
-      if(mode === 'replace'){
-        state.activityRecords[dateStr] = {
-          activities: state.bulkModalSelected.slice(),
-          note: note || ''
-        };
-      } else {
-        const existingActs = (existing && existing.activities) || [];
-        const merged = Array.from(new Set([...existingActs, ...state.bulkModalSelected]));
-        state.activityRecords[dateStr] = {
-          activities: merged,
-          note: note || (existing && existing.note) || ''
-        };
-      }
+      const existing = mode === 'replace' ? null : state.activityRecords[dateStr];
+      state.activityRecords[dateStr] = makeDay({
+        activities: [...(existing?.activities || []), ...state.bulkModalSelected],
+        note: note || dayNote(existing),
+        holidays: [...holidayNames(existing), state.bulkModalSelected.includes('holiday') ? $('bulk-holiday').value : '']
+      });
     });
     const ok = await saveActivityRecords(`Applied to ${dates.length} day${dates.length===1?'':'s'}`);
     if(ok){
