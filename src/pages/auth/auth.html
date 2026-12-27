@@ -1,7 +1,15 @@
 <div class="auth-screen" id="auth-screen">
-  <div class="auth-brand on-deep">
+  <div class="auth-brand on-deep" id="auth-brand">
+    <canvas aria-hidden="true" class="money-flow" id="money-flow"></canvas>
     <span class="brand"><svg data-logo></svg><span translate="no">TDA Accounting</span></span>
-    <div>
+    <ul aria-hidden="true" class="money-places" id="money-places">
+      <li><span class="money-place"><svg data-icon="home"></svg></span><span>Rent</span></li>
+      <li><span class="money-place"><svg data-icon="food"></svg></span><span>Food</span></li>
+      <li><span class="money-place"><svg data-icon="car"></svg></span><span>Transport</span></li>
+      <li><span class="money-place"><svg data-icon="live"></svg></span><span>Utilities</span></li>
+      <li><span class="money-place"><svg data-icon="bag"></svg></span><span>Shopping</span></li>
+    </ul>
+    <div class="auth-brand__words">
       <p class="auth-brand__title">Know where your money goes</p>
       <p>Spending and income in USD and LBP, on every device.</p>
     </div>

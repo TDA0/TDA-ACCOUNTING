@@ -6,6 +6,7 @@ import { toast } from '../../components/toast.js';
 import { banHelpText } from '../../services/ban-watch.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { enterApp } from '../../app.js';
+import { setupMoneyFlow } from './money-flow.js';
 import { wirePasswordToggle } from '../../components/password-toggle.js';
 
 // ---------- auth ----------
@@ -53,6 +54,7 @@ export function openChangePasswordModal(isRecovery){
 }
 
 export function setupAuth() {
+  setupMoneyFlow();
   wirePasswordToggle('auth-password-toggle', 'auth-password');
   document.querySelectorAll('.auth-tab-btn').forEach(btn=>{
     btn.addEventListener('click', ()=> setAuthTab(btn.dataset.authtab));
