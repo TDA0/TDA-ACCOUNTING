@@ -2,11 +2,19 @@
 import { computeAccountBalance } from './balances.js';
 import { state } from '../state.js';
 
-// The account a new entry goes to unless another is chosen: the only one in
-// that currency. With several there is no telling, so none is picked.
-export function defaultAccountId(currency){
+// For records that already exist: the only account in that currency. With
+// several there is no telling, so none is picked.
+export function onlyAccountId(currency){
   const list = state.accounts.filter(a => a.currency === currency);
   return list.length === 1 ? list[0].id : '';
+}
+
+// What a new entry starts with: the cash account in that currency. Of several,
+// the one named Cash, so a wallet kept as cash doesn't take its place.
+export function defaultAccountId(currency){
+  const cash = state.accounts.filter(a => a.currency === currency && a.type === 'cash');
+  const account = cash.find(a => /^cash\b/i.test(a.name.trim())) || cash[0];
+  return account ? account.id : onlyAccountId(currency);
 }
 
 // An entry has one side; a transfer has two, each in its own currency.

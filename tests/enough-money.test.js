@@ -126,7 +126,7 @@ test('choosing an account shows its balance in every money form', async () => {
   const line = (id) => textOf(page, `#${id}-balance`);
   await clickIn(page, '#btn-fab-quickadd');
   await clickIn(page, '[data-qatype="transfer"]');
-  assert.equal(await line('qa-account-row'), '', 'two in USD, so none is chosen yet');
+  assert.equal(await line('qa-account-row'), 'Balance: $50.00', 'it starts with the cash account');
   for (const [id, says] of [['Wallet', '$50.00'], ['Bank', '-$20.50'], ['Lira', '1,000,000.00 LBP']]) {
     await clickIn(page, `#qa-account-row [data-acct="${id}"]`);
     assert.equal(await line('qa-account-row'), 'Balance: ' + says);

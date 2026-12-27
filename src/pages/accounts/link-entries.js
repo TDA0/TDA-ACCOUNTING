@@ -1,7 +1,7 @@
 // The card on Accounts that links entries without an account, all at once.
 import { askConfirm } from '../../components/confirm.js';
 import { toast } from '../../components/toast.js';
-import { defaultAccountId, planLinks, unlinkedSides, withLinks } from '../../domain/link-entries.js';
+import { onlyAccountId, planLinks, unlinkedSides, withLinks } from '../../domain/link-entries.js';
 import { totalBalance } from '../../domain/balances.js';
 import { renderFooterStats } from '../../layout/footer.js';
 import { onPress, storedList } from '../../services/add-record.js';
@@ -16,7 +16,7 @@ const chosen = {}; // currency -> account id picked here, or '' for "leave as th
 let lastLinks = null; // what Undo takes back, until the page is reloaded
 
 const targets = () => Object.fromEntries(CURRENCIES.map(c => {
-  const picked = chosen[c] ?? defaultAccountId(c);
+  const picked = chosen[c] ?? onlyAccountId(c);
   return [c, state.accounts.some(a => a.id === picked && a.currency === c) ? picked : ''];
 }));
 const countEntries = (sides) => new Set(sides.map(s => s.id)).size;

@@ -103,9 +103,9 @@ test('a transfer between two accounts in one currency needs one amount', async (
 });
 
 test('an incomplete transfer is refused and the window stays open', async () => {
-  const page = await open([USD, BANK, LBP]);
+  const page = await open([{ ...USD, type: 'other' }, BANK, LBP]);
   await openQuick(page, 'transfer');
-  await refused(page, 'Choose the account'); // two in USD, so none is chosen yet
+  await refused(page, 'Choose the account'); // two in USD and neither is cash, so none is chosen yet
   await account(page, 'qa-account-row', 'usd');
   await refused(page, 'greater than 0');
   await page.fill('#qa-amount', '20');

@@ -6,7 +6,7 @@ import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { renderList } from '../entries/entries.js';
 import { renderOverview } from '../overview/overview.js';
 import { renderRecurringList } from './recurring.js';
-import { defaultAccountId } from '../../domain/link-entries.js';
+import { defaultAccountId, onlyAccountId } from '../../domain/link-entries.js';
 import { addRecord, editedIndex, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveRecurring } from '../../services/records.js';
 import { firstOccurrence, processRecurringTransactions, recurringWaitsFor } from '../../services/run-recurring.js';
@@ -34,7 +34,8 @@ export function populateRecCategorySelect(selectedCat){
 }
 
 // Only accounts in the rule's own currency are offered: an entry changes
-// its account as-is, never converted.
+// its account as-is, never converted. A new rule starts with cash; a saved one
+// that has no usable account asks, unless there is only one.
 export function populateRecAccountSelect(selectedId){
   const sel = $('rec-account');
   if(!sel) return;
@@ -47,7 +48,8 @@ export function populateRecAccountSelect(selectedId){
     opt.dataset.saved = '';
     sel.appendChild(opt);
   });
-  sel.value = (selectedId && list.some(a=>a.id===selectedId)) ? selectedId : defaultAccountId($('rec-currency').value);
+  const startWith = state.editingRecurringId ? onlyAccountId : defaultAccountId;
+  sel.value = (selectedId && list.some(a=>a.id===selectedId)) ? selectedId : startWith($('rec-currency').value);
   showChosenBalance('rec-account');
 }
 
