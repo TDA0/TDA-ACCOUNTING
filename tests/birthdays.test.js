@@ -247,3 +247,35 @@ test('the printed calendar shows birthdays', async () => {
   assert.deepEqual(cells, ['14👑 Birthday', '28🎂 Sara']);
   await device.close();
 });
+
+test('reports count the birthdays of their own period', async () => {
+  const list = [person(), person({ id: 'p2', name: 'Omar', who: 'friend', day: 29, month: 2, year: null }), person({ id: 'p3', enabled: false }), person({ id: 'p4', day: 5, month: 3, year: 2027 }), me({ day: 14 })];
+  const { device, page } = await openSample({ storage: birthdays(list) });
+  await openTab(page, 'report');
+  const count = async (type, scope, fields = {}) => {
+    await clickIn(page, `[data-reptype="${type}"]`);
+    await page.evaluate(({ scope, fields }) => {
+      const set = (id, value) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
+      set('rep-scope', scope);
+      for (const [id, value] of Object.entries(fields)) set(id, value);
+      document.getElementById('btn-generate').click();
+    }, { scope, fields });
+    return page.evaluate(() => {
+      const part = [...document.querySelectorAll('#reportOutput .report-section')].find((s) => s.querySelector('h3').textContent === 'Birthdays');
+      return part && [...part.querySelectorAll('.v')].map((v) => Number(v.textContent));
+    });
+  };
+  // Total, family, friends, the user's own.
+  assert.deepEqual(await count('financial', 'month', { 'rep-month': '2026-12' }), [2, 1, 0, 1]);
+  assert.deepEqual(await count('activity', 'month', { 'rep-month': '2026-02' }), [1, 0, 1, 0], '29 February on the 28th');
+  assert.deepEqual(await count('combined', 'month', { 'rep-month': '2026-06' }), [0, 0, 0, 0]);
+  for (const type of ['financial', 'activity', 'combined']) {
+    assert.deepEqual(await count(type, 'year', { 'rep-year': '2026' }), [3, 1, 1, 1], type);
+  }
+  assert.deepEqual(await count('financial', 'year', { 'rep-year': '2027' }), [4, 2, 1, 1], 'born that year');
+  await page.evaluate(() => { for (const m of [1, 11]) document.querySelector(`#rep-month-grid input[value="${m}"]`).closest('label').click(); });
+  assert.deepEqual(await count('financial', 'multi', { 'rep-multi-year': '2026' }), [3, 1, 1, 1], 'only the chosen months');
+  assert.ok(await count('financial', 'all'));
+  assert.deepEqual(page.problems, []);
+  await device.close();
+});

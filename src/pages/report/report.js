@@ -1,10 +1,12 @@
 import { scrollStyle } from '../../components/motion.js';
 import { MONTH_NAMES, state } from '../../state.js';
-import { $ } from '../../utils/format.js';
+import { $, todayISO } from '../../utils/format.js';
+import { isRealDate } from '../../domain/job-time.js';
 import { computeStats, filterEntries } from '../../domain/statistics.js';
 import { categoryTableHtml } from '../stats/insights.js';
 import { activityReportHtml, activityYearReportHtml } from './activity-report.js';
 import { ALL_TIME, balanceTableHtml, comparisonTableHtml, coverHtml, daysAxis, highlightsHtml, monthPeriod, monthsAxis, periodBalance, statementHtml, transactionsHtml, transfersHtml, trendChartHtml, yearPeriod, yearsAxis } from './report-parts.js';
+import { accountsHtml, birthdaysHtml } from './report-extras.js';
 import { billsCurrentStatusHtml, billsReportSectionHtml, billsYearSummaryHtml } from './report-bills.js';
 import { monthGrid, reportType } from './report-controls.js';
 
@@ -107,13 +109,13 @@ function generateActivityOnlyReport(scope, genDate){
     const [y,m] = val.split('-').map(Number);
     lastReportName = reportBaseName(y, m, reportType);
     return documentHtml({ title: 'Calendar &amp; Activity Report', period: `${MONTH_NAMES[m-1]} ${y}`, genDate, asOfDate: monthPeriod(y, m-1).end },
-      activityReportHtml(y, m-1));
+      activityReportHtml(y, m-1) + birthdaysHtml([monthPeriod(y, m-1)]));
   } else if(scope === 'year'){
     const y = parseInt($('rep-year').value, 10);
     if(!y){ alertInline('Enter a year first.'); return null; }
     lastReportName = reportBaseName(y, null, reportType);
     return documentHtml({ title: 'Annual Calendar &amp; Activity Report', period: `Year ${y}`, genDate, asOfDate: yearPeriod(y).end },
-      activityYearReportHtml(y));
+      activityYearReportHtml(y) + birthdaysHtml([yearPeriod(y)]));
   }
   alertInline('Calendar &amp; Activity reports support Single month or Full year scope.');
   return null;
@@ -150,10 +152,12 @@ export function setupReport() {
       html = documentHtml({ title: 'Monthly Financial Report', period: `${MONTH_NAMES[m-1]} ${y}`, count: s.count, genDate, asOfDate: monthPeriod(y, m-1).end, rateLabel: periodRateLabel(s), bal },
         section('Financial summary', (list.length ? '' : '<p class="rpt-note">No entries recorded this month.</p>')
           + summaryHtml(s, list, bal, daysAxis(y, m-1), lastSix, 'Last 6 months'))
+        + accountsHtml(monthPeriod(y, m-1))
         + section('By category', categoriesHtml(s))
         + section('All transactions', transactionsHtml(list, s))
         + billsReportSectionHtml(y, m-1, true)
-        + (reportType === 'combined' ? activityReportHtml(y, m-1) : ''));
+        + (reportType === 'combined' ? activityReportHtml(y, m-1) : '')
+        + birthdaysHtml([monthPeriod(y, m-1)]));
     } else if(scope === 'multi'){
       const y = parseInt($('rep-multi-year').value, 10);
       const checked = Array.from(monthGrid.querySelectorAll('input:checked')).map(cb=>parseInt(cb.value,10)).sort((a,b)=>a-b);
@@ -164,12 +168,15 @@ export function setupReport() {
       const rows = checked.map(m => ({label: monthPeriod(y, m).label, s: computeStats(filterEntries({year:y, month:m}))}));
       const periods = checked.map(m => monthPeriod(y, m));
       const last = periods[periods.length-1];
-      const bal = periodBalance({label: last.label, start: periods[0].start, end: last.end});
+      const whole = {label: last.label, start: periods[0].start, end: last.end};
+      const bal = periodBalance(whole);
       lastReportName = `accounting-${y}-selected-months`;
       html = documentHtml({ title: 'Multi-Month Financial Report', period: `${checked.map(m=>MONTH_NAMES[m]).join(', ')} — ${y}`, count: overall.count, genDate, asOfDate: last.end, rateLabel: periodRateLabel(overall), bal },
         section('Combined summary', summaryHtml(overall, allList, bal, monthsAxis(y, checked), periods, 'Month by month'))
+        + accountsHtml(whole)
         + section('Statistics by month', comparisonTableHtml(rows, 'Total'))
-        + section('Detail per month', checked.map(m => monthSection(y, m)).join('')),
+        + section('Detail per month', checked.map(m => monthSection(y, m)).join(''))
+        + birthdaysHtml(periods),
         `${checked.length} ${checked.length === 1 ? 'month' : 'months'} of ${y}`);
     } else if(scope === 'year'){
       const y = parseInt($('rep-year').value, 10);
@@ -184,21 +191,28 @@ export function setupReport() {
       lastReportName = reportBaseName(y, null, reportType);
       html = documentHtml({ title: 'Annual Financial Report', period: `Year ${y}`, count: yearStats.count, genDate, asOfDate: yearPeriod(y).end, rateLabel: periodRateLabel(yearStats), bal },
         section('Year summary', summaryHtml(yearStats, list, bal, monthsAxis(y, months), soFar.map(m => monthPeriod(y, m)), 'Month by month'))
+        + accountsHtml(yearPeriod(y))
         + section('Statistics by month', comparisonTableHtml(rows, 'Year total'))
         + section('By category (full year)', categoriesHtml(yearStats))
         + billsYearSummaryHtml(y, true)
-        + (reportType === 'combined' ? activityYearReportHtml(y) : ''));
+        + (reportType === 'combined' ? activityYearReportHtml(y) : '')
+        + birthdaysHtml([yearPeriod(y)]));
     } else {
       const allStats = computeStats(state.entries);
       const years = Array.from(new Set(state.entries.map(e=> new Date(e.date+'T00:00:00').getFullYear()))).sort();
       const rows = years.map(y => ({label:String(y), s: computeStats(filterEntries({year:y}))}));
       const bal = periodBalance(ALL_TIME);
+      // "All time" has no dates of its own, so birthdays count from the first entry to today.
+      const today = todayISO(), first = state.entries.reduce((min, e) => isRealDate(e.date) && e.date < min ? e.date : min, today);
+      const recorded = state.entries.length ? [{start: first, end: today}] : [];
       lastReportName = 'accounting-all-time';
       html = documentHtml({ title: 'All-Time Financial Report', period: 'Full history', count: allStats.count, genDate, rateLabel: periodRateLabel(allStats), bal },
         section('Overall summary', summaryHtml(allStats, state.entries, bal, yearsAxis(years), years.map(yearPeriod), 'Year by year'))
+        + accountsHtml(ALL_TIME)
         + (years.length ? section('Statistics by year', comparisonTableHtml(rows, 'Grand total')) : '')
         + section('By category (all time)', categoriesHtml(allStats))
-        + billsCurrentStatusHtml(true));
+        + billsCurrentStatusHtml(true)
+        + birthdaysHtml(recorded));
     }
 
     $('reportOutput').innerHTML = html;

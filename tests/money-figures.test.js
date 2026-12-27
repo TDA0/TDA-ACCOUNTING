@@ -188,6 +188,40 @@ test('report balances include opening balances, and opening plus change equals c
   assert.deepEqual(months, ['Mar 2025', 'Apr 2025', 'May 2025']);
 });
 
+test('a report shows every account as it was at the end of its period, adding up to the balance', async (t) => {
+  const page = await openApp(t, {
+    accounts: [account('usd1', 'USD', 1000), account('usd2', 'USD', 0), account('lbp1', 'LBP', 0)],
+    entries: [
+      entry('e1', 'income', 'USD', 300, { accountId: 'usd1', date: '2025-03-10' }),
+      entry('e2', 'transfer', 'USD', 200, { accountId: 'usd1', toAccountId: 'usd2', date: '2025-05-02' }),
+      entry('e3', 'expense', 'USD', 50, { accountId: 'usd2', date: '2025-06-01' }),
+    ],
+  });
+  const accounts = () => page.$$eval('#reportOutput .rpt-acc-table tbody tr', (rows) => rows.map((r) => [...r.cells].slice(1).map((c) => Number(c.textContent.replace(/[^\d.-]/g, '')))));
+  await tab(page, 'report');
+  for (const [month, usd1, usd2, total] of [
+    ['2025-04', [1300, 0, 1300], [0, 0, 0], [1300, 0, 1300]],
+    ['2025-05', [1300, -200, 1100], [0, 200, 200], [1300, 0, 1300]],
+    ['2025-06', [1100, 0, 1100], [200, -50, 150], [1300, -50, 1250]],
+  ]) {
+    await page.fill('#rep-month', month);
+    await page.click('#btn-generate');
+    const rows = await accounts();
+    assert.deepEqual(rows.slice(0, 3), [usd1, usd2, total], month);
+    assert.equal(num(await text(page, '#reportOutput .rpt-hero-usd')), total[2]);
+  }
+  for (const scope of ['year', 'all']) {
+    await page.selectOption('#rep-scope', scope);
+    if (scope === 'year') await page.fill('#rep-year', '2025');
+    await page.click('#btn-generate');
+    assert.deepEqual((await accounts()).slice(0, 3), [[1000, 100, 1100], [0, 150, 150], [1000, 250, 1250]], scope);
+  }
+  await page.selectOption('#rep-scope', 'month');
+  await page.click('[data-reptype="activity"]');
+  await page.click('#btn-generate');
+  assert.equal(await page.locator('.rpt-acc-table').count(), 0, 'the calendar report has no money');
+});
+
 test('the statement on a report adds up, also when a month in between is left out', async (t) => {
   const page = await openApp(t, {
     accounts: [account('usd1', 'USD', 1000), account('lbp1', 'LBP', 0)],
