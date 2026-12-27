@@ -283,3 +283,31 @@ test('full backups: old ones still restore, and a corrected start date is not un
     await device.close();
   }
 });
+
+test('a report shows the job at the end of its period, with the time in it by then', async () => {
+  const history = [{ date: '1900-01-01', title: 'Helper' }, { date: '2015-03-01', title: 'Clerk', endDate: '2018-03-01' }, { date: '2019-06-01', title: 'Manager' },
+    { date: '2023-10-21', title: 'Designer', sameJob: false }, { date: '2025-01-01', title: 'Lead', sameJob: true }];
+  const { device, page } = await openSample({ storage: withJobs(history) });
+  await clickIn(page, '.tab-btn[data-tab="report"]');
+  const job = (type, scope, fields = {}) => page.evaluate(({ type, scope, fields }) => {
+    const set = (id, value) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
+    document.querySelector(`[data-reptype="${type}"]`).click();
+    set('rep-scope', scope);
+    for (const [id, value] of Object.entries(fields)) set(id, value);
+    document.getElementById('btn-generate').click();
+    return [...document.querySelectorAll('#reportOutput .rpt-holder-job')].map((el) => el.textContent.replace('Time in this job: ', ''));
+  }, { type, scope, fields });
+  const month = (m, type = 'financial') => job(type, 'month', { 'rep-month': m });
+  const now = ['Lead', '3 years, 2 months, 5 days'];
+  for (const type of ['financial', 'activity', 'combined']) assert.deepEqual(await month('2026-12', type), now, type);
+  assert.deepEqual(await job('financial', 'all'), now);
+  assert.deepEqual(await month('2027-02'), now, 'a month still to come counts up to today');
+  assert.deepEqual(await month('2024-10'), ['Designer', '1 year, 10 days'], 'the title and time of back then');
+  assert.deepEqual(await month('2023-10'), ['Designer', '10 days'], 'only the new job when it changed');
+  assert.deepEqual(await month('2023-09'), ['Manager', '4 years, 3 months, 29 days']);
+  assert.deepEqual(await job('financial', 'year', { 'rep-year': '2019' }), ['Manager', '6 months, 30 days']);
+  assert.deepEqual(await month('2018-04'), ['Clerk'], 'no time after the job ended');
+  assert.deepEqual(await month('2010-01'), ['Helper'], 'no time without a start date');
+  assert.deepEqual(page.problems, []);
+  await device.close();
+});

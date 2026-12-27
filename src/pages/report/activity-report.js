@@ -1,16 +1,24 @@
 import { MONTH_NAMES, state } from '../../state.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
-import { tilesHtml } from './report-parts.js';
-import { birthdaysOn, isMine } from '../../domain/birthdays.js';
+import { monthPeriod, tilesHtml } from './report-parts.js';
+import { birthdaysOn, countBirthdays, isMine } from '../../domain/birthdays.js';
 import { dayNote, holidayNames } from '../../domain/holidays.js';
 import { activityMonthSummary, activityTypeById, countActivityInstances, dayRecord } from '../../domain/activities.js';
 
 // ---------- printable activity calendar (used by the Report tab) ----------
+// Birthdays stand in the summary after the activities, once any are saved.
+const BIRTHDAYS_LABEL = '🎂 <span>Birthdays</span>';
+function birthdaysInMonth(y, m){
+  const { start, end } = monthPeriod(y, m), count = countBirthdays(start, end);
+  return count.family + count.friend + count.mine;
+}
 function activitySummaryGridHtml(y, m){
   const stats = activityMonthSummary(y, m);
-  return tilesHtml(state.activityTypes.map(t => ({
+  const tiles = state.activityTypes.map(t => ({
     label: `${escapeHtml(t.icon)} ${escapeHtml(t.name)}`, saved: true, color: safeColor(t.color), value: stats[t.id] || 0,
-  })));
+  }));
+  if(state.birthdays.length) tiles.push({ label: BIRTHDAYS_LABEL, value: birthdaysInMonth(y, m) });
+  return tilesHtml(tiles);
 }
 function printableActivityCalendarHtml(y, m){
   const first = new Date(y, m, 1);
@@ -65,11 +73,14 @@ export function activityYearReportHtml(y){
   const rows = state.activityTypes.map(t => ({
     t, months: Array.from({length:12}, (_,m)=> countActivityInstances(t.id, {year:y, month:m}))
   }));
+  const monthCells = counts => counts.map(v => `<td class="num">${v||''}</td>`).join('');
+  const birthdays = Array.from({length:12}, (_,m)=> birthdaysInMonth(y, m));
   const table = `
     <table class="report-table">
       <thead><tr><th>Activity</th>${MONTH_NAMES.map(n=>`<th class="num">${n.slice(0,3)}</th>`).join('')}<th class="num">Year</th></tr></thead>
       <tbody>
-        ${rows.map(r => `<tr><td data-saved>${escapeHtml(r.t.icon)} ${escapeHtml(r.t.name)}</td>${r.months.map(v=>`<td class="num">${v||''}</td>`).join('')}<td class="num strong">${countActivityInstances(r.t.id, {year:y})}</td></tr>`).join('')}
+        ${rows.map(r => `<tr><td data-saved>${escapeHtml(r.t.icon)} ${escapeHtml(r.t.name)}</td>${monthCells(r.months)}<td class="num strong">${countActivityInstances(r.t.id, {year:y})}</td></tr>`).join('')}
+        ${state.birthdays.length ? `<tr><td>${BIRTHDAYS_LABEL}</td>${monthCells(birthdays)}<td class="num strong">${birthdays.reduce((a, b) => a + b, 0)}</td></tr>` : ''}
       </tbody>
     </table>
   `;

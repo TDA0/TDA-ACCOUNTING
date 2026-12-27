@@ -1,6 +1,8 @@
 import { MONTH_NAMES, myProfile, state } from '../../state.js';
 import { fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
 import { escapeHtml, safeDataUrl } from '../../utils/amount-input.js';
+import { formatTimeBetween, jobTimeAsOf } from '../../domain/job-time.js';
+import { myJobs } from '../profile/jobs.js';
 import { jobTitleAsOf } from '../profile/profile-data.js';
 import { logoMark } from '../../icons/logo.js';
 import { relUSD } from '../../domain/entry-amounts.js';
@@ -23,20 +25,22 @@ const stacked = (cell, usd, lbp) => `${cell('USD', usd)}<br>${cell('LBP', lbp)}`
 // ---------- cover ----------
 // Snapshot of the profile as it stood the moment this report was generated.
 // The values are baked into the returned HTML, so a report that's already
-// been generated/printed/downloaded is frozen. The job title is looked up as
-// of the period the report covers (asOfDate), using the job title history, so
-// an old report keeps showing the title that was in effect back then.
+// been generated/printed/downloaded is frozen. The job title and the time in
+// that job are looked up as of the end of the period the report covers
+// (asOfDate), so an old report keeps showing what was true back then.
 function holderHtml(asOfDate){
   const name = myProfile.username || (state.currentUser && state.currentUser.email) || '';
   if(!name) return '';
-  const title = jobTitleAsOf(asOfDate || todayISO());
+  const today = todayISO(), date = asOfDate || today;
+  const title = jobTitleAsOf(date), time = jobTimeAsOf(myJobs(), date, today);
   const photo = safeDataUrl(myProfile.avatar);
   return `
-    <div class="rpt-holder" translate="no">
-      <div class="rpt-avatar">${photo ? `<img src="${escapeHtml(photo)}" alt="">` : escapeHtml(name.trim().charAt(0).toUpperCase() || '?')}</div>
+    <div class="rpt-holder">
+      <div class="rpt-avatar" translate="no">${photo ? `<img src="${escapeHtml(photo)}" alt="">` : escapeHtml(name.trim().charAt(0).toUpperCase() || '?')}</div>
       <div>
-        <div class="rpt-holder-name">${escapeHtml(name)}</div>
-        ${title ? `<div class="rpt-holder-job">${escapeHtml(title)}</div>` : ''}
+        <div class="rpt-holder-name" translate="no">${escapeHtml(name)}</div>
+        ${title ? `<div class="rpt-holder-job" translate="no">${escapeHtml(title)}</div>` : ''}
+        ${time ? `<div class="rpt-holder-job">Time in this job: ${escapeHtml(formatTimeBetween(time, state.currentLang))}</div>` : ''}
       </div>
     </div>`;
 }

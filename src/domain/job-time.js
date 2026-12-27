@@ -82,6 +82,14 @@ export function readJobs(history, jobStartDate, today){
   return jobs;
 }
 
+// The time in the job held on a date, counted up to that date, or to today
+// when the date is still to come. null without a job, or without its start.
+export function jobTimeAsOf(jobs, date, today){
+  const job = jobs.findLast(j => !j.start || j.start <= date);
+  if(!job || !job.start || (job.endDate && job.endDate < date)) return null;
+  return timeBetween(job.start, date < today ? date : today);
+}
+
 // The entries to save for these jobs. The grouping is written down, so later
 // changes cannot move a title to another job. No title is dated before the
 // start of its job.

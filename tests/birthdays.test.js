@@ -273,6 +273,12 @@ test('reports count the birthdays of their own period', async () => {
     assert.deepEqual(await count(type, 'year', { 'rep-year': '2026' }), [3, 1, 1, 1], type);
   }
   assert.deepEqual(await count('financial', 'year', { 'rep-year': '2027' }), [4, 2, 1, 1], 'born that year');
+  // The activity summary counts them too: a tile for a month, a row by month for a year.
+  await count('activity', 'month', { 'rep-month': '2026-12' });
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('#reportOutput .rpt-tile')].find((t) => t.textContent.includes('🎂')).querySelector('.v').textContent), '2');
+  await count('combined', 'year', { 'rep-year': '2026' });
+  assert.deepEqual(await page.evaluate(() => [...[...document.querySelectorAll('#reportOutput .wide-table tr')].find((r) => r.textContent.includes('🎂')).cells].map((c) => c.textContent)),
+    ['🎂 Birthdays', '', '1', '', '', '', '', '', '', '', '', '', '2', '3']);
   await page.evaluate(() => { for (const m of [1, 11]) document.querySelector(`#rep-month-grid input[value="${m}"]`).closest('label').click(); });
   assert.deepEqual(await count('financial', 'multi', { 'rep-multi-year': '2026' }), [3, 1, 1, 1], 'only the chosen months');
   assert.ok(await count('financial', 'all'));
