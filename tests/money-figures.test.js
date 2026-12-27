@@ -260,10 +260,15 @@ test('ordinary amounts still cannot be negative', async (t) => {
 
 const bill = (id, currency, amount, extra = {}) =>
   ({ id, name: `${id} bill`, frequency: 'monthly', dueDay: null, dueMonth: null, currency, amount, category: '', createdAt: '2025-01-01', paidPeriods: {}, ...extra });
-async function toggleBill(page, id) {
+async function toggleBill(page, id, account) {
   await tab(page, 'bills');
   const before = JSON.stringify((await stored(page, 'bills')).find((b) => b.id === id).paidPeriods);
   await page.click(`#bill-list .bill-toggle-btn[data-id="${id}"]`);
+  if (await page.isVisible('#modal-pay-bill')) {
+    if (account !== undefined) await page.selectOption('#pay-usd-account', account);
+    await page.click('#btn-pay-bill');
+    await page.waitForSelector('#modal-pay-bill', { state: 'hidden' });
+  }
   await page.waitForFunction(([i, b]) => JSON.stringify(JSON.parse(localStorage.getItem('accounting:bills')).find((x) => x.id === i).paidPeriods) !== b, [id, before]);
 }
 
@@ -290,15 +295,15 @@ test('paying a bill lowers its account, and marking it unpaid restores it', asyn
   assert.equal((await stored(page, 'entries')).length, 0);
 });
 
-test('a bill without an account, or with a deleted one, is paid from no account', async (t) => {
+test('a bill without an account, or with a deleted one, offers the only account in its currency', async (t) => {
   const page = await openApp(t, {
     accounts: [account('usd1', 'USD', 1000)],
     bills: [bill('plain', 'USD', 10), bill('orphan', 'USD', 20, { accountId: 'gone' })],
   });
-  await toggleBill(page, 'plain');
+  await toggleBill(page, 'plain', '');
   await toggleBill(page, 'orphan');
-  assert.deepEqual((await stored(page, 'entries')).map((e) => e.accountId), [null, null]);
-  assert.deepEqual(await accountBalances(page), { usd1: 1000 });
+  assert.deepEqual((await stored(page, 'entries')).map((e) => e.accountId), [null, 'usd1']);
+  assert.deepEqual(await accountBalances(page), { usd1: 980 });
   assert.equal((await overviewBalance(page)).usd, 970);
 });
 

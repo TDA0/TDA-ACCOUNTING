@@ -1,0 +1,38 @@
+<div class="modal-overlay" id="modal-pay-bill">
+  <div aria-labelledby="pay-bill-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-pay-bill-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="pay-bill-title">Pay bill</h2>
+    <p class="modal-sub"><b id="pay-bill-name" translate="no"></b> <span id="pay-bill-amount"></span></p>
+    <div aria-label="Pay in" class="rtype-toggle" id="pay-bill-currencies" role="group">
+      <button data-pay="USD" type="button">USD</button>
+      <button data-pay="LBP" type="button">LBP</button>
+      <button data-pay="USD LBP" type="button">Both</button>
+    </div>
+    <div class="field-row" data-pay-in="USD">
+      <div class="field">
+        <label for="pay-usd">Amount in USD</label>
+        <input autocomplete="off" id="pay-usd" inputmode="decimal" placeholder="0.00" type="text" />
+      </div>
+      <div class="field">
+        <label for="pay-usd-account">Paid from account</label>
+        <select id="pay-usd-account"></select>
+      </div>
+    </div>
+    <div class="field-row" data-pay-in="LBP">
+      <div class="field">
+        <label for="pay-lbp">Amount in LBP</label>
+        <input autocomplete="off" id="pay-lbp" inputmode="decimal" placeholder="0" type="text" />
+      </div>
+      <div class="field">
+        <label for="pay-lbp-account">Paid from account</label>
+        <select id="pay-lbp-account"></select>
+      </div>
+    </div>
+    <div class="field" id="pay-rate-field">
+      <label for="pay-rate">Exchange rate (LBP per $1)</label>
+      <input autocomplete="off" id="pay-rate" inputmode="decimal" type="text" />
+    </div>
+    <p class="hint" id="pay-bill-status" role="status"></p>
+    <button class="btn primary" id="btn-pay-bill" type="button">Mark paid</button>
+  </div>
+</div>
