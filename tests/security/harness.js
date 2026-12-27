@@ -4,7 +4,7 @@
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const ORIGIN = 'http://app.test';
+const ORIGIN = 'http://tda.test';
 // Built with `vite build --mode test`, which swaps supabase-js for window.supabase below.
 const SITE = path.join(__dirname, '..', '..', 'dist-test');
 const { siteFile } = require('../support/site-files');

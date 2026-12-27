@@ -19,11 +19,13 @@ npm run dev
 | `npm run lint` | Checks the code |
 | `npm test` | Builds, then runs every test in a browser (first time: `npx playwright install chromium`) |
 
-`npm run dev` talks to the live database unless you set your own project: copy `.env.example` to `.env.local`. Leave both values empty to work on your device only.
+The code holds no database address, so `npm run dev` works on your device only, without accounts. To use accounts, [set up your own database](OWN-DATABASE.md) and put its address in `.env.local`.
 
 ## Publishing
 
 **A push to `main` publishes the live site.** GitHub Actions installs, lints, builds and uploads `dist/` (`.github/workflows/static.yml`). Work on a branch and open a pull request: `checks.yml` runs the tests on it.
+
+The live site's database address and publishable key are the repository variables `SUPABASE_URL` and `SUPABASE_KEY` (Settings > Secrets and variables > Actions > Variables). Publishing stops if they are missing. Copies of the repository do not get them. The published site uses its database only on its own address.
 
 ## Where things are
 
@@ -33,7 +35,7 @@ public/               web manifest and app icons (made by `npm run icons`)
 src/
   main.js, app.js     start-up order, loading the account's data
   state.js            the data every page shares
-  config.js           Supabase address, contact addresses
+  config.js           database connection, contact addresses
   pages/<page>/       one folder per page: its HTML and its code
   layout/             menu, header, footer and its windows, phone bar
   notifications/      reminders, notifications, updates
@@ -77,4 +79,4 @@ Pages are written in English. `src/i18n/ar.js` and `fr.js` map each English phra
 
 ## Database
 
-Accounts and sync use Supabase. The publishable key in `src/config.js` is public by design; row-level rules decide what each account can read. The `admin-actions` server function is in `supabase/functions/admin-actions`; publishing the site does not deploy it. Its permanent admins come from the `ADMIN_EMAILS` secret in Supabase. The original table setup lives only in the Supabase project.
+Accounts and sync use Supabase. The live address and publishable key are filled in while publishing, never written in the code. Every visitor's browser still receives them, so they are not secrets: the row-level rules are what keeps each account's data private. The `admin-actions` server function is in `supabase/functions/admin-actions`; publishing the site does not deploy it. Its permanent admins come from the `ADMIN_EMAILS` secret in Supabase. `supabase/setup.sql` creates the tables and rules for a new project; the live project was set up before that file existed, so never run it there.

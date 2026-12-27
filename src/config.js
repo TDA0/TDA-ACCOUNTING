@@ -1,14 +1,17 @@
 import { createClient } from '@supabase/supabase-js';
 import { state } from './state.js';
 
-// The address and publishable key are public by design: the database rules
-// decide what each account can read. Another copy of the app can point at its
-// own project through the environment (see .env.example). Setting either one to
-// an empty value runs the app on this device only, with no accounts.
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? 'https://xayzeeehrmwhjakbnnxe.supabase.co';
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY ?? 'sb_publishable_epTwPKcthVnnHtxng7XddA_2DUh8xdG';
+// The database is never written in these files: a copy of the code has none
+// until its owner sets up their own (see docs/OWN-DATABASE.md). The live site's
+// is filled in while publishing. Without one, the app runs on this device only.
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY || '';
+// The one host the published site runs on. A saved copy of that site, opened
+// anywhere else, gets no database.
+const SITE_HOST = import.meta.env.VITE_SITE_HOST || '';
+const onOwnSite = !SITE_HOST || location.host === SITE_HOST.toLowerCase();
 
-export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY);
+export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY && onOwnSite);
 export const supabaseClient = isSupabaseConfigured ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 state.currentUser = null;
 state.localOnlyMode = false;

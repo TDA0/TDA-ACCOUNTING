@@ -9,7 +9,7 @@ const { openSample, shutdown, clickIn, until } = require('./support/app');
 
 after(shutdown);
 
-const file = (name) => fs.readFileSync(path.join(__dirname, '..', 'dist', name));
+const file = (name) => fs.readFileSync(path.join(__dirname, '..', 'dist-check', name));
 
 test('the browser tab icon matches the logo in the code', async () => {
   const { logoTile } = await import('../src/icons/logo.js');

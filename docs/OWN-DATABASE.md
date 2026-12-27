@@ -1,0 +1,33 @@
+# Set up your own database
+
+A copy of this code is not connected to any database. It works on one device without accounts. Follow these steps to add accounts and sync, using a [Supabase](https://supabase.com) project that belongs to you.
+
+## 1. Create the project
+
+1. Create a new project in Supabase.
+2. Open **SQL Editor** and run these files, in this order:
+   1. `supabase/setup.sql`
+   2. `supabase/migrations/20261226_private_notifications.sql`
+   3. `supabase/migrations/20261227_my_ban_info.sql`
+3. Under **Authentication**, keep email confirmation on, and set the Site URL to the address where your copy will run.
+
+## 2. Connect your copy
+
+You need the project's URL and its **publishable** key, both in the Supabase project settings.
+
+**On your computer:** copy `.env.example` to `.env.local` and fill in both values. Git ignores that file.
+
+**On GitHub Pages:** in your repository, set Pages to publish from GitHub Actions. Then open Settings > Secrets and variables > Actions > Variables and add `SUPABASE_URL` and `SUPABASE_KEY`. The next push to `main` publishes your site with them.
+
+Never use a secret or service-role key here. Everything in these two values reaches the browser of every visitor. The rules in `setup.sql` are what keeps each account's data private.
+
+## 3. Turn on the Admin page (optional)
+
+1. In `supabase/functions/admin-actions/index.ts`, replace the host in `ALLOWED_REDIRECT_HOSTS` with your own.
+2. Deploy that function to your project with the name `admin-actions`.
+3. In the function's secrets, set `ADMIN_EMAILS` to your email address.
+4. To see every notification that was sent, also add your address to the `admin_users` table.
+
+## Contact addresses
+
+"Report a bug" and "Contact support" write to the addresses at the end of `src/config.js`. Change them to yours.
