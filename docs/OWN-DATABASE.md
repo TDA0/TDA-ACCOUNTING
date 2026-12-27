@@ -9,7 +9,9 @@ A copy of this code is not connected to any database. It works on one device wit
    1. `supabase/setup.sql`
    2. `supabase/migrations/20261226_private_notifications.sql`
    3. `supabase/migrations/20261227_my_ban_info.sql`
-3. Under **Authentication**, keep email confirmation on, and set the Site URL to the address where your copy will run.
+   4. `supabase/migrations/20261227_tighten_access.sql`
+3. Under **Authentication**, keep email confirmation on, set the Site URL to the address where your copy will run, set the minimum password length to 8, and turn on "Require current password when updating".
+4. Under **Realtime** settings, turn off "Allow public access".
 
 ## 2. Connect your copy
 
@@ -25,7 +27,7 @@ Never use a secret or service-role key here. Everything in these two values reac
 
 1. In `supabase/functions/admin-actions/index.ts`, replace the host in `ALLOWED_REDIRECT_HOSTS` with your own.
 2. Deploy that function to your project with the name `admin-actions`.
-3. In the function's secrets, set `ADMIN_EMAILS` to your email address.
+3. Turn off "Verify JWT with legacy secret" in its settings: the function checks every caller itself. In its secrets, set `ADMIN_EMAILS` to your email address.
 4. To see every notification that was sent, also add your address to the `admin_users` table.
 
 ## Contact addresses

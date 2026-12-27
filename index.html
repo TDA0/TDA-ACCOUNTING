@@ -16,11 +16,14 @@
       property="og:description"
       content="Track spending and income in USD and LBP: accounts, budgets, bills, calendar and printable reports, in English, Arabic and French."
     />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="canonical" href="https://tda0.github.io/TDA-ACCOUNTING/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <script>
+      // Another site must not show this one inside itself to trick clicks.
+      if (window.top !== window.self) document.documentElement.style.display = "none";
       // Runs before the first paint, so the page never flashes the wrong theme.
       try {
         if (localStorage.getItem("tda_theme") === "dark") document.documentElement.dataset.theme = "dark";

@@ -6,14 +6,23 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const STAND_IN = {
-  'https://deno.land/std@0.190.0/http/server.ts': 'export const serve = (handler) => { globalThis.adminActions = handler; };',
-  'https://esm.sh/@supabase/supabase-js@2': 'export const createClient = () => globalThis.fakeAdminClient;'
+  'npm:@supabase/supabase-js@2.121.0': 'export const createClient = (url, key) => { globalThis.usedKey = key; return globalThis.fakeAdminClient; };'
 };
 registerHooks({
   resolve: (name, context, next) => (name in STAND_IN ? { url: 'data:text/javascript,' + encodeURIComponent(STAND_IN[name]), shortCircuit: true } : next(name, context))
 });
 
-const users = { boss: { id: 'boss', email: 'boss@example.test' }, user: { id: 'user', email: 'user@example.test', banned_until: '2999-01-01T00:00:00Z', app_metadata: { ban_reason: 'private reason' } } };
+const uid = (n) => `00000000-0000-4000-8000-00000000000${n}`;
+const confirmed = { email_confirmed_at: '2026-01-01T00:00:00Z' };
+const users = {
+  boss: { id: uid(1), email: 'boss@example.test', ...confirmed },
+  helper: { id: uid(3), email: 'Helper@example.test', ...confirmed },
+  second: { id: uid(4), email: 'second@example.test', ...confirmed },
+  unconfirmed: { id: uid(5), email: 'boss@example.test' },
+  user: { id: uid(2), ...confirmed, email: 'user@example.test', banned_until: '2999-01-01T00:00:00Z', app_metadata: { ban_reason: 'private reason' } }
+};
+const admins = [{ email: 'helper@example.test' }, { email: 'second@example.test' }];
+let changed;
 let row, readError, beforeInsert;
 
 // The entries row of one user, with the filters the function uses.
@@ -42,17 +51,21 @@ function kvStore(){
 }
 
 before(async () => {
-  globalThis.Deno = { env: { get: (name) => ({ ADMIN_EMAILS: ' Boss@example.test ' })[name] || 'x' } };
+  globalThis.Deno = { env: { get: (name) => ({ ADMIN_EMAILS: ' Boss@example.test ', SUPABASE_SECRET_KEYS: '{"default":"new-secret"}' })[name] || 'x' }, serve: (handler) => { globalThis.adminActions = handler; } };
   globalThis.fakeAdminClient = {
     auth: {
       getUser: async (token) => (users[token] ? { data: { user: users[token] }, error: null } : { data: null, error: { message: 'bad' } }),
-      admin: { listUsers: async () => ({ data: { users: Object.values(users) }, error: null }) }
+      admin: {
+        listUsers: async () => ({ data: { users: Object.values(users) }, error: null }),
+        getUserById: async (id) => ({ data: { user: Object.values(users).find((u) => u.id === id) || null }, error: null }),
+        updateUserById: async (id, change) => { changed.push([id, change]); return { error: null }; }
+      }
     },
-    from: (table) => (table === 'kv_store' ? kvStore() : { select: async () => ({ data: [], error: null }) })
+    from: (table) => (table === 'kv_store' ? kvStore() : { select: async () => ({ data: admins, error: null }), upsert: async (r) => { changed.push(r); return { error: null }; } })
   };
   await import(pathToFileURL(path.join(__dirname, '../../supabase/functions/admin-actions/index.ts')));
 });
-beforeEach(() => { row = { value: [{ id: 'old' }], updated_at: 'v1' }; readError = null; beforeInsert = null; });
+beforeEach(() => { row = { value: [{ id: 'old' }], updated_at: 'v1' }; readError = null; beforeInsert = null; changed = []; });
 
 const call = async (token, body) => {
   const res = await globalThis.adminActions(new Request('http://x', {
@@ -60,12 +73,12 @@ const call = async (token, body) => {
   }));
   return { status: res.status, body: await res.json() };
 };
-const save = (over) => call('boss', { action: 'save_user_entries', userId: 'user', entries: [{ id: 'new' }], ...over });
+const save = (over) => call('boss', { action: 'save_user_entries', userId: uid(2), entries: [{ id: 'new' }], ...over });
 
 test('nobody can look up a ban, or anything else, without an admin session', async () => {
   for(const action of ['get_ban_info', 'list_users', 'get_user_data', 'save_user_entries', 'delete_user']){
     for(const [token, status] of [[null, 401], ['forged', 401], ['user', 403]]){
-      const reply = await call(token, { action, email: 'user@example.test', userId: 'user', entries: [] });
+      const reply = await call(token, { action, email: 'user@example.test', userId: uid(2), entries: [] });
       assert.equal(reply.status, status, `${action} as ${token}`);
       assert.doesNotMatch(JSON.stringify(reply.body), /private reason|"banned"/);
     }
@@ -79,7 +92,7 @@ test('the permanent admin comes from the ADMIN_EMAILS secret', async () => {
 });
 
 test('an admin saves over the version they opened, repeatedly', async () => {
-  const opened = await call('boss', { action: 'get_user_data', userId: 'user' });
+  const opened = await call('boss', { action: 'get_user_data', userId: uid(2) });
   assert.equal(opened.body.entriesUpdatedAt, 'v1');
   const first = await save({ expectedUpdatedAt: 'v1' });
   assert.equal(first.status, 200);
@@ -110,7 +123,55 @@ test('the first entries of a user are added, unless the user just added some', a
 
 test('a failed read is an error, never an empty ledger', async () => {
   readError = { message: 'timeout' };
-  const reply = await call('boss', { action: 'get_user_data', userId: 'user' });
+  const reply = await call('boss', { action: 'get_user_data', userId: uid(2) });
   assert.equal(reply.status, 500);
   assert.equal(reply.body.entries, undefined);
+});
+
+test('the function uses the new secret key, not the retiring service-role key', () => {
+  assert.equal(globalThis.usedKey, 'new-secret');
+});
+
+test('an address that was never confirmed is not an admin', async () => {
+  assert.deepEqual((await call('unconfirmed', { action: 'whoami' })).body, { isAdmin: false });
+  assert.equal((await call('unconfirmed', { action: 'list_users' })).status, 403);
+});
+
+test('an admin cannot take over another admin, and nobody can touch the permanent one', async () => {
+  const password = 'long enough';
+  for(const [token, target] of [['helper', 'second'], ['helper', 'boss'], ['second', 'boss']]){
+    for(const action of ['admin_set_password', 'ban_user', 'sign_out_user', 'wipe_user_data', 'save_user_entries', 'set_admin']){
+      const reply = await call(token, { action, userId: users[target].id, password, entries: [], isAdmin: false });
+      assert.equal(reply.status, 403, `${token}: ${action} on ${target}`);
+    }
+  }
+  assert.equal((await call('helper', { action: 'set_admin', userId: uid(2), isAdmin: true })).status, 403, 'a normal admin makes no admins');
+  assert.equal((await call('boss', { action: 'ban_user', userId: uid(1) })).status, 400, 'no banning yourself');
+  assert.deepEqual(changed, []);
+
+  assert.equal((await call('helper', { action: 'admin_set_password', userId: uid(2), password })).status, 200, 'an admin still helps users');
+  assert.equal((await call('boss', { action: 'admin_set_password', userId: uid(4), password })).status, 200, 'the permanent admin manages admins');
+  assert.equal((await call('boss', { action: 'set_admin', userId: uid(2), isAdmin: true })).status, 200);
+  assert.equal(changed.length, 3);
+});
+
+test('wrong values are refused before anything happens', async () => {
+  for(const body of [
+    { action: 'admin_set_password', userId: 'x', password: 'long enough' },
+    { action: 'admin_set_password', userId: uid(2), password: 'short12' },
+    { action: 'ban_user', userId: uid(2), durationHours: -5 },
+    { action: 'ban_user', userId: uid(2), durationHours: 'soon' },
+    { action: 'send_notification', subject: 'a', body: 'b', targets: [{}] },
+    { action: 'send_notification', subject: 'a'.repeat(301), body: 'b', targets: ['all'] }
+  ]) assert.equal((await call('boss', body)).status, 400, JSON.stringify(body).slice(0, 80));
+  assert.deepEqual(changed, []);
+});
+
+test('only our own site may read answers, and only POST is served', async () => {
+  const preflight = await globalThis.adminActions(new Request('http://x', { method: 'OPTIONS' }));
+  assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://tda0.github.io');
+  assert.equal((await globalThis.adminActions(new Request('http://x'))).status, 405);
+  const broken = await globalThis.adminActions(new Request('http://x', { method: 'POST', body: '{' }));
+  assert.equal(broken.status, 500);
+  assert.deepEqual(await broken.json(), { error: 'Something went wrong.' });
 });

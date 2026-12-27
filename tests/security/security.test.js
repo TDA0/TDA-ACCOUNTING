@@ -189,6 +189,7 @@ test('the online list shares no email, and admins still see who is online', asyn
   const sent = await user.evaluate(() => window.__tracked);
   assert.ok(sent.length > 0);
   assert.ok(!JSON.stringify(sent).includes('@'), 'presence must not carry an email');
+  assert.equal(await user.evaluate(() => window.__channel.private), true, 'the database decides who may listen');
 
   const { page: admin } = await openApp(browser, { admin: true, users: [
     { id: 'me', email: 'me@example.test' }, { id: 'u1', email: 'on@example.test' }, { id: 'u2', email: 'off@example.test' }
@@ -309,4 +310,25 @@ test('categories named like built-in properties count like any other', async () 
     assert.deepEqual(pageErrors, []);
     await page.close();
   }
+});
+
+test('changing a password asks for the current one, and refuses short ones', async () => {
+  const { page } = await openApp(browser, {});
+  await page.waitForSelector('#btn-change-password', { state: 'attached' });
+  await page.evaluate(() => document.getElementById('btn-change-password').click());
+  const attempt = async (current, next) => {
+    await page.fill('#change-password-current', current);
+    await page.fill('#change-password-new', next);
+    await page.fill('#change-password-confirm', next);
+    await page.click('#change-password-submit');
+    return page.textContent('#change-password-error');
+  };
+  assert.match(await attempt('', 'a new password'), /Enter your current password/);
+  assert.match(await attempt('my old password', 'short12'), /at least 8/);
+  assert.equal(await page.evaluate(() => window.__passwordChange), undefined);
+  await attempt('wrong', 'a new password');
+  await page.waitForFunction(() => /not your current password/.test(document.getElementById('change-password-error').textContent));
+  await attempt('my old password', 'a new password');
+  await page.waitForFunction(() => !document.getElementById('modal-change-password').classList.contains('open'));
+  assert.deepEqual(await page.evaluate(() => window.__passwordChange), { password: 'a new password', current_password: 'my old password' });
 });

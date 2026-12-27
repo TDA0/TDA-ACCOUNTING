@@ -16,6 +16,9 @@ export const supabaseClient = isSupabaseConfigured ? createClient(SUPABASE_URL, 
 state.currentUser = null;
 state.localOnlyMode = false;
 
+// Kept equal to the minimum length set in Supabase and in admin-actions.
+export const MIN_PASSWORD_LENGTH = 8;
+
 // ================= CONTACT CONFIG =================
 // Edit these two addresses any time — they control where "Report a
 // bug" and "Contact support" messages get sent. Both buttons open the

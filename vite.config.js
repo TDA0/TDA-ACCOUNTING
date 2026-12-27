@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { icon } from './src/icons/icons.js';
 import { logoMark } from './src/icons/logo.js';
 
@@ -25,6 +26,44 @@ function htmlParts() {
   };
 }
 
+// Every outside service the page may contact: exchange rate, gold, holidays,
+// and the relays for fuel prices. The browser blocks any other address, so
+// smuggled-in code could not send data away. Add a new service here too.
+const OUTSIDE_SERVICES = [
+  'open.er-api.com', 'xaus.com', 'nagerholidays.com', 'calendarific.com',
+  'api.allorigins.win', 'corsproxy.io', 'api.codetabs.com', 'thingproxy.freeboard.io', 'r.jina.ai',
+];
+function contentSecurityPolicy(database) {
+  const host = database && new URL(database).host;
+  const connect = [...(host ? [`https://${host}`, `wss://${host}`] : []), ...OUTSIDE_SERVICES.map((h) => `https://${h}`)];
+  return {
+    name: 'content-security-policy',
+    apply: 'build',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+          .map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`);
+        const policy = [
+          "default-src 'none'",
+          `script-src 'self' ${inline.join(' ')}`,
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob:",
+          "font-src 'self' data:",
+          "media-src 'self'",
+          "manifest-src 'self'",
+          "frame-src 'self' blob:",
+          `connect-src 'self' data: blob: ${connect.join(' ')}`,
+          "base-uri 'none'",
+          "form-action 'self'",
+        ].join('; ');
+        return html.replace('<meta charset="utf-8" />', `$&\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
+      },
+    },
+  };
+}
+
 // Test builds always use a made-up database, whatever this computer has set.
 const TEST_BUILDS = { check: 'dist-check', test: 'dist-test' };
 function useTestDatabase() {
@@ -36,9 +75,10 @@ function useTestDatabase() {
 // Relative paths, because GitHub Pages serves the site from a sub-folder.
 export default defineConfig(({ mode }) => {
   if (TEST_BUILDS[mode]) useTestDatabase();
+  const env = loadEnv(mode, fromRoot('.'));
   return {
     base: './',
-    plugins: [htmlParts()],
+    plugins: [htmlParts(), contentSecurityPolicy(env.VITE_SUPABASE_URL)],
     build: { target: 'es2022', outDir: TEST_BUILDS[mode] || 'dist' },
     resolve: {
       alias: mode === 'test' ? { '@supabase/supabase-js': fromRoot('tests/support/supabase-stand-in.mjs') } : {},

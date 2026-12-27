@@ -71,6 +71,7 @@ The logo is drawn once, in `src/icons/logo.js`. After changing it, run `npm run 
 - **A new saved list** must be added to `syncedDocs`, so changes from another device are merged. When loading fails, call `markLoadFailed`; never reset the data. When saving fails, call `saveFailed`.
 - **A form that adds a record** uses `addRecord` and `onPress` from `services/add-record.js`, so a retry or a double press never stores it twice.
 - **Exchange rates** are stored on each entry. Changing today's rate never changes past entries.
+- **A new outside service** must be added to `OUTSIDE_SERVICES` in `vite.config.js`; the browser blocks every other address.
 - **Notifications** are read only through the `my_notifications()` database function.
 
 ## Languages
