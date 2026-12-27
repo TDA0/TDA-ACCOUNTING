@@ -1732,4 +1732,8 @@ export const phrases = {
   'Starting later': 'تبدأ لاحقًا',
   'Starts {}': 'تبدأ {}',
   'Paid with {}': 'دُفعت بـ {}',
+  'Paying for': 'الدفع عن',
+  'Pay ahead': 'ادفع مسبقًا',
+  'Paid ahead for {}': 'مدفوعة مسبقًا عن {}',
+  'Everything that can be paid ahead is already paid': 'كل ما يمكن دفعه مسبقًا مدفوع بالفعل',
 };

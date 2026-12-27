@@ -179,6 +179,57 @@ test('the start date cannot be moved past a payment', async () => {
   await until(() => value('bills')[0].createdAt === '2026-02-10', 'the new date');
 });
 
+// The month `n` months from now, as the site stores it.
+const month = (n) => { const d = new Date(); const m = new Date(d.getFullYear(), d.getMonth() + n, 1); return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`; };
+
+test('the coming months can be paid ahead, and each one undone', async () => {
+  const page = await open([bill({ dueDay: 1, paidPeriods: { [PERIOD]: true } })]);
+  for (const n of [1, 2]) {
+    await page.click('#bill-list .bill-ahead-btn');
+    assert.equal(await page.inputValue('#pay-period'), month(n)); // the first one not paid yet
+    await page.click('#btn-pay-bill');
+    await page.waitForSelector('#modal-pay-bill', { state: 'hidden' });
+  }
+  await until(() => value('bills')[0].paidPeriods[month(2)] === true, 'both payments');
+  assert.deepEqual(value('entries').map((e) => [e.billPeriod, e.date]), [[month(1), day(0)], [month(2), day(0)]]); // dated the day it was paid
+  assert.equal(await page.locator('.bill-ahead li').count(), 2);
+
+  await page.click(`.bill-ahead-undo[data-period="${month(1)}"]`);
+  await until(() => value('bills')[0].paidPeriods[month(1)] === false, 'the undo');
+  assert.deepEqual(value('entries').map((e) => e.billPeriod), [month(2)]);
+  assert.equal(value('bills')[0].paidPeriods[PERIOD], true);
+});
+
+test('a later month can be chosen while this one is still unpaid', async () => {
+  const page = await open([bill()]);
+  await openWindow(page);
+  assert.equal(await page.inputValue('#pay-period'), PERIOD);
+  await page.selectOption('#pay-period', month(1));
+  await page.click('#btn-pay-bill');
+  await until(() => value('bills')[0].paidPeriods[month(1)] === true, 'the payment');
+  assert.ok(!value('bills')[0].paidPeriods[PERIOD]);
+  await page.waitForSelector('.bill-ahead li');
+  assert.match(await textOf(page, '#bill-list .bill-toggle-btn'), /Mark paid/);
+});
+
+test('daily and yearly bills, and one that starts later, can be paid ahead', async () => {
+  const year = new Date().getFullYear();
+  const page = await open([
+    bill({ id: 'd', frequency: 'daily', paidPeriods: { [day(0)]: true } }),
+    bill({ id: 'y', frequency: 'yearly', dueDay: 1, dueMonth: 3, paidPeriods: { [year]: true } }),
+    bill({ id: 'later', createdAt: month(2) + '-10' }),
+  ]);
+  for (const [id, period] of [['d', day(1)], ['y', String(year + 1)], ['later', month(2)]]) {
+    await page.click(`.bill-ahead-btn[data-id="${id}"]`);
+    assert.equal(await page.inputValue('#pay-period'), period);
+    await page.click('#btn-pay-bill');
+    await page.waitForSelector('#modal-pay-bill', { state: 'hidden' });
+    await until(() => value('bills').find((b) => b.id === id).paidPeriods[period] === true, id);
+    await page.waitForSelector(`.bill-ahead-undo[data-id="${id}"]`);
+  }
+  assert.deepEqual(value('entries').map((e) => e.date), [day(0), day(0), day(0)]);
+});
+
 for (const lang of ['en', 'ar', 'fr']) {
   test(`the payment window and a later bill fit a phone and are translated (${lang})`, async () => {
     const { device, page } = await openSample({ lang, large: true, viewport: { width: 360, height: 740 } });
@@ -191,9 +242,18 @@ for (const lang of ['en', 'ar', 'fr']) {
     await page.click('[data-pay="USD LBP"]');
     await page.fill('#pay-usd', '7');
     assert.deepEqual(await page.evaluate(layoutProblems), []);
+    await page.click('#btn-pay-bill');
+    await page.waitForSelector('#modal-pay-bill', { state: 'hidden' });
+    await clickIn(page, '#bill-list .bill-ahead-btn');
+    await page.click('#btn-pay-bill');
+    await page.waitForSelector('#modal-pay-bill', { state: 'hidden' });
+    await page.waitForSelector('.bill-ahead');
+    assert.deepEqual(await page.evaluate(layoutProblems), []);
+    await clickIn(page, '#bill-list .bill-ahead-btn');
     if (lang === 'ar') {
       const words = await page.evaluate(() => document.getElementById('modal-pay-bill').innerText + document.querySelector('#bill-list h3').textContent
-        + document.querySelector('#bill-list h3 ~ .ledger-row .lr-tag').textContent + document.getElementById('bill-start-hint').textContent);
+        + document.querySelector('#bill-list h3 ~ .ledger-row .lr-tag').textContent + document.getElementById('bill-start-hint').textContent
+        + document.querySelector('.bill-ahead').textContent + document.querySelector('.bill-ahead-btn').textContent);
       const saved = await page.evaluate(() => [document.getElementById('pay-bill-name').textContent,
         ...[...document.querySelectorAll('#modal-pay-bill option[data-saved]')].map((o) => o.textContent)]);
       const left = saved.reduce((text, name) => text.replaceAll(name, ''), words).match(/[A-Za-z]{2,}/g) || [];

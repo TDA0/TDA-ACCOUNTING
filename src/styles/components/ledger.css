@@ -122,6 +122,21 @@
 #bill-list {
   container: bills / inline-size;
 }
+.bill-ahead {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.bill-ahead li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--s3);
+}
 /* Rows with written buttons give them their own line where space is short */
 @container (max-width: 599px) {
   .ledger-row:has(.lr-actions .btn:not(.icon)) :is(.lr-top, .lr-sub, .lr-actions) {

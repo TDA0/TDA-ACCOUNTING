@@ -61,7 +61,7 @@ Every bar chart in the app is drawn by `renderBarChart` in `src/components/bar-c
 
 Birthdays (`src/domain/birthdays.js`) are one record per person. The calendar works out the date for each year, so nothing is written to the days. The user's own birthday always has the id `me`.
 
-A bill payment is one expense entry per currency it was paid in, all with the same `billId` and `billPeriod`. Marking the bill unpaid removes them all. The sums are in `src/domain/bill-payment.js`. A bill's `createdAt` is the date it starts on, chosen in the form; it can be in the future.
+A bill payment is one expense entry per currency it was paid in, all with the same `billId` and `billPeriod`. Marking the bill unpaid removes them all. A bill can be paid ahead, for a period still to come; the entry is then dated the day it was paid. The sums are in `src/domain/bill-payment.js`. A bill's `createdAt` is the date it starts on, chosen in the form; it can be in the future.
 
 Holidays (`src/domain/holidays.js`) are names in a day's own `holidays` list, separate from its note. Days saved before 2026-12-27 kept the names in the note, joined with " & "; always read a day through `holidayNames` and `dayNote`, and build it with `makeDay`, so both kinds work.
 

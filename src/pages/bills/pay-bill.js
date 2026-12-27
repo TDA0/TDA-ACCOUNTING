@@ -2,7 +2,7 @@
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { toast } from '../../components/toast.js';
 import { amountLeft, paymentDifference } from '../../domain/bill-payment.js';
-import { billDueDateForPeriod, billPeriodKey } from '../../domain/bill-periods.js';
+import { billDueDateForPeriod, payablePeriods, periodName } from '../../domain/bill-periods.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
 import { onPress } from '../../services/add-record.js';
 import { state } from '../../state.js';
@@ -12,7 +12,8 @@ import { payBill } from './bills.js';
 
 const AMOUNT = { USD: 'pay-usd', LBP: 'pay-lbp' };
 const ACCOUNT = { USD: 'pay-usd-account', LBP: 'pay-lbp-account' };
-let bill = null, period = '', date = '';
+let bill = null;
+let periods = []; // the periods offered, as { key, date }
 let chosen = [];  // the currencies being paid in
 let typed = {};   // amounts entered by hand; the other one follows what is left
 
@@ -64,10 +65,15 @@ function fillAccounts(currency){
   $(ACCOUNT[currency]).value = list.some(a => a.id === bill.accountId) ? bill.accountId : defaultAccountId(currency);
 }
 
+// The due date, or today when paying before it: the money has left by then.
+const paymentDate = (due) => due && due < todayISO() ? due : todayISO();
+
 export function openPayBill(b){
   bill = { id: b.id, currency: b.currency === 'LBP' ? 'LBP' : 'USD', amount: Number(b.amount) || 0, accountId: b.accountId };
-  period = billPeriodKey(b);
-  date = billDueDateForPeriod(b) || todayISO();
+  periods = payablePeriods(b).filter(p => !(b.paidPeriods && b.paidPeriods[p.key]))
+    .map(p => ({ key: p.key, date: paymentDate(billDueDateForPeriod(b, p.date)) }));
+  if(!periods.length){ toast('Everything that can be paid ahead is already paid'); return; }
+  $('pay-period').innerHTML = periods.map(p => `<option value="${p.key}">${periodName(p.key)}</option>`).join('');
   typed = {};
   $('pay-bill-name').textContent = b.name;
   $('pay-bill-amount').textContent = fmtByCurrency(bill.amount, bill.currency);
@@ -94,7 +100,8 @@ export function setupPayBill() {
     if(!(rate() > 0)){ toast('Enter a valid rate', true); $('pay-rate').focus(); return; }
     if(!parts.length){ toast('Enter an amount greater than 0', true); $(AMOUNT[chosen[0]]).focus(); return; }
     $('btn-pay-bill').textContent = 'Saving…';
-    const paid = await payBill(bill.id, { period, date, parts, rate: rate() });
+    const { key, date } = periods.find(p => p.key === $('pay-period').value);
+    const paid = await payBill(bill.id, { period: key, date, parts, rate: rate() });
     $('btn-pay-bill').textContent = 'Mark paid';
     if(paid) closeModal('modal-pay-bill'); // otherwise it stays open with what was typed
   });

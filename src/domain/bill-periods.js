@@ -19,6 +19,35 @@ export function billPeriodKey(b, date){
   return `${y}-${mm}`;
 }
 
+// The periods a bill can be paid for, as { key, date }: the current one, or the
+// one it starts in when that is later, and then those that follow.
+const PERIODS_OFFERED = { daily: 31, monthly: 12, yearly: 3 };
+export function payablePeriods(b){
+  const start = (b.createdAt || '').slice(0,10), today = todayISO();
+  const first = new Date((start > today ? start : today) + 'T00:00:00');
+  const y = first.getFullYear(), m = first.getMonth(), d = first.getDate();
+  return Array.from({ length: PERIODS_OFFERED[b.frequency] || PERIODS_OFFERED.monthly }, (_, i) => {
+    const date = b.frequency === 'daily' ? new Date(y, m, d + i) : b.frequency === 'yearly' ? new Date(y + i, 0, 1) : new Date(y, m + i, 1);
+    return { key: billPeriodKey(b, date), date };
+  });
+}
+
+// Periods already paid before their time, soonest first.
+export function periodsPaidAhead(b){
+  const now = billPeriodKey(b);
+  const notStarted = !!b.createdAt && b.createdAt.slice(0,10) > todayISO();
+  return Object.keys(b.paidPeriods || {}).sort()
+    .filter(key => b.paidPeriods[key] && key.length === now.length && (key > now || (notStarted && key === now)));
+}
+
+// 'January 2027', '2027' or 'Jan 5, 2027'.
+export function periodName(key){
+  if(key.length === 4) return key;
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d || 1).toLocaleDateString('en-US', d
+    ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'long', year: 'numeric' });
+}
+
 export function billPeriodLabel(b){
   if(b.frequency === 'daily') return 'today';
   if(b.frequency === 'yearly') return 'this year';
