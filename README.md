@@ -5,6 +5,12 @@
 
 TDA Accounting keeps your daily money in one place, for people who earn and spend in both USD and LBP. It runs in the browser on phone, tablet and computer. Use it on one device without an account, or sign in to sync your devices.
 
+## See it in action
+
+[![A tour of the app: adding an expense, spending by month, budgets, three languages and reports](docs/video/preview.gif)](https://github.com/TDA0/TDA-ACCOUNTING/blob/main/docs/video/TDA-Accounting-video.mp4)
+
+**[Watch with sound](https://github.com/TDA0/TDA-ACCOUNTING/blob/main/docs/video/TDA-Accounting-video.mp4)** (36 seconds)
+
 ## What you can do
 
 - **Record money in and out:** expenses, income, salary, transfers and exchanges
