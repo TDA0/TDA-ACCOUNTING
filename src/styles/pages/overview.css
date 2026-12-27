@@ -5,6 +5,16 @@
 .day-quote {
   flex: 0 1 46ch;
   margin: 0;
+  padding: var(--s4);
+  border-radius: var(--radius-l);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+/* Phones: as wide as the balance below it. */
+@media (max-width: 699px) {
+  .day-quote {
+    flex-basis: 100%;
+  }
 }
 .day-quote blockquote {
   margin: 0;
@@ -14,7 +24,6 @@
 }
 .day-quote figcaption {
   margin-block-start: var(--s1);
-  color: var(--ink-soft);
   font-size: var(--text-sm);
 }
 .chart-card {
