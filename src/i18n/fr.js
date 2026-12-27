@@ -771,6 +771,7 @@ export const phrases = {
   "{} damaged items in this file can't be restored, because the date or amount is missing.": '{} éléments endommagés de ce fichier ne peuvent pas être restaurés, car la date ou le montant manque.',
   'Save failed — check connection': 'Échec de l’enregistrement, vérifiez la connexion',
   'Saving…': 'Enregistrement…',
+  'Loading…': 'Chargement…',
   'The last entry is still being saved. Try again in a moment': 'La dernière entrée est encore en cours d’enregistrement. Réessayez dans un instant',
   'Could not save activity types': 'Types d’activité non enregistrés',
   'Could not save': 'Enregistrement impossible',

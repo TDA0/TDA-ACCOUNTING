@@ -76,9 +76,6 @@
   .balance dl > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
-  .actstat-grid {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 @media (min-width: 1200px) {
   .balance:not(.profile-balance) {

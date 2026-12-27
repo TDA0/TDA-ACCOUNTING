@@ -1,3 +1,4 @@
+import { foldAway } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { BUDGETS_KEY, state } from '../../state.js';
 import { $, fmtByCurrency } from '../../utils/format.js';
@@ -98,7 +99,7 @@ export function renderBudgetCatList(){
         setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
       } else {
         state.expandedBudgetId = null;
-        deleteBudgetCategory(id);
+        deleteBudgetCategory(id, row);
       }
     });
   });
@@ -139,10 +140,11 @@ async function updateBudgetCategory(id, updates){
     renderDashboardBudgets();
   }
 }
-async function deleteBudgetCategory(id){
+async function deleteBudgetCategory(id, row){
   state.budgets.categories = state.budgets.categories.filter(b=>b.id !== id);
   const ok = await saveBudgets('Budget deleted');
   if(ok){
+    await foldAway(row);
     renderBudgetCatList();
     populateBudgetCategorySelect();
     renderDashboardBudgets();

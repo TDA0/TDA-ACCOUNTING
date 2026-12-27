@@ -1,3 +1,4 @@
+import { foldAway } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { FREQ_LABEL, state } from '../../state.js';
 import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
@@ -81,7 +82,7 @@ export function renderRecurringList(){
         setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
       } else {
         state.expandedRecurringId = null;
-        deleteRecurring(id);
+        deleteRecurring(id, row);
       }
     });
   });
@@ -102,11 +103,12 @@ async function toggleRecurringActive(id){
 // Deleting a rule only removes the rule itself — every entry it already
 // generated stays in the ledger untouched, exactly like deleting a
 // category or an account never touches past entries.
-async function deleteRecurring(id){
+async function deleteRecurring(id, row){
   state.recurring = state.recurring.filter(r=>r.id!==id);
   const ok = await saveRecurring('Recurring transaction deleted');
   if(ok){
     if(state.editingRecurringId === id) resetRecurringForm();
+    await foldAway(row);
     renderRecurringList();
   }
 }

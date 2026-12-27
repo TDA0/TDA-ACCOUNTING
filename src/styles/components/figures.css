@@ -2,9 +2,9 @@
 .stat-grid,
 .actstat-grid,
 .highlight-grid {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 1px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -13,8 +13,30 @@
 .stat-box,
 .actstat-box,
 .highlight-box {
+  flex: 1 1 10rem; /* the last row fills its width, so no box is left empty */
+  max-width: 100%;
   padding: var(--s3) var(--s4);
   box-shadow: 0 0 0 1px var(--line);
+}
+.stat-grid > .empty {
+  flex: 1;
+}
+/* Phones: two in a row. An amount that needs more room gets a row of its own. */
+@media (max-width: 599px) {
+  .stat-box,
+  .actstat-box,
+  .highlight-box {
+    flex-basis: 40%;
+    min-width: min-content;
+    padding-inline: var(--s3);
+  }
+  :is(.stat-box, .actstat-box, .highlight-box) .val {
+    overflow-wrap: break-word;
+    white-space: nowrap;
+  }
+  :is(.stat-box, .actstat-box, .highlight-box) :is(.val[data-saved], .val-id, .val-note, [data-saved]) {
+    white-space: normal;
+  }
 }
 .panel > .stat-grid {
   border-radius: var(--radius-l);

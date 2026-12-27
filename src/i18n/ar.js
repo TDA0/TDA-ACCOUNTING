@@ -771,6 +771,7 @@ export const phrases = {
   "{} damaged items in this file can't be restored, because the date or amount is missing.": 'تعذّرت استعادة عناصر تالفة في هذا الملف ({})، لأن التاريخ أو المبلغ ناقص.',
   'Save failed — check connection': 'تعذّر الحفظ، تحقق من الاتصال',
   'Saving…': 'جارٍ الحفظ…',
+  'Loading…': 'جارٍ التحميل…',
   'The last entry is still being saved. Try again in a moment': 'ما زال حفظ المعاملة الأخيرة جاريًا. أعد المحاولة بعد قليل',
   'Could not save activity types': 'تعذّر حفظ أنواع الأنشطة',
   'Could not save': 'تعذّر الحفظ',

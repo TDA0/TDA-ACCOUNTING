@@ -21,6 +21,7 @@
 @import './components/tables.css';
 @import './components/dialogs.css';
 @import './components/messages.css';
+@import './components/movement.css';
 @import './layout/frame.css';
 @import './layout/menu.css';
 @import './layout/bottom-bar.css';

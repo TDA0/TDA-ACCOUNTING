@@ -1,5 +1,6 @@
+import { foldAway, play } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
-import { state } from '../../state.js';
+import { MONTH_NAMES, state } from '../../state.js';
 import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { entryRate } from '../../domain/exchange-rate.js';
 import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
@@ -51,6 +52,17 @@ function updateListFilterBadge(){
   const badge = $('list-filters-badge');
   badge.style.display = n > 0 ? '' : 'none';
   badge.textContent = String(n);
+}
+
+// A long ledger opens in parts, so the page stays quick on a phone.
+const PART = 50;
+let shownCount = PART;
+
+const monthOf = (e) => String(e.date).slice(0, 7);
+function monthHeading(month, list){
+  const [year, number] = month.split('-');
+  const n = list.filter(e => monthOf(e) === month).length;
+  return `<h2 class="ledger-month"><span>${escapeHtml(`${MONTH_NAMES[number - 1] || ''} ${year}`)}</span> <span class="ledger-month__count">${n} ${n === 1 ? 'entry' : 'entries'}</span></h2>`;
 }
 
 // ---------- list ----------
@@ -146,7 +158,11 @@ export function renderList(){
   // has no linked account — accounts are optional on a transfer now, so
   // "Unknown account" would be misleading for one that was never linked.
   const acctName = (id, fallbackCurrency) => { const a = state.accounts.find(x=>x.id===id); return a ? a.name : (fallbackCurrency || 'No account'); };
-  wrap.innerHTML = list.map(e => {
+  // Months only head the list when it is in date order.
+  const byMonth = sortMode === 'newest' || sortMode === 'oldest';
+  const shown = list.slice(0, shownCount), left = list.length - shown.length;
+  wrap.innerHTML = shown.map((e, i) => {
+    const heading = byMonth && (i === 0 || monthOf(shown[i - 1]) !== monthOf(e)) ? monthHeading(monthOf(e), list) : '';
     const isTransfer = e.type === 'transfer';
     const titleHtml = isTransfer
       ? `${escapeHtml(acctName(e.accountId, e.currency))} → ${escapeHtml(acctName(e.toAccountId, e.toCurrency || e.currency))}`
@@ -161,7 +177,7 @@ export function renderList(){
     const convertedHtml = !isTransfer
       ? `<div class="lr-converted">≈ ${fmtConverted(e)} @ ${entryRate(e).toLocaleString('en-US')} LBP/$</div>`
       : '';
-    return `
+    return `${heading}
     <div class="ledger-row" data-id="${escapeHtml(e.id)}">
       <div class="lr-top">
         <div class="lr-cat">
@@ -186,7 +202,16 @@ export function renderList(){
         `}
       </div>
     </div>
-  `;}).join('');
+  `;}).join('') + (left ? `<button class="btn quiet ledger-more" type="button">Show ${Math.min(PART, left)} more · ${left} remaining</button>` : '');
+
+  wrap.querySelector('.ledger-more')?.addEventListener('click', ()=>{
+    const from = shownCount;
+    shownCount += PART;
+    renderList();
+    const rows = [...wrap.querySelectorAll('.ledger-row')].slice(from);
+    rows.slice(0, 8).forEach((row, i)=> play(row, [{ opacity: 0, translate: '0 10px' }, {}], { delay: i * 30 }));
+    rows[0]?.querySelector('button').focus({ preventScroll: true });
+  });
 
   wrap.querySelectorAll('.toggle-actions-btn').forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -228,6 +253,7 @@ export function renderList(){
         const ok = await saveEntries('Entry deleted');
         if(ok){
           if(state.editingId === btn.dataset.id) resetForm(true);
+          await foldAway(btn.closest('.ledger-row'));
           renderList();
         }
       }
@@ -235,17 +261,22 @@ export function renderList(){
   });
 }
 
+function renderFromTop(){
+  shownCount = PART;
+  renderList();
+}
+
 export function setupEntries() {
-  $('list-search').addEventListener('input', renderList);
-  $('list-sort').addEventListener('change', renderList);
-  $('list-date-start').addEventListener('change', renderList);
-  $('list-date-end').addEventListener('change', renderList);
-  $('list-type-filter').addEventListener('change', renderList);
-  $('list-category-filter').addEventListener('change', renderList);
-  $('list-account-filter').addEventListener('change', renderList);
-  $('list-currency-filter').addEventListener('change', renderList);
-  $('list-amount-min').addEventListener('input', renderList);
-  $('list-amount-max').addEventListener('input', renderList);
+  $('list-search').addEventListener('input', renderFromTop);
+  $('list-sort').addEventListener('change', renderFromTop);
+  $('list-date-start').addEventListener('change', renderFromTop);
+  $('list-date-end').addEventListener('change', renderFromTop);
+  $('list-type-filter').addEventListener('change', renderFromTop);
+  $('list-category-filter').addEventListener('change', renderFromTop);
+  $('list-account-filter').addEventListener('change', renderFromTop);
+  $('list-currency-filter').addEventListener('change', renderFromTop);
+  $('list-amount-min').addEventListener('input', renderFromTop);
+  $('list-amount-max').addEventListener('input', renderFromTop);
 
   $('list-filters-toggle').addEventListener('click', ()=>{
     const panel = $('list-filters-panel');
@@ -266,6 +297,6 @@ export function setupEntries() {
     $('list-currency-filter').value = '';
     $('list-amount-min').value = '';
     $('list-amount-max').value = '';
-    renderList();
+    renderFromTop();
   });
 }

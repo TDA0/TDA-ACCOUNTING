@@ -1,3 +1,4 @@
+import { foldAway } from '../../components/motion.js';
 import { askConfirm } from '../../components/confirm.js';
 import { icon } from '../../icons/icons.js';
 import { ENTRIES_KEY, state } from '../../state.js';
@@ -202,7 +203,7 @@ export function renderBills(){
       if(!(await askConfirm('Delete this bill?', 'Past transactions stay as they are.', 'Delete'))) return;
       state.bills = state.bills.filter(x=>x.id!==btn.dataset.id);
       const ok = await saveBills('Bill deleted');
-      if(ok){ if(state.editingBillId === btn.dataset.id) resetBillForm(); renderBills(); renderOverviewBills(); renderReminders(); }
+      if(ok){ if(state.editingBillId === btn.dataset.id) resetBillForm(); await foldAway(btn.closest('.ledger-row')); renderBills(); renderOverviewBills(); renderReminders(); }
     });
   });
   renderBillSummary(list);

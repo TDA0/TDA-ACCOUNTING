@@ -6,10 +6,16 @@
   display: none;
   align-items: flex-end;
   justify-content: center;
-  background: rgb(4 18 13 / 0.55);
+  background: transparent;
+  pointer-events: none;
+  transition:
+    background-color 220ms,
+    display 220ms allow-discrete;
 }
 .modal-overlay.open {
   display: flex;
+  background: rgb(4 18 13 / 0.55);
+  pointer-events: auto;
 }
 .modal-box {
   position: relative;
@@ -25,6 +31,28 @@
   border-radius: var(--radius-l) var(--radius-l) 0 0;
   background: var(--surface);
   box-shadow: var(--shadow-pop);
+  translate: 0 100%;
+  transition:
+    translate var(--speed-move) var(--ease),
+    scale var(--speed-move) var(--ease),
+    opacity 180ms;
+}
+.modal-overlay.open .modal-box {
+  translate: 0 0;
+}
+/* The handle: this sheet can be pulled down (sheet-drag.js). */
+@media (max-width: 599px) {
+  .modal-box:has(> .modal-close)::before {
+    content: '';
+    position: absolute;
+    inset-block-start: var(--s2);
+    inset-inline: 0;
+    width: 36px;
+    height: 4px;
+    margin-inline: auto;
+    border-radius: var(--radius-full);
+    background: var(--line);
+  }
 }
 .modal-box h2 {
   overflow-wrap: anywhere; /* a long email as the title */
@@ -62,9 +90,33 @@
     max-width: 480px;
     padding: var(--s5);
     border-radius: var(--radius-l);
+    translate: 0 12px;
+    scale: 0.97;
+    opacity: 0;
+  }
+  .modal-overlay.open .modal-box {
+    scale: 1;
+    opacity: 1;
   }
   .modal-box-wide {
     max-width: 720px;
+  }
+}
+@starting-style {
+  .modal-overlay.open {
+    background: transparent;
+  }
+  .modal-overlay.open .modal-box {
+    translate: 0 100%;
+  }
+}
+@media (min-width: 600px) {
+  @starting-style {
+    .modal-overlay.open .modal-box {
+      translate: 0 12px;
+      scale: 0.97;
+      opacity: 0;
+    }
   }
 }
 .auth-error,

@@ -90,6 +90,8 @@
   --control: 44px;
   --shadow-pop: 0 12px 32px rgb(9 30 22 / 0.18);
   --speed: 140ms;
+  --speed-move: 280ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   --sidebar: 236px;
   --topbar: 56px;

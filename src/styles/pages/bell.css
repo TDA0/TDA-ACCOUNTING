@@ -12,9 +12,25 @@
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow-pop);
+  opacity: 0;
+  translate: 0 -8px;
+  pointer-events: none;
+  transition:
+    opacity 180ms,
+    translate 180ms var(--ease),
+    display 180ms allow-discrete;
 }
 .rem-popover.open {
   display: flex;
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+@starting-style {
+  .rem-popover.open {
+    opacity: 0;
+    translate: 0 -8px;
+  }
 }
 .rem-popover :focus-visible {
   outline-color: var(--brand);

@@ -74,6 +74,15 @@
 .conv-row > .field {
   flex: 1 1 0;
 }
+/* Phones: the amount gets its own row, so the currencies are not cut off. */
+@media (max-width: 599px) {
+  .conv-row:has(.conv-swap-btn) {
+    flex-wrap: wrap;
+  }
+  .conv-row:has(.conv-swap-btn) > .field:first-child {
+    flex-basis: 100%;
+  }
+}
 .conv-swap-btn {
   width: var(--control);
   height: var(--control);

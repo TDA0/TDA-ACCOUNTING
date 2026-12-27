@@ -1,3 +1,4 @@
+import { foldAway } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { CATS_KEY, state } from '../../state.js';
 import { $ } from '../../utils/format.js';
@@ -62,7 +63,7 @@ function renderCategoryList(kind){
         setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
       } else {
         expandedCat = null;
-        deleteCategory(kind, name);
+        deleteCategory(kind, name, row);
       }
     });
   });
@@ -152,7 +153,7 @@ async function addCategory(kind){
   }
 }
 
-async function deleteCategory(kind, name){
+async function deleteCategory(kind, name, row){
   const arr = kind === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
   if(arr.length <= 1){ toast('Keep at least one category', true); renderCategoryLists(); return; }
   const idx = arr.indexOf(name);
@@ -160,6 +161,7 @@ async function deleteCategory(kind, name){
   arr.splice(idx, 1);
   const ok = await saveCategories('Category deleted');
   if(ok){
+    await foldAway(row);
     renderCategoryLists();
     populateCategories();
     if($('rec-category')) populateRecCategorySelect($('rec-category').value);

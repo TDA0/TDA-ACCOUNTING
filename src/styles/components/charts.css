@@ -148,10 +148,12 @@
   height: max(2px, var(--plot) * var(--h));
   margin-block-start: min(var(--plot) * var(--t), var(--plot) * var(--z) - 2px);
   border-radius: 4px 4px 0 0;
+  transform-origin: bottom;
 }
 .bar.neg {
   margin-block-start: calc(var(--plot) * var(--z));
   border-radius: 0 0 4px 4px;
+  transform-origin: top;
 }
 .bar.none {
   height: 0;

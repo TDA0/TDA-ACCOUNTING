@@ -24,6 +24,9 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
+#ov-bills-list .btn {
+  margin-inline-start: auto;
+}
 .budget-line {
   display: grid;
   gap: var(--s1);

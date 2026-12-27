@@ -39,7 +39,7 @@ src/
   pages/<page>/       one folder per page: its HTML and its code
   layout/             menu, header, footer and its windows, phone bar
   notifications/      reminders, notifications, updates
-  components/         dialogs, confirmations, messages, charts, password toggle
+  components/         dialogs, confirmations, messages, charts, movement, password toggle
   domain/             the rules: balances, bill periods, budgets, exchange rates, statistics
   services/           storage and sync, sign-in checks, records, recurring payments
   backup/             CSV, Excel, full backup, restore
@@ -58,6 +58,8 @@ tests/                see tests/README.md
 `index.html` stays short: a page's HTML belongs in its folder under `src/pages/`. Inside a page folder, each file covers one part of the page. `bills.js` is the list and `bill-form.js` the form, for example. `npm run lint` fails when a code file grows past 350 lines, or when `domain/`, `utils/` or `components/` imports from a page.
 
 Every bar chart in the app is drawn by `renderBarChart` in `src/components/bar-chart.js`, so they all have the same scale, labels and keyboard use. The report has its own chart, because it is made for paper.
+
+Movement lives in `src/components/motion.js` (pages, charts, deleted rows) and `src/styles/components/movement.css` (opening, closing, pressing). It must end where the page looks right without it, stay off when the device asks for less motion, and never touch the report, because the PDF is a picture of the page. `src/layout/page-history.js` keeps the open page in the address, for Back and refresh.
 
 `src/styles/index.css` lists the style files in the order they apply.
 

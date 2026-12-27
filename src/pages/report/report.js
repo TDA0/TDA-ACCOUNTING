@@ -1,3 +1,4 @@
+import { scrollStyle } from '../../components/motion.js';
 import { MONTH_NAMES, state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { computeStats, filterEntries } from '../../domain/statistics.js';
@@ -133,7 +134,7 @@ export function setupReport() {
       $('reportOutput').style.display = 'block';
       $('btn-print').style.display = 'inline-flex';
       $('btn-pdf').style.display = 'inline-flex';
-      $('reportOutput').scrollIntoView({behavior:'smooth', block:'start'});
+      $('reportOutput').scrollIntoView({behavior:scrollStyle(), block:'start'});
       return;
     }
 
@@ -205,7 +206,7 @@ export function setupReport() {
     $('reportOutput').style.display = 'block';
     $('btn-print').style.display = 'inline-flex';
     $('btn-pdf').style.display = 'inline-flex';
-    $('reportOutput').scrollIntoView({behavior:'smooth', block:'start'});
+    $('reportOutput').scrollIntoView({behavior:scrollStyle(), block:'start'});
   });
 
   $('btn-print').addEventListener('click', ()=>{ window.print(); });

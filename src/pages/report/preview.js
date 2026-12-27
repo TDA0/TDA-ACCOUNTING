@@ -1,3 +1,4 @@
+import { scrollStyle } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $, setButtonText } from '../../utils/format.js';
@@ -195,7 +196,7 @@ export function setupPreview() {
         if(k === 0){
           btn.disabled = false;
           setButtonText(btn, PDF_BTN_LABEL);
-          $('pdf-preview-wrap').scrollIntoView({behavior:'smooth', block:'start'});
+          $('pdf-preview-wrap').scrollIntoView({behavior:scrollStyle(), block:'start'});
         }
       }
 

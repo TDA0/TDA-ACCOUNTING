@@ -23,8 +23,8 @@ const launch = async () => (browser ||= await chromium.launch({
 const shutdown = async () => { if (browser) await browser.close(); browser = null; };
 
 // One device: its own browser profile. Call newTab() again for a second tab.
-async function openDevice(server, { localStorage = {}, viewport } = {}) {
-  const context = await (await launch()).newContext(viewport ? { viewport } : {});
+async function openDevice(server, { localStorage = {}, viewport, motion = true, touch = false } = {}) {
+  const context = await (await launch()).newContext({ ...(viewport && { viewport }), hasTouch: touch, reducedMotion: motion ? 'no-preference' : 'reduce' });
   context.setDefaultTimeout(10000);
   await context.addInitScript((items) => {
     if (sessionStorage.getItem('test-seeded')) return;
@@ -64,11 +64,11 @@ async function openDevice(server, { localStorage = {}, viewport } = {}) {
   };
 }
 
-// Opens the site without an account, holding the sample ledger.
-async function openSample({ lang = 'en', viewport, large = false, storage = {} } = {}) {
+// Opens the site without an account, holding the sample ledger. Nothing moves unless a test asks for it.
+async function openSample({ lang = 'en', viewport, large = false, storage = {}, motion = false, touch = false } = {}) {
   const { SAMPLE_DATE, sampleStorage, largeStorage } = require('./sample-data');
   const device = await openDevice({ handle: async () => ({ status: 500, body: {} }) }, {
-    viewport,
+    viewport, motion, touch,
     localStorage: { ...(large ? largeStorage : sampleStorage), 'accounting:appLanguage': JSON.stringify({ lang }), ...storage },
   });
   const page = await device.newTab();

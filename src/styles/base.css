@@ -21,6 +21,15 @@ body {
   font: 400 var(--text-md) / 1.5 var(--font);
   overflow-x: clip;
 }
+/* The page behind a dialog stays still. */
+html:has(.modal-overlay.open) {
+  overflow: hidden;
+}
+@media (min-width: 1000px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
 h1,
 h2,
 h3,
