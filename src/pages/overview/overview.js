@@ -13,6 +13,7 @@ import { renderIncomeExpenseBars, renderRangeChart, renderWeekChart } from './ch
 import { renderMomentum, renderNotableDays, renderRecentEntries, renderTopCategories } from './highlights.js';
 import { totalBalance, unlinkedBalance } from '../../domain/balances.js';
 import { renderDashboardBudgets } from './budgets-card.js';
+import { renderDailyQuote } from './daily-quote.js';
 
 export function renderOverview(){
   const now = new Date();
@@ -24,6 +25,7 @@ export function renderOverview(){
   if(ovDateEl) ovDateEl.textContent = now.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
   $('ov-net-usd').textContent = fmtUSD(s.netUSD);
   $('ov-net-lbp').textContent = fmtLBP(s.netLBP) + ' net this month';
+  renderDailyQuote(now);
   renderDashboardBudgets();
   renderOverviewActivities(y, m);
   renderConverter();

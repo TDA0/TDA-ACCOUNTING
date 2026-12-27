@@ -8,6 +8,7 @@
 | `pages.test.js` | Every page on phone, tablet and computer in three languages: opens, fits, labels, clean console |
 | `languages.test.js` | Nothing stays in English in Arabic, and languages never change saved data |
 | `greeting.test.js` | The Overview greeting suits the time and language, and shows the username as plain text |
+| `daily-quote.test.js` | One quote a day on Overview, the same all day, changing overnight, in three languages |
 | `charts.test.js` | Bar charts: a name under every group, bars to scale, no bar without money, even period buttons |
 | `files.test.js` | PDF report, Excel, CSV and full backup downloads |
 | `data-safety.test.js` | Saved records are never lost or mixed: failed load, change of user, two devices |

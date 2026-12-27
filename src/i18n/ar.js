@@ -1,5 +1,6 @@
 /* Arabic wording. Keys are the English text used in the pages; {} is a part
    that changes, such as a number. See translate.js. */
+import { quotes } from './quotes-ar.js';
 
 // Names the site starts with. The user can rename them, so they are also
 // looked up on their own when they appear inside a sentence.
@@ -176,8 +177,6 @@ export const phrases = {
   'Add an activity type': 'إضافة نوع نشاط',
   'Add bill': 'إضافة فاتورة',
   'Add budget': 'إضافة ميزانية',
-  'Add expense': 'إضافة مصروف',
-  'Add income': 'إضافة دخل',
   'Add recurring': 'إضافة متكررة',
   'Add recurring transaction': 'إضافة معاملة متكررة',
   'Add to calendar': 'إضافة إلى التقويم',
@@ -1736,4 +1735,6 @@ export const phrases = {
   'Pay ahead': 'ادفع مسبقًا',
   'Paid ahead for {}': 'مدفوعة مسبقًا عن {}',
   'Everything that can be paid ahead is already paid': 'كل ما يمكن دفعه مسبقًا مدفوع بالفعل',
+  'Quote of the day': 'اقتباس اليوم',
+  ...quotes,
 };
