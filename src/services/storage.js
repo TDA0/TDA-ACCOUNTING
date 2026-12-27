@@ -7,8 +7,8 @@ import { syncedDocs } from './records.js';
 import { scheduleSyncRender } from '../layout/refresh-pages.js';
 
 // ---------- storage adapter ----------
-// Priority: Supabase (when logged in) -> window.storage (Claude artifact
-// host) -> localStorage (plain hosted/downloaded file, no account).
+// Priority: Supabase (when logged in) -> window.storage (when the page
+// host offers it) -> localStorage (plain hosted/downloaded file, no account).
 // This keeps every save/load call in the rest of the app unchanged
 // regardless of where the data actually ends up.
 export const hasHostStorage = () => (typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function');

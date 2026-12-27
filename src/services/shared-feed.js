@@ -9,7 +9,7 @@ import { hasHostStorage } from './storage.js';
 // notification" flow, gated by isAdminUser + the server-side admin
 // check in adminCall — see openAdminNotifyModal / the notify-send
 // handler further down.
-//   • Claude artifact hosting: window.storage with shared:true.
+//   • A page host that offers storage: window.storage with shared:true.
 //   • Supabase configured: a public `notifications` table, written by
 //     the admin-actions Edge Function (extend send_notification there
 //     to insert a row — see ADMIN-SETUP.md) and simply read here.
