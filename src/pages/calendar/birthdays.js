@@ -1,4 +1,5 @@
 // The Birthdays card on the Calendar page, and how a birthday looks elsewhere in the calendar.
+import { setupDisclosure } from '../../components/disclosure.js';
 import { birthdaysOn, isMine, myBirthday, nextBirthday, saveBirthdays } from '../../domain/birthdays.js';
 import { icon } from '../../icons/icons.js';
 import { refreshGreeting } from '../../layout/greeting.js';
@@ -108,6 +109,7 @@ async function onSwitch(id, on){
 }
 
 export function setupBirthdays() {
+  setupDisclosure('birthday-toggle', 'birthday-card');
   $('birthday-card').addEventListener('click', (ev)=>{
     if(ev.target.closest('#birthday-add-mine')) openBirthdayWindow({ mine:true });
     const edit = ev.target.closest('.birthday-edit');

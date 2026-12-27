@@ -30,20 +30,6 @@
       <div class="actcal-grid" id="actcal-grid-wrap"></div>
     </div>
   </div>
-  <div class="card" id="birthday-card">
-    <div class="card-head">
-      <h2>Birthdays</h2>
-      <p>On the calendar every year, until you turn one off or delete it.</p>
-    </div>
-    <div class="entry-body">
-      <div id="my-birthday"></div>
-      <div id="birthday-list"></div>
-      <div class="btn-row">
-        <button class="btn primary" id="birthday-add" type="button"><svg data-icon="add"></svg>Add a birthday</button>
-        <button class="btn quiet" id="birthday-show-all" type="button" hidden></button>
-      </div>
-    </div>
-  </div>
   <div class="card">
     <div class="card-head">
       <h2>This month and year</h2>
@@ -68,6 +54,9 @@
     </button>
     <button aria-controls="holiday-card" aria-expanded="false" class="btn quiet disclosure" id="holiday-toggle" type="button">
       Public holidays
+    </button>
+    <button aria-controls="birthday-card" aria-expanded="false" class="btn quiet disclosure" id="birthday-toggle" type="button">
+      Birthdays
     </button>
   </div>
   <div class="card" id="acttype-card" style="display: none">
@@ -189,6 +178,20 @@
         <button class="btn quiet" id="holiday-clear-btn" type="button">Clear holidays</button>
       </div>
       <div class="status-line" id="holiday-clear-status" role="status"></div>
+    </div>
+  </div>
+  <div class="card" id="birthday-card" style="display: none">
+    <div class="card-head">
+      <h2>Birthdays</h2>
+      <p>On the calendar every year, until you turn one off or delete it.</p>
+    </div>
+    <div class="entry-body">
+      <div id="my-birthday"></div>
+      <div id="birthday-list"></div>
+      <div class="btn-row">
+        <button class="btn primary" id="birthday-add" type="button"><svg data-icon="add"></svg>Add a birthday</button>
+        <button class="btn quiet" id="birthday-show-all" type="button" hidden></button>
+      </div>
     </div>
   </div>
 </div>
