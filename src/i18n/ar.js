@@ -259,7 +259,7 @@ export const phrases = {
   'Clear selected days': 'مسح الأيام المحددة',
   'Close': 'إغلاق',
   'Close menu': 'إغلاق القائمة',
-  'Cloud sync isn\'t set up yet. Add your Supabase project URL and key in the code (see README.md), or continue without an account and your data will stay on this device.': 'المزامنة السحابية غير مُعدّة بعد. أضف رابط مشروع Supabase ومفتاحه (راجع README.md)، أو تابع بدون حساب وستبقى بياناتك على هذا الجهاز.',
+  'Cloud sync isn\'t set up yet. Set up your own database (see README.md), or continue without an account and your data will stay on this device.': 'المزامنة السحابية غير مُعدّة بعد. أنشئ قاعدة بياناتك الخاصة (راجع README.md)، أو تابع بدون حساب وستبقى بياناتك على هذا الجهاز.',
   'Color': 'اللون',
   'Combined': 'مجموع',
   'Confirm': 'تأكيد',

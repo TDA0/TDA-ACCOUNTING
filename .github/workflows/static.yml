@@ -35,10 +35,25 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Set up Pages
+        id: pages
+        uses: actions/configure-pages@v5
+      # The live site must never go out without its database. A copy of this
+      # repository has no such variables and publishes a site without accounts.
+      - name: Check the database settings
+        if: github.repository == 'TDA0/TDA-ACCOUNTING'
+        env:
+          URL: ${{ vars.SUPABASE_URL }}
+          KEY: ${{ vars.SUPABASE_KEY }}
+        run: |
+          [[ "$URL" =~ ^https://[a-z0-9]+\.supabase\.co$ ]] || { echo "::error::The repository variable SUPABASE_URL is missing or wrong. Nothing was published."; exit 1; }
+          [[ "$KEY" == sb_publishable_* ]] || { echo "::error::The repository variable SUPABASE_KEY must be the publishable key. Nothing was published."; exit 1; }
       - name: Build
         run: npm run build
-      - name: Set up Pages
-        uses: actions/configure-pages@v5
+        env:
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
+          VITE_SITE_HOST: ${{ steps.pages.outputs.host }}
       - name: Upload the built site
         uses: actions/upload-pages-artifact@v3
         with:

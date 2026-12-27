@@ -18,10 +18,11 @@
 | `failed-changes.test.js` | A change that could not be saved is taken back on the page, and the form keeps what was typed |
 | `everyday-use.test.js` | Recurring rules, a page left open overnight, damaged backups, receipts, bill counts |
 | `money-saving.test.js` | The same records reach the database correctly, also with a failed save |
+| `own-database.test.js` | A copy of the code or of the published site has no database, and still works on one device |
 | `security/` | Saved text never runs as code, and emails are not shared between users |
 
 Every request is answered inside the test process, so the live database is never contacted. `support/fake-supabase.js` is the
-database for most tests; the security tests have their own stand-in and use a second build in `dist-test/`.
+database for most tests; the security tests have their own stand-in and use a second build in `dist-test/`. Both test builds have a made-up database address.
 `support/sample-data.js` is a made-up ledger.
 
 To test another build: `SITE_DIR=/path/to/dist node --test tests/pages.test.js`.

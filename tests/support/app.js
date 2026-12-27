@@ -6,8 +6,8 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..', '..');
-// The built site, exactly as it is published. SITE_DIR points the tests at another build.
-const SITE = process.env.SITE_DIR || path.join(ROOT, 'dist');
+// Built like the published site, but with a made-up database address. SITE_DIR points the tests at another build.
+const SITE = process.env.SITE_DIR || path.join(ROOT, 'dist-check');
 const { siteFile } = require('./site-files');
 const ORIGIN = 'http://tda.test';
 const CORS = {

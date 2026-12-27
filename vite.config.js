@@ -25,12 +25,23 @@ function htmlParts() {
   };
 }
 
+// Test builds always use a made-up database, whatever this computer has set.
+const TEST_BUILDS = { check: 'dist-check', test: 'dist-test' };
+function useTestDatabase() {
+  process.env.VITE_SUPABASE_URL = 'https://tests.supabase.co';
+  process.env.VITE_SUPABASE_KEY = 'sb_publishable_tests';
+  process.env.VITE_SITE_HOST = 'tda.test';
+}
+
 // Relative paths, because GitHub Pages serves the site from a sub-folder.
-export default defineConfig(({ mode }) => ({
-  base: './',
-  plugins: [htmlParts()],
-  build: { target: 'es2022', outDir: mode === 'test' ? 'dist-test' : 'dist' },
-  resolve: {
-    alias: mode === 'test' ? { '@supabase/supabase-js': fromRoot('tests/support/supabase-stand-in.mjs') } : {},
-  },
-}));
+export default defineConfig(({ mode }) => {
+  if (TEST_BUILDS[mode]) useTestDatabase();
+  return {
+    base: './',
+    plugins: [htmlParts()],
+    build: { target: 'es2022', outDir: TEST_BUILDS[mode] || 'dist' },
+    resolve: {
+      alias: mode === 'test' ? { '@supabase/supabase-js': fromRoot('tests/support/supabase-stand-in.mjs') } : {},
+    },
+  };
+});

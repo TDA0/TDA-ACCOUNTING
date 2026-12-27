@@ -259,7 +259,7 @@ export const phrases = {
   'Clear selected days': 'Vider les jours sélectionnés',
   'Close': 'Fermer',
   'Close menu': 'Fermer le menu',
-  'Cloud sync isn\'t set up yet. Add your Supabase project URL and key in the code (see README.md), or continue without an account and your data will stay on this device.': 'La synchronisation cloud n’est pas configurée. Ajoutez l’URL et la clé de votre projet Supabase (voir README.md), ou continuez sans compte : vos données resteront sur cet appareil.',
+  'Cloud sync isn\'t set up yet. Set up your own database (see README.md), or continue without an account and your data will stay on this device.': 'La synchronisation cloud n’est pas configurée. Créez votre propre base de données (voir README.md), ou continuez sans compte : vos données resteront sur cet appareil.',
   'Color': 'Couleur',
   'Combined': 'Cumulé',
   'Confirm': 'Confirmer',

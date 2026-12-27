@@ -12,7 +12,7 @@ const path = require('node:path');
 const { siteFile } = require('./support/site-files');
 const { chromium } = require('playwright');
 
-const SITE = process.env.SITE_DIR || path.resolve(__dirname, '..', 'dist');
+const SITE = process.env.SITE_DIR || path.resolve(__dirname, '..', 'dist-check');
 const ORIGIN = 'http://money-tests.local/';
 
 let browser;

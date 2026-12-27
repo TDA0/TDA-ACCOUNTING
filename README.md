@@ -45,7 +45,7 @@ npm ci
 npm run dev
 ```
 
-`npm run dev` talks to the live database unless you set your own project: copy `.env.example` to `.env.local`.
+A copy of this code has no database. It works right away on one device, without accounts. For accounts and sync between devices, [set up your own database](docs/OWN-DATABASE.md).
 
 **Changing the code?** Read the [development guide](docs/DEVELOPMENT.md) first. It covers the commands, folders, rules to keep, translations, database and publishing.
 
