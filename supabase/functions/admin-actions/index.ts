@@ -20,8 +20,7 @@
 // banned person reads their own ban through the my_ban_info() database
 // function instead.
 
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 
 // ---- Permanent admins ----
 // Set the ADMIN_EMAILS secret (Edge Functions > Secrets) to one or more
@@ -41,14 +40,26 @@ const ALLOWED_REDIRECT_HOSTS = [
 // -----------------------------------------------------------------------
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+// The project's secret key. Supabase retires the older service-role key in
+// early 2027; it is only used where the new keys do not exist yet.
+function secretKey(): string {
+  try {
+    const key = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default;
+    if (key) return key;
+  } catch (_e) { /* fall back below */ }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+}
 
 // Admin client — full access, used only after the admin check below passes.
-const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+const admin = createClient(SUPABASE_URL, secretKey(), { auth: { persistSession: false, autoRefreshToken: false } });
 
+// Only our own site may read the answers in a browser.
 const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": `https://${ALLOWED_REDIRECT_HOSTS[0]}`,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
 };
 
 function json(body: unknown, status = 200) {
@@ -82,9 +93,31 @@ function pickRedirect(redirectTo: unknown): string | null {
   return null;
 }
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MIN_PASSWORD = 8;
 
+// Says what is wrong with a request's values, or null when they are fine.
+function badInput(action: string, p: Record<string, unknown>): string | null {
+  if (p.userId != null && (typeof p.userId !== "string" || !UUID.test(p.userId))) return "That is not a user id.";
+  if (action === "ban_user" && p.durationHours != null && !(Number(p.durationHours) > 0 && Number(p.durationHours) <= 876000)) return "Choose how long the ban lasts.";
+  if (p.reason != null && String(p.reason).length > 1000) return "The reason is too long.";
+  if (action === "send_notification" || action === "edit_notification") {
+    if (p.subject != null && String(p.subject).length > 300) return "The subject is too long.";
+    if (p.body != null && String(p.body).length > 20000) return "The message is too long.";
+    if (p.targets != null && !(Array.isArray(p.targets) && p.targets.length > 0 && p.targets.length <= 10000 && p.targets.every((t) => typeof t === "string" && t.length <= 320))) return "Choose who receives it.";
+  }
+  return null;
+}
+
+// Actions on another admin's account. Only a permanent admin may do these, and
+// nobody may do them to a permanent admin.
+const GUARDED = new Set(["ban_user", "unban_user", "admin_set_password", "sign_out_user", "wipe_user_data", "save_user_entries", "set_admin"]);
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
+  if (req.method !== "POST") return json({ error: "Not found." }, 405);
+
+  let isAdmin = false;
   try {
     const { action, ...payload } = await req.json();
 
@@ -98,7 +131,10 @@ serve(async (req) => {
     if (callerErr || !callerData?.user) return json({ error: "Invalid session." }, 401);
     const caller = callerData.user;
     const adminSet = await loadAdminSet();
-    const isAdmin = !!caller.email && adminSet.has(caller.email.toLowerCase());
+    // An address counts only once its owner has confirmed it.
+    const callerEmail = caller.email_confirmed_at ? (caller.email || "").toLowerCase() : "";
+    isAdmin = !!callerEmail && adminSet.has(callerEmail);
+    const isPermanent = isAdmin && BOOTSTRAP_ADMINS.includes(callerEmail);
 
     // whoami is safe to answer for anyone — it just says yes/no, and is
     // what the client uses to decide whether to show the Admin tab at all.
@@ -107,6 +143,20 @@ serve(async (req) => {
     }
 
     if (!isAdmin) return json({ error: "You don't have admin access." }, 403);
+
+    const problem = badInput(String(action), payload);
+    if (problem) return json({ error: problem }, 400);
+
+    if (GUARDED.has(action) && payload.userId && payload.userId !== caller.id) {
+      const { data: target, error: targetErr } = await admin.auth.admin.getUserById(payload.userId as string);
+      if (targetErr || !target?.user) return json({ error: "Couldn't find that user." }, 404);
+      const targetEmail = (target.user.email || "").toLowerCase();
+      if (BOOTSTRAP_ADMINS.includes(targetEmail)) return json({ error: "A permanent admin's account can't be changed here." }, 403);
+      if ((action === "set_admin" || adminSet.has(targetEmail)) && !isPermanent) {
+        return json({ error: "Only a permanent admin can change another admin." }, 403);
+      }
+    }
+    if (action === "ban_user" && payload.userId === caller.id) return json({ error: "You can't ban your own account." }, 400);
 
     switch (action) {
       case "list_users": {
@@ -182,9 +232,10 @@ serve(async (req) => {
       case "admin_set_password": {
         const { userId, password } = payload;
         if (!userId || !password) return json({ error: "Missing userId or password." }, 400);
-        if (String(password).length < 6) return json({ error: "Password must be at least 6 characters." }, 400);
+        if (String(password).length < MIN_PASSWORD) return json({ error: `Password must be at least ${MIN_PASSWORD} characters.` }, 400);
         const { error } = await admin.auth.admin.updateUserById(userId, { password: String(password) });
         if (error) throw error;
+        console.log(`[admin-actions] ${caller.email} set a new password for ${userId}`);
         return json({ ok: true });
       }
 
@@ -392,6 +443,8 @@ serve(async (req) => {
         return json({ error: "Unknown action." }, 400);
     }
   } catch (e) {
-    return json({ error: e?.message || String(e) }, 500);
+    console.error("[admin-actions]", e);
+    // Details of a failure are for admins only.
+    return json({ error: isAdmin ? e?.message || String(e) : "Something went wrong." }, 500);
   }
 });

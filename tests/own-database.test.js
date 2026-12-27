@@ -65,3 +65,45 @@ test('the published site uses its database on its own address only', async () =>
   assert.deepEqual(await open(site, 'http://saved-copy.test'), { noteShown: true, database: [] });
   assert.deepEqual(await open(site, 'http://localhost:4173'), { noteShown: true, database: [] });
 });
+
+test('the published page only runs its own code and only contacts known services', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'dist-check', 'index.html'), 'utf8');
+  const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] || '';
+  const rule = (name) => policy.split('; ').find((r) => r.startsWith(name + ' ')) || '';
+  assert.match(rule('script-src'), /^script-src 'self' 'sha256-/);
+  assert.doesNotMatch(rule('script-src'), /unsafe|https:|\*/);
+  assert.match(rule('connect-src'), /https:\/\/tests\.supabase\.co wss:\/\/tests\.supabase\.co/);
+
+  // Every service named in the code is allowed. These are only read through a relay.
+  const relayed = ['www.thefuelprice.com', 'www.iptgroup.com.lb', 'www.globalpetrolprices.com'];
+  const missing = new Set();
+  for (const file of fs.readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter((f) => f.endsWith('.js'))) {
+    const code = fs.readFileSync(path.join(ROOT, 'src', file), 'utf8');
+    for (const [, host] of code.matchAll(/https:\/\/([a-z0-9.-]+)/g)) {
+      if (!relayed.includes(host) && !rule('connect-src').includes('https://' + host)) missing.add(host);
+    }
+  }
+  assert.deepEqual([...missing], []);
+});
+
+test('another site cannot show this one inside itself, and smuggled-in code is blocked', async () => {
+  const browser = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND'] });
+  try {
+    const page = await browser.newPage();
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      if (url.host === 'tda.test') return route.fulfill(siteFile(path.join(ROOT, 'dist-check'), url.pathname));
+      if (url.host === 'other.test') return route.fulfill({ contentType: 'text/html', body: '<iframe src="http://tda.test/"></iframe>' });
+      return route.abort();
+    });
+    await page.goto('http://other.test/');
+    const frame = page.frames().find((f) => f.url().startsWith('http://tda.test'));
+    await frame.waitForLoadState();
+    assert.equal(await frame.evaluate(() => getComputedStyle(document.documentElement).display), 'none');
+
+    await page.goto('http://tda.test/');
+    await page.evaluate(() => { const el = document.createElement('div'); el.innerHTML = '<img src="x" onerror="window.ran = true">'; document.body.append(el); });
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => window.ran), undefined);
+  } finally { await browser.close(); }
+});

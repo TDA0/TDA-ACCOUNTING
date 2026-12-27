@@ -49,6 +49,7 @@ function installFakeSupabase({ user, kv, notifications, admin, users, userEntrie
   window.__presence = presence;
   const client = {
     from: query,
+    realtime: { setAuth: async () => {} },
     rpc: async (name) => { window.__rpcs.push(name); return { data: { my_notifications: notifications, my_ban_info: banInfo }[name] ?? null, error: null }; },
     functions: {
       invoke: async (_name, { body }) => {
@@ -63,9 +64,14 @@ function installFakeSupabase({ user, kv, notifications, admin, users, userEntrie
       onAuthStateChange(){},
       getSession: async () => ({ data: { session: { user, access_token: 'a', refresh_token: 'r' } } }),
       getUser: async () => (window.__banned ? { data: { user: null }, error: { message: 'User is banned' } } : { data: { user }, error: null }),
+      updateUser: async (change) => {
+        window.__passwordChange = change;
+        return { error: change.current_password === 'my old password' ? null : { code: 'current_password_mismatch', message: 'refused' } };
+      },
       signOut: async () => ({ error: null })
     },
     channel(_name, options){
+      window.__channel = options.config;
       const listeners = [];
       const channel = {
         on(_type, _filter, fn){ listeners.push(fn); return channel; },

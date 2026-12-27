@@ -1,4 +1,5 @@
 import { state } from '../../state.js';
+import { MIN_PASSWORD_LENGTH } from '../../config.js';
 import { $ } from '../../utils/format.js';
 import { toast } from '../../components/toast.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
@@ -22,8 +23,8 @@ export function setupSetPassword() {
   $('admin-setpw-submit').addEventListener('click', async ()=>{
     const pw = $('admin-setpw-value').value;
     $('admin-setpw-error').style.display = 'none';
-    if(pw.length < 6){
-      $('admin-setpw-error').textContent = 'Password must be at least 6 characters.';
+    if(pw.length < MIN_PASSWORD_LENGTH){
+      $('admin-setpw-error').textContent = 'Password must be at least 8 characters.';
       $('admin-setpw-error').style.display = 'block';
       return;
     }

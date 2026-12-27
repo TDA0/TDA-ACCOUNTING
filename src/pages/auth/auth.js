@@ -1,5 +1,5 @@
 import { state } from '../../state.js';
-import { isSupabaseConfigured, supabaseClient } from '../../config.js';
+import { MIN_PASSWORD_LENGTH, isSupabaseConfigured, supabaseClient } from '../../config.js';
 import { $ } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
@@ -42,7 +42,11 @@ function showBanNoticeIfApplicable(rawMessage){
 }
 
 // ---------- change / set new password ----------
+let recovering = false; // opened from a reset link: the old password is unknown
 export function openChangePasswordModal(isRecovery){
+  recovering = isRecovery;
+  $('change-password-current-field').hidden = isRecovery;
+  $('change-password-current').value = '';
   $('change-password-error').style.display = 'none';
   $('change-password-new').value = '';
   $('change-password-confirm').value = '';
@@ -74,8 +78,9 @@ export function setupAuth() {
       showAuthError('Enter an email and password.');
       return;
     }
-    if(password.length < 6){
-      showAuthError('Password must be at least 6 characters.');
+    // Accounts made before the longer minimum keep signing in as they are.
+    if(authTab !== 'login' && password.length < MIN_PASSWORD_LENGTH){
+      showAuthError('Password must be at least 8 characters.');
       return;
     }
 
@@ -109,7 +114,7 @@ export function setupAuth() {
   });
 
   // Enter in a field does what the button below it does.
-  for(const [button, ...fields] of [['auth-submit', 'auth-email', 'auth-password'], ['forgot-send', 'forgot-email'], ['change-password-submit', 'change-password-new', 'change-password-confirm']]){
+  for(const [button, ...fields] of [['auth-submit', 'auth-email', 'auth-password'], ['forgot-send', 'forgot-email'], ['change-password-submit', 'change-password-current', 'change-password-new', 'change-password-confirm']]){
     fields.forEach(id => $(id).addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter'){ ev.preventDefault(); $(button).click(); } }));
   }
 
@@ -167,12 +172,18 @@ export function setupAuth() {
   $('change-password-cancel').addEventListener('click', ()=> closeModal('modal-change-password'));
 
   $('change-password-submit').addEventListener('click', async ()=>{
+    const current = $('change-password-current').value;
     const pw1 = $('change-password-new').value;
     const pw2 = $('change-password-confirm').value;
     $('change-password-error').style.display = 'none';
 
-    if(pw1.length < 6){
-      $('change-password-error').textContent = 'Password must be at least 6 characters.';
+    if(!recovering && !current){
+      $('change-password-error').textContent = 'Enter your current password.';
+      $('change-password-error').style.display = 'block';
+      return;
+    }
+    if(pw1.length < MIN_PASSWORD_LENGTH){
+      $('change-password-error').textContent = 'Password must be at least 8 characters.';
       $('change-password-error').style.display = 'block';
       return;
     }
@@ -187,12 +198,12 @@ export function setupAuth() {
     btn.disabled = true;
     btn.textContent = 'Updating…';
     try{
-      const { error } = await supabaseClient.auth.updateUser({ password: pw1 });
+      const { error } = await supabaseClient.auth.updateUser(recovering ? { password: pw1 } : { password: pw1, current_password: current });
       if(error) throw error;
       closeModal('modal-change-password');
       toast('Password updated');
     } catch(e){
-      $('change-password-error').textContent = e.message || 'Something went wrong. Try again.';
+      $('change-password-error').textContent = e.code === 'current_password_mismatch' ? 'That is not your current password.' : e.message || 'Something went wrong. Try again.';
       $('change-password-error').style.display = 'block';
     }
     btn.disabled = false;
