@@ -8,7 +8,7 @@ export function toast(msg, isErr){
   el.classList.toggle('err', !!isErr);
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=> el.classList.remove('show'), 2200);
+  toastTimer = setTimeout(()=> el.classList.remove('show'), Math.max(2200, msg.length * 65));
   // "Enter an amount" is not a failed save: only an error during a save is.
   if(isErr && !$('save-dot').classList.contains('busy')) return;
   $('save-indicator').textContent = isErr ? 'Save failed — check connection' : 'All changes saved';

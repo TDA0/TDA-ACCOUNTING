@@ -11,7 +11,7 @@ import { renderLinkCard, setupLinkEntries } from './link-entries.js';
 import { populateAccountsSelect } from '../entry/entry-form.js';
 import { renderFooterStats } from '../../layout/footer.js';
 import { computeAccountBalance } from '../../domain/balances.js';
-import { populateRecAccountSelect } from '../recurring/recurring-form.js';
+import { addWaitingPayments, populateRecAccountSelect } from '../recurring/recurring-form.js';
 
 // ---------- account manager ----------
 // id of the account row currently showing its Edit/Delete/✖ actions —
@@ -124,6 +124,7 @@ async function updateAccount(id, updates){
   const ok = await saveAccounts('Account updated');
   expandedAcct = null;
   if(ok){
+    await addWaitingPayments();
     renderAccountList();
     renderFooterStats();
     populateAccountsSelect($('f-account') ? $('f-account').value : null);

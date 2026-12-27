@@ -1,4 +1,5 @@
 // The form that adds or edits a bill.
+import { showChosenBalance, watchChosenBalance } from '../../components/account-balance.js';
 import { toast } from '../../components/toast.js';
 import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { renderBills } from './bills.js';
@@ -28,6 +29,7 @@ export function populateBillAccountSelect(selectedId){
   sel.innerHTML = '<option value="">Choose when paying</option>' +
     list.map(a=>`<option value="${escapeHtml(a.id)}" data-saved>${escapeHtml(a.name)} (${escapeHtml(a.currency)})</option>`).join('');
   sel.value = list.some(a=>a.id===selectedId) ? selectedId : '';
+  showChosenBalance('bill-account');
 }
 
 // Shows/hides the due-day and due-month fields to match the selected
@@ -85,6 +87,7 @@ export function loadBillIntoForm(id){
 }
 
 export function setupBillForm() {
+  watchChosenBalance('bill-account');
   if($('bill-frequency')) $('bill-frequency').addEventListener('change', updateBillFormFieldsVisibility);
   if($('bill-currency')) $('bill-currency').addEventListener('change', ()=> populateBillAccountSelect($('bill-account').value));
   if($('btn-bill-cancel-edit')) $('btn-bill-cancel-edit').addEventListener('click', resetBillForm);

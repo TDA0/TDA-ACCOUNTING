@@ -17,6 +17,7 @@
 | `money-figures.test.js` | Balances, each account on reports as it was then, opening balances, exchange rates, bill payments, recurring rules |
 | `account-linking.test.js` | Linking entries to accounts: preview, undo, failed save, two devices, and the account a new entry gets |
 | `starting-accounts.test.js` | Everyone has a USD and an LBP cash account, once, and no form records money without an account |
+| `enough-money.test.js` | An account never pays more than it holds: every form, bills, recurring payments that wait, correcting old entries, credit cards |
 | `quick-add.test.js` | Quick Add: salary, transfers and exchanges are saved like in the full form, and every type fits a phone |
 | `search-totals.test.js` | Totals of a search on Entries: by month, by year and overall, both currencies, transfers apart, every match counted |
 | `bills.test.js` | Paying a bill in USD, LBP or both, paying ahead, undoing it, a failed save, and bills that start on a chosen date |

@@ -1,10 +1,13 @@
 // The transfer and currency exchange part of the entry form.
+import { showChosenBalance, watchChosenBalance } from '../../components/account-balance.js';
 import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { toast } from '../../components/toast.js';
 import { resetForm } from './entry-form.js';
 import { addRecord, editedIndex } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
 import { ENTRIES_KEY, state } from '../../state.js';
+import { notEnoughMoney } from '../../domain/enough-money.js';
+import { addWaitingPayments } from '../recurring/recurring-form.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
 import { exchangeRateText, transferFields } from '../../domain/transfer.js';
 import { rawAmountNumber } from '../../utils/amount-input.js';
@@ -34,6 +37,7 @@ function populateToAccountSelect(selectedId){
   });
   sel.value = (selectedId && state.accounts.some(a=>a.id===selectedId)) ? selectedId : '';
   applyToAccountCurrencyLock();
+  showChosenBalance('f-to-account');
 }
 
 // Mirrors applyAccountCurrencyLock, but for the "To" side of a transfer.
@@ -134,17 +138,20 @@ export async function saveTransfer(){
   const payload = { date: $('f-date').value || todayISO(), ...fields, note: $('f-note').value.trim(), receipt: state.currentReceipt };
 
   const idx = editedIndex(state.entries, state.editingId);
+  const short = notEnoughMoney(fields, idx === -1 ? [] : [state.entries[idx]]);
+  if(short){ toast(short, true); return; }
   if(idx !== -1){
     state.entries[idx] = {...state.entries[idx], ...payload};
     const ok = await saveEntries('Transfer updated');
-    if(ok) resetForm(true);
+    if(ok){ resetForm(true); await addWaitingPayments(); }
   } else {
     const ok = await addRecord('entry', ENTRIES_KEY, v => v, payload, ()=> saveEntries('Transfer saved'));
-    if(ok) resetForm(false);
+    if(ok){ resetForm(false); await addWaitingPayments(); }
   }
 }
 
 export function setupTransferFields() {
+  watchChosenBalance('f-to-account');
   if($('f-account')) $('f-account').addEventListener('change', ()=>{ if(state.currentType === 'transfer') updateTransferAmountFields(); });
   if($('f-to-account')) $('f-to-account').addEventListener('change', ()=>{ autoAccount = false; applyToAccountCurrencyLock(); if(state.currentType === 'transfer') updateTransferAmountFields(); });
   if($('f-currency')) $('f-currency').addEventListener('change', ()=>{ if(state.currentType === 'transfer') applyTransferUI(); });

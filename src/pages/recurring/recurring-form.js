@@ -1,4 +1,5 @@
 // The form that adds or edits a recurring transaction.
+import { showChosenBalance, watchChosenBalance } from '../../components/account-balance.js';
 import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { toast } from '../../components/toast.js';
 import { jumpToForm, showPage } from '../../layout/navigation.js';
@@ -8,7 +9,7 @@ import { renderRecurringList } from './recurring.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
 import { addRecord, editedIndex, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveRecurring } from '../../services/records.js';
-import { firstOccurrence, processRecurringTransactions } from '../../services/run-recurring.js';
+import { firstOccurrence, processRecurringTransactions, recurringWaitsFor } from '../../services/run-recurring.js';
 import { RECURRING_KEY, state } from '../../state.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
@@ -47,6 +48,7 @@ export function populateRecAccountSelect(selectedId){
     sel.appendChild(opt);
   });
   sel.value = (selectedId && list.some(a=>a.id===selectedId)) ? selectedId : defaultAccountId($('rec-currency').value);
+  showChosenBalance('rec-account');
 }
 
 export function startRecurringEdit(rule){
@@ -77,6 +79,11 @@ export async function addDueEntries(){
   renderOverview();
 }
 
+// After money came in: a payment that was waiting for it can go through now.
+export async function addWaitingPayments(){
+  if(state.recurring.some(rule => rule.active && rule.nextDate <= todayISO() && !recurringWaitsFor(rule))) await addDueEntries();
+}
+
 export function resetRecurringForm(){
   forgetUnsaved('recurring');
   state.editingRecurringId = null;
@@ -94,6 +101,7 @@ export function resetRecurringForm(){
 }
 
 export function setupRecurringForm() {
+  watchChosenBalance('rec-account');
   document.querySelectorAll('#rec-type-toggle button').forEach(btn=>{
     btn.addEventListener('click', ()=> setRecType(btn.dataset.rtype));
   });

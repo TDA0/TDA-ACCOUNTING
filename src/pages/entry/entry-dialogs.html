@@ -21,6 +21,7 @@
     <div class="qa-chip-grid" data-qa-for="expense income" id="qa-category-grid"></div>
     <p class="qa-section-label"><b id="qa-account-label">Account</b></p>
     <div aria-labelledby="qa-account-label" class="qa-acct-row" id="qa-account-row" role="group"></div>
+    <p class="hint account-balance" id="qa-account-row-balance" role="status"></p>
     <p class="qa-section-label" data-qa-for="transfer">You receive</p>
     <div class="qa-amount-row" data-qa-for="transfer">
       <select aria-label="To currency" id="qa-to-currency">
@@ -32,6 +33,7 @@
     <p class="hint" data-qa-for="transfer" id="qa-rate" role="status"></p>
     <p class="qa-section-label" data-qa-for="transfer"><b id="qa-to-account-label">To account</b></p>
     <div aria-labelledby="qa-to-account-label" class="qa-acct-row" data-qa-for="transfer" id="qa-to-account-row" role="group"></div>
+    <p class="hint account-balance" data-qa-for="transfer" id="qa-to-account-row-balance" role="status"></p>
     <button class="qa-note-toggle" id="qa-note-toggle" type="button">+ Add a note</button>
     <div class="field" id="qa-note-wrap" style="display: none">
       <input aria-label="Note" id="qa-note" placeholder="e.g. groceries at Spinneys" type="text" />

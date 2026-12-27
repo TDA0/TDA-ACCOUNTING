@@ -6,7 +6,7 @@ import { escapeHtml } from '../../utils/amount-input.js';
 import { saveRecurring } from '../../services/records.js';
 import { renderReminders } from '../overview/reminders.js';
 import { addDueEntries, resetRecurringForm, startRecurringEdit } from './recurring-form.js';
-import { firstOccurrence, recurringAccountId } from '../../services/run-recurring.js';
+import { firstOccurrence, recurringAccountId, recurringWaitsFor } from '../../services/run-recurring.js';
 
 // ---------- recurring transactions ----------
 
@@ -43,7 +43,8 @@ export function renderRecurringList(){
           <span class="dot">·</span>
           <span>${FREQ_LABEL[r.frequency] || escapeHtml(r.frequency)}</span>
           ${acct ? `<span class="dot">·</span><span data-saved>${escapeHtml(acct)}</span>` : ''}
-          ${!acct ? `<span class="rec-mismatch">Waiting for an account. Edit to choose one, then what is due is added.</span>` : ''}
+          ${!acct ? `<span class="rec-mismatch">Waiting for an account. Edit to choose one, then what is due is added.</span>`
+    : recurringWaitsFor(r) === 'money' ? `<span class="rec-mismatch">Waiting until there is enough money in the account.</span>` : ''}
           <span class="dot">·</span>
           <span class="next">${r.active ? 'Next ' + escapeHtml(r.nextDate) : 'Paused'}${r.endDate ? ' · Ends ' + escapeHtml(r.endDate) : ''}</span>
         </div>

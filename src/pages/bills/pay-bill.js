@@ -1,4 +1,5 @@
 // The window that marks a bill paid: in USD, in LBP, or part in each.
+import { showChosenBalance, watchChosenBalance } from '../../components/account-balance.js';
 import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { toast } from '../../components/toast.js';
@@ -64,6 +65,7 @@ function fillAccounts(currency){
   $(ACCOUNT[currency]).innerHTML = CHOOSE_ACCOUNT
     + list.map(a => `<option value="${escapeHtml(a.id)}" data-saved>${escapeHtml(a.name)}</option>`).join('');
   $(ACCOUNT[currency]).value = list.some(a => a.id === bill.accountId) ? bill.accountId : defaultAccountId(currency);
+  showChosenBalance(ACCOUNT[currency]);
 }
 
 // The due date, or today when paying before it: the money has left by then.
@@ -85,6 +87,7 @@ export function openPayBill(b){
 }
 
 export function setupPayBill() {
+  Object.values(ACCOUNT).forEach(watchChosenBalance);
   document.querySelectorAll('#pay-bill-currencies button').forEach(b => {
     b.addEventListener('click', ()=> choose(b.dataset.pay.split(' ')));
   });

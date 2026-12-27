@@ -9,7 +9,9 @@ const { sampleStorage } = require('./support/sample-data');
 
 after(shutdown);
 const stored = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem('accounting:' + k)), key);
-const rule = (over) => ({ 'accounting:recurring': JSON.stringify([{ ...JSON.parse(sampleStorage['accounting:recurring'])[0], ...over }]) });
+const seeded = JSON.parse(sampleStorage['accounting:accounts']);
+const funded = JSON.stringify({ ...seeded, list: seeded.list.map((a) => ({ ...a, startingBalance: 5000 })) });
+const rule = (over) => ({ 'accounting:accounts': funded, 'accounting:recurring': JSON.stringify([{ ...JSON.parse(sampleStorage['accounting:recurring'])[0], ...over }]) });
 const inRule = (page, button) => page.evaluate((b) => {
   document.querySelector('.rec-item .rec-open')?.click();
   document.querySelector('.rec-item ' + b).click();

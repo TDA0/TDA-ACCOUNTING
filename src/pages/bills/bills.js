@@ -1,3 +1,4 @@
+import { notEnoughMoney } from '../../domain/enough-money.js';
 import { foldAway } from '../../components/motion.js';
 import { askConfirm } from '../../components/confirm.js';
 import { icon } from '../../icons/icons.js';
@@ -141,6 +142,9 @@ export async function payBill(id, payment){
   const b = state.bills.find(x=>x.id===id);
   if(!b){ toast('This bill was deleted on another device', true); return true; }
   if(b.paidPeriods && b.paidPeriods[payment.period]){ toast('This bill is already paid'); return true; }
+  const replaced = state.entries.filter(e => e.billId === id && e.billPeriod === payment.period);
+  const problem = payment.parts.map(part => notEnoughMoney({ ...part, type: 'expense' }, replaced)).find(Boolean);
+  if(problem){ toast(problem, true); return false; }
   return onceAtATime(id, ()=> changeBillPaid(id, payment.period, payment));
 }
 async function changeBillPaid(id, key, payment){
