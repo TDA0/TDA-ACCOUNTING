@@ -1,4 +1,4 @@
-import { scrollStyle } from '../../components/motion.js';
+import { setupDisclosure } from '../../components/disclosure.js';
 import { askConfirm } from '../../components/confirm.js';
 import { toast } from '../../components/toast.js';
 import { activityTypeById, saveActivityTypes } from '../../domain/activities.js';
@@ -110,14 +110,7 @@ export function renderActivityTypeManager(){
 }
 
 export function setupActivityTypes() {
-  // Activity Types manager is tucked away behind a button — tap to show/hide.
-  $('acttype-toggle').addEventListener('click', ()=>{
-    const card = $('acttype-card');
-    const show = card.style.display === 'none';
-    card.style.display = show ? '' : 'none';
-    $('acttype-toggle').setAttribute('aria-expanded', show ? 'true' : 'false');
-    if(show) card.scrollIntoView({behavior:scrollStyle(), block:'nearest'});
-  });
+  setupDisclosure('acttype-toggle', 'acttype-card');
   onPress('acttype-add', async ()=>{
     const name = $('acttype-name').value.trim();
     const icon = $('acttype-icon').value.trim() || '⭐';

@@ -67,6 +67,8 @@ for (const [name, width, lang, text] of [
       if (tab === 'budgets') { await clickIn(page, '#budget-cat-list .budget-item:last-child .budget-toggle'); await check('budgets, editing'); }
       if (tab === 'stats') { await clickIn(page, '#cal-curr-toggle [data-c="LBP"]'); await check('stats, LBP'); }
       if (tab === 'tracker') {
+        await clickIn(page, '#birthday-toggle');
+        await check('calendar, birthdays');
         await clickIn(page, '#actcal-bulk-toggle');
         await check('calendar, choosing days');
         await clickIn(page, '#actcal-bulk-toggle');

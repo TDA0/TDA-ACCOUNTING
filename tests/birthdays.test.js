@@ -59,6 +59,18 @@ test('a birthday added once is on the calendar every year, and gone when turned 
   await device.close();
 });
 
+test('the section opens and closes with its button, next to the other two', async () => {
+  const { device, page } = await openSample();
+  await openTab(page, 'tracker');
+  assert.equal(await visible(page, 'birthday-card'), false);
+  await page.click('#birthday-toggle');
+  assert.equal(await visible(page, 'birthday-add'), true);
+  assert.equal(await page.getAttribute('#birthday-toggle', 'aria-expanded'), 'true');
+  await page.click('#birthday-toggle');
+  assert.equal(await visible(page, 'birthday-card'), false);
+  await device.close();
+});
+
 test('from a day of the calendar, and the marks of that day are left alone', async () => {
   const { device, page } = await openSample({ storage: birthdays([]) });
   await openTab(page, 'tracker');

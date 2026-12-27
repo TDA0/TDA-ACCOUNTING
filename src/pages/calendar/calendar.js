@@ -1,4 +1,4 @@
-import { scrollStyle } from '../../components/motion.js';
+import { setupDisclosure } from '../../components/disclosure.js';
 import { icon } from '../../icons/icons.js';
 import { MONTH_NAMES, state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
@@ -132,14 +132,7 @@ export function renderActivityStats(){
 
 export function setupCalendar() {
   $('actcal-bulk-toggle').addEventListener('click', ()=> setBulkSelectMode(!bulkSelectMode));
-  // Public Holidays card is tucked away behind a button — tap to show/hide.
-  $('holiday-toggle').addEventListener('click', ()=>{
-    const card = $('holiday-card');
-    const show = card.style.display === 'none';
-    card.style.display = show ? '' : 'none';
-    $('holiday-toggle').setAttribute('aria-expanded', show ? 'true' : 'false');
-    if(show) card.scrollIntoView({behavior:scrollStyle(), block:'nearest'});
-  });
+  setupDisclosure('holiday-toggle', 'holiday-card');
   $('actcal-bulk-cancel').addEventListener('click', ()=> setBulkSelectMode(false));
   $('actcal-bulk-clear').addEventListener('click', ()=>{
     bulkSelectedDates.clear();
