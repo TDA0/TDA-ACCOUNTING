@@ -9,7 +9,8 @@ const layoutProblems = require('./support/layout-check');
 const ALICE = 'alice@example.test';
 const profile = { username: 'Alice', avatar: 'data:,', notifyOptIn: false, jobTitle: '', jobTitleHistory: [] };
 const account = (id, type, currency, over = {}) => ({ id, name: id, type, currency, startingBalance: 0, ...over });
-const TWO_USD = [account('wallet', 'cash', 'USD'), account('bank', 'bank', 'USD', { startingBalance: 45 }), account('lira', 'cash', 'LBP')];
+// No cash account in USD, so there is nothing to start with.
+const TWO_USD = [account('wallet', 'other', 'USD'), account('bank', 'bank', 'USD', { startingBalance: 45 }), account('lira', 'cash', 'LBP')];
 
 let server, alice, devices;
 beforeEach(() => { server = new FakeSupabase(); alice = server.addUser(ALICE); devices = []; });
@@ -109,6 +110,65 @@ test('no form records money until an account is chosen', async () => {
   await clickIn(page, '#btn-pay-bill');
   await until(() => value('entries').length === 1, 'the payment');
   assert.equal(value('entries')[0].accountId, 'bank');
+});
+
+// Several accounts in each currency, as someone with a wallet app has them.
+const MANY = [account('whish', 'cash', 'USD', { startingBalance: 100 }), { ...account('cash', 'cash', 'USD', { startingBalance: 100 }), name: 'Cash' },
+  account('whish-l', 'cash', 'LBP', { startingBalance: 9e6 }), { ...account('cash-l', 'cash', 'LBP', { startingBalance: 9e6 }), name: 'Cash' }];
+const openMany = (data) => open({ accounts: { list: MANY, legacyMigrated: true, startingCashAdded: true }, ...data });
+const values = (page, ...ids) => page.evaluate((list) => list.map((id) => document.getElementById(id).value), ids);
+const SIDES = ['f-currency', 'f-account', 'f-to-currency', 'f-to-account'];
+
+test('the full form starts with Cash USD, and a transfer with Cash USD to Cash LBP', async () => {
+  const page = await openMany();
+  assert.deepEqual(await values(page, 'f-currency', 'f-account', 'rec-account'), ['USD', 'cash', 'cash']);
+  await page.selectOption('#f-currency', 'LBP');
+  assert.equal(await page.inputValue('#f-account'), 'cash-l');
+  await page.selectOption('#f-currency', 'USD');
+  await clickIn(page, '.type-toggle [data-type="transfer"]');
+  assert.deepEqual(await values(page, ...SIDES), ['USD', 'cash', 'LBP', 'cash-l']);
+  // Paying from an LBP account turns the exchange round.
+  await page.selectOption('#f-account', 'cash-l');
+  assert.deepEqual(await values(page, ...SIDES), ['LBP', 'cash-l', 'USD', 'cash']);
+  // A receiving account chosen by hand stays.
+  await page.selectOption('#f-to-account', 'whish');
+  await page.selectOption('#f-account', 'cash');
+  assert.deepEqual(await values(page, ...SIDES), ['USD', 'cash', 'USD', 'whish']);
+  await submitForm(page, { 'f-amount': '40' }, 'btn-add');
+  await until(() => value('entries').length === 1, 'the transfer');
+  assert.deepEqual([value('entries')[0].accountId, value('entries')[0].toAccountId], ['cash', 'whish']);
+  await until(async () => await page.inputValue('#f-account') === 'cash', 'the form to start over');
+});
+
+test('Quick Add starts with the same accounts', async () => {
+  const page = await openMany();
+  await clickIn(page, '#btn-fab-quickadd');
+  const chosen = () => page.$$eval('#modal-quickadd .qa-acct-chip.on', (chips) => chips.map((c) => c.dataset.acct));
+  assert.deepEqual(await chosen(), ['cash', 'cash-l']);
+  await clickIn(page, '[data-qatype="transfer"]');
+  await submitForm(page, { 'qa-amount': '10', 'qa-to-amount': '895000' }, 'qa-save');
+  await until(() => value('entries').length === 1, 'the exchange');
+  const e = value('entries')[0];
+  assert.deepEqual([e.currency, e.accountId, e.toCurrency, e.toAccountId], ['USD', 'cash', 'LBP', 'cash-l']);
+});
+
+test('a bill keeps its own account, and a saved rule without one still asks', async () => {
+  const bill = { name: 'Internet', amount: 45, currency: 'USD', category: '', frequency: 'monthly', dueDay: 5, paidPeriods: {}, createdAt: '2026-01-01' };
+  const page = await openMany({
+    bills: [{ ...bill, id: 'b1', accountId: 'whish' }, { ...bill, id: 'b2' }],
+    recurring: [{ id: 'r1', name: 'Gym', type: 'expense', amount: 5, currency: 'USD', category: 'Other', accountId: null, frequency: 'monthly', startDate: '2026-01-01', nextDate: '2026-01-01', endDate: null, active: true }],
+  });
+  await pause(200);
+  assert.deepEqual(value('entries'), [], 'the rule waits for an account');
+  for (const [id, expected] of [['b1', 'whish'], ['b2', 'cash']]) {
+    await clickIn(page, `.bill-toggle-btn[data-id="${id}"]`);
+    assert.deepEqual(await values(page, 'pay-usd-account', 'pay-lbp-account'), [expected, 'cash-l']);
+    await clickIn(page, '#modal-pay-bill-close');
+  }
+  await clickIn(page, '.tab-btn[data-tab="recurring"]');
+  await clickIn(page, '.rec-item[data-id="r1"] .rec-open');
+  await clickIn(page, '.rec-item[data-id="r1"] .rec-edit');
+  assert.equal(await page.inputValue('#rec-account'), '');
 });
 
 test('a backup restored into a new account does not leave two cash accounts', async () => {

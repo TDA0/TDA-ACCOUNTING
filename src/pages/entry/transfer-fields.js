@@ -152,7 +152,7 @@ export async function saveTransfer(){
 
 export function setupTransferFields() {
   watchChosenBalance('f-to-account');
-  if($('f-account')) $('f-account').addEventListener('change', ()=>{ if(state.currentType === 'transfer') updateTransferAmountFields(); });
+  if($('f-account')) $('f-account').addEventListener('change', ()=>{ if(state.currentType === 'transfer') applyTransferUI(); });
   if($('f-to-account')) $('f-to-account').addEventListener('change', ()=>{ autoAccount = false; applyToAccountCurrencyLock(); if(state.currentType === 'transfer') updateTransferAmountFields(); });
   if($('f-currency')) $('f-currency').addEventListener('change', ()=>{ if(state.currentType === 'transfer') applyTransferUI(); });
   if($('f-to-currency')) $('f-to-currency').addEventListener('change', ()=>{ if(autoAccount) populateToAccountSelect(); if(state.currentType === 'transfer') updateTransferAmountFields(); });

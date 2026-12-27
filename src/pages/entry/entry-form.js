@@ -38,7 +38,7 @@ export function populateCategories(selectedCat){
 // so an entry can never end up pointing at an account in a different
 // currency than the amount it's stored in — that's what keeps
 // computeAccountBalance() simple and always correct.
-// Until an account is chosen by hand, a new entry goes to the only account in
+// Until an account is chosen by hand, a new entry goes to the cash account in
 // its currency, and the currency stays free to change (the account follows).
 let autoAccount = true;
 export function chooseAccount(id){ autoAccount = false; populateAccountsSelect(id); }

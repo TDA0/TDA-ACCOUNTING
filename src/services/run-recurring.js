@@ -2,7 +2,7 @@
 import { saveEntries, saveRecurring } from './records.js';
 import { revertToStored } from './storage.js';
 import { notEnoughMoney } from '../domain/enough-money.js';
-import { defaultAccountId } from '../domain/link-entries.js';
+import { onlyAccountId } from '../domain/link-entries.js';
 import { RECURRING_KEY, state } from '../state.js';
 import { todayISO } from '../utils/format.js';
 
@@ -113,7 +113,7 @@ export async function processRecurringTransactions(){
 // currency: taking 100 USD off an LBP account as 100 LBP would corrupt it.
 export function recurringAccountId(rule){
   const own = state.accounts.some(a => a.id === rule.accountId && a.currency === rule.currency);
-  return own ? rule.accountId : defaultAccountId(rule.currency);
+  return own ? rule.accountId : onlyAccountId(rule.currency);
 }
 
 // Why an occurrence that is due has not been added: 'account', 'money', or ''.
