@@ -34,7 +34,7 @@ async function open(bills) {
     accounts: { list: [
       { id: 'usd', name: 'Cash USD', type: 'cash', currency: 'USD', startingBalance: 500 },
       { id: 'lbp', name: 'Cash LBP', type: 'cash', currency: 'LBP', startingBalance: 50000000 },
-    ], legacyMigrated: true },
+    ], legacyMigrated: true, startingCashAdded: true },
     profile: { username: 'Amal', avatar: 'data:,', notifyOptIn: false, jobTitle: '', jobTitleHistory: [] },
     exchangeRateSetting: { rate: RATE },
   });
@@ -241,6 +241,7 @@ for (const lang of ['en', 'ar', 'fr']) {
     await clickIn(page, '#bill-list .bill-toggle-btn.primary');
     await page.click('[data-pay="USD LBP"]');
     await page.fill('#pay-usd', '7');
+    await page.selectOption('#pay-usd-account', 'a1');
     assert.deepEqual(await page.evaluate(layoutProblems), []);
     await page.click('#btn-pay-bill');
     await page.waitForSelector('#modal-pay-bill', { state: 'hidden' });

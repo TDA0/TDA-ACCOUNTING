@@ -1,6 +1,7 @@
 // Adds the entries of recurring transactions that have come due.
 import { saveEntries, saveRecurring } from './records.js';
 import { revertToStored } from './storage.js';
+import { defaultAccountId } from '../domain/link-entries.js';
 import { RECURRING_KEY, state } from '../state.js';
 import { todayISO } from '../utils/format.js';
 
@@ -62,6 +63,8 @@ export async function processRecurringTransactions(){
 
   state.recurring.forEach(rule=>{
     if(!rule.active || !rule.nextDate) return;
+    const accountId = recurringAccountId(rule);
+    if(!accountId) return; // what is due stays due until an account is chosen
     let guard = 0; // safety valve against any pathological infinite loop
     while(rule.nextDate <= today && guard < 2000){
       guard++;
@@ -80,7 +83,7 @@ export async function processRecurringTransactions(){
           amount: rule.amount,
           category: rule.category,
           note: rule.name || '',
-          accountId: recAccountMismatch(rule) ? null : (rule.accountId || null),
+          accountId,
           recurringId: rule.id,
           occurrenceDate: rule.nextDate,
           // Frozen at generation time, same as a manual entry — a rate
@@ -99,10 +102,11 @@ export async function processRecurringTransactions(){
   if(rulesChanged) await saveRecurring();
 }
 
-// True for an older rule saved in one currency on an account in the other.
-// The rule itself is left as saved, but its new entries go to no account:
-// taking 100 USD off an LBP account as 100 LBP would corrupt its balance.
-export function recAccountMismatch(rule){
-  const a = state.accounts.find(x => x.id === rule.accountId);
-  return !!a && a.currency !== rule.currency;
+// The account a rule's new entries use: its own, else the only one in its
+// currency. '' when that leaves a choice, so nothing is ever added without an
+// account. An older rule may point at a deleted account, or at one in the other
+// currency: taking 100 USD off an LBP account as 100 LBP would corrupt it.
+export function recurringAccountId(rule){
+  const own = state.accounts.some(a => a.id === rule.accountId && a.currency === rule.currency);
+  return own ? rule.accountId : defaultAccountId(rule.currency);
 }

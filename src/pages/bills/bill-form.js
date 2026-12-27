@@ -25,7 +25,7 @@ export function populateBillAccountSelect(selectedId){
   const sel = $('bill-account');
   if(!sel) return;
   const list = state.accounts.filter(a => a.currency === $('bill-currency').value);
-  sel.innerHTML = '<option value="">No account</option>' +
+  sel.innerHTML = '<option value="">Choose when paying</option>' +
     list.map(a=>`<option value="${escapeHtml(a.id)}" data-saved>${escapeHtml(a.name)} (${escapeHtml(a.currency)})</option>`).join('');
   sel.value = list.some(a=>a.id===selectedId) ? selectedId : '';
 }

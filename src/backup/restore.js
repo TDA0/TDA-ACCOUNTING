@@ -10,6 +10,7 @@ import { toast } from '../components/toast.js';
 import { saveAccounts, saveBills, saveBudgets, saveCategories, saveEntries, saveRecurring, saveReminderPrefs } from '../services/records.js';
 import { saveActivityRecords, saveActivityTypes } from '../domain/activities.js';
 import { isRealBirthday, saveBirthdays } from '../domain/birthdays.js';
+import { replaceableStartingAccounts } from '../services/starting-accounts.js';
 import { isRealDate } from '../domain/job-time.js';
 import { renderBills } from '../pages/bills/bills.js';
 import { renderBudgets } from '../pages/budgets/budgets.js';
@@ -59,7 +60,8 @@ function processBackupFile(parsed){
   // Matching by id (every record here already carries one) is what makes
   // a repeat import a no-op instead of a pile of duplicates.
   const existingEntryIds = new Set(state.entries.map(e => e.id));
-  const existingAccountIds = new Set(state.accounts.map(a => a.id));
+  const replacedAccounts = replaceableStartingAccounts(incomingAccounts);
+  const existingAccountIds = new Set(state.accounts.filter(a => !replacedAccounts.includes(a)).map(a => a.id));
   const existingRecurringIds = new Set(state.recurring.map(r => r.id));
   const existingBillIds = new Set(state.bills.map(b => b.id));
   const existingActivityTypeIds = new Set(state.activityTypes.map(t => t.id));
@@ -142,7 +144,7 @@ function processBackupFile(parsed){
   }
 
   pendingImport = {
-    newEntries, newAccounts, newRecurring, newBills, newActivityTypes, newActivityDates,
+    newEntries, newAccounts, replacedAccounts, newRecurring, newBills, newActivityTypes, newActivityDates,
     newBirthdays, incomingActivityRecords, newBudgetCats, newExpenseCats, newIncomeCats, newJobHistory,
     overall: willSetOverall ? incomingOverall : null,
     profileFill, settingsFill,
@@ -247,9 +249,10 @@ export function setupRestore() {
 
     // Purely additive — every existing array/object is only ever appended
     // to, never filtered, edited in place, or replaced wholesale, so a
-    // restore can never delete or overwrite anything already saved.
+    // restore can never delete or overwrite anything already saved. The one
+    // exception is an unused starting cash account the backup has its own for.
     if(p.newEntries.length) state.entries = state.entries.concat(p.newEntries);
-    if(p.newAccounts.length) state.accounts = state.accounts.concat(p.newAccounts);
+    if(p.newAccounts.length) state.accounts = state.accounts.filter(a => !p.replacedAccounts.includes(a)).concat(p.newAccounts);
     if(p.newRecurring.length) state.recurring = state.recurring.concat(p.newRecurring);
     if(p.newBills.length) state.bills = state.bills.concat(p.newBills);
     if(p.newActivityTypes.length) state.activityTypes = state.activityTypes.concat(p.newActivityTypes);

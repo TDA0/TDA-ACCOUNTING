@@ -1,4 +1,5 @@
 // The window that marks a bill paid: in USD, in LBP, or part in each.
+import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { toast } from '../../components/toast.js';
 import { amountLeft, paymentDifference } from '../../domain/bill-payment.js';
@@ -60,7 +61,7 @@ function choose(currencies){
 
 function fillAccounts(currency){
   const list = state.accounts.filter(a => a.currency === currency);
-  $(ACCOUNT[currency]).innerHTML = '<option value="">No account</option>'
+  $(ACCOUNT[currency]).innerHTML = CHOOSE_ACCOUNT
     + list.map(a => `<option value="${escapeHtml(a.id)}" data-saved>${escapeHtml(a.name)}</option>`).join('');
   $(ACCOUNT[currency]).value = list.some(a => a.id === bill.accountId) ? bill.accountId : defaultAccountId(currency);
 }
@@ -99,6 +100,8 @@ export function setupPayBill() {
     const parts = partsOf(chosen);
     if(!(rate() > 0)){ toast('Enter a valid rate', true); $('pay-rate').focus(); return; }
     if(!parts.length){ toast('Enter an amount greater than 0', true); $(AMOUNT[chosen[0]]).focus(); return; }
+    const unknown = parts.find(p => !p.accountId);
+    if(unknown){ toast('Choose an account', true); $(ACCOUNT[unknown.currency]).focus(); return; }
     $('btn-pay-bill').textContent = 'Saving…';
     const { key, date } = periods.find(p => p.key === $('pay-period').value);
     const paid = await payBill(bill.id, { period: key, date, parts, rate: rate() });
