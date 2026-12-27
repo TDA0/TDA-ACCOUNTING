@@ -1,0 +1,66 @@
+// The username beside the profile photo, the window that changes it, and the user ID above them.
+import { closeModal, openModal } from '../../components/dialogs.js';
+import { toast } from '../../components/toast.js';
+import { renderGreeting } from '../../layout/greeting.js';
+import { myProfile, state } from '../../state.js';
+import { $ } from '../../utils/format.js';
+import { saveProfile } from './profile-data.js';
+import { renderAvatar } from './profile-photo.js';
+
+let saving = false;
+
+export function renderUsername(){
+  const name = myProfile.username || '';
+  $('profile-username-shown').textContent = name;
+  $('profile-username-shown').hidden = !name;
+  $('profile-username-empty').hidden = !!name;
+  // Without an account there is no user ID.
+  const id = state.currentUser ? state.currentUser.id : '';
+  $('profile-user-id').textContent = id;
+  $('profile-id-row').hidden = !id;
+}
+
+function showError(message){
+  $('username-error').textContent = message;
+  $('username-error').hidden = !message;
+  $('profile-username').setAttribute('aria-invalid', String(!!message));
+}
+function openUsernameDialog(){
+  $('profile-username').value = myProfile.username || '';
+  showError('');
+  openModal('modal-username');
+  $('profile-username').focus();
+}
+function showName(){
+  renderUsername();
+  renderAvatar();
+  renderGreeting();
+}
+async function submitUsername(){
+  if(saving) return;
+  const name = $('profile-username').value.trim();
+  if(!name){ showError('Pick a username'); $('profile-username').focus(); return; }
+  const before = myProfile.username;
+  if(name === before){ closeModal('modal-username'); return; }
+  saving = true;
+  $('btn-username-save').disabled = true;
+  myProfile.username = name;
+  const ok = await saveProfile('Username saved');
+  // Not saved: keep the old name on the page and what was typed in the window.
+  if(!ok && myProfile.username === name) myProfile.username = before;
+  saving = false;
+  $('btn-username-save').disabled = false;
+  showName();
+  if(ok) closeModal('modal-username');
+}
+
+export function setupUsername(){
+  $('btn-username-edit').addEventListener('click', openUsernameDialog);
+  $('username-form').addEventListener('submit', (ev)=>{ ev.preventDefault(); submitUsername(); });
+  $('profile-username').addEventListener('input', ()=> showError(''));
+  ['modal-username-close', 'btn-username-cancel'].forEach(id => $(id).addEventListener('click', ()=> closeModal('modal-username')));
+  $('btn-copy-user-id').addEventListener('click', async ()=>{
+    try{ await navigator.clipboard.writeText($('profile-user-id').textContent); toast('User ID copied'); }
+    catch(e){ toast('Could not copy — select it manually', true); }
+  });
+}

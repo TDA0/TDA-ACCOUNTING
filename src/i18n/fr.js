@@ -1301,6 +1301,7 @@ export const phrases = {
   'Jobs': 'Emplois',
   'Reports show the job title you had at the time.': 'Vos rapports affichent le poste que vous occupiez à l’époque.',
   'Add job': 'Ajouter un emploi',
+  'Edit username': 'Modifier le nom d’utilisateur',
   'Edit job': 'Modifier l’emploi',
   'Save job': 'Enregistrer l’emploi',
   'Delete job': 'Supprimer l’emploi',
