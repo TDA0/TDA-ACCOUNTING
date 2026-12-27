@@ -23,7 +23,7 @@
 | `bills.test.js` | Paying a bill in USD, LBP or both, paying ahead, undoing it, a failed save, and bills that start on a chosen date |
 | `holidays.test.js` | Holidays by name on top of a day, days saved the old way, several on one day, adding, editing, clearing, print |
 | `birthdays.test.js` | Birthdays: on the calendar every year, turned off, deleted, the user's own day, reminders, two devices, backup, the count on reports |
-| `job-time.test.js` | Jobs on Profile: time in each job, title changes, data saved before, two devices, backup, the jobs on reports |
+| `job-time.test.js` | Jobs on Profile: time in each job, title changes, data saved before, two devices, backup, the time in the job on reports |
 | `failed-changes.test.js` | A change that could not be saved is taken back on the page, and the form keeps what was typed |
 | `everyday-use.test.js` | Recurring rules, a page left open overnight, damaged backups, receipts, bill counts |
 | `movement.test.js` | Back, refresh and the address, long lists, pulling a dialog closed, and movement that ends where it should or stays off |

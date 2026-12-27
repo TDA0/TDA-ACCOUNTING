@@ -1,10 +1,7 @@
-// The parts of the report that show the accounts and the jobs, and count the birthdays.
+// The parts of the report that show the accounts and count the birthdays.
 import { state } from '../../state.js';
 import { computeAccountBalance } from '../../domain/balances.js';
 import { countBirthdays } from '../../domain/birthdays.js';
-import { formatTimeBetween, isRealDate, jobsDuring } from '../../domain/job-time.js';
-import { myJobs } from '../profile/jobs.js';
-import { todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { balance, change, entriesBefore, entriesUpTo, tilesHtml } from './report-parts.js';
 
@@ -33,31 +30,6 @@ export function accountsHtml(period){
       <table class="report-table rpt-acc-table">
         <thead><tr><th>Account</th><th class="num">Opening</th><th class="num">Change</th><th class="num">Closing</th></tr></thead>
         <tbody>${rows}</tbody>
-      </table>
-    </div>`;
-}
-
-// "May 31, 2025": in English, like every date of the report, so it is
-// translated together with the rest.
-const longDate = iso => isRealDate(iso)
-  ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : escapeHtml(iso);
-
-// The jobs held in the reported periods and the time in each by then, so an
-// old report doesn't count the time since. Left out when there are none.
-export function jobsHtml(periods){
-  const jobs = periods.length ? jobsDuring(myJobs(), periods, todayISO()) : [];
-  if(!jobs.length) return '';
-  return `
-    <div class="report-section"><h3>Jobs</h3>
-      <p class="rpt-note">Time in each job up to ${longDate(jobs[0].until)}.</p>
-      <table class="report-table rpt-acc-table">
-        <thead><tr><th>Job title</th><th class="num">Started</th><th class="num">Ended</th><th class="num">Time in the job</th></tr></thead>
-        <tbody>${jobs.map(job => `<tr>
-          <td class="ra-name" translate="no">${escapeHtml(job.title)}</td>
-          <td class="num" data-l="Started"><span>${job.start ? longDate(job.start) : 'Start date not set'}</span></td>
-          <td class="num" data-l="Ended"><span>${job.end ? longDate(job.end) : 'Still in this job'}</span></td>
-          <td class="num strong" data-l="Time in the job"><span translate="no">${job.time ? escapeHtml(formatTimeBetween(job.time, state.currentLang)) : '—'}</span></td>
-        </tr>`).join('')}</tbody>
       </table>
     </div>`;
 }

@@ -82,21 +82,12 @@ export function readJobs(history, jobStartDate, today){
   return jobs;
 }
 
-// The jobs held in the given periods ({ start, end }, start null for "from the
-// beginning"), as they stood when the last one ended, or today if it hasn't:
-// { title, start, end, time, until }. `end` is null for a job still going then.
-export function jobsDuring(jobs, periods, today){
-  const last = periods.at(-1).end, until = last < today ? last : today;
-  return jobs.flatMap(job => {
-    const start = job.start || '';
-    const left = job.isCurrent ? null : job.end;
-    // The day the next job starts belongs to that job; an entered end date is a day worked.
-    const heldIn = (p) => p.start === null || !left || (job.endDate ? left >= p.start : left > p.start);
-    if(start > until || !periods.some(p => start <= p.end && (p.start || '') <= until && heldIn(p))) return [];
-    const end = left && left <= until ? left : null;
-    const title = (job.titles.findLast(h => h.date <= until) || job.titles[0]).title;
-    return [{ title, start: job.start, end, time: job.start ? timeBetween(job.start, end || until) : null, until }];
-  });
+// The time in the job held on a date, counted up to that date, or to today
+// when the date is still to come. null without a job, or without its start.
+export function jobTimeAsOf(jobs, date, today){
+  const job = jobs.findLast(j => !j.start || j.start <= date);
+  if(!job || !job.start || (job.endDate && job.endDate < date)) return null;
+  return timeBetween(job.start, date < today ? date : today);
 }
 
 // The entries to save for these jobs. The grouping is written down, so later
