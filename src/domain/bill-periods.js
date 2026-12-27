@@ -54,11 +54,25 @@ export function billDueDateForPeriod(b, now){
   return `${y}-${String(m).padStart(2,'0')}-${String(Math.min(b.dueDay, dim)).padStart(2,'0')}`;
 }
 
+// Whether a bill is part of a reported month ('YYYY-MM') or year ('YYYY').
+// The current one only holds bills that have already started.
+export function billInPeriod(b, period){
+  if(!b.createdAt) return true;
+  const today = todayISO(), start = b.createdAt.slice(0,10);
+  return today.startsWith(period) ? start <= today : start.slice(0, period.length) <= period;
+}
+
+// Bills waiting for their start date, soonest first.
+export function billsStartingLater(today){
+  return state.bills.filter(b => b.createdAt && b.createdAt.slice(0,10) > today)
+    .sort((a,b)=> a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0);
+}
+
 // Bills that exist as of a given date, ordered daily → monthly → yearly
 // then by due day, so the list reads soonest/most-frequent first.
 export function billsActiveAsOf(dateStr){
   return state.bills
-    .filter(b => !b.createdAt || b.createdAt <= dateStr)
+    .filter(b => !b.createdAt || b.createdAt.slice(0,10) <= dateStr)
     .sort((a,b)=>{
       const fa = BILL_FREQ_ORDER[a.frequency || 'monthly'], fb = BILL_FREQ_ORDER[b.frequency || 'monthly'];
       if(fa !== fb) return fa - fb;

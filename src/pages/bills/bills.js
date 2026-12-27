@@ -1,16 +1,19 @@
 import { foldAway } from '../../components/motion.js';
 import { askConfirm } from '../../components/confirm.js';
 import { icon } from '../../icons/icons.js';
+import { toast } from '../../components/toast.js';
 import { ENTRIES_KEY, state } from '../../state.js';
+import { newId } from '../../services/add-record.js';
 import { lastSynced } from '../../services/storage.js';
-import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
+import { $, fmtByCurrency, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { saveBills, saveEntries } from '../../services/records.js';
 import { renderReminders } from '../overview/reminders.js';
 import { renderList } from '../entries/entries.js';
 import { renderOverview } from '../overview/overview.js';
-import { billDueDateForPeriod, billDueLabel, billPeriodKey, billPeriodLabel, billsActiveAsOf, dailyBillReportStats, monthKeyFor } from '../../domain/bill-periods.js';
+import { billDueLabel, billPeriodKey, billPeriodLabel, billsActiveAsOf, billsStartingLater, dailyBillReportStats, monthKeyFor } from '../../domain/bill-periods.js';
 import { loadBillIntoForm, resetBillForm } from './bill-form.js';
+import { openPayBill } from './pay-bill.js';
 import { renderOverviewBills } from '../overview/bills-card.js';
 
 // ---------- bills ----------
@@ -18,6 +21,14 @@ import { renderOverviewBills } from '../overview/bills-card.js';
 // has since been deleted.
 function billAccount(b){
   return state.accounts.find(a => a.id === b.accountId && a.currency === b.currency) || null;
+}
+const startLabel = (b) => new Date(b.createdAt.slice(0,10) + 'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+// How a paid bill was paid, when that differs from the bill's own amount:
+// in the other currency, in both, or not exactly the full amount.
+function paidWith(b, periodKey){
+  const parts = state.entries.filter(e => e.billId === b.id && e.billPeriod === periodKey);
+  if(!parts.length || (parts.length === 1 && parts[0].currency === b.currency && parts[0].amount === b.amount)) return '';
+  return parts.map(e => fmtByCurrency(e.amount, e.currency)).join(' + ');
 }
 // Shared by the live Bills tab (editable, with action buttons) and the
 // printable report (a plain status table) — one row shape, two renderings,
@@ -30,6 +41,8 @@ function billStatusRow(b, periodKey, editable){
   const amtHtml = b.currency === 'USD' ? fmtUSD(b.amount) : fmtLBP(b.amount);
   const dueHtml = billDueLabel(b);
   const acct = billAccount(b);
+  const waiting = !!b.createdAt && b.createdAt.slice(0,10) > todayISO();
+  const how = paid ? paidWith(b, periodKey) : '';
   if(!editable){
     return `
       <tr>
@@ -48,15 +61,17 @@ function billStatusRow(b, periodKey, editable){
           <div class="t" translate="no">${escapeHtml(b.name)}</div>
           ${b.category ? `<div class="n" data-saved>${escapeHtml(b.category)}</div>` : ''}
           ${acct ? `<div class="n bill-row-account">Paid from ${escapeHtml(acct.name)}</div>` : ''}
+          ${how ? `<div class="n bill-row-paid">Paid with ${how}</div>` : ''}
         </div>
         <div class="lr-amt expense">${amtHtml}</div>
       </div>
       <div class="lr-sub">
-        <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
+        ${waiting ? `<span class="lr-tag">Starts ${startLabel(b)}</span>`
+    : `<span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>`}
         <div class="lr-date">${dueHtml}</div>
       </div>
       <div class="lr-actions">
-        <button class="btn small ${paid?'quiet':'primary'} bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? 'Mark unpaid' : 'Mark paid'}</button>
+        ${waiting ? '' : `<button class="btn small ${paid?'quiet':'primary'} bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? 'Mark unpaid' : 'Mark paid'}</button>`}
         <button aria-label="Edit" class="btn icon quiet bill-edit-btn" data-id="${escapeHtml(b.id)}" title="Edit">${icon('edit')}</button>
         <button aria-label="Delete" class="btn icon quiet bill-del-btn" data-id="${escapeHtml(b.id)}" title="Delete">${icon('delete')}</button>
       </div>
@@ -84,73 +99,81 @@ export function billReportRow(b, y, mZeroIndexed){
     </tr>
   `;
 }
-// Marking a bill paid drops a matching expense entry into the ledger —
-// stamped with billId + billPeriod, the same way a recurring rule stamps
+// Marking a bill paid drops matching expense entries into the ledger, one
+// per currency it was paid in, stamped with billId + billPeriod, the same way a recurring rule stamps
 // recurringId + occurrenceDate — so paying a bill actually moves the
 // needle on the balance/reports instead of just flipping a status flag.
-// Toggling back to unpaid removes that same entry again: unlike a
+// Toggling back to unpaid removes those same entries again: unlike a
 // recurring rule's entries (which are never touched once generated),
 // this is a direct, immediate undo of the action that just created it.
 // Guarded against duplicates so double-clicking or re-rendering never
-// generates two entries for the same bill+period.
-// The payment comes out of the bill's account as set at that moment;
+// charges the same bill+period twice.
+// The payment comes out of the accounts chosen in the payment window;
 // changing the bill's account later never moves payments already recorded.
 // The payment is saved before the bill. If it can't be saved, the bill
 // goes back to how it was, so it never shows as paid without its payment.
 const billsBeingSaved = new Set();
-export async function toggleBillPaid(id){
-  if(billsBeingSaved.has(id)) return; // a second click while the first is still saving
+async function onceAtATime(id, change){
+  if(billsBeingSaved.has(id)) return false; // a second click while the first is still saving
   billsBeingSaved.add(id);
-  try{ await changeBillPaid(id); } finally { billsBeingSaved.delete(id); }
+  try{ return await change(); } finally { billsBeingSaved.delete(id); }
 }
-async function changeBillPaid(id){
+export async function toggleBillPaid(id){
   const b = state.bills.find(x=>x.id===id);
-  if(!b) return;
+  if(!b || billsBeingSaved.has(id)) return;
   const key = billPeriodKey(b);
+  if(b.paidPeriods && b.paidPeriods[key]) await onceAtATime(id, ()=> changeBillPaid(id, key, null));
+  else openPayBill(b);
+}
+// `payment` is { period, date, parts: [{ currency, amount, accountId }], rate }.
+// True once the bill is paid, also when another device paid it meanwhile.
+export async function payBill(id, payment){
+  const b = state.bills.find(x=>x.id===id);
+  if(!b){ toast('This bill was deleted on another device', true); return true; }
+  if(b.paidPeriods && b.paidPeriods[payment.period]){ toast('This bill is already paid'); return true; }
+  return onceAtATime(id, ()=> changeBillPaid(id, payment.period, payment));
+}
+async function changeBillPaid(id, key, payment){
+  const b = state.bills.find(x=>x.id===id);
   if(!b.paidPeriods) b.paidPeriods = {};
-  const nowPaid = !b.paidPeriods[key];
+  const nowPaid = !!payment;
   b.paidPeriods[key] = nowPaid;
   const isPayment = (e) => e.billId === id && e.billPeriod === key;
   const paymentsBefore = state.entries.filter(isPayment);
   let entriesOk = true;
 
-  if(nowPaid){
-    const already = state.entries.some(e => e.billId === b.id && e.billPeriod === key);
-    if(!already){
-      const acct = billAccount(b);
-      state.entries.push({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
-        date: billDueDateForPeriod(b) || todayISO(),
-        type: 'expense',
-        currency: b.currency,
-        amount: b.amount,
-        category: b.category || 'Other',
-        note: b.name,
-        accountId: acct ? acct.id : null,
-        billId: b.id,
-        billPeriod: key,
-        rate: state.currentExchangeRate
-      });
-      entriesOk = await saveEntries();
-    }
-  } else {
-    const before = state.entries.length;
-    state.entries = state.entries.filter(e => !(e.billId === b.id && e.billPeriod === key));
-    if(state.entries.length !== before) entriesOk = await saveEntries();
+  if(nowPaid || paymentsBefore.length){
+    // An earlier try may have stored its payment but not the bill: this one replaces it.
+    state.entries = state.entries.filter(e => !isPayment(e));
+    if(nowPaid) payment.parts.forEach(({ currency, amount, accountId }) => state.entries.push({
+      id: newId(),
+      date: payment.date,
+      type: 'expense',
+      currency,
+      amount,
+      category: b.category || 'Other',
+      note: b.name,
+      accountId,
+      billId: id,
+      billPeriod: key,
+      rate: payment.rate
+    }));
+    entriesOk = await saveEntries();
   }
   if(!entriesOk){
     // A save can also report a problem with some other entry after this
     // payment did go through, so go by what is actually stored.
     const synced = lastSynced.get(ENTRIES_KEY);
     const stored = synced && Array.isArray(synced.value) ? synced.value : [];
-    if(stored.some(isPayment) !== nowPaid){
+    const isNew = (e) => isPayment(e) && !paymentsBefore.some(p => p.id === e.id);
+    if(stored.some(nowPaid ? isNew : isPayment) !== nowPaid){
       state.entries = state.entries.filter(e => !isPayment(e)).concat(paymentsBefore);
       const current = state.bills.find(x=>x.id===id); // may have been reloaded meanwhile
       if(current) current.paidPeriods = {...current.paidPeriods, [key]: !nowPaid};
       renderBills();
       renderList();
       renderOverview();
-      return;
+      return false;
     }
   }
 
@@ -162,6 +185,7 @@ async function changeBillPaid(id){
     renderList();
     renderOverview();
   }
+  return ok;
 }
 function renderBillSummary(list){
   const totals = {USD:{paid:0,unpaid:0}, LBP:{paid:0,unpaid:0}};
@@ -185,13 +209,14 @@ export function renderBills(){
   if(!wrap) return;
   const today = todayISO();
   if($('bill-month-label')) $('bill-month-label').textContent = 'as of ' + new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
-  const list = billsActiveAsOf(today);
-  if(list.length === 0){
+  const list = billsActiveAsOf(today), later = billsStartingLater(today);
+  if(list.length + later.length === 0){
     wrap.innerHTML = '<div class="empty">No bills yet. Add one above — daily, monthly, or yearly: rent, utilities, subscriptions, anything that repeats.</div>';
     $('bill-month-summary').innerHTML = '';
     return;
   }
-  wrap.innerHTML = list.map(b => billStatusRow(b, billPeriodKey(b), true)).join('');
+  const rows = (bills) => bills.map(b => billStatusRow(b, billPeriodKey(b), true)).join('');
+  wrap.innerHTML = rows(list) + (later.length ? `<h3 class="ledger-month">Starting later</h3>${rows(later)}` : '');
   wrap.querySelectorAll('.bill-toggle-btn').forEach(btn=>{
     btn.addEventListener('click', ()=> toggleBillPaid(btn.dataset.id));
   });
@@ -206,6 +231,6 @@ export function renderBills(){
       if(ok){ if(state.editingBillId === btn.dataset.id) resetBillForm(); await foldAway(btn.closest('.ledger-row')); renderBills(); renderOverviewBills(); renderReminders(); }
     });
   });
-  renderBillSummary(list);
+  if(list.length) renderBillSummary(list); else $('bill-month-summary').innerHTML = '';
 }
 

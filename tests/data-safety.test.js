@@ -41,6 +41,7 @@ afterEach(async () => { for (const d of devices) await d.close(); });
 after(shutdown);
 
 const addEntry = (page, amount, note) => submitForm(page, { 'f-amount': String(amount), 'f-note': note }, 'btn-add');
+const payBill = async (page) => { await clickIn(page, '.bill-toggle-btn'); await clickIn(page, '#btn-pay-bill'); };
 async function openEntry(page, id) {
   await clickIn(page, `#panel-list .toggle-actions-btn[data-id="${id}"], .toggle-actions-btn[data-id="${id}"]`);
   await clickIn(page, `.edit-btn[data-id="${id}"]`);
@@ -175,7 +176,7 @@ describe("one user's data never reaches another", () => {
   test('signing out waits for a save that is still running', async () => {
     const page = await login(await device(), ALICE);
     const release = holdEntries();
-    await clickIn(page, '.bill-toggle-btn'); // saves entries, then bills
+    await payBill(page); // saves entries, then bills
     await clickIn(page, '#btn-signout');
     await pause(200);
     release();
@@ -191,7 +192,7 @@ describe("one user's data never reaches another", () => {
     const second = await d.newTab();
     await ready(second);
     const release = holdEntries();
-    await clickIn(page, '.bill-toggle-btn');
+    await payBill(page);
     await clickIn(second, '#btn-signout');
     await page.waitForSelector('#auth-screen', { state: 'visible' });
     release();
@@ -319,7 +320,7 @@ describe('a second device cannot silently overwrite changes', () => {
 
   test('different parts of a bill changed on each device are combined', async () => {
     const [a, b] = await twoDevices();
-    await clickIn(a, '.bill-toggle-btn');
+    await payBill(a);
     await saved('bills', (l) => Object.values(l[0].paidPeriods).includes(true), 'the payment');
     await clickIn(b, '.bill-edit-btn');
     await submitForm(b, { 'bill-name': 'New office' }, 'btn-bill-add');
@@ -329,10 +330,10 @@ describe('a second device cannot silently overwrite changes', () => {
 
   test('a bill marked paid on both devices is only charged once', async () => {
     const [a, b] = await twoDevices();
-    await clickIn(a, '.bill-toggle-btn');
+    await payBill(a);
     await saved('bills', (l) => Object.values(l[0].paidPeriods).includes(true), 'the first payment');
     const writes = server.writes.length;
-    await clickIn(b, '.bill-toggle-btn');
+    await payBill(b);
     await until(async () => /Mark unpaid/.test(await textOf(b, '#bill-list')), 'B to show it as paid');
     await pause(200);
     assert.equal(server.value(alice.id, 'entries').filter((e) => e.billId === 'Office rent').length, 1);
@@ -383,19 +384,23 @@ describe('a second device cannot silently overwrite changes', () => {
   });
 
   test('several quick saves in a row while the other device has changed things', async () => {
-    const [a, b] = await twoDevices(ledger({ bills: [bill('Office rent'), bill('Phone')] }));
+    const [a, b] = await twoDevices(ledger({
+      entries: [entry('e1'), entry('e2'), entry('Phone', { billId: 'Phone', billPeriod: TODAY.slice(0, 7) })],
+      bills: [bill('Office rent'), bill('Phone', { paidPeriods: { [TODAY.slice(0, 7)]: true } })],
+    }));
     await addEntry(a, 1, 'from A');
-    await saved('entries', (l) => l.length === 3, "A's entry");
-    // Two bill payments and an entry, all saving the entries list at once.
+    await saved('entries', (l) => l.length === 4, "A's entry");
+    // A bill paid, one marked unpaid and an entry, all saving the entries list at once.
     await b.evaluate(() => {
       for (const id of ['Office rent', 'Phone']) document.querySelector(`#bill-list .bill-toggle-btn[data-id="${id}"]`).click();
+      document.getElementById('btn-pay-bill').click();
       document.getElementById('f-amount').value = '4';
       document.getElementById('f-note').value = 'typed';
       document.getElementById('btn-add').click();
     });
-    await saved('entries', (l) => l.length === 6, 'all three');
+    await saved('entries', (l) => l.some((e) => e.note === 'typed') && l.some((e) => e.billId === 'Office rent') && !l.some((e) => e.id === 'Phone'), 'all three');
     await pause(200);
-    assert.deepEqual(notes(alice.id), ['Office rent', 'Phone', 'e1', 'e2', 'from A', 'typed']);
+    assert.deepEqual(notes(alice.id), ['Office rent', 'e1', 'e2', 'from A', 'typed']);
     assert.equal(await visible(b, 'sync-notice'), false);
   });
 

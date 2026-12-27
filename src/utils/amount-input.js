@@ -52,6 +52,9 @@ export function setupAmountInput() {
   attachAmountFormatter('acct-new-balance', true);
   attachAmountFormatter('rec-amount');
   attachAmountFormatter('bill-amount');
+  attachAmountFormatter('pay-usd');
+  attachAmountFormatter('pay-lbp');
+  attachAmountFormatter('pay-rate');
   attachAmountFormatter('qa-amount');
   attachAmountFormatter('qa-to-amount');
   attachAmountFormatter('f-to-amount');
