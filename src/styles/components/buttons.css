@@ -87,6 +87,11 @@
 .link-btn:hover {
   text-decoration: underline;
 }
+.on-deep .link-btn {
+  display: block;
+  color: var(--on-deep);
+  text-decoration: underline;
+}
 .disclosure::after {
   content: '';
   width: 8px;

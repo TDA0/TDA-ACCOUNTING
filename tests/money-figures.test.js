@@ -107,7 +107,7 @@ test('overview, footer and profile totals include opening balances and match the
   assert.equal(num(await text(page, '#profile-balance-lbp')), 13950000);
 });
 
-test('entries without an account stay in the total and are shown separately', async (t) => {
+test('the balance is the total of all accounts, and what is left out is shown with a way to link it', async (t) => {
   const page = await openApp(t, {
     accounts: [account('usd1', 'USD', 1000)],
     entries: [
@@ -117,8 +117,23 @@ test('entries without an account stay in the total and are shown separately', as
     ],
   });
   assert.deepEqual(await accountBalances(page), { usd1: 900 });
-  assert.equal((await overviewBalance(page)).usd, 875);
-  assert.match(await text(page, '#ov-kpi-balance-unlinked'), /-\$25\.00/);
+  assert.equal((await overviewBalance(page)).usd, 900);
+  assert.match(await text(page, '#ov-kpi-balance-unlinked'), /Not counted: -\$25\.00/);
+  assert.equal(num(await text(page, '#footer-stat-net-usd')), 900);
+  assert.equal(num(await text(page, '#profile-balance-usd')), 900);
+
+  // The report ends on the same balance, and its rows still add up.
+  await tab(page, 'report');
+  await page.selectOption('#rep-scope', 'all');
+  await page.click('#btn-generate');
+  assert.equal(num(await text(page, '#reportOutput .rpt-hero-usd')), 900);
+  const rows = await page.$$eval('#reportOutput .rpt-flow tbody tr', (list) => list.map((r) => [r.cells[0].textContent.split(' ·')[0], r.cells[1].textContent]));
+  const usd = Object.fromEntries(rows.map(([name, v]) => [name, num(v)]));
+  assert.deepEqual([usd['Start of period'], usd['Income & salary'], usd.Expenses, usd['Not in any account'], usd['Change over the period']], [1000, 5, -130, 25, -100]);
+
+  await tab(page, 'overview');
+  await page.click('#ov-kpi-balance-unlinked button');
+  assert.equal(await page.locator('#link-card').isVisible(), true);
 });
 
 test('the no-account note is hidden when every entry belongs to an account', async (t) => {

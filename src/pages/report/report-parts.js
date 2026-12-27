@@ -4,7 +4,7 @@ import { escapeHtml, safeDataUrl } from '../../utils/amount-input.js';
 import { jobTitleAsOf } from '../profile/profile-data.js';
 import { logoMark } from '../../icons/logo.js';
 import { relUSD } from '../../domain/entry-amounts.js';
-import { openingBalances, totalBalance } from '../../domain/balances.js';
+import { openingBalances, totalBalance, unlinkedBalance } from '../../domain/balances.js';
 
 // The building blocks of the report. Their styles are in styles/report/.
 
@@ -67,7 +67,7 @@ export function coverHtml({ title, period, count, genDate, asOfDate, rateLabel, 
 
 // ---------- balance ----------
 // "Balance still available": the same running balance the Profile page shows
-// (every entry, transfers included, per currency), cut off at a date. Opening
+// (the total of all accounts, per currency), cut off at a date. Opening
 // balances carry no date, so they count from the very start.
 function balanceBefore(startISO){
   return totalBalance(startISO ? state.entries.filter(e => e.date < startISO) : []);
@@ -88,6 +88,7 @@ export function periodBalance(period){
   const open = balanceBefore(period.start), close = balanceUpTo(period.end);
   return {
     open, close, change: minus(close, open),
+    unlinked: unlinkedBalance(state.entries.filter(e => e.date >= (period.start || '') && e.date <= period.end)),
     closeLabel: period === ALL_TIME ? 'Balance still available · today' : `Balance still available · end of ${period.label}`,
   };
 }
@@ -98,8 +99,10 @@ const moneyRow = (cls, label, cell, usd, lbp) =>
 // How the opening balance became the closing one. Without `bal` it is only
 // the movement of the period, used for each month of a multi-month report.
 export function statementHtml(s, bal){
-  const rest = bal ? { usd: bal.change.usd - s.netUSD, lbp: bal.change.lbp - s.netLBP } : { usd: 0, lbp: 0 };
-  const hasRest = Math.abs(rest.usd) > 0.004 || Math.abs(rest.lbp) > 0.004;
+  const none = { usd: 0, lbp: 0 }, some = (v) => Math.abs(v.usd) > 0.004 || Math.abs(v.lbp) > 0.004;
+  // Entries without an account are listed above, but are not in the balance.
+  const left = bal ? minus(none, bal.unlinked) : none;
+  const rest = bal ? { usd: bal.change.usd - left.usd - s.netUSD, lbp: bal.change.lbp - left.lbp - s.netLBP } : none;
   return `
     <table class="report-table rpt-money rpt-flow">
       <thead><tr><th></th><th class="num">USD</th><th class="num">LBP</th></tr></thead>
@@ -109,7 +112,8 @@ export function statementHtml(s, bal){
         ${moneyRow('', 'Expenses', change, -s.expenseUSD, -s.expenseLBP)}
         ${moneyRow('sub-row', 'Net · no transfers', change, s.opNetUSD, s.opNetLBP)}
         ${moneyRow('', 'Transfers &amp; exchanges', change, s.transferNetUSD, s.transferNetLBP)}
-        ${hasRest ? moneyRow('', 'Months not selected', change, rest.usd, rest.lbp) : ''}
+        ${some(rest) ? moneyRow('', 'Months not selected', change, rest.usd, rest.lbp) : ''}
+        ${some(left) ? moneyRow('', 'Not in any account', change, left.usd, left.lbp) : ''}
         ${bal
           ? moneyRow('sub-row', 'Change over the period · incl. transfers', change, bal.change.usd, bal.change.lbp)
             + moneyRow('total-row', bal.closeLabel, balance, bal.close.usd, bal.close.lbp)
