@@ -1,5 +1,9 @@
-import { state } from '../state.js';
-import { accountTypeLabel } from '../state.js';
+import { accountTypeLabel, myProfile, state } from '../state.js';
+import { activityTypeById } from '../domain/activities.js';
+import { isMine } from '../domain/birthdays.js';
+import { dayNote, holidayNames } from '../domain/holidays.js';
+import { readJobs } from '../domain/job-time.js';
+import { todayISO } from '../utils/format.js';
 import { entryRate } from '../domain/exchange-rate.js';
 
 // ---------- Excel (.xlsx) export ----------
@@ -43,6 +47,30 @@ function workbookSheets(){
     'Start Date':r.startDate, 'Next Date':r.nextDate, 'End Date': r.endDate || '', Active: r.active ? 'yes' : 'no'
   }));
   sheets.push(toSheet('Recurring', recRows));
+
+  const billRows = state.bills.map(b => ({
+    ID:b.id, Name:b.name, Amount:b.amount, Currency:b.currency, Category:b.category || '', Account: acctName(b.accountId),
+    Frequency:b.frequency, 'Due Day':b.dueDay || '', 'Due Month':b.dueMonth || '', 'Starts On': (b.createdAt || '').slice(0,10),
+    'Paid For': Object.keys(b.paidPeriods || {}).filter(key => b.paidPeriods[key]).sort().join(', ')
+  }));
+  sheets.push(toSheet('Bills', billRows));
+
+  const calendarRows = Object.keys(state.activityRecords).sort().map(date => {
+    const day = state.activityRecords[date];
+    return { Date:date, Activities: (day.activities || []).map(id => activityTypeById(id)?.name || id).join(', '),
+      Holidays: holidayNames(day).join(', '), Note: dayNote(day) };
+  });
+  sheets.push(toSheet('Calendar', calendarRows));
+
+  const birthdayRows = state.birthdays.map(b => ({
+    Name: isMine(b) ? 'Me' : b.name, Who: b.who || '', Day:b.day, Month:b.month, Year:b.year || '', Shown: b.enabled === false ? 'no' : 'yes'
+  }));
+  sheets.push(toSheet('Birthdays', birthdayRows));
+
+  const jobRows = readJobs(myProfile.jobTitleHistory, myProfile.jobStartDate, todayISO()).flatMap(job => job.titles.map((h, i) => ({
+    Title:h.title, From: i === 0 ? job.start || '' : h.date, 'Job Ended': job.isCurrent ? '' : job.end || ''
+  })));
+  sheets.push(toSheet('Jobs', jobRows));
 
   return sheets;
 }

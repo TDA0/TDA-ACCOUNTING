@@ -123,7 +123,7 @@ export async function loadLanguageSetting(){
   }catch{ /* keeps the current language */ }
 }
 export async function saveLanguageSetting(){
-  try{ await store.set(LANG_KEY, JSON.stringify({lang: state.currentLang})); }catch{ /* best effort only */ }
+  try{ return !!(await store.set(LANG_KEY, JSON.stringify({lang: state.currentLang}))); }catch{ return false; }
 }
 export function initLanguageSetting(){
   const sel = $('setting-language');

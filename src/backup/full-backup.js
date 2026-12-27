@@ -1,6 +1,7 @@
 import { state } from '../state.js';
 import { myProfile } from '../state.js';
-import { fuelPrices } from '../pages/overview/fuel-prices.js';
+import { fuelLookup, fuelPrices } from '../pages/overview/fuel-prices.js';
+import { holidaySource } from '../pages/calendar/holidays.js';
 
 // ---------- full JSON backup (export + restore) ----------
 // This is the one export meant to be re-imported: it's a faithful,
@@ -10,7 +11,8 @@ import { fuelPrices } from '../pages/overview/fuel-prices.js';
 // so a restore on a new device (or after clearing this one) can bring
 // everything back: transactions, categories, accounts, budgets,
 // recurring rules, bills, the calendar/activity tracker, your profile,
-// and your app settings.
+// and your app settings. The one thing left out is the Calendarific key: it is a
+// secret, and anyone who gets the file could read it.
 export const BACKUP_SCHEMA = 'tda-accounting-backup';
 const BACKUP_VERSION = 2;
 export function buildFullBackup(){
@@ -29,6 +31,7 @@ export function buildFullBackup(){
       activityTypes: state.activityTypes,
       activityRecords: state.activityRecords,
       birthdays: state.birthdays,
+      dismissedReminders: state.dismissedReminders,
       profile: {
         username: myProfile.username || '',
         avatar: myProfile.avatar || '',
@@ -40,7 +43,9 @@ export function buildFullBackup(){
         exchangeRate: state.currentExchangeRate,
         fuelPrices: fuelPrices,
         language: state.currentLang,
-        reminderPrefs: state.reminderPrefs
+        reminderPrefs: state.reminderPrefs,
+        fuelLookup: fuelLookup(),
+        holidaySource: holidaySource()
       }
     }
   };

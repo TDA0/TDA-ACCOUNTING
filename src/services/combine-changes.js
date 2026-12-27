@@ -51,6 +51,10 @@ function mergeObjects(before, mine, theirs, isRecord){
     && fields.some(f => changed(mine, f)) && fields.some(f => changed(theirs, f)));
   return conflicts || mixed ? { value: theirs, conflicts: 1 } : { value, conflicts: 0 };
 }
+// The entry for one due date of a recurring rule, or one bill payment,
+// may have been created on both devices. It must only count once.
+export const occurrence = (x) => x.recurringId ? 'r|' + x.recurringId + '|' + x.occurrenceDate
+  : x.billId ? 'b|' + x.billId + '|' + x.billPeriod : null;
 // Lists of records match up by id (job titles by date); lists of plain
 // names by the name itself. Returns null for a list that has neither.
 function mergeLists(before, mine, theirs){
@@ -59,10 +63,6 @@ function mergeLists(before, mine, theirs){
   const lists = [before, mine, theirs].map(index);
   if(lists.some((m, i) => m.has(undefined) || m.size !== [before, mine, theirs][i].length)) return null;
   const [b, m, t] = lists;
-  // The entry for one due date of a recurring rule, or one bill payment,
-  // may have been created on both devices. It must only count once.
-  const occurrence = (x) => x.recurringId ? 'r|' + x.recurringId + '|' + x.occurrenceDate
-    : x.billId ? 'b|' + x.billId + '|' + x.billPeriod : null;
   const theirOccurrences = new Set(theirs.map(occurrence).filter(Boolean));
   const value = [];
   let conflicts = 0;
