@@ -32,6 +32,7 @@ import { renderOverview } from './pages/overview/overview.js';
 import { renderFooterStats } from './layout/footer.js';
 import { loadHolidayApiSettings } from './pages/calendar/holidays.js';
 import { waitForLoadRetry } from './pages/report/preview.js';
+import { startNewDayWatch } from './layout/new-day.js';
 import { initAppSettings } from './layout/display-settings.js';
 import { checkIfIAmBanned, isLockedOut, startSelfBanWatch } from './services/ban-watch.js';
 import { renderProfile } from './pages/profile/profile.js';
@@ -99,6 +100,7 @@ async function init(){
   startNotifPoll();
   initAppSettings();
   startSelfBanWatch();
+  startNewDayWatch();
   renderFooterStats();
   // Required for every new profile — a brand-new signup, a first login
   // right after confirming email, or a first-time "Skip" into local-only

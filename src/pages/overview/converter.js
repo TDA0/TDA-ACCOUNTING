@@ -1,10 +1,9 @@
 import { state } from '../../state.js';
 import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { fetchJsonRobust } from '../../services/fetch-json.js';
-import { saveExchangeRateSetting } from '../../domain/exchange-rate.js';
+import { setDefaultRate } from './default-rate.js';
 import { attachAmountFormatter, escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
-import { renderFooterStats } from '../../layout/footer.js';
 
 // ---------- currency converter (Overview card) ----------
 // Uses currentExchangeRate by default (the same rate the entry form
@@ -95,11 +94,7 @@ async function fetchLiveRate(){
     const saveLink = $('conv-live-save');
     if(saveLink) saveLink.addEventListener('click', async (ev)=>{
       ev.preventDefault();
-      state.currentExchangeRate = rate;
-      await saveExchangeRateSetting();
-      renderConverter();
-      renderFooterStats();
-      toast('Default exchange rate updated');
+      await setDefaultRate(rate);
     });
   }catch(e){
     statusEl.dataset.tone = 'bad';

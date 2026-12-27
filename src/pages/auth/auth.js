@@ -94,8 +94,8 @@ export function setupAuth() {
           state.currentUser = data.user;
           enterApp();
         } else {
-          showAuthError('Account created — check your email to confirm, then log in.');
           setAuthTab('login');
+          showAuthError('Account created — check your email to confirm, then log in.');
         }
       }
     } catch(e){
@@ -105,6 +105,11 @@ export function setupAuth() {
     btn.disabled = false;
     btn.textContent = authTab === 'login' ? 'Log In' : 'Sign Up';
   });
+
+  // Enter in a field does what the button below it does.
+  for(const [button, ...fields] of [['auth-submit', 'auth-email', 'auth-password'], ['forgot-send', 'forgot-email'], ['change-password-submit', 'change-password-new', 'change-password-confirm']]){
+    fields.forEach(id => $(id).addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter'){ ev.preventDefault(); $(button).click(); } }));
+  }
 
   $('auth-skip').addEventListener('click', ()=>{
     state.localOnlyMode = true;

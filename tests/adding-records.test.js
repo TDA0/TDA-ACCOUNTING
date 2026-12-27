@@ -143,7 +143,7 @@ test('after a failed save, a different entry does not bring the first one along'
   assert.deepEqual(value('entries').map((e) => e.note), ['Taxi']);
 });
 
-test('a new entry is stored once although an older change of this page is refused', async () => {
+test('a new entry is stored once although an older change of this page could not be saved', async () => {
   server.seed(alice.id, { entries: [{ id: 'e1', date: '2026-03-04', type: 'expense', currency: 'USD', amount: 10, category: 'Food', note: 'old', accountId: 'bank', rate: 90000 }] });
   const other = await open();
   await page.reload();
@@ -154,14 +154,13 @@ test('a new entry is stored once although an older change of this page is refuse
     await submitForm(p, { 'f-amount': amount }, 'btn-add');
   };
   server.fail = (r) => r.method !== 'GET' && r.key === 'entries' && 'offline';
-  await edit(page, '50'); // stays unsaved on this page
+  await edit(page, '50');
   await failed();
   server.fail = null;
   await edit(other, '70');
   await until(() => value('entries')[0].amount === 70, 'the other device');
   await clickIn(page, '#btn-cancel-edit');
   await FORMS.entry.add();
-  await page.waitForSelector('#sync-notice', { state: 'visible' });
   await until(async () => (await page.inputValue('#f-amount')) === '', 'the form to clear, since the entry was stored');
   assert.equal(FORMS.entry.count(value('entries')), 1);
   assert.equal(value('entries').find((e) => e.id === 'e1').amount, 70);

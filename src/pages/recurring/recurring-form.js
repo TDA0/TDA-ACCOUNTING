@@ -4,9 +4,9 @@ import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { renderList } from '../entries/entries.js';
 import { renderOverview } from '../overview/overview.js';
 import { renderRecurringList } from './recurring.js';
-import { addRecord, forgetUnsaved, onPress } from '../../services/add-record.js';
+import { addRecord, editedIndex, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveRecurring } from '../../services/records.js';
-import { processRecurringTransactions } from '../../services/run-recurring.js';
+import { firstOccurrence, processRecurringTransactions } from '../../services/run-recurring.js';
 import { RECURRING_KEY, state } from '../../state.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
@@ -67,7 +67,15 @@ export function startRecurringEdit(rule){
   jumpToForm('rec-form-title', 'rec-name');
 }
 
-function resetRecurringForm(){
+// Adds what is due already, then shows it.
+export async function addDueEntries(){
+  await processRecurringTransactions();
+  renderRecurringList();
+  renderList();
+  renderOverview();
+}
+
+export function resetRecurringForm(){
   forgetUnsaved('recurring');
   state.editingRecurringId = null;
   $('rec-form-title').textContent = 'New recurring transaction';
@@ -104,22 +112,22 @@ export function setupRecurringForm() {
     if(!amount || amount <= 0){ toast('Enter an amount greater than 0', true); return; }
     if(endDate && endDate < startDate){ toast('End date must be on or after the start date', true); return; }
 
-    if(state.editingRecurringId){
-      const idx = state.recurring.findIndex(r=>r.id===state.editingRecurringId);
-      if(idx !== -1){
-        // Editing a rule never rewinds its progress or touches entries it
-        // already generated — it only changes the rule going forward. If
-        // the new start date is later than where the rule currently is,
-        // next occurrence jumps forward to match the new start date.
-        const existing = state.recurring[idx];
-        const nextDate = existing.nextDate && existing.nextDate >= startDate ? existing.nextDate : startDate;
-        state.recurring[idx] = {
-          ...existing, name, type: state.currentRecType, amount, currency, category,
-          accountId, frequency, startDate, endDate, nextDate
-        };
-      }
+    const idx = editedIndex(state.recurring, state.editingRecurringId);
+    if(idx !== -1){
+      // Editing a rule never rewinds its progress or touches entries it
+      // already generated — it only changes the rule going forward. A new
+      // start date or frequency moves the next occurrence to the first
+      // date of the new schedule that is still to come.
+      const existing = state.recurring[idx];
+      const updated = {
+        ...existing, name, type: state.currentRecType, amount, currency, category,
+        accountId, frequency, startDate, endDate
+      };
+      if(frequency !== existing.frequency) updated.nextDate = firstOccurrence(updated, todayISO());
+      else if(startDate !== existing.startDate || !existing.nextDate) updated.nextDate = firstOccurrence(updated, existing.nextDate || todayISO());
+      state.recurring[idx] = updated;
       const ok = await saveRecurring('Recurring transaction updated');
-      if(ok){ resetRecurringForm(); renderRecurringList(); }
+      if(ok){ resetRecurringForm(); await addDueEntries(); }
     } else {
       const ok = await addRecord('recurring', RECURRING_KEY, v => v, {
         name, type: state.currentRecType, amount, currency, category,
@@ -128,10 +136,7 @@ export function setupRecurringForm() {
       }, ()=> saveRecurring('Recurring transaction added'));
       if(ok){
         resetRecurringForm();
-        await processRecurringTransactions();
-        renderRecurringList();
-        renderList();
-        renderOverview();
+        await addDueEntries();
       }
     }
   });

@@ -206,6 +206,7 @@ test('Quick Add keeps the amount in the currency shown', async () => {
     await page.fill('#qa-note', note);
     await page.click('#qa-save');
     await until(async () => (value('entries') || []).some((e) => e.note === note), note);
+    await page.waitForSelector('#modal-quickadd', { state: 'hidden' });
     return value('entries').find((e) => e.note === note);
   };
   const lbp = await quick('pounds', 'LBP', '500000');

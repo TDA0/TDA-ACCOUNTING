@@ -14,7 +14,7 @@ export function csvEscape(v){
   // neutralizes that without changing the visible value for normal data.
   // Real numbers can't carry a formula, so a negative balance stays a number.
   if(typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
-  return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
 }
 export function entriesToCsv(list){
   const acctName = (id) => { const a = state.accounts.find(x=>x.id===id); return a ? a.name : ''; };

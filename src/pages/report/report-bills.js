@@ -51,6 +51,7 @@ export function billsReportSectionHtml(y, mZeroIndexed, ownSection){
 export function billsYearSummaryHtml(y, ownSection){
   const list = state.bills.filter(b => !b.createdAt || b.createdAt.slice(0,4) <= String(y));
   if(list.length === 0) return '';
+  const thisMonth = todayISO().slice(0,7);
   const rows = list.map(b=>{
     const fmt = b.currency === 'USD' ? fmtUSD : fmtLBP;
     let paidAmt = 0, unpaidAmt = 0, paidCount = 0, totalCount = 0;
@@ -70,8 +71,9 @@ export function billsYearSummaryHtml(y, ownSection){
       for(let m=0;m<12;m++){
         const mk = monthKeyFor(y, m);
         if(b.createdAt && b.createdAt.slice(0,7) > mk) continue;
-        totalCount++;
         const paid = !!(b.paidPeriods && b.paidPeriods[mk]);
+        if(!paid && mk > thisMonth) continue; // still to come, so not unpaid
+        totalCount++;
         if(paid){ paidAmt += Number(b.amount) || 0; paidCount++; } else unpaidAmt += Number(b.amount) || 0;
       }
     }

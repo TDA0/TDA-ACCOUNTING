@@ -22,6 +22,9 @@ export const fmtUSD = (n) => {
   const neg = v <= -0.005;
   return (neg ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 };
-export const fmtLBP = (n) => (Number(n)||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' LBP';
+export const fmtLBP = (n) => {
+  const v = Number(n) || 0;
+  return (Math.abs(v) < 0.005 ? 0 : v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' LBP';
+};
 
 export function fmtByCurrency(n, currency){ return currency === 'LBP' ? fmtLBP(n) : fmtUSD(n); }
