@@ -6,7 +6,7 @@ import { escapeHtml } from '../../utils/amount-input.js';
 import { totalBalance } from '../../domain/balances.js';
 import { renderGreeting } from '../../layout/greeting.js';
 import { openChangePasswordModal, setAuthTab } from '../auth/auth.js';
-import { renderJobs } from './jobs.js';
+import { renderJobs, showJobs } from './jobs.js';
 import { renderAvatar } from './profile-photo.js';
 
 // ---------- profile ----------
@@ -15,6 +15,7 @@ export function renderProfile(){
   const actions = $('profile-account-actions');
   $('profile-username').value = myProfile.username || '';
   renderGreeting();
+  showJobs(false);
   renderJobs();
   renderAvatar();
 
