@@ -2,6 +2,7 @@ import { state } from '../state.js';
 import { markLoadFailed, saveFailed, store } from '../services/storage.js';
 import { $, isoLocal, todayISO } from '../utils/format.js';
 import { busySaving, toast } from '../components/toast.js';
+import { sameValue } from '../services/combine-changes.js';
 import { holidayNames } from './holidays.js';
 import { applyActivityRecords, applyActivityTypes } from '../services/records.js';
 
@@ -26,6 +27,8 @@ const DEFAULT_ACTIVITY_TYPES = [
   {id:'other',   icon:'⭐', name:'Other',   color:'#C9A96A', enabled:true}
 ];
 state.activityTypes = DEFAULT_ACTIVITY_TYPES.map(t=>({...t}));
+// Still exactly as every account starts with it.
+export const isUnchangedType = (type) => DEFAULT_ACTIVITY_TYPES.some(t => sameValue(t, type));
 state.activityRecords = {};
 
 export async function loadActivityTypes(){

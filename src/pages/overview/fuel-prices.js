@@ -33,11 +33,18 @@ let fuelSourcePref = 'auto';
 // per-source preference below. Persisted separately.
 const FUEL_PROXY_PREF_KEY = 'fuelProxyPref';
 let fuelProxyPref = 'auto';
+export const isFuelProxy = (id) => id === 'auto' || FUEL_PROXIES.some(p => p.id === id);
+export const isFuelSource = (id) => id === 'auto' || FUEL_SOURCES.some(s => s.id === id);
+export const fuelLookup = () => ({ source: fuelSourcePref, proxy: fuelProxyPref });
+export async function setFuelLookup({ source, proxy }){
+  if(source){ await saveFuelSourcePref(source); if($('fuel-source-pref')) $('fuel-source-pref').value = source; }
+  if(proxy){ await saveFuelProxyPref(proxy); if($('fuel-proxy-pref')) $('fuel-proxy-pref').value = proxy; }
+}
 export async function loadFuelProxyPref(){
   try{
     const res = await store.get(FUEL_PROXY_PREF_KEY);
     const val = res && res.value;
-    fuelProxyPref = (val === 'auto' || FUEL_PROXIES.some(p => p.id === val)) ? val : 'auto';
+    fuelProxyPref = isFuelProxy(val) ? val : 'auto';
   }catch(e){ /* keep default 'auto' */ }
 }
 async function saveFuelProxyPref(val){
@@ -61,14 +68,15 @@ export async function loadFuelPricesSetting(){
     }
   }catch(e){ /* keep defaults already set */ }
 }
+// Never blocks showing the prices; a restore checks the answer.
 export async function saveFuelPricesSetting(){
-  try{ await store.set(FUEL_KEY, JSON.stringify(fuelPrices)); }catch(e){ /* best-effort only */ }
+  try{ return !!(await store.set(FUEL_KEY, JSON.stringify(fuelPrices))); }catch(e){ return false; }
 }
 export async function loadFuelSourcePref(){
   try{
     const res = await store.get(FUEL_SOURCE_PREF_KEY);
     const val = res && res.value;
-    fuelSourcePref = (val === 'auto' || FUEL_SOURCES.some(s => s.id === val)) ? val : 'auto';
+    fuelSourcePref = isFuelSource(val) ? val : 'auto';
   }catch(e){ /* keep default 'auto' */ }
 }
 async function saveFuelSourcePref(val){

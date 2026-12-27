@@ -36,6 +36,13 @@ export async function loadHolidayApiSettings(){
   }catch(e){ /* keep blank */ }
   syncHolidaySourceUI();
 }
+export const holidaySource = () => $('holiday-api-source').value;
+export const isHolidaySource = (id) => [...$('holiday-api-source').options].some(o => o.value === id);
+export async function setHolidaySource(id){
+  $('holiday-api-source').value = id;
+  syncHolidaySourceUI();
+  try{ await store.set(HOLIDAY_SOURCE_KEY, id); }catch{ /* best effort only */ }
+}
 
 export function setupHolidays() {
   if($('holiday-year')) $('holiday-year').value = new Date().getFullYear();

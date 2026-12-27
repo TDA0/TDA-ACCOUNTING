@@ -4,7 +4,7 @@ import { renderFooterStats } from '../layout/footer.js';
 import { refreshGreeting } from './greeting.js';
 import { renderNotifications } from '../notifications/inbox.js';
 import { renderAccountList } from '../pages/accounts/accounts.js';
-import { populateBillAccountSelect } from '../pages/bills/bill-form.js';
+import { populateBillAccountSelect, populateBillCategories } from '../pages/bills/bill-form.js';
 import { renderBills } from '../pages/bills/bills.js';
 import { renderBudgetCatList } from '../pages/budgets/budgets.js';
 import { renderActivityTypeManager } from '../pages/calendar/activity-types.js';
@@ -71,6 +71,7 @@ export function scheduleSyncRender(){
     renderAvatar();
     if(document.activeElement !== $('f-category')) populateCategories($('f-category').value);
     populateRecCategorySelect($('rec-category').value);
+    populateBillCategories();
     [['f-account', populateAccountsSelect], ['rec-account', populateRecAccountSelect], ['bill-account', populateBillAccountSelect]].forEach(([id, populate])=>{
       if(document.activeElement !== $(id)) populate($(id).value);
     });

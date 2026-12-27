@@ -18,9 +18,10 @@ const TRANSLATED_TYPES = {
   'مصروف': 'expense', 'دخل': 'income', 'راتب': 'salary', 'تحويل': 'transfer',
   'dépense': 'expense', 'revenu': 'income', 'salaire': 'salary', 'virement': 'transfer'
 };
+export function fixEntryType(e){ if(Object.hasOwn(TRANSLATED_TYPES, e.type)) e.type = TRANSLATED_TYPES[e.type]; }
 function applyEntries(v){
   state.entries = Array.isArray(v) ? v : wrongShape();
-  state.entries.forEach(e => { if(Object.hasOwn(TRANSLATED_TYPES, e.type)) e.type = TRANSLATED_TYPES[e.type]; });
+  state.entries.forEach(fixEntryType);
 }
 function applyRecurring(v){ state.recurring = Array.isArray(v) ? v : wrongShape(); }
 export function applyActivityRecords(v){ state.activityRecords = isPlainObject(v) ? v : wrongShape(); }
@@ -51,14 +52,15 @@ function applyReminderPrefs(v){
     birthdays: v.birthdays !== false
   };
 }
+// Back-compat: bills created before frequency existed were all
+// effectively monthly, and stored paid status in paidMonths.
+export function fillBillDefaults(b){
+  if(!b.frequency) b.frequency = 'monthly';
+  if(!b.paidPeriods) b.paidPeriods = b.paidMonths || {};
+}
 export function applyBills(v){
   state.bills = Array.isArray(v) ? v : (Array.isArray(v.list) ? v.list : []);
-  // Back-compat: bills created before frequency existed were all
-  // effectively monthly, and stored paid status in paidMonths.
-  state.bills.forEach(b=>{
-    if(!b.frequency) b.frequency = 'monthly';
-    if(!b.paidPeriods) b.paidPeriods = b.paidMonths || {};
-  });
+  state.bills.forEach(fillBillDefaults);
 }
 // `label` completes "Some changes to your … were not saved".
 export const syncedDocs = {

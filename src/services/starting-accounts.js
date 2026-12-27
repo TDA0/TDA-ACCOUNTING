@@ -43,12 +43,16 @@ async function linkEntriesFromBeforeAccounts(){
 
 // The starting accounts a backup's own cash accounts take the place of, so that
 // restoring into a new account doesn't leave two of each: still exactly as
-// they were made, with nothing pointing at them.
+// they were made, and with nothing pointing at them unless the backup's account
+// is the same one. Keeping that one would lose its starting balance and name.
 export function replaceableStartingAccounts(incoming){
   const inUse = new Set([...state.entries.flatMap(e => [e.accountId, e.toAccountId]),
     ...state.recurring.map(r => r.accountId), ...state.bills.map(b => b.accountId)]);
   const untouched = (a) => Object.entries(startingCash(currencyOf(a))).every(([k, v]) => a[k] === v);
-  return state.accounts.filter(a => untouched(a) && !inUse.has(a.id)
-    && !incoming.some(b => b && b.id === a.id && untouched(b))
-    && incoming.some(b => b && b.id && b.type === 'cash' && b.currency === a.currency));
+  return state.accounts.filter(a => {
+    const same = incoming.find(b => b && b.id === a.id);
+    if(!untouched(a) || (same && untouched(same))) return false;
+    if(inUse.has(a.id)) return !!same && same.currency === a.currency;
+    return !!same || incoming.some(b => b && b.id && b.type === 'cash' && b.currency === a.currency);
+  });
 }
