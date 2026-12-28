@@ -26,6 +26,7 @@ import { translate } from '../i18n/index.js';
 import { rememberPage, setupPageHistory, startPage } from './page-history.js';
 import { changeGreeting } from './greeting.js';
 import { renderProfile } from '../pages/profile/profile.js';
+import { resetDueCalendar } from '../pages/bills/due-calendar.js';
 import { populateBillAccountSelect, populateBillCategories } from '../pages/bills/bill-form.js';
 import { closePageViewer } from '../pages/report/page-viewer.js';
 import { renderTracker } from '../pages/calendar/tracker.js';
@@ -99,7 +100,7 @@ function renderPage(tab){
   if(tab === 'categories') renderCategoryLists();
   if(tab === 'accounts'){ closeAccounts(); renderAccountList(); }
   if(tab === 'budgets') renderBudgets();
-  if(tab === 'bills'){ populateBillCategories(); populateBillAccountSelect($('bill-account').value); renderBills(); }
+  if(tab === 'bills'){ resetDueCalendar(); populateBillCategories(); populateBillAccountSelect($('bill-account').value); renderBills(); }
   if(tab === 'recurring'){ populateRecCategorySelect($('rec-category').value); populateRecAccountSelect($('rec-account').value); renderRecurringList(); }
   if(tab === 'add'){ populateCategories($('f-category').value); populateAccountsSelect($('f-account').value); refreshToAccounts(); }
   if(tab === 'profile') renderProfile();

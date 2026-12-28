@@ -94,7 +94,7 @@ export function foldAway(row) {
 }
 
 // ---------- charts ----------
-const CHARTS = '.chart-body, .donut, .ring, .bill-steps, .track, .budget-track, .balance-line, .account-line, .cascade';
+const CHARTS = '.chart-body, .donut, .ring, .bill-steps, .track, .budget-track, .balance-line, .account-line, .cascade, .due-days';
 
 function draw(chart) {
   if (chart.matches('.chart-body')) {
@@ -113,6 +113,11 @@ function draw(chart) {
   } else if (chart.matches('.account-line')) {
     play(chart.querySelector('svg'), [{ clipPath: 'inset(-20% 100% -20% 0)' }, { clipPath: 'inset(-20% 0 -20% 0)' }], { duration: 800, delay: 160, easing: EASE_FAR });
     play(chart.querySelector('i'), [{ opacity: 0, scale: 0 }, { opacity: 1, scale: 1 }], { duration: 380, delay: 860 });
+  } else if (chart.matches('.due-days')) {
+    // The marks drop onto their days, from today on.
+    chart.querySelectorAll('.rec-day-col').forEach((day, i) => [...day.children].forEach((mark, up) => {
+      play(mark, [{ opacity: 0, translate: '0 -28px', scale: 0.4 }, { opacity: 1, translate: '0 0', scale: 1 }], { duration: 480, delay: 140 + i * 26 + up * 70 });
+    }));
   } else if (chart.matches('.cascade')) {
     [...chart.children].forEach((row, i) => play(row, [{ opacity: 0, translate: '0 10px' }, {}], { duration: 380, delay: Math.min(i, 8) * 45 }));
   } else if (chart.matches('.ring')) {

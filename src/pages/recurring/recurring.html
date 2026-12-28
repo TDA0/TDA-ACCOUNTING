@@ -5,75 +5,91 @@
       <p class="page-sub">Salary, rent, internet, subscriptions. An entry is added for you each time one is due.</p>
     </div>
   </header>
-  <div class="columns columns--main">
-    <div class="card">
-      <div class="card-head">
-        <h2>Your recurring transactions</h2>
-        <p>Pausing or deleting one never changes entries it already made.</p>
-      </div>
-      <div class="entry-body">
-        <div id="rec-list"></div>
-      </div>
+  <section aria-labelledby="rec-coming-title" class="balance balance--overview on-deep" hidden id="rec-coming">
+    <div class="balance__main">
+      <h2 class="hlbl rec-coming__title" id="rec-coming-title"><svg data-icon="recurring"></svg><span>Next 30 days, in and out</span></h2>
+      <div class="hval" id="rec-net"></div>
+      <div class="hsub hsub--second" id="rec-net-second"></div>
+      <p class="hsub" id="rec-coming-count"></p>
     </div>
-    <div class="card">
+    <div class="rec-days">
+      <div class="rec-days__picked">
+        <p><b id="rec-day-name"></b> <span id="rec-day-away"></span></p>
+        <p id="rec-day-sum"></p>
+        <p class="rec-days__names" id="rec-day-names"></p>
+      </div>
+      <div class="rec-days__track" id="rec-days">
+        <div aria-hidden="true" class="due-days" id="rec-days-marks"></div>
+        <input aria-label="Each of the next 30 days" id="rec-days-slider" max="29" min="0" step="1" type="range" value="0" />
+      </div>
+      <div class="balance__line-foot"><span>Today</span><span id="rec-days-end"></span></div>
+    </div>
+    <dl class="balance__facts">
+      <div>
+        <dt><i class="due-mark due-mark--in"></i><span>Coming in</span></dt>
+        <dd id="rec-in"></dd>
+      </div>
+      <div>
+        <dt><i class="due-mark due-mark--out"></i><span>Going out</span></dt>
+        <dd id="rec-out"></dd>
+      </div>
+      <div>
+        <dt><svg data-icon="check"></svg><span>Active now</span></dt>
+        <dd id="rec-active"></dd>
+      </div>
+    </dl>
+  </section>
+  <div class="columns rec-columns">
+    <div class="card" id="rec-form-card">
       <div class="card-head card-head--row">
         <h2 id="rec-form-title">New recurring transaction</h2>
         <button aria-controls="rec-form" aria-expanded="false" aria-labelledby="rec-form-toggle rec-form-title" class="btn small quiet disclosure" data-hide="Hide" data-show="Show" id="rec-form-toggle" type="button">Show</button>
       </div>
       <div class="folds page-part" hidden id="rec-form">
-        <div class="entry-section">
-          <div class="entry-eyebrow">Type</div>
-          <div class="rtype-toggle" id="rec-type-toggle">
-            <button class="sel-expense on" data-rtype="expense" type="button">Expense</button>
-            <button class="sel-income" data-rtype="income" type="button">Income</button>
+        <div class="rtype-toggle" id="rec-type-toggle" role="group" aria-label="Type">
+          <button class="sel-expense on" data-rtype="expense" type="button">Expense</button>
+          <button class="sel-income" data-rtype="income" type="button">Income</button>
+        </div>
+        <div class="rec-money">
+          <div class="field">
+            <label for="rec-currency">Currency</label>
+            <select id="rec-currency">
+              <option value="USD">USD</option>
+              <option value="LBP">LBP</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rec-amount">Amount</label>
+            <input autocomplete="off" id="rec-amount" inputmode="decimal" placeholder="0.00" type="text" />
           </div>
         </div>
-        <div class="entry-section">
-          <div class="entry-eyebrow">Details</div>
-          <div class="field-row rec-grid-2">
-            <div class="field">
-              <label for="rec-name">Name / description</label>
-              <input id="rec-name" placeholder="e.g. Salary, Rent, Internet, Netflix" type="text" />
-            </div>
-            <div class="field">
-              <label for="rec-frequency">Repeats</label>
-              <select id="rec-frequency">
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option selected="" value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
-            </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="rec-name">Name / description</label>
+            <input id="rec-name" placeholder="e.g. Salary, Rent, Internet, Netflix" type="text" />
+          </div>
+          <div class="field">
+            <label for="rec-category">Category</label>
+            <select id="rec-category"></select>
           </div>
         </div>
-        <div class="entry-section">
-          <div class="entry-eyebrow">Amount &amp; category</div>
-          <div class="field-row rec-grid-3">
-            <div class="field">
-              <label for="rec-currency">Currency</label>
-              <select id="rec-currency">
-                <option value="USD">USD</option>
-                <option value="LBP">LBP</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="rec-amount">Amount</label>
-              <input autocomplete="off" id="rec-amount" inputmode="decimal" placeholder="0.00" type="text" />
-            </div>
-            <div class="field">
-              <label for="rec-category">Category</label>
-              <select id="rec-category"></select>
-            </div>
-          </div>
+        <div class="field">
+          <label for="rec-account">Account</label>
+          <select id="rec-account"></select>
+          <p class="hint account-balance" id="rec-account-balance" role="status"></p>
         </div>
-        <div class="entry-section">
+        <div class="entry-section rec-schedule">
           <div class="entry-eyebrow">Schedule</div>
-          <div class="field-row rec-grid-3">
-            <div class="field">
-              <label for="rec-account">Account</label>
-              <select id="rec-account"></select>
-              <p class="hint account-balance" id="rec-account-balance" role="status"></p>
-            </div>
+          <div class="field">
+            <label for="rec-frequency">Repeats</label>
+            <select id="rec-frequency">
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option selected="" value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </div>
+          <div class="field-row rec-dates">
             <div class="field">
               <label for="rec-start">Start date</label>
               <input id="rec-start" type="date" />
@@ -83,12 +99,37 @@
               <input id="rec-end" type="date" />
             </div>
           </div>
+          <div class="rec-preview" id="rec-preview" role="status"></div>
         </div>
         <div class="entry-actions">
           <button class="btn primary" id="btn-rec-add"><svg data-icon="add"></svg>Add recurring transaction</button>
           <button class="btn quiet" id="btn-rec-cancel-edit" style="display: none">Cancel edit</button>
         </div>
       </div>
+    </div>
+    <div class="card" id="rec-list-card">
+      <div class="card-head card-head--row">
+        <div>
+          <h2>Your recurring transactions</h2>
+          <p>Pausing or deleting one never changes entries it already made.</p>
+        </div>
+        <div aria-label="Show" class="scope-toggle" hidden id="rec-filter" role="group">
+          <button aria-pressed="true" class="on" data-show="all" type="button">All</button>
+          <button aria-pressed="false" data-show="in" type="button">Income</button>
+          <button aria-pressed="false" data-show="out" type="button">Expenses</button>
+        </div>
+      </div>
+      <div id="rec-list"></div>
+    </div>
+    <div class="card" hidden id="rec-average-card">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="stats"></svg></span>
+        <div class="ov-head__words">
+          <h2>An average month</h2>
+          <p>All active ones, spread evenly over the year</p>
+        </div>
+      </div>
+      <div id="rec-average"></div>
     </div>
   </div>
 </div>
