@@ -166,7 +166,6 @@ export const phrases = {
   'Active {}d ago': 'نشط قبل {} يوم',
   'Active just now': 'نشط الآن',
   'Accounts in figures': 'الحسابات بالأرقام',
-  'All': 'الكل',
   'Confirmed': 'مؤكد',
   '{} this week': '{} هذا الأسبوع',
   '{} per account': '{} لكل حساب',

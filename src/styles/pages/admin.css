@@ -29,6 +29,22 @@
   background: var(--part);
   transition: flex-grow 700ms var(--ease-far);
 }
+/* It is uncovered from its start each time the page opens. */
+.balance--admin:not(.is-loading) .adm-mix {
+  animation: adm-uncover 900ms 120ms var(--ease-far) backwards;
+}
+@keyframes adm-uncover {
+  from {
+    clip-path: inset(0 var(--right, 100%) 0 var(--left, 0) round 5px);
+  }
+  to {
+    clip-path: inset(0 round 5px);
+  }
+}
+[dir='rtl'] .adm-mix {
+  --left: 100%;
+  --right: 0;
+}
 .is-loading .adm-mix {
   border-radius: var(--radius-full);
   background: rgb(255 255 255 / 0.13);

@@ -132,6 +132,7 @@
   color: var(--ink-soft);
 }
 #admin-user-entries .confirming {
+  margin-inline-end: var(--s3); /* back inside the list */
   width: auto;
   padding-inline: var(--s3);
   color: var(--on-danger);

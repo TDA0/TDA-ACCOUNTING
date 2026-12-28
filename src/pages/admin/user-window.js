@@ -5,7 +5,7 @@ import { downloadTextFile } from '../../backup/full-backup.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { toast } from '../../components/toast.js';
 import { closeParts, showPartWith } from '../../components/show-hide.js';
-import { play } from '../../components/motion.js';
+import { aside, play } from '../../components/motion.js';
 import { getOnlineUserIds } from '../../services/presence.js';
 import { adminCall } from './admin-api.js';
 import { deleteUserAccount, loginAsUser, openAdminBanModal, resendConfirmationEmail, signOutUser, toggleUserAdmin, wipeUserData } from './user-actions.js';
@@ -50,7 +50,7 @@ function showUserPart(id, moving = false){
   const top = $('admin-user-tabs').parentElement.offsetTop;
   if(box.scrollTop > top) box.scrollTop = top; // the new part starts at its beginning
   const side = (at(id) > from ? 1 : -1) * (document.documentElement.dir === 'rtl' ? -1 : 1);
-  play($(id), [{ opacity: 0, translate: `${side * 24}px 0` }, {}]);
+  play($(id), [{ opacity: 0, ...aside(side * 24) }, { opacity: 1, ...aside(0) }]);
 }
 
 function showAccount(u){
