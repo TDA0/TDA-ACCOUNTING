@@ -31,11 +31,7 @@ export function setupBell() {
     }
     myProfile.notifyOptIn = !myProfile.notifyOptIn;
     renderNotifyBell();
-    const ok = await saveProfile(myProfile.notifyOptIn ? "You're subscribed to email updates" : 'Unsubscribed from email updates');
-    if(!ok){
-      // roll back the visual state if the save failed
-      myProfile.notifyOptIn = !myProfile.notifyOptIn;
-      renderNotifyBell();
-    }
+    await saveProfile(myProfile.notifyOptIn ? "You're subscribed to email updates" : 'Unsubscribed from email updates');
+    renderNotifyBell(); // a save that failed has put the saved choice back
   });
 }

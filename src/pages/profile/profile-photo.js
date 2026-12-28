@@ -5,6 +5,7 @@ import { saveProfile } from './profile-data.js';
 import { myProfile, state } from '../../state.js';
 import { escapeHtml, safeDataUrl } from '../../utils/amount-input.js';
 import { $ } from '../../utils/format.js';
+import { photoCanvas } from '../../utils/photo-canvas.js';
 
 export function renderAvatar(){
   const circle = $('avatar-circle');
@@ -44,9 +45,7 @@ export function setupProfilePhoto() {
     reader.onload = (e)=>{
       img.onload = async ()=>{
         const size = 240;
-        const canvas = document.createElement('canvas');
-        canvas.width = size; canvas.height = size;
-        const ctx = canvas.getContext('2d');
+        const { canvas, ctx } = photoCanvas(size, size);
         const scale = Math.max(size/img.width, size/img.height);
         const w = img.width*scale, h = img.height*scale;
         ctx.drawImage(img, (size-w)/2, (size-h)/2, w, h);

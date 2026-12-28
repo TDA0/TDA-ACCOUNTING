@@ -92,9 +92,11 @@ export async function wipeUserData(u, btnEl){
   try{
     await adminCall('wipe_user_data', { userId: u.id });
     toast('Cleared all data for ' + (u.email || u.id));
-    setAdminUserEntries([], null);
-    renderAdminUserEntries();
-    $('admin-user-summary').innerHTML = statBoxesHtml(computeStats([]));
+    if(state.adminTargetUser === u){ // another account may have been opened meanwhile
+      setAdminUserEntries([], null);
+      renderAdminUserEntries();
+      $('admin-user-summary').innerHTML = statBoxesHtml(computeStats([]));
+    }
     renderAdminUsers();
   } catch(e){ toast(e.message || 'Could not clear this user\'s data', true); }
   done();

@@ -64,11 +64,8 @@ async function onReminderPrefToggle(key, checkbox){
   const labelMsg = key === 'enabled'
     ? (state.reminderPrefs.enabled ? 'Reminders turned on' : 'Reminders turned off')
     : 'Reminder settings saved';
-  const ok = await saveReminderPrefs(labelMsg);
-  if(!ok){
-    state.reminderPrefs[key] = !checkbox.checked;
-    renderReminders();
-  }
+  await saveReminderPrefs(labelMsg);
+  renderReminders(); // a save that failed has put the saved choice back
 }
 
 export function setupPopover() {

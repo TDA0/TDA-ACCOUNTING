@@ -6,6 +6,7 @@ import { toast } from '../../components/toast.js';
 import { saveProfile } from '../profile/profile-data.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { renderProfile } from '../profile/profile.js';
+import { photoCanvas } from '../../utils/photo-canvas.js';
 
 // ---------- onboarding (required for every new profile) ----------
 // Shown once, right after init(), whenever no profile record has ever
@@ -41,9 +42,7 @@ export function setupOnboarding() {
     reader.onload = (e)=>{
       img.onload = ()=>{
         const size = 240;
-        const canvas = document.createElement('canvas');
-        canvas.width = size; canvas.height = size;
-        const ctx = canvas.getContext('2d');
+        const { canvas, ctx } = photoCanvas(size, size);
         const scale = Math.max(size/img.width, size/img.height);
         const w = img.width*scale, h = img.height*scale;
         ctx.drawImage(img, (size-w)/2, (size-h)/2, w, h);
@@ -82,7 +81,7 @@ export function setupOnboarding() {
       toast('Welcome! Your profile is set up.');
     } else {
       $('onboarding-error').textContent = "Couldn't save — check your connection and try again.";
-      done();
     }
+    done();
   });
 }

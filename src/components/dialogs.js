@@ -61,7 +61,20 @@ function onDialogKeydown(ev){
   else if(!ev.shiftKey && (document.activeElement === last || !inside)){ ev.preventDefault(); first.focus(); }
 }
 
+/* A press that starts inside a dialog and ends beside it, as when selecting text
+   in a field, also counts as a click on the backdrop. It must not close anything. */
+function ignoreDragsOutOfDialogs(){
+  let pressed = null;
+  document.addEventListener('pointerdown', (ev)=>{ pressed = ev.target; }, true);
+  document.addEventListener('click', (ev)=>{
+    const from = pressed;
+    pressed = null;
+    if(from && from !== ev.target && ev.target.classList?.contains('modal-overlay')) ev.stopPropagation();
+  }, true);
+}
+
 export function setupDialogs() {
+  ignoreDragsOutOfDialogs();
   document.addEventListener('keydown', onDialogKeydown);
   document.querySelectorAll('.modal-overlay').forEach(ov=>{
     // The onboarding modal is mandatory (new profiles must set a username +

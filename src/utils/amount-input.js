@@ -8,10 +8,15 @@ import { $ } from './format.js';
 // allowNegative keeps a leading minus sign. Only opening balances use it
 // (an overdrawn account or a credit card can start below zero); every
 // other amount stays unsigned.
+// Arabic keyboards type their own digits and decimal mark.
+const withPlainDigits = (raw) => String(raw)
+  .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, digit => digit.charCodeAt(0) & 15)
+  .replace(/\u066B/g, '.');
+
 export function formatAmountValue(raw, allowNegative){
   if(raw === undefined || raw === null) return '';
   const sign = allowNegative && /^\s*[-\u2212]/.test(String(raw)) ? '-' : '';
-  let cleaned = String(raw).replace(/[^0-9.]/g, '');
+  let cleaned = withPlainDigits(raw).replace(/[^0-9.]/g, '');
   const firstDot = cleaned.indexOf('.');
   if(firstDot !== -1){
     cleaned = cleaned.slice(0, firstDot+1) + cleaned.slice(firstDot+1).replace(/\./g, '');
@@ -25,6 +30,24 @@ export function rawAmountNumber(formatted){
   const cleaned = (formatted || '').replace(/,/g, '');
   return cleaned === '' ? NaN : parseFloat(cleaned);
 }
+// Where a comma is the decimal mark, the number keypad may offer no point at all,
+// so "12,5" has to mean 12.5 there and not 125. An iPhone keypad shows only the
+// mark of the phone's region, whatever its language.
+const commaIsDecimal = (el) => document.documentElement.lang === 'fr' || (el.inputMode === 'decimal' && /iPhone/.test(navigator.userAgent))
+  || new Intl.NumberFormat(navigator.language).format(1.5)[1] === ',';
+
+// The balances have a full keyboard, because only that one has a minus sign.
+const AMOUNT_FIELDS = '[type="text"][inputmode="decimal"], #acct-new-balance, .acct-edit-balance, .acct-edit-now';
+
+function commaToPoint(ev){
+  const el = ev.target;
+  if(!el.matches?.(AMOUNT_FIELDS) || !ev.inputType?.startsWith('insert') || ev.inputType === 'insertFromPaste') return;
+  const caret = el.selectionStart;
+  if(!caret || el.value[caret - 1] !== ',' || !commaIsDecimal(el)) return;
+  el.value = el.value.slice(0, caret - 1) + '.' + el.value.slice(caret);
+  el.setSelectionRange(caret, caret);
+}
+
 export function attachAmountFormatter(id, allowNegative){
   const el = $(id);
   el.addEventListener('input', ()=>{
@@ -43,6 +66,7 @@ export const safeDataUrl = (u) => /^data:/i.test(String(u||'')) ? String(u) : ''
 export const safeColor = (c) => /^#[0-9a-f]{3,8}$/i.test(String(c||'')) ? String(c) : '#7a7358';
 
 export function setupAmountInput() {
+  document.addEventListener('input', commaToPoint, true); // before the field's own mask removes it
   attachAmountFormatter('f-amount');
   attachAmountFormatter('f-rate');
   attachAmountFormatter('admin-e-amount');

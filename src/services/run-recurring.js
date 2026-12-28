@@ -46,6 +46,19 @@ export function firstOccurrence(rule, from){
   return date;
 }
 
+// The next date of a rule whose start date was changed. A start still to come is
+// the next date itself. Otherwise the payment that was next keeps its week, month
+// or year and only its day moves, so none is skipped and none is made twice.
+export function movedOccurrence(rule, next, today){
+  if(!next || rule.startDate > today) return firstOccurrence(rule, today);
+  if(rule.frequency === 'monthly') return firstOccurrence(rule, next.slice(0, 7) + '-01');
+  if(rule.frequency === 'yearly') return firstOccurrence(rule, next.slice(0, 4) + '-01-01');
+  if(rule.frequency === 'daily') return firstOccurrence(rule, next);
+  const from = new Date(next + 'T00:00:00Z');
+  from.setUTCDate(from.getUTCDate() - 3);
+  return firstOccurrence(rule, from.toISOString().slice(0, 10));
+}
+
 // Generates ledger entries for every active recurring rule whose next
 // occurrence has arrived (nextDate <= today). This is the only place
 // recurring rules ever touch the ledger, and it only ever appends new

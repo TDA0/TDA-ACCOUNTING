@@ -3,6 +3,7 @@ import { $, setButtonText } from '../../utils/format.js';
 import { escapeHtml, safeDataUrl } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
+import { photoCanvas } from '../../utils/photo-canvas.js';
 
 // ---------- receipt attachments (add/edit entry form) ----------
 // Images are downscaled + re-encoded as JPEG (same idea as the profile
@@ -26,9 +27,8 @@ function readReceiptFile(file){
         const scale = Math.min(1, RECEIPT_IMAGE_MAX_DIM / Math.max(img.width, img.height));
         const w = Math.max(1, Math.round(img.width * scale));
         const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = w; canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const { canvas, ctx } = photoCanvas(w, h);
+        ctx.drawImage(img, 0, 0, w, h);
         const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
         resolve({ name: file.name || 'receipt.jpg', type: 'image/jpeg', size: Math.round(dataUrl.length * 0.75), dataUrl });
       };
