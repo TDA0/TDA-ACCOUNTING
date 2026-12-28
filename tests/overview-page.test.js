@@ -128,3 +128,44 @@ test('recent entries say their day, and the direction of the money', async () =>
   assert.ok(rows.some((r) => /Transfer \$30\.00 transfer · Yesterday/i.test(r)), rows.join('\n'));
   await device.close();
 });
+
+const coinbase = (rates) => ({ headers: { 'access-control-allow-origin': '*' }, json: { data: { currency: 'USD', rates } } });
+
+test('crypto prices come in dollars and in LBP at the saved rate, and stay when a refresh fails', async () => {
+  const { device, page } = await openOverview();
+  const status = () => textOf(page, '#ov-crypto-status');
+  const refresh = () => clickIn(page, '#ov-crypto-refresh');
+  await until(async () => (await status()).startsWith("Couldn't fetch"), 'the refused request');
+  assert.equal(await textOf(page, '#ov-crypto-BTC'), '—');
+
+  // One dollar buys this much of each coin. BNB is missing from the list.
+  await page.route('https://api.coinbase.com/**', (route) => route.fulfill(coinbase({ BTC: '0.00001', ETH: '0.00025', USDT: '1.0005', SOL: '0.005', XRP: '0.4' })));
+  await refresh();
+  await until(async () => (await status()).startsWith('Updated'), 'the prices');
+  for (const [code, usd, lbp] of [['BTC', '$100,000.00', '≈ 8,950,000,000 LBP'], ['ETH', '$4,000.00', '≈ 358,000,000 LBP'], ['USDT', '$0.9995', '≈ 89,455 LBP'], ['XRP', '$2.5000', '≈ 223,750 LBP'], ['BNB', '—', 'Price unavailable']]) {
+    assert.equal(await textOf(page, `#ov-crypto-${code}`), usd);
+    assert.equal(await textOf(page, `#ov-crypto-${code}-lbp`), lbp);
+  }
+
+  await page.route('https://api.coinbase.com/**', (route) => route.fulfill(coinbase({})));
+  await refresh();
+  await until(async () => (await status()).startsWith("Couldn't refresh. Prices from"), 'the failed refresh');
+  assert.equal(await textOf(page, '#ov-crypto-BTC'), '$100,000.00');
+  assert.deepEqual([...page.problems, ...page.consoleErrors], []);
+  await device.close();
+});
+
+test('crypto prices fit a phone in every language', async () => {
+  for (const lang of ['en', 'ar', 'fr']) {
+    const { device, page } = await openOverview({ lang, viewport: PHONE });
+    await page.route('https://api.coinbase.com/**', (route) => route.fulfill(coinbase({ BTC: '0.000008', ETH: '0.00025', USDT: '1.0005', BNB: '0.001', SOL: '0.005', XRP: '0.4' })));
+    await until(() => page.locator('#ov-crypto-refresh').isEnabled(), 'the refused request');
+    await clickIn(page, '#ov-crypto-refresh');
+    await until(async () => (await textOf(page, '#ov-crypto-BTC')).includes('$125,000.00'), 'the prices');
+    const cut = await page.evaluate(() => [...document.querySelectorAll('#ov-crypto-grid :is(.val, .sub, .live-name)')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
+    assert.deepEqual(cut, [], lang);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, lang);
+    if (lang === 'ar') assert.equal(await textOf(page, '#ov-crypto-grid .live-name span'), 'بيتكوين');
+    await device.close();
+  }
+});

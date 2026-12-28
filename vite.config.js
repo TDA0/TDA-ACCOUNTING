@@ -27,12 +27,12 @@ function htmlParts() {
   };
 }
 
-// Every outside service the page may contact: exchange rate, gold, holidays,
+// Every outside service the page may contact: exchange rate, gold, crypto, holidays,
 // and fuel prices. The browser blocks any other address, so
 // smuggled-in code could not send data away. Add a new service here too.
 // The fuel price relay passes on any address, so only its exact pages are allowed.
 const OUTSIDE_SERVICES = [
-  'open.er-api.com', 'xaus.com', 'nagerholidays.com', 'calendarific.com',
+  'open.er-api.com', 'xaus.com', 'api.coinbase.com', 'nagerholidays.com', 'calendarific.com',
 ];
 function contentSecurityPolicy(database) {
   const host = database && new URL(database).host;
