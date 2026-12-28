@@ -253,7 +253,7 @@ for (const lang of ['en', 'ar', 'fr']) {
     await clickIn(page, '#bill-list .bill-ahead-btn');
     if (lang === 'ar') {
       const words = await page.evaluate(() => document.getElementById('modal-pay-bill').innerText + document.querySelector('#bill-list h3').textContent
-        + document.querySelector('#bill-list h3 ~ .ledger-row .lr-tag').textContent + document.getElementById('bill-start-hint').textContent
+        + document.querySelector('#bill-list .bill-row .lr-tag').textContent + document.getElementById('bill-start-hint').textContent
         + document.querySelector('.bill-ahead').textContent + document.querySelector('.bill-ahead-btn').textContent);
       const saved = await page.evaluate(() => [document.getElementById('pay-bill-name').textContent,
         ...[...document.querySelectorAll('#modal-pay-bill option[data-saved]')].map((o) => o.textContent)]);
