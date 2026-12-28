@@ -13,11 +13,30 @@ export function play(el, frames, options = {}) {
   return el.animate(frames, { duration: 320, easing: EASE, fill: 'backwards', ...options });
 }
 
-/* A page arrives from just below, its parts one after the other. */
+/* The cards of a page, taken out of the columns they stand in. The A4 report is left alone. */
+const partsOf = (box) => [...box.children].flatMap((el) => {
+  if (el.matches('.columns, .stack')) return partsOf(el);
+  return el.querySelector('.report-doc') || !el.getClientRects().length ? [] : [el];
+});
+const rise = (el, delay = 0) => play(el, [{ opacity: 0, translate: '0 20px' }, { opacity: 1, translate: '0 0' }], { delay, duration: 420 });
+
+/* A page arrives from just below, one card after the other. Cards further down
+   rise when they are scrolled to. */
 export function enterPage(panel) {
-  [...panel.children].slice(0, 6).forEach((part, i) => {
-    play(part, [{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], { delay: i * 40 });
-  });
+  if (calm()) return;
+  let i = 0;
+  for (const part of partsOf(panel)) {
+    if (inView(part)) rise(part, Math.min(i++, 6) * 45);
+    else whenSeen(part, () => {
+      // Only at the bottom edge: a card the eye is already on must not blink.
+      if (part.getBoundingClientRect().top > innerHeight * 0.7) rise(part);
+    });
+  }
+}
+
+/* The next month, or any page of a calendar, comes in from its side: 1 right, -1 left. */
+export function slideIn(el, side) {
+  play(el, [{ opacity: 0, translate: `${side * 36}px 0` }, { opacity: 1, translate: '0 0' }], { duration: 300 });
 }
 
 /* Folds a deleted row away. Resolves when the list can be drawn without it. */
@@ -29,15 +48,6 @@ export function foldAway(row) {
   ], { duration: 220, fill: 'both' });
   // The timer covers a tab that goes to the background, where animations stop.
   return folding ? Promise.race([folding.finished, new Promise((done) => { setTimeout(done, 300); })]) : Promise.resolve();
-}
-
-/* Writes a figure, and lets it rise into place when it changed since it was last shown. */
-const lastFigure = new WeakMap();
-export function showFigure(el, html) {
-  const before = lastFigure.get(el);
-  lastFigure.set(el, html);
-  el.innerHTML = html;
-  if (before !== undefined && before !== html) play(el, [{ opacity: 0, translate: '0 0.35em' }, {}], { duration: 420 });
 }
 
 // ---------- charts ----------
@@ -56,29 +66,36 @@ function draw(chart) {
   }
 }
 
-let seen = null; // charts below the edge of the screen wait until they are scrolled to
-const inView = (el) => {
-  const box = el.getBoundingClientRect();
-  return box.height > 0 && box.top < innerHeight && box.bottom > 0;
-};
 function drawWhenSeen(chart) {
   if (chart.closest('.report-doc') || !chart.getClientRects().length) return;
-  if (inView(chart)) { draw(chart); return; }
-  seen ??= new IntersectionObserver((changes) => {
-    for (const { isIntersecting, target } of changes) {
-      if (!isIntersecting) continue;
-      seen.unobserve(target);
-      draw(target);
-    }
-  });
-  seen.observe(chart);
+  if (inView(chart)) draw(chart);
+  else whenSeen(chart, () => draw(chart));
 }
 /* Draws the charts in this part of the page, each when it comes into view. */
 export function drawCharts(root) {
   if (calm()) return;
   root.querySelectorAll(CHARTS).forEach(drawWhenSeen);
 }
-/* Forgets charts of the page that is being left. */
-export function forgetCharts() {
-  seen?.disconnect();
+
+// ---------- what waits below the edge of the screen ----------
+let watcher = null;
+const waiting = new WeakMap(); // element -> what to do when it comes into view
+function inView(el) {
+  const box = el.getBoundingClientRect();
+  return box.height > 0 && box.top < innerHeight && box.bottom > 0;
+}
+function whenSeen(el, action) {
+  watcher ??= new IntersectionObserver((changes) => {
+    for (const { isIntersecting, target } of changes) {
+      if (!isIntersecting) continue;
+      watcher.unobserve(target);
+      waiting.get(target)?.();
+    }
+  });
+  waiting.set(el, action);
+  watcher.observe(el);
+}
+/* Forgets what waits on the page that is being left. */
+export function forgetUnseen() {
+  watcher?.disconnect();
 }

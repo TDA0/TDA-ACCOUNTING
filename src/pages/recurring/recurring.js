@@ -1,3 +1,4 @@
+import { showNewRows } from '../../components/new-rows.js';
 import { foldAway } from '../../components/motion.js';
 import { toast } from '../../components/toast.js';
 import { icon } from '../../icons/icons.js';
@@ -62,6 +63,7 @@ export function renderRecurringList(){
       </div>
     </div>
   `;}).join('');
+  showNewRows(wrap, list.map(r => r.id));
 
   wrap.querySelectorAll('.rec-item').forEach(row=>{
     const id = row.dataset.id;

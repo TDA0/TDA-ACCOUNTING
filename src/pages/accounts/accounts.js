@@ -1,3 +1,4 @@
+import { showNewRows } from '../../components/new-rows.js';
 import { foldAway } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { ACCOUNTS_KEY, ACCOUNT_TYPES, accountTypeIcon, accountTypeLabel, state } from '../../state.js';
@@ -54,6 +55,7 @@ export function renderAccountList(){
       </div>
     </div>
   `;}).join('');
+  showNewRows(wrap, state.accounts.map(a => a.id));
 
   wrap.querySelectorAll('.acct-item').forEach(row=>{
     const id = row.dataset.id;

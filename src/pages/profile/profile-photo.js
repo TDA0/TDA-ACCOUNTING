@@ -8,6 +8,7 @@ import { $ } from '../../utils/format.js';
 
 export function renderAvatar(){
   const circle = $('avatar-circle');
+  $('btn-avatar-remove').hidden = !safeDataUrl(myProfile.avatar);
   if(safeDataUrl(myProfile.avatar)){
     circle.innerHTML = `<img src="${escapeHtml(safeDataUrl(myProfile.avatar))}" alt="Profile photo">`;
   } else {

@@ -1,3 +1,4 @@
+import { showNewRows } from '../../components/new-rows.js';
 import { notEnoughMoney } from '../../domain/enough-money.js';
 import { foldAway } from '../../components/motion.js';
 import { askConfirm } from '../../components/confirm.js';
@@ -233,6 +234,7 @@ export function renderBills(){
   }
   const rows = (bills) => bills.map(b => billStatusRow(b, billPeriodKey(b), true)).join('');
   wrap.innerHTML = rows(list) + (later.length ? `<h3 class="ledger-month">Starting later</h3>${rows(later)}` : '');
+  showNewRows(wrap, state.bills.map(b => b.id));
   wrap.querySelectorAll('.bill-toggle-btn').forEach(btn=>{
     btn.addEventListener('click', ()=> toggleBillPaid(btn.dataset.id));
   });

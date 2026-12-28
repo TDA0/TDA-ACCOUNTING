@@ -1,3 +1,4 @@
+import { showNewRows } from '../../components/new-rows.js';
 import { foldAway, play } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
@@ -209,6 +210,7 @@ export function renderList(){
       </div>
     </div>
   `;}).join('') + (left ? `<button class="btn quiet ledger-more" type="button">Show ${Math.min(PART, left)} more · ${left} remaining</button>` : '');
+  showNewRows(wrap, state.entries.map(e => e.id));
 
   wrap.querySelector('.ledger-more')?.addEventListener('click', ()=>{
     const from = shownCount;

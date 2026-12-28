@@ -1,3 +1,4 @@
+import { play } from '../components/motion.js';
 import { waitOn } from '../components/loading.js';
 import { askConfirm } from '../components/confirm.js';
 import { icon } from '../icons/icons.js';
@@ -41,6 +42,11 @@ function visibleNotifications(){
 function unreadNotifications(){
   return visibleNotifications().filter(n=> !state.readNotificationIds.includes(n.id));
 }
+let shownOnBell = 0;
+function ringBell(){
+  const swing = [0, 16, -13, 9, -6, 3, 0].map(degrees => ({ rotate: `${degrees}deg` }));
+  play(document.querySelector('#btn-bell .icon'), swing, { duration: 900, easing: 'ease-in-out' });
+}
 // Bell badge = unread notifications + unread updates. Each tab shows its own count.
 export function renderNotifications(){
   const unread = unreadNotifications();
@@ -51,9 +57,12 @@ export function renderNotifications(){
     if(n > 0){ el.textContent = fmt(n); el.style.display = 'flex'; }
     else el.style.display = 'none';
   };
+  const more = unread.length + unreadUpd.length > shownOnBell;
+  shownOnBell = unread.length + unreadUpd.length;
   setBadge($('bell-badge'), unread.length + unreadUpd.length);
   setBadge($('notif-tab-badge'), unread.length);
   setBadge($('upd-tab-badge'), unreadUpd.length);
+  if(more) ringBell();
   const total = unread.length + unreadUpd.length;
   // Same one-toast-not-per-item pattern the reminders bell always used.
   if(total > 0 && !state.notifToastedOnce){

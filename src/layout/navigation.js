@@ -16,7 +16,8 @@ import { renderStats } from '../pages/stats/stats.js';
 import { renderCalendar } from '../pages/stats/calendar-overview.js';
 import { renderOverview } from '../pages/overview/overview.js';
 import { renderSettings } from '../pages/settings/settings.js';
-import { drawCharts, enterPage, forgetCharts, scrollStyle } from '../components/motion.js';
+import { drawCharts, enterPage, forgetUnseen, play, scrollStyle } from '../components/motion.js';
+import { slideMark } from '../components/choice-slide.js';
 import { closeOnBack } from '../components/back-button.js';
 import { closeTopDialog } from '../components/dialogs.js';
 import { translate } from '../i18n/index.js';
@@ -45,6 +46,8 @@ function openNavMenu(){
   $('nav-backdrop').classList.add('show');
   $('btn-menu-toggle').setAttribute('aria-expanded','true');
   document.body.classList.add('menu-open');
+  const side = document.documentElement.dir === 'rtl' ? 24 : -24;
+  document.querySelectorAll('#nav-tabs .nav-group').forEach((group, i)=> play(group, [{ opacity: 0, translate: `${side}px 0` }, {}], { delay: 60 + i * 45 }));
   stopBack = closeOnBack(closeNavMenu);
   $('btn-menu-close').focus({preventScroll:true});
 }
@@ -55,15 +58,22 @@ export function showPage(tab){
   rememberPage(tab);
   markPage(tab);
   nameTab(tab);
-  forgetCharts();
-  enterPage($('panel-' + tab));
+  forgetUnseen();
+  // Once it is drawn and scrolled into place, just before it is first painted.
+  requestAnimationFrame(()=> enterPage($('panel-' + tab)));
 }
 function markPage(tab){
+  const MARKS = ['#nav-tabs .tab-btn.active', '.bottom-bar .bar-btn.active'];
+  const from = MARKS.map(mark => document.querySelector(mark)?.getBoundingClientRect());
   document.querySelectorAll('.panel').forEach(p=> p.classList.toggle('active', p.id === 'panel-' + tab));
   document.querySelectorAll('.tab-btn, [data-goto]').forEach(b=>{
     const current = (b.dataset.tab || b.dataset.goto) === tab;
     b.classList.toggle('active', current);
     if(current) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  MARKS.forEach((mark, i)=>{
+    const chosen = document.querySelector(mark);
+    if(from[i] && chosen) slideMark(from[i], chosen);
   });
 }
 /* The browser tab and the phone's list of open pages say which page this is. */

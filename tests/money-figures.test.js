@@ -25,7 +25,7 @@ const entry = (id, type, currency, amount, extra = {}) =>
   ({ id, type, currency, amount, date: '2025-03-10', category: 'Other', note: '', accountId: null, rate: 90000, ...extra });
 
 async function openApp(t, data = {}) {
-  const context = await browser.newContext();
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8000);

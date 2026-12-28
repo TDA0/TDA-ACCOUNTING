@@ -10,8 +10,8 @@
   background: var(--accent);
   color: var(--on-accent);
 }
-/* Phones: as wide as the balance below it. */
-@media (max-width: 699px) {
+/* Phones and tablets: as wide as the balance below it. */
+@media (max-width: 999px) {
   .day-quote {
     flex-basis: 100%;
   }

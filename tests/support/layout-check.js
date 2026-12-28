@@ -4,6 +4,9 @@
 module.exports = () => {
   const found = new Set();
   const root = document.querySelector('.modal-overlay.open') || document.querySelector('.panel.active');
+  // A window's buttons stay on the screen while the rest scrolls behind them. At its end nothing may be covered.
+  const box = root.querySelector(':scope > .modal-box');
+  if (box) box.scrollTop = box.scrollHeight;
   const label = (el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} "${el.textContent.trim().slice(0, 40)}"`;
   const visible = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
     && !el.closest('.visually-hidden, .table-scroll, .report-doc, .chart-scroll, .pdf-thumbs, option');
@@ -54,5 +57,6 @@ module.exports = () => {
       found.add('overlap: ' + label(a.el) + ' and ' + label(b.el));
     }
   }
+  if (box) box.scrollTop = 0;
   return [...found].slice(0, 12);
 };

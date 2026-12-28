@@ -405,3 +405,14 @@
     grid-column: 2 / -1;
   }
 }
+@media (min-width: 341px) and (max-width: 480px) {
+  /* The own row has a short name, so the buttons fit beside it and the date gets the width. */
+  .birthday-row.mine .birthday-name {
+    grid-column: 2;
+    align-self: center;
+  }
+  .birthday-row.mine .birthday-meta {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}

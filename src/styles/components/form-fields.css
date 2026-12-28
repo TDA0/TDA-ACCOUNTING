@@ -249,6 +249,7 @@ input[type='checkbox']:not(.switch) {
   .type-toggle button,
   .qa-type-toggle button {
     min-width: 0;
+    padding-inline: var(--s1);
   }
 }
 
@@ -264,7 +265,9 @@ input[type='checkbox']:not(.switch) {
   border-radius: var(--radius-full);
   background: var(--surface);
   cursor: pointer;
-  transition: background var(--speed);
+  transition:
+    background-color var(--speed-move),
+    border-color var(--speed-move);
 }
 .switch::before {
   content: '';
@@ -275,7 +278,17 @@ input[type='checkbox']:not(.switch) {
   height: 20px;
   border-radius: 50%;
   background: var(--line-strong);
-  transition: inset-inline-start var(--speed);
+  transition:
+    inset-inline-start var(--speed-move) var(--ease),
+    width var(--speed) var(--ease),
+    background-color var(--speed-move);
+}
+/* The knob stretches under the finger. */
+.switch:active:not(:disabled)::before {
+  width: 25px;
+}
+.switch:checked:active:not(:disabled)::before {
+  inset-inline-start: 19px;
 }
 .switch:checked {
   border-color: var(--brand);
