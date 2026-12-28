@@ -9,7 +9,7 @@ import { activityReportHtml, activityYearReportHtml } from './activity-report.js
 import { ALL_TIME, balanceTableHtml, comparisonTableHtml, coverHtml, daysAxis, highlightsHtml, monthPeriod, monthsAxis, periodBalance, statementHtml, transactionsHtml, transfersHtml, trendChartHtml, yearPeriod, yearsAxis } from './report-parts.js';
 import { accountsHtml, birthdaysHtml } from './report-extras.js';
 import { billsCurrentStatusHtml, billsReportSectionHtml, billsYearSummaryHtml } from './report-bills.js';
-import { monthGrid, reportShown, reportType, setPrintPage } from './report-controls.js';
+import { monthGrid, reportScope, reportShown, reportType, setPrintPage } from './report-controls.js';
 
 // ---------- report tab ----------
 
@@ -73,22 +73,18 @@ function alertInline(msg){
   const out = $('reportOutput');
   out.style.display = 'block';
   out.innerHTML = `<div class="card"><div class="empty">${msg}</div></div>`;
-  $('btn-print').style.display = 'none';
-  $('btn-pdf').style.display = 'none';
+  $('rep-next').hidden = true;
   $('pdf-preview-wrap').style.display = 'none';
   reportShown(false);
 }
 // Puts the finished report on the page. The sheet arrives as a whole: nothing on
 // it moves, because the PDF is a picture of it.
 function showReport(html){
-  const out = $('reportOutput'), buttons = ['btn-pdf', 'btn-print'].map($);
+  const out = $('reportOutput');
   out.innerHTML = html;
   tagShortReportTables();
   out.style.display = 'block';
-  buttons.filter(b => b.style.display === 'none').forEach((b, i) => {
-    b.style.display = 'inline-flex';
-    play(b, [{ opacity: 0, scale: 0.9 }, {}], { delay: 80 + i * 60 });
-  });
+  $('rep-next').hidden = false;
   play(out, [{ opacity: 0, translate: '0 36px' }, {}], { duration: 520 });
   reportShown(true);
   // The buttons stay in sight above the sheet, for what comes next.
@@ -141,7 +137,7 @@ function generateActivityOnlyReport(scope, genDate){
 
 export function setupReport() {
   $('btn-generate').addEventListener('click', ()=>{
-    const scope = $('rep-scope').value;
+    const scope = reportScope;
     let html;
     const genDate = new Date().toLocaleString('en-US', {year:'numeric', month:'long', day:'numeric', hour:'numeric', minute:'2-digit'});
     $('pdf-preview-wrap').style.display = 'none';

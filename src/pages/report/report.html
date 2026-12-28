@@ -5,103 +5,152 @@
       <p class="page-sub">Build an A4 report, then download it as a PDF or print it.</p>
     </div>
   </header>
-  <div class="card no-print">
-    <p class="field-label">Report content</p>
-    <div aria-label="Report content" class="rep-type-toggle" id="rep-type-toggle" role="group">
-      <button aria-pressed="true" class="on" data-reptype="financial" type="button">Financial</button>
-      <button aria-pressed="false" data-reptype="activity" type="button">Calendar &amp; Activity</button>
-      <button aria-pressed="false" data-reptype="combined" type="button"><svg data-icon="report"></svg>Combined</button>
-    </div>
-    <div class="rep-scope-panel">
-      <p class="field-label">Scope &amp; period</p>
-      <div aria-label="Quick periods" class="rep-quick" id="rep-quick" role="group">
-        <button class="rep-chip" data-quick="this-month" type="button">This month</button>
-        <button class="rep-chip" data-quick="last-month" type="button">Last month</button>
-        <button class="rep-chip" data-quick="this-year" type="button">This year</button>
-        <button class="rep-chip" data-quick="all" type="button">All time</button>
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label for="rep-scope">Scope</label>
-          <select class="scope-input" id="rep-scope">
-            <option value="month">Single month</option>
-            <option value="multi">Multiple months</option>
-            <option value="year">Full year (every month)</option>
-            <option value="all">All time</option>
-          </select>
-        </div>
-        <div class="field" id="rep-orientation-wrap">
-          <label for="rep-orientation">Page orientation</label>
-          <select class="scope-input" id="rep-orientation">
-            <option value="portrait">A4 Portrait</option>
-            <option value="landscape">A4 Landscape</option>
-          </select>
-        </div>
-        <div class="field" id="rep-month-wrap">
-          <label for="rep-month">Month</label>
-          <input class="scope-input" id="rep-month" type="month" />
-        </div>
-        <div class="field" id="rep-year-wrap" style="display: none">
-          <label for="rep-year">Year</label>
-          <input class="scope-input" id="rep-year" placeholder="2026" type="number" />
+  <div class="rep-top no-print">
+    <section aria-labelledby="rep-settings-title" class="card rep-settings">
+      <div class="ov-head">
+        <span aria-hidden="true" class="ov-head__icon"><svg data-icon="settings"></svg></span>
+        <div class="ov-head__words">
+          <h2 id="rep-settings-title">Report settings</h2>
+          <p>Choose what it shows, for which dates and on which paper.</p>
         </div>
       </div>
-      <div class="rep-months folds" id="rep-multi-wrap" style="display: none">
-        <div class="field">
-          <label for="rep-multi-year">Year</label>
-          <input class="scope-input" id="rep-multi-year" placeholder="2026" type="number" />
+      <div class="rep-choice">
+        <p class="field-label">Report content</p>
+        <div aria-label="Report content" class="rep-type-toggle" id="rep-type-toggle" role="group">
+          <button aria-pressed="true" class="on" data-reptype="financial" type="button">
+            <svg data-icon="stats"></svg><b>Financial</b><small>Money, accounts and bills</small>
+          </button>
+          <button aria-pressed="false" data-reptype="activity" type="button">
+            <svg data-icon="calendar"></svg><b>Calendar &amp; Activity</b><small>Your days and birthdays</small>
+          </button>
+          <button aria-pressed="false" data-reptype="combined" type="button">
+            <svg data-icon="copy"></svg><b>Combined</b><small>Both in one report</small>
+          </button>
         </div>
-        <p class="field-label" id="rep-months-label">Select months</p>
-        <div aria-labelledby="rep-months-label" class="month-grid" id="rep-month-grid" role="group"></div>
       </div>
-    </div>
-    <div aria-live="polite" class="rep-summary" id="rep-summary" role="status">
-      <span class="rs-label">Report to generate</span>
-      <span class="rs-text" id="rep-summary-text"></span>
-    </div>
-    <p class="rep-stale folds" hidden id="rep-stale" role="status">
-      <svg data-icon="info"></svg><span>You changed the settings. Press Generate Report to update the report below.</span>
-    </p>
-    <div class="rep-actions" id="rep-actions">
-      <button class="btn primary" id="btn-generate"><svg data-icon="report"></svg>Generate Report</button>
-      <button class="btn quiet" id="btn-pdf" style="display: none"><svg data-icon="download"></svg>Preview &amp; Download PDF</button>
-      <button class="btn quiet" id="btn-print" style="display: none"><svg data-icon="report"></svg>Print (choose any printer)</button>
-    </div>
-    <p class="hint printer-note">
-      Print opens your device's print window, where you can pick any printer it knows, including Wi-Fi and Bluetooth ones.
-    </p>
+      <div class="rep-choice">
+        <p class="field-label">Period</p>
+        <div aria-label="Period" class="scope-toggle rep-scope" id="rep-scope" role="group">
+          <button class="on" data-repscope="month" type="button">Month</button>
+          <button data-repscope="multi" type="button">Several months</button>
+          <button data-repscope="year" type="button">Year</button>
+          <button data-repscope="all" type="button">All time</button>
+        </div>
+        <div class="rep-stepper" id="rep-month-wrap">
+          <button aria-label="Previous month" data-step="-1" type="button"><svg data-icon="previous"></svg></button>
+          <input aria-label="Month" id="rep-month" type="month" />
+          <button aria-label="Next month" data-step="1" type="button"><svg data-icon="next"></svg></button>
+        </div>
+        <div class="rep-stepper" id="rep-year-wrap" style="display: none">
+          <button aria-label="Previous year" data-step="-1" type="button"><svg data-icon="previous"></svg></button>
+          <input aria-label="Year" id="rep-year" placeholder="2026" type="number" />
+          <button aria-label="Next year" data-step="1" type="button"><svg data-icon="next"></svg></button>
+        </div>
+        <div class="rep-stepper" id="rep-multi-wrap" style="display: none">
+          <button aria-label="Previous year" data-step="-1" type="button"><svg data-icon="previous"></svg></button>
+          <input aria-label="Year" id="rep-multi-year" placeholder="2026" type="number" />
+          <button aria-label="Next year" data-step="1" type="button"><svg data-icon="next"></svg></button>
+        </div>
+        <p class="rep-all" id="rep-all-wrap" style="display: none">
+          <svg data-icon="calendar"></svg><span>Everything you have recorded, from the first entry to today.</span>
+        </p>
+        <div class="rep-months folds" id="rep-months" style="display: none">
+          <div class="field-label-row">
+            <p class="field-label" id="rep-months-label">Select months</p>
+            <button class="rep-link" id="btn-rep-months-all" type="button">Select all</button>
+          </div>
+          <div aria-labelledby="rep-months-label" class="month-grid" id="rep-month-grid" role="group"></div>
+        </div>
+        <div aria-label="Quick periods" class="rep-quick" id="rep-quick" role="group">
+          <button class="rep-chip" data-quick="this-month" type="button">This month</button>
+          <button class="rep-chip" data-quick="last-month" type="button">Last month</button>
+          <button class="rep-chip" data-quick="this-year" type="button">This year</button>
+        </div>
+      </div>
+      <div class="rep-choice">
+        <p class="field-label">Page orientation</p>
+        <div aria-label="Page orientation" class="scope-toggle rep-orientation" id="rep-orientation" role="group">
+          <button class="on" data-paper="portrait" type="button"><span aria-hidden="true" class="rep-paper"></span>Portrait</button>
+          <button data-paper="landscape" type="button"><span aria-hidden="true" class="rep-paper rep-paper--wide"></span>Landscape</button>
+        </div>
+      </div>
+    </section>
+    <section aria-label="Report to generate" class="rep-hero">
+      <div class="rep-hero__top">
+        <div class="rep-hero__words">
+          <div aria-live="polite" role="status">
+            <span class="rep-hero__label">Report to generate</span>
+            <h2 id="rep-name"></h2>
+            <p class="rep-hero__period" id="rep-period"></p>
+          </div>
+          <p class="rep-hero__facts" id="rep-facts"><span id="rep-count"></span><span id="rep-paper-words"></span></p>
+        </div>
+        <div aria-hidden="true" class="rep-stage">
+          <div class="rep-sheet" id="rep-sheet">
+            <div class="rep-sheet__cover"><i></i><i></i><i></i></div>
+            <div class="rep-sheet__body cascade" id="rep-sheet-body"></div>
+          </div>
+        </div>
+      </div>
+      <div class="rep-inside" id="rep-inside">
+        <h3>Inside this report</h3>
+        <ul id="rep-contents"></ul>
+      </div>
+      <p class="rep-stale folds" hidden id="rep-stale" role="status">
+        <svg data-icon="info"></svg><span>You changed the settings. Press Generate Report to update the report below.</span>
+      </p>
+      <div class="rep-actions" id="rep-actions">
+        <button class="btn rep-go" id="btn-generate" type="button"><svg data-icon="report"></svg>Generate Report</button>
+      </div>
+      <div class="rep-next folds" hidden id="rep-next">
+        <button class="btn" id="btn-pdf" type="button"><svg data-icon="download"></svg>Preview &amp; Download PDF</button>
+        <button class="btn" id="btn-print" type="button"><svg data-icon="report"></svg>Print (choose any printer)</button>
+        <p class="printer-note">
+          Print opens your device's print window, where you can pick any printer it knows, including Wi-Fi and Bluetooth ones.
+        </p>
+      </div>
+    </section>
   </div>
-  <div class="card no-print" id="pdf-preview-wrap">
-    <div class="card-head">
-      <h2>PDF preview</h2>
-      <p>Exactly what the downloaded file contains.</p>
-    </div>
-    <div class="pdf-pager-toolbar">
-      <div class="pdf-pager-nav">
-        <button aria-label="Previous page" class="pdf-nav-btn" id="btn-pdf-prev" type="button"><svg data-icon="previous"></svg></button>
-        <span aria-live="polite" class="pdf-page-label" id="pdf-page-label">Page 1 / 1</span>
-        <button aria-label="Next page" class="pdf-nav-btn" id="btn-pdf-next" type="button"><svg data-icon="next"></svg></button>
-      </div>
-      <button aria-label="Open on full screen" class="pdf-zoom-btn" id="btn-pdf-zoom" title="Open on full screen" type="button">
-        <svg data-icon="expand"></svg>
-      </button>
-    </div>
-    <div id="pdf-pages-wrap">
-      <img alt="Report page" id="pdf-page-img" style="display: none" />
-      <div class="loading-block" id="pdf-page-pending" role="status" style="display: none">
-        <span aria-hidden="true" class="toss"><span class="coin"></span><span class="toss__line"></span></span>
-        <p>Rendering page…</p>
+  <section aria-labelledby="pdf-preview-title" class="card no-print" id="pdf-preview-wrap">
+    <div class="ov-head">
+      <span aria-hidden="true" class="ov-head__icon"><svg data-icon="eye"></svg></span>
+      <div class="ov-head__words">
+        <h2 id="pdf-preview-title">PDF preview</h2>
+        <p>Exactly what the downloaded file contains.</p>
       </div>
     </div>
-    <div aria-label="Report pages" class="pdf-thumbs" id="pdf-thumbs" role="group"></div>
-    <p class="pdf-meta" id="pdf-meta"></p>
-    <p class="pdf-fallback-note" id="pdf-fallback-note" style="display: none">
-      The preview couldn't be built in this browser — use Print below, or try Preview &amp; Download PDF again.
-    </p>
-    <div class="rep-actions">
-      <a class="btn primary" download="accounting-report.pdf" href="#" id="btn-download-pdf">Download PDF</a>
-      <button class="btn quiet" id="btn-print-from-preview"><svg data-icon="report"></svg>Print this PDF</button>
+    <div class="pdf-layout">
+      <div class="pdf-stage">
+        <div class="pdf-pager-toolbar">
+          <div class="pdf-pager-nav">
+            <button aria-label="Previous page" class="pdf-nav-btn" id="btn-pdf-prev" type="button"><svg data-icon="previous"></svg></button>
+            <span aria-live="polite" class="pdf-page-label" id="pdf-page-label">Page 1 / 1</span>
+            <button aria-label="Next page" class="pdf-nav-btn" id="btn-pdf-next" type="button"><svg data-icon="next"></svg></button>
+          </div>
+          <button aria-label="Open on full screen" class="pdf-zoom-btn" id="btn-pdf-zoom" title="Open on full screen" type="button">
+            <svg data-icon="expand"></svg>
+          </button>
+        </div>
+        <div id="pdf-pages-wrap">
+          <img alt="Report page" id="pdf-page-img" style="display: none" />
+          <div class="loading-block" id="pdf-page-pending" role="status" style="display: none">
+            <span aria-hidden="true" class="toss"><span class="coin"></span><span class="toss__line"></span></span>
+            <p>Rendering page…</p>
+          </div>
+        </div>
+        <p class="pdf-fallback-note" id="pdf-fallback-note" style="display: none">
+          The preview couldn't be built in this browser — use Print below, or try Preview &amp; Download PDF again.
+        </p>
+      </div>
+      <div class="pdf-side">
+        <div aria-label="Report pages" class="pdf-thumbs" id="pdf-thumbs" role="group"></div>
+        <p class="pdf-meta" id="pdf-meta"></p>
+        <div class="pdf-side__actions">
+          <a class="btn primary" download="accounting-report.pdf" href="#" id="btn-download-pdf">Download PDF</a>
+          <button class="btn quiet" id="btn-print-from-preview" type="button"><svg data-icon="report"></svg>Print this PDF</button>
+        </div>
+      </div>
     </div>
-  </div>
+  </section>
   <div id="reportOutput"></div>
 </div>
