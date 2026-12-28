@@ -300,6 +300,15 @@ export function showEntriesOf(category, types){
   document.querySelector('#nav-tabs .tab-btn[data-tab="list"]').click(); // draws the list too
 }
 
+/* Opens the page with only the entries of one account. */
+export function openEntriesOf(accountId){
+  clearFilters();
+  populateListFilterOptions();
+  $('list-account-filter').value = accountId;
+  shownCount = PART;
+  document.querySelector('#nav-tabs .tab-btn[data-tab="list"]').click();
+}
+
 export function setupEntries() {
   $('list-search').addEventListener('input', renderFromTop);
   $('list-sort').addEventListener('change', renderFromTop);

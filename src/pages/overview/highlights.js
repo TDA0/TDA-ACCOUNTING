@@ -1,11 +1,11 @@
 // The lists and highlights of the month on the Overview page.
+import { entryRowHtml } from '../../components/entry-row.js';
 import { showFirst } from '../../components/show-all.js';
 import { relUSD } from '../../domain/entry-amounts.js';
 import { computeStats, filterEntries } from '../../domain/statistics.js';
-import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { escapeHtml } from '../../utils/amount-input.js';
-import { $, dayName, fmtLBP, fmtUSD, isoLocal } from '../../utils/format.js';
+import { $, fmtLBP, fmtUSD, isoLocal } from '../../utils/format.js';
 import { pctChangeHtml } from '../stats/insights.js';
 import { emptyCardHtml } from './card-empty.js';
 import { amountsHtml } from './spending-card.js';
@@ -92,21 +92,12 @@ export function renderMonthFacts({ now, list, month, before, year }){
   ].join('');
 }
 
-const ENTRY_ICON = { expense: 'out', transfer: 'move' };
 export function renderRecentEntries(now){
   const recent = state.entries.slice().sort((a,b)=> b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0,6);
   $('ov-recent').innerHTML = recent.length === 0
     ? emptyCardHtml({ icon: 'entries', title: 'Nothing logged yet.', text: 'Your latest income and expenses will be listed here.', button: 'New entry', goto: 'add' })
     : recent.map(e => {
       const kind = e.type === 'expense' ? 'out' : e.type === 'transfer' ? 'move' : 'in';
-      return `
-      <div class="ov-entry ov-entry--${kind}">
-        <span class="ov-entry__icon">${icon(ENTRY_ICON[e.type] || 'in')}</span>
-        <div class="ov-entry__what">
-          <strong data-saved>${escapeHtml(e.category)}</strong>
-          <b class="ov-entry__amount">${kind === 'out' ? '-' : kind === 'in' ? '+' : ''}${amountOf(e)}</b>
-          <span class="ov-entry__sub"><span>${escapeHtml(e.type)}</span> · <span>${escapeHtml(dayName(e.date, now))}</span></span>
-        </div>
-      </div>`;
+      return entryRowHtml(e, { kind, amount: (kind === 'out' ? '-' : kind === 'in' ? '+' : '') + amountOf(e), now });
     }).join('');
 }

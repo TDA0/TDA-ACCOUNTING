@@ -179,14 +179,13 @@ test('two devices: both additions are kept, and the own birthday exists once', a
   const devices = [await openDevice(server), await openDevice(server)];
   const [one, two] = [await login(devices[0], 'alice@example.test'), await login(devices[1], 'alice@example.test')];
   const stored = () => server.value(alice.id, 'birthdays') || [];
-  // The window lets go a moment after the server has the birthday, and until then the next button does nothing.
-  const windowShut = (page) => until(() => page.evaluate(() => !document.querySelector('#modal-birthday.open')), 'the window to close');
   for (const [page, name, day] of [[one, 'Sara', '5'], [two, 'Omar', '6']]) {
     const before = stored().length;
     await clickIn(page, '#birthday-add');
     await submitForm(page, { 'birthday-name': name, 'birthday-day': day, 'birthday-month': '6' }, 'birthday-save');
     await until(() => stored().length === before + 1, name);
-    await windowShut(page);
+    // It is stored a moment before the page hears so. Until then the window is open and takes no other birthday.
+    await until(async () => !(await page.isVisible('#modal-birthday')), 'the window to close');
   }
   assert.deepEqual(stored().map((b) => b.name).sort(), ['Omar', 'Sara']);
   for (const [page, day] of [[one, '7'], [two, '8']]) {
