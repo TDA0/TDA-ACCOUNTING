@@ -6,20 +6,18 @@ import { relLBP, relUSD } from './entry-amounts.js';
 
 // ---------- filtering & stats computation ----------
 export function filterEntries({year=null, month=null, day=null, start=null, end=null}={}){
+  // Entry dates are stored as ISO 'YYYY-MM-DD' strings, so plain text comparison
+  // is enough, and much faster than reading thousands of dates.
+  const inYear = year === null ? '' : String(year).padStart(4, '0') + '-';
+  const inMonth = month === null ? '' : String(month + 1).padStart(2, '0');
   return state.entries.filter(e=>{
     if(day) return e.date === day;
-    // Date-range filtering: entry dates are stored as ISO 'YYYY-MM-DD'
-    // strings, so plain string comparison sorts the same as chronological
-    // order — no Date parsing needed here.
     if(start || end){
       if(start && e.date < start) return false;
       if(end && e.date > end) return false;
       return true;
     }
-    const d = new Date(e.date + 'T00:00:00');
-    if(year !== null && d.getFullYear() !== year) return false;
-    if(month !== null && d.getMonth() !== month) return false;
-    return true;
+    return e.date.startsWith(inYear) && (!inMonth || e.date.slice(5, 7) === inMonth);
   });
 }
 
@@ -147,8 +145,8 @@ export function computeStats(list){
   // computed fresh from rateSamples so it always reflects real entries,
   // never today's default.
   if(s.rateSamples.length){
-    s.rateMin = Math.min(...s.rateSamples);
-    s.rateMax = Math.max(...s.rateSamples);
+    s.rateMin = s.rateSamples.reduce((a,b)=> Math.min(a,b));
+    s.rateMax = s.rateSamples.reduce((a,b)=> Math.max(a,b));
     s.rateAvg = s.rateSamples.reduce((a,b)=>a+b,0) / s.rateSamples.length;
   } else {
     s.rateMin = s.rateMax = s.rateAvg = null;

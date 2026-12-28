@@ -1149,6 +1149,7 @@ export const phrases = {
   '≈ {} @ {} LBP/$': '≈ {} بسعر {} LBP/$',
   'View receipt': 'عرض الإيصال',
   'Entry deleted': 'تم حذف الإدخال',
+  'Entry deleted. Its bill is unpaid again': 'تم حذف الإدخال، وعادت فاتورته غير مدفوعة',
   'Pick two different currencies above to record an exchange — or, for a same-currency transfer, pick two different accounts below.': 'اختر عملتين مختلفتين أعلاه لتسجيل صرف، أو حسابين مختلفين أدناه لتحويل بالعملة نفسها.',
   '≈ {} LBP per $1 on this exchange': '≈ {} LBP لكل 1$ في هذه العملية',
   'Enter the amount you sent and the amount you actually received to see your effective exchange rate.': 'أدخل المبلغ المرسل والمبلغ المستلم فعليًا لرؤية سعر الصرف الفعلي.',

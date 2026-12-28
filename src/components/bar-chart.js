@@ -7,11 +7,14 @@ import { drawCharts } from './motion.js';
 // ---- groups: what stands under the bars ----
 // `label` is the text; `letter` and `digit` replace it where the column is narrow
 // (Arabic has no one-letter months). `sub` is a second line, shown where it changes.
-const dayMonth = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+// Made once, because a chart of a year names 365 days.
+const DAY_MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+const WHOLE_DATE = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const dayMonth = (d) => DAY_MONTH.format(d);
 const shortMonth = (d) => MONTH_NAMES[d.getMonth()].slice(0, 3);
 
 export const dayGroup = (d) => ({
-  name: d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
+  name: WHOLE_DATE.format(d),
   label: String(d.getDate()),
   sub: shortMonth(d),
 });
@@ -140,13 +143,29 @@ export function renderBarChart(el, { groups, series, currency, everySub = false,
   charts.set(el, { groups, series, format, values });
   if (!before) listen(el);
   select(el, kept ? before.selected : first, kept);
-  // A long chart opens at its newest end, or where the selected group is.
-  const scroller = el.querySelector('.chart-scroll');
-  if (kept) scroller.scrollLeft = oldScroll ?? 0;
-  else {
-    const box = scroller.getBoundingClientRect(), col = el.querySelector('[aria-pressed="true"]').getBoundingClientRect();
-    if (col.left < box.left) scroller.scrollLeft -= box.left - col.left;
-    else if (col.right > box.right) scroller.scrollLeft += col.right - box.right;
-  }
-  if (changed) drawCharts(el);
+  whenDrawn(() => {
+    // A long chart opens at its newest end, or where the selected group is.
+    const scroller = el.querySelector('.chart-scroll');
+    if (!scroller) return; // drawn again meanwhile, without amounts
+    if (kept) scroller.scrollLeft = oldScroll ?? 0;
+    else {
+      const box = scroller.getBoundingClientRect(), col = el.querySelector('[aria-pressed="true"]').getBoundingClientRect();
+      if (col.left < box.left) scroller.scrollLeft -= box.left - col.left;
+      else if (col.right > box.right) scroller.scrollLeft += col.right - box.right;
+    }
+    if (changed) drawCharts(el);
+  });
+}
+
+// Measuring makes the browser lay out the whole page. Everything that is being
+// drawn now goes first, so a page with several charts is laid out once and not
+// once per chart. It is still done before anything shows on the screen.
+let waiting = [];
+function whenDrawn(measure) {
+  if (!waiting.length) queueMicrotask(() => {
+    const all = waiting;
+    waiting = [];
+    all.forEach((run) => run());
+  });
+  waiting.push(measure);
 }

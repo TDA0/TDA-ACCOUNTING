@@ -68,10 +68,8 @@ export function setupHolidayFiles() {
     const { added, alreadyPresent, skippedBadDate } = await addHolidays(pendingIcsEvents);
     const ok = await saveActivityRecords(`Imported ${added} holiday${added===1?'':'s'} from calendar file`);
     done();
-    closeModal('modal-holiday-ics-preview');
-    pendingIcsEvents = null;
-    pendingIcsFileName = '';
     if(ok){
+      closeIcsPreview();
       statusEl.dataset.tone = 'good';
       const extras = [];
       if(alreadyPresent) extras.push(`${alreadyPresent} already on your calendar`);

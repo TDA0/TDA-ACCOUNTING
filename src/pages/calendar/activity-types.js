@@ -91,6 +91,7 @@ export function renderActivityTypeManager(){
         await saveActivityTypes('Activity type deleted');
         renderActivityTypeManager();
         renderActivityCalendar();
+        renderOverviewActivities(actCalState.year, actCalState.month);
       });
       return;
     }

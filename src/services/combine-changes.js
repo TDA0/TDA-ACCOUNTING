@@ -4,6 +4,14 @@
 // `before`. When both changed the same thing differently, theirs (already
 // saved) stays and it counts as a conflict, so the user can be told.
 export const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+// A copy of saved data, as writing it to the database and reading it back would
+// give. Texts are shared, not copied: a ledger can hold many photos of receipts,
+// and copying those on every save would freeze a phone for a second.
+export function copyOf(v){
+  if(Array.isArray(v)) return v.map(x => copyOf(x) ?? null);
+  if(!isPlainObject(v)) return typeof v === 'number' && !Number.isFinite(v) ? null : v;
+  return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, copyOf(x)]));
+}
 export function sameValue(a, b){
   if(a === b) return true;
   if(Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((v, i) => sameValue(v, b[i]));

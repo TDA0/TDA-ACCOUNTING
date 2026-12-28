@@ -262,3 +262,27 @@ for (const lang of ['en', 'ar', 'fr']) {
     }
   });
 }
+
+test('deleting the payment on Entries makes the bill unpaid again, once all of it is gone', async () => {
+  const page = await open([bill()]);
+  await openWindow(page, 'USD LBP');
+  await page.fill('#pay-usd', '40');
+  await pay(page);
+  assert.equal(value('entries').length, 2);
+  const remove = async (left) => {
+    const { id } = value('entries')[0];
+    await clickIn(page, '.tab-btn[data-tab="list"]');
+    await clickIn(page, `.toggle-actions-btn[data-id="${id}"]`);
+    await clickIn(page, `.del-btn[data-id="${id}"]`);
+    await clickIn(page, `.del-btn[data-id="${id}"]`);
+    await until(() => value('entries').length === left, 'the entry to go');
+    await page.waitForSelector(`#ledger-list [data-id="${id}"]`, { state: 'detached' });
+  };
+  await remove(1);
+  assert.equal(value('bills')[0].paidPeriods[PERIOD], true);
+  await remove(0);
+  await until(() => value('bills')[0].paidPeriods[PERIOD] === false, 'the bill to be unpaid');
+  await clickIn(page, '.tab-btn[data-tab="bills"]');
+  assert.match(await textOf(page, '#bill-list .bill-toggle-btn'), /Mark paid/);
+  assert.deepEqual(page.problems, []);
+});

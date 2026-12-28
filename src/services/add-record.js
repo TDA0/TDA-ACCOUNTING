@@ -1,9 +1,8 @@
 import { $ } from '../utils/format.js';
-import { sameValue } from './combine-changes.js';
+import { copyOf, sameValue } from './combine-changes.js';
 import { syncedDocs } from './records.js';
 import { lastSynced } from './storage.js';
 
-const copy = (v) => JSON.parse(JSON.stringify(v));
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 
 // Where the record open in an edit form is in its list. -1 when nothing is being
@@ -50,8 +49,8 @@ export async function addRecord(form, key, listOf, fields, save){
     // A save can also fail because of some other record after this one did
     // get stored, so go by what is actually stored.
     const stored = (storedList(key, listOf)).find(x => x.id === record.id);
-    if(!stored || !sameValue(stored, copy(record))){
-      put(stored && copy(stored));
+    if(!stored || !sameValue(stored, copyOf(record))){
+      put(stored && copyOf(stored));
       unsavedIds.set(form, record.id);
       return false;
     }

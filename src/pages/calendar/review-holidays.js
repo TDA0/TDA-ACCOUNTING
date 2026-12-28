@@ -107,8 +107,8 @@ export function setupReviewHolidays() {
     const year = pendingApiHolidayYear;
     const ok = await saveActivityRecords(`Applied ${added} holiday${added===1?'':'s'} for ${year}`);
     done();
-    closeHolidayPreview();
     if(ok){
+      closeHolidayPreview();
       statusEl.dataset.tone = 'good';
       const extras = [];
       if(alreadyPresent) extras.push(`${alreadyPresent} already on your calendar`);
