@@ -102,6 +102,43 @@ test('a custom period has its own button and fields', async () => {
   await device.close();
 });
 
+for (const lang of ['en', 'ar', 'fr']) {
+  test(`years keep their names apart, however many there are (${lang})`, async () => {
+    for (const width of [320, 360, 393, 1280]) {
+      const { device, page } = await openSample({ lang, viewport: { width, height: 800 } });
+      await clickIn(page, '.tab-btn[data-tab="overview"]');
+      await clickIn(page, '#ov-chart-presets button:last-child');
+      await setRange(page, 'ov-chart-unit', 'year');
+      for (const count of [2, 5, 7, 8, 10]) {
+        await setRange(page, 'ov-chart-count', String(count));
+        const years = await readChart(page, 'ov-bars');
+        assert.equal(years.length, count);
+        for (const y of years) {
+          assert.ok(y.fits, `${count} years at ${width}px: ${y.label} fits under its bars`);
+          assert.equal(y.label, y.name, 'a year is written in full');
+        }
+        const scroll = await page.evaluate(() => {
+          const chart = document.querySelector('#ov-bars .chart-scroll');
+          const box = chart.getBoundingClientRect();
+          const inView = (col) => {
+            const r = col.getBoundingClientRect();
+            return r.left >= box.left - 1 && r.right <= box.right + 1;
+          };
+          const cols = [...chart.querySelectorAll('.bar-col')];
+          cols.at(-1).scrollIntoView({ inline: 'nearest', block: 'nearest' });
+          const newest = inView(cols.at(-1));
+          cols[0].scrollIntoView({ inline: 'nearest', block: 'nearest' });
+          return { newest, oldest: inView(cols[0]), room: chart.scrollWidth - chart.clientWidth, width: chart.clientWidth, page: document.documentElement.scrollWidth - innerWidth };
+        });
+        assert.ok(scroll.newest && scroll.oldest, `${count} years at ${width}px: every year can be reached`);
+        assert.equal(scroll.room > 1, count * 40 > scroll.width, `${count} years at ${width}px scroll only when they do not fit`);
+        assert.ok(scroll.page <= 0, 'only the chart scrolls, not the page');
+      }
+      await device.close();
+    }
+  });
+}
+
 test('on Statistics a loss is drawn below zero, and arrow keys move through the groups', async () => {
   const { device, page } = await openSample({ viewport: phone, large: true });
   await clickIn(page, '.tab-btn[data-tab="stats"]');
