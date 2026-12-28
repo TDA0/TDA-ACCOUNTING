@@ -19,9 +19,10 @@
   position: absolute;
   opacity: 0;
 }
+/* A chosen activity takes its own colour; the frame and the check mark say it is chosen. */
 .day-activity-opt.checked {
   border-color: var(--brand);
-  background: var(--in-soft);
+  background: color-mix(in oklab, var(--c, var(--brand)) 14%, var(--surface));
   box-shadow: inset 0 0 0 1px var(--brand);
 }
 .day-activity-opt:has(input:focus-visible) {
@@ -155,62 +156,13 @@ h3 {
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  .actcal-cell,
   .cal-cell {
     align-items: center;
     padding: var(--s1) 1px;
   }
-  .acn,
   .cn {
     align-self: center;
   }
-  .acdots {
-    justify-content: center;
-    gap: 2px;
-  }
-  .actchip {
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
-    font-size: 0.625rem;
-  }
-  /* Too small for a number on the corner, so it stands beside the icon. */
-  .actchip-wrap {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
-  .actchip-count {
-    position: static;
-    min-width: 0;
-    background: none;
-    color: var(--ink);
-    font-size: 0.6875rem;
-    font-weight: 700;
-  }
-  /* A note is a small mark in the corner, clear of the day number. */
-  .actcal-note-badge {
-    width: 6px;
-    height: 6px;
-    inset-block-start: 3px;
-    inset-inline-end: 3px;
-    border-radius: 50%;
-    background: var(--brand);
-  }
-  .actcal-note-badge .icon {
-    display: none;
-  }
-  /* The note mark is hidden while days are chosen, so its corner is free. */
-  .bulk-check {
-    inset-block-start: 1px;
-    inset-inline-end: 1px;
-  }
-  .bulk-check .icon {
-    width: 11px;
-    height: 11px;
-    display: block;
-  }
-  .actcal-weekday,
   .cal-weekday {
     font-size: min(0.75rem, 3.6vw);
   }

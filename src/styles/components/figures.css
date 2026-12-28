@@ -1,6 +1,5 @@
 /* ---------- Figures ---------- */
-.stat-grid,
-.actstat-grid {
+.stat-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 1px;
@@ -9,8 +8,7 @@
   border-radius: var(--radius);
   background: var(--surface);
 }
-.stat-box,
-.actstat-box {
+.stat-box {
   flex: 1 1 10rem; /* the last row fills its width, so no box is left empty */
   min-width: min-content;
   max-width: 100%;
@@ -22,16 +20,15 @@
 }
 /* Phones: two in a row. An amount that needs more room gets a row of its own. */
 @media (max-width: 599px) {
-  .stat-box,
-  .actstat-box {
+  .stat-box {
     flex-basis: 40%;
     padding-inline: var(--s3);
   }
-  :is(.stat-box, .actstat-box) .val {
+  .stat-box .val {
     overflow-wrap: break-word;
     white-space: nowrap;
   }
-  :is(.stat-box, .actstat-box) :is(.val[data-saved], .val-id, .val-note, [data-saved]) {
+  .stat-box :is(.val[data-saved], .val-id, .val-note, [data-saved]) {
     white-space: normal;
   }
 }
@@ -57,13 +54,8 @@
 .stat-box .val-id {
   font-size: var(--text-sm);
 }
-.stat-box .val,
-.actstat-box .val {
+.stat-box .val {
   font-size: 1.125rem;
-}
-/* The box grows to its longest amount: a number is never broken in two. */
-#panel-stats .stat-box .val {
-  overflow-wrap: break-word;
 }
 .val-note {
   color: var(--ink-soft);
@@ -83,11 +75,6 @@
 }
 .stat-box .val .val-note {
   color: var(--ink-soft);
-}
-
-#stats-output {
-  display: grid;
-  gap: var(--s4);
 }
 h4 {
   margin: var(--s2) 0;

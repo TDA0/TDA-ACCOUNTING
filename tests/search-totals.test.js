@@ -66,7 +66,7 @@ test('a search shows count and sum by month, by year and overall', async () => {
 test('filters narrow the totals, and an opened year stays open', async () => {
   const { device, page } = await withEntries(ENTRIES);
   await openList(page);
-  await page.evaluate(() => { const s = document.getElementById('list-type-filter'); s.value = 'expense'; s.dispatchEvent(new Event('change')); });
+  await clickIn(page, '#list-types [data-type="expense"]');
   let shown = await read(page);
   assert.deepEqual(shown.all, ['Expenses 5 entries $1,029.50 1,900,000.00 LBP ≈ $1,059.50 together']);
   assert.equal(shown.note, undefined);

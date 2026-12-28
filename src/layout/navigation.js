@@ -10,8 +10,8 @@ import { refreshToAccounts } from '../pages/entry/transfer-fields.js';
 import { populateRecAccountSelect, populateRecCategorySelect } from '../pages/recurring/recurring-form.js';
 import { renderRecurringList } from '../pages/recurring/recurring.js';
 import { renderList } from '../pages/entries/entries.js';
-import { renderCategoryLists } from '../pages/categories/categories.js';
-import { renderAccountList } from '../pages/accounts/accounts.js';
+import { openCategories } from '../pages/categories/categories.js';
+import { closeAccounts, renderAccountList } from '../pages/accounts/accounts.js';
 import { renderStats } from '../pages/stats/stats.js';
 import { renderCalendar } from '../pages/stats/calendar-overview.js';
 import { renderOverview } from '../pages/overview/overview.js';
@@ -97,8 +97,8 @@ function renderPage(tab){
   if(tab === 'stats'){ renderStats(); renderCalendar(); }
   if(tab === 'tracker') renderTracker();
   if(tab === 'overview'){ changeGreeting(); renderOverview(); }
-  if(tab === 'categories') renderCategoryLists();
-  if(tab === 'accounts') renderAccountList();
+  if(tab === 'categories') openCategories();
+  if(tab === 'accounts'){ closeAccounts(); renderAccountList(); }
   if(tab === 'budgets') renderBudgets();
   if(tab === 'bills'){ resetDueCalendar(); populateBillCategories(); populateBillAccountSelect($('bill-account').value); renderBills(); }
   if(tab === 'recurring'){ populateRecCategorySelect($('rec-category').value); populateRecAccountSelect($('rec-account').value); renderRecurringList(); }

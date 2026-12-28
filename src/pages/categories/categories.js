@@ -1,99 +1,164 @@
+// The Categories page: the month at the top, a tile for each category, and adding, renaming and deleting them.
+import { showFigure } from '../../components/counting.js';
 import { showNewRows } from '../../components/new-rows.js';
-import { foldAway } from '../../components/motion.js';
-import { icon } from '../../icons/icons.js';
+import { drawCharts, foldAway, play, scrollStyle, slideIn } from '../../components/motion.js';
+import { categoryUse } from '../../domain/category-use.js';
 import { CATS_KEY, state } from '../../state.js';
-import { $ } from '../../utils/format.js';
-import { escapeHtml } from '../../utils/amount-input.js';
+import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { toast } from '../../components/toast.js';
 import { storedList } from '../../services/add-record.js';
 import { saveBills, saveBudgets, saveCategories, saveEntries, saveRecurring } from '../../services/records.js';
+import { showEntriesOf } from '../entries/entries.js';
 import { populateCategories } from '../entry/entry-form.js';
 import { populateBillCategories } from '../bills/bill-form.js';
 import { populateRecCategorySelect } from '../recurring/recurring-form.js';
+import { detailsHtml, listHtml, renameHtml, splitHtml } from './category-view.js';
 
-// ---------- category manager ----------
+const KINDS = ['expense', 'income'];
+let shownKind = 'expense';
+let opened = null; // the name of the category whose details show
+let rows = { expense: [], income: [] };
+
+const listOf = (kind) => $('cat-list-' + kind);
+const tileOf = (kind, name) => listOf(kind).querySelector(`[data-name="${CSS.escape(name)}"]`);
+const openTile = () => (opened === null ? null : tileOf(shownKind, opened));
+
+/* Draws the page as it is on every visit: with every category closed. */
+export function openCategories(){
+  opened = null;
+  drawPage();
+}
+/* The same after data changed elsewhere. A name that is being typed stays. */
 export function renderCategoryLists(){
-  renderCategoryList('expense');
-  renderCategoryList('income');
+  if(openTile()?.querySelector('.cat-edit-input') && namesOf(shownKind).includes(opened)) return;
+  drawPage();
 }
 
-// id (kind+name) of the category row currently showing its Edit/Delete/✖
-// actions — mirrors the same tap-to-reveal pattern used in the Entries list.
-let expandedCat = null;
-
-function renderCategoryList(kind){
-  const list = kind === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
-  const wrap = $('cat-list-' + kind);
-  const countEl = $('cat-count-' + kind);
-  if(countEl) countEl.textContent = list.length + (list.length === 1 ? ' category' : ' categories');
-  if(list.length === 0){
-    wrap.innerHTML = '<div class="empty">No categories yet — add one below.</div>';
-    return;
+function drawPage(){
+  const now = new Date();
+  for(const kind of KINDS){
+    const use = categoryUse(kind, now);
+    rows[kind] = use.rows;
+    showFigure($('cat-count-' + kind), String(namesOf(kind).length));
+    listOf(kind).innerHTML = listHtml(use.rows, now);
+    if(kind === shownKind){
+      $('cat-month-title').textContent = kind === 'expense' ? 'Expenses this month' : 'Income this month';
+      showFigure($('cat-month-usd'), fmtUSD(use.month.USD));
+      showFigure($('cat-month-lbp'), fmtLBP(use.month.LBP));
+      $('cat-split').innerHTML = splitHtml(kind, use.rows);
+    }
   }
-  wrap.innerHTML = list.map(name => {
-    const isOpen = expandedCat && expandedCat.kind === kind && expandedCat.name === name;
-    return `
-    <div class="cat-item" data-id="${escapeHtml(name)}" data-name="${escapeHtml(name)}">
-      <span class="cat-item-name" data-saved>${escapeHtml(name)}</span>
-      <div class="cat-actions">
-        ${isOpen ? `
-          <button class="btn quiet small cat-edit">Edit</button>
-          <button class="btn danger-quiet small cat-del">Delete</button>
-          <button aria-label="Close" class="btn icon quiet cat-close" title="Close">${icon('close')}</button>
-        ` : `
-          <button aria-label="Edit or delete" class="btn icon quiet cat-toggle" title="Edit or delete">${icon('edit')}</button>
-        `}
-      </div>
-    </div>
-  `;}).join('');
-  showNewRows(wrap, list);
-
-  wrap.querySelectorAll('.cat-item').forEach(row=>{
-    const name = row.dataset.name;
-    const toggleBtn = row.querySelector('.cat-toggle');
-    if(toggleBtn) toggleBtn.addEventListener('click', ()=>{ expandedCat = {kind, name}; renderCategoryList(kind); });
-    const closeBtn = row.querySelector('.cat-close');
-    if(closeBtn) closeBtn.addEventListener('click', ()=>{ expandedCat = null; renderCategoryList(kind); });
-    const editBtn = row.querySelector('.cat-edit');
-    if(editBtn) editBtn.addEventListener('click', ()=> startCatEdit(row, kind, name));
-    const delBtn = row.querySelector('.cat-del');
-    if(delBtn) delBtn.addEventListener('click', (ev)=>{
-      const btn = ev.currentTarget;
-      if(btn.dataset.confirm !== '1'){
-        btn.dataset.confirm = '1';
-        btn.textContent = 'Confirm?';
-        btn.classList.add('confirming');
-        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
-      } else {
-        expandedCat = null;
-        deleteCategory(kind, name, row);
-      }
-    });
-  });
+  const tile = openTile();
+  if(tile) showDetails(tile); else opened = null;
+  pickOut(opened);
+  KINDS.forEach(kind => showNewRows(listOf(kind), rows[kind].map(row => row.name)));
 }
 
-function startCatEdit(row, kind, oldName){
-  row.innerHTML = `
-    <input type="text" value="${escapeHtml(oldName)}" class="cat-edit-input">
-    <div class="cat-actions">
-      <button class="btn small primary cat-save">Save</button>
-      <button class="btn small quiet cat-cancel">Cancel</button>
-    </div>
-  `;
-  const input = row.querySelector('.cat-edit-input');
-  input.focus();
+/* Lights up one part of the bar at the top. null shows them all alike. */
+function pickOut(name){
+  const parts = [...$('cat-split').querySelectorAll('[data-part]')];
+  const known = name !== null && parts.some(part => part.dataset.part === name);
+  parts.forEach(part => part.classList.toggle('is-faint', known && part.dataset.part !== name));
+}
+
+// ---------- one tile ----------
+function showDetails(tile){
+  tile.querySelector('.cat-item__more')?.remove();
+  tile.insertAdjacentHTML('beforeend', detailsHtml(rows[shownKind].find(row => row.name === tile.dataset.name)));
+  tile.classList.add('is-open');
+  tile.querySelector('.cat-toggle').setAttribute('aria-expanded', 'true');
+}
+async function closeTile(tile){
+  tile.classList.remove('is-open');
+  tile.querySelector('.cat-toggle').setAttribute('aria-expanded', 'false');
+  const more = tile.querySelector('.cat-item__more');
+  await foldAway(more);
+  more?.remove();
+}
+/* Opens a category and closes the one that was open. Pressed again, it closes. */
+function toggleTile(tile){
+  const before = openTile();
+  const again = before === tile;
+  opened = again ? null : tile.dataset.name;
+  if(before) closeTile(before);
+  if(!again) showDetails(tile);
+  pickOut(opened);
+}
+function goToTile(name){
+  const tile = tileOf(shownKind, name);
+  if(!tile) return;
+  if(openTile() !== tile) toggleTile(tile);
+  tile.scrollIntoView({ block: 'center', behavior: scrollStyle() });
+  tile.querySelector('.cat-toggle').focus({ preventScroll: true });
+}
+
+function startRename(tile){
+  tile.querySelector('.cat-item__more').remove();
+  tile.insertAdjacentHTML('beforeend', renameHtml(tile.dataset.name));
+  const input = tile.querySelector('.cat-edit-input');
+  input.focus({ preventScroll: true });
   input.select();
-  row.querySelector('.cat-cancel').addEventListener('click', ()=>{ expandedCat = null; renderCategoryLists(); });
-  row.querySelector('.cat-save').addEventListener('click', ()=> renameCategory(kind, oldName, input.value.trim()));
-  input.addEventListener('keydown', (ev)=>{
-    if(ev.key === 'Enter') renameCategory(kind, oldName, input.value.trim());
-    if(ev.key === 'Escape'){ expandedCat = null; renderCategoryLists(); }
-  });
 }
+/* Back to the details, with the keyboard where it was. */
+function stopRename(tile){
+  showDetails(tile);
+  tile.querySelector('.cat-edit').focus({ preventScroll: true });
+}
+
+function pressDelete(button, tile){
+  if(button.dataset.confirm === '1'){ deleteCategory(shownKind, tile.dataset.name, tile); return; }
+  button.dataset.confirm = '1';
+  button.textContent = 'Confirm?';
+  button.classList.add('confirming');
+  setTimeout(()=>{ button.dataset.confirm = '0'; button.textContent = 'Delete'; button.classList.remove('confirming'); }, 2500);
+}
+
+function pressInList(ev){
+  const tile = ev.target.closest('.cat-item');
+  if(!tile) return;
+  const name = tile.dataset.name;
+  const pressed = (selector) => ev.target.closest(selector);
+  // The whole top of a tile opens it; its button is there for the keyboard.
+  if(pressed('.cat-item__top')) toggleTile(tile);
+  else if(pressed('.cat-edit')) startRename(tile);
+  else if(pressed('.cat-cancel')) stopRename(tile);
+  else if(pressed('.cat-save')) renameCategory(shownKind, name, tile.querySelector('input').value.trim());
+  else if(pressed('.cat-del')) pressDelete(pressed('.cat-del'), tile);
+  else if(pressed('.cat-back')) addName(shownKind, name);
+  else if(pressed('.cat-see')) showEntriesOf(name, rows[shownKind].find(row => row.name === name).all.types);
+}
+function typeInList(ev){
+  if(!ev.target.matches('.cat-edit-input')) return;
+  const tile = ev.target.closest('.cat-item');
+  if(ev.key === 'Enter') renameCategory(shownKind, tile.dataset.name, ev.target.value.trim());
+  if(ev.key === 'Escape') stopRename(tile);
+}
+
+// ---------- expenses or income ----------
+function showKind(kind){
+  if(kind === shownKind) return;
+  const height = $('cat-lists').offsetHeight;
+  shownKind = kind;
+  opened = null;
+  $('cat-kind').querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', b.dataset.kind === kind);
+    b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
+  });
+  KINDS.forEach(k => { listOf(k).hidden = k !== kind; });
+  $('cat-add-form').querySelectorAll('[data-for]').forEach(form => { form.hidden = form.dataset.for !== kind; });
+  drawPage();
+  const forward = (kind === 'income') === (document.documentElement.dir !== 'rtl');
+  slideIn($('cat-lists'), forward ? 1 : -1, height);
+  drawCharts($('cat-split'));
+  $('cat-split').querySelectorAll('.cat-key').forEach((key, i) => play(key, [{ opacity: 0, translate: '0 8px' }, {}], { delay: i * 45 }));
+}
+
+// ---------- changes ----------
+const namesOf = (kind) => kind === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
 
 async function renameCategory(kind, oldName, newName){
-  const arr = kind === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
-  if(!newName){ toast('Category name cannot be empty', true); renderCategoryLists(); return; }
+  const arr = namesOf(kind);
+  if(!newName){ toast('Category name cannot be empty', true); return; }
   if(newName !== oldName && arr.some(c => c.toLowerCase() === newName.toLowerCase())){
     toast('That category already exists', true);
     return;
@@ -107,11 +172,12 @@ async function renameCategory(kind, oldName, newName){
       toast('The new name could not be saved everywhere. Save it again to finish', true);
       return;
     }
-    const list = kind === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
+    const list = namesOf(kind);
     list[list.indexOf(oldName)] = newName;
     if(!(await saveCategories('Category updated'))) return;
-    expandedCat = null;
-    renderCategoryLists();
+    opened = null;
+    drawPage();
+    tileOf(kind, newName)?.querySelector('.cat-toggle').focus({ preventScroll: true });
     refreshCategoryForms(kind, oldName, newName);
   } finally { renaming = false; }
 }
@@ -143,10 +209,13 @@ async function addCategory(kind){
   const inputEl = $('cat-new-' + kind);
   const name = inputEl.value.trim();
   if(!name){ toast('Enter a category name', true); return; }
-  const arr = kind === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
+  if(await addName(kind, name)) inputEl.value = '';
+}
+async function addName(kind, name){
+  const arr = namesOf(kind);
   if(arr.some(c => c.toLowerCase() === name.toLowerCase())){
     toast('That category already exists', true);
-    return;
+    return false;
   }
   arr.push(name);
   let ok = await saveCategories('Category added');
@@ -157,29 +226,47 @@ async function addCategory(kind){
     if(!ok) state[lists] = state[lists].filter(c => c !== name);
   }
   if(ok){
-    inputEl.value = '';
-    renderCategoryLists();
+    drawPage();
     refreshCategoryForms();
+    // It may stand far below the form.
+    tileOf(kind, name)?.scrollIntoView({ block: 'center', behavior: scrollStyle() });
   }
+  return ok;
 }
 
 async function deleteCategory(kind, name, row){
-  const arr = kind === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
-  if(arr.length <= 1){ toast('Keep at least one category', true); renderCategoryLists(); return; }
+  const arr = namesOf(kind);
+  if(arr.length <= 1){ toast('Keep at least one category', true); return; }
   const idx = arr.indexOf(name);
   if(idx === -1) return;
   arr.splice(idx, 1);
   const ok = await saveCategories('Category deleted');
   if(ok){
+    opened = null;
     await foldAway(row);
-    renderCategoryLists();
+    drawPage();
     refreshCategoryForms();
   }
 }
 
 export function setupCategories() {
-  $('cat-add-expense').addEventListener('click', ()=> addCategory('expense'));
-  $('cat-add-income').addEventListener('click', ()=> addCategory('income'));
-  $('cat-new-expense').addEventListener('keydown', (ev)=>{ if(ev.key==='Enter') addCategory('expense'); });
-  $('cat-new-income').addEventListener('keydown', (ev)=>{ if(ev.key==='Enter') addCategory('income'); });
+  for(const kind of KINDS){
+    $('cat-add-' + kind).addEventListener('click', ()=> addCategory(kind));
+    $('cat-new-' + kind).addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter') addCategory(kind); });
+    listOf(kind).addEventListener('click', pressInList);
+    listOf(kind).addEventListener('keydown', typeInList);
+    // Pointing at a category shows its part of the bar.
+    listOf(kind).addEventListener('pointerover', (ev)=>{
+      if(ev.pointerType === 'mouse') pickOut(ev.target.closest('.cat-item')?.dataset.name ?? opened);
+    });
+    listOf(kind).addEventListener('pointerleave', ()=> pickOut(opened));
+  }
+  $('cat-kind').addEventListener('click', (ev)=>{
+    const button = ev.target.closest('button');
+    if(button) showKind(button.dataset.kind);
+  });
+  $('cat-split').addEventListener('click', (ev)=>{
+    const key = ev.target.closest('.cat-key');
+    if(key) goToTile(key.dataset.part);
+  });
 }

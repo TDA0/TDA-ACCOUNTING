@@ -39,7 +39,8 @@ async function deleteCategory(page, name) {
   await press(page, `${row} .cat-toggle`);
   await press(page, `${row} .cat-del`);
   await press(page, `${row} .cat-del`);
-  await until(() => page.evaluate((r) => !document.querySelector(r), row), 'the category to go');
+  // Entries may still have its name, so it can stay on the page apart from the list.
+  await until(async () => !(await saved(page, 'categories')).expense.includes(name), 'the category to go');
 }
 
 test('the category chosen in New Entry is still chosen after visiting another page', async () => {

@@ -32,10 +32,6 @@ select {
 [dir='rtl'] select {
   background-position-x: left var(--s3);
 }
-.stats-toolbar {
-  display: grid;
-  gap: var(--s4);
-}
 textarea {
   resize: vertical;
 }
@@ -99,8 +95,7 @@ input[type='checkbox']:not(.switch) {
 .tracker-hint,
 .duration-hint,
 .profile-section-hint,
-#f-rate-hint,
-#f-exchange-hint {
+#f-rate-hint {
   color: var(--ink-soft);
   font-size: var(--text-sm);
 }
@@ -180,7 +175,6 @@ input[type='checkbox']:not(.switch) {
   transition: color var(--speed-move);
 }
 .scope-toggle .icon,
-.qa-type-toggle .icon,
 .rep-type-toggle .icon {
   display: none;
 }
@@ -223,15 +217,8 @@ input[type='checkbox']:not(.switch) {
   border-radius: inherit;
   background: var(--mark, var(--brand));
 }
-.type-toggle .sel-expense.on,
-.rtype-toggle .sel-expense.on,
-.qa-type-toggle .qa-expense.on {
+.rtype-toggle .sel-expense.on {
   --mark: #a83c10;
-  color: #ffffff;
-}
-.type-toggle .sel-transfer.on,
-.qa-type-toggle .qa-transfer.on {
-  --mark: #2b559b;
   color: #ffffff;
 }
 @media (max-width: 480px) {
@@ -239,8 +226,6 @@ input[type='checkbox']:not(.switch) {
     flex-wrap: wrap;
   }
   /* "Hebdomadaire" leaves no room for the other three beside it. */
-  .type-toggle,
-  .qa-type-toggle,
   #stats-trend-toggle:lang(fr) {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -254,9 +239,7 @@ input[type='checkbox']:not(.switch) {
   .chart-presets button {
     padding-inline: var(--s1);
   }
-  .rep-type-toggle button,
-  .type-toggle button,
-  .qa-type-toggle button {
+  .rep-type-toggle button {
     min-width: 0;
     padding-inline: var(--s1);
   }

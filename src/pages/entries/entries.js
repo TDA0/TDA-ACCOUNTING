@@ -1,321 +1,173 @@
 import { showNewRows } from '../../components/new-rows.js';
+import { followRows } from '../../components/list-moves.js';
+import { markFound } from '../../components/found-words.js';
 import { foldAway, play } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
-import { $, fmtByCurrency, fmtLBP, fmtUSD } from '../../utils/format.js';
-import { entryRate } from '../../domain/exchange-rate.js';
-import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
+import { $ } from '../../utils/format.js';
 import { saveEntries } from '../../services/records.js';
 import { billPaymentDeleted } from '../bills/bills.js';
 import { openReceiptViewer } from '../entry/receipts.js';
 import { loadEntryIntoForm, resetForm } from '../entry/entry-form.js';
 import { addWaitingPayments } from '../recurring/recurring-form.js';
-import { accountNameOf } from '../../domain/balances.js';
-import { feeIdOf, feeOf, withoutEntry } from '../../domain/transfer-fee.js';
-import { fmtConverted, relUSD } from '../../domain/entry-amounts.js';
-import { monthTitle, renderSearchTotals } from './search-totals.js';
-
-// ---------- list: filter option population ----------
-// Category options come from whatever's actually in use (current config
-// plus anything on an existing entry, even a renamed/removed category),
-// so the filter always has something real to match against.
-function populateListFilterOptions(){
-  const catSel = $('list-category-filter');
-  const prevCat = catSel.value;
-  const catSet = new Set([...state.EXPENSE_CATS, ...state.INCOME_CATS]);
-  state.entries.forEach(e=>{ if(e.category) catSet.add(e.category); });
-  const cats = Array.from(catSet).sort((a,b)=>a.localeCompare(b));
-  catSel.innerHTML = '<option value="">All categories</option>' +
-    cats.map(c=>`<option value="${escapeHtml(c)}" data-saved>${escapeHtml(c)}</option>`).join('');
-  if(cats.includes(prevCat)) catSel.value = prevCat;
-
-  const acctSel = $('list-account-filter');
-  const prevAcct = acctSel.value;
-  const acctIds = new Set(state.accounts.map(a=>a.id));
-  state.entries.forEach(e=>{ if(e.accountId) acctIds.add(e.accountId); if(e.toAccountId) acctIds.add(e.toAccountId); });
-  const acctOptions = ['<option value="">All accounts</option>', '<option value="_none">No account</option>']
-    .concat(Array.from(acctIds).map(id => `<option value="${escapeHtml(id)}" data-saved>${escapeHtml(accountNameOf(id))}</option>`));
-  acctSel.innerHTML = acctOptions.join('');
-  if(prevAcct && (prevAcct === '_none' || acctIds.has(prevAcct))) acctSel.value = prevAcct;
-}
-
-function countActiveListFilters(){
-  let n = 0;
-  if($('list-date-start').value) n++;
-  if($('list-date-end').value) n++;
-  if($('list-type-filter').value) n++;
-  if($('list-category-filter').value) n++;
-  if($('list-account-filter').value) n++;
-  if($('list-currency-filter').value) n++;
-  if($('list-amount-min').value) n++;
-  if($('list-amount-max').value) n++;
-  return n;
-}
-
-function updateListFilterBadge(){
-  const n = countActiveListFilters();
-  const badge = $('list-filters-badge');
-  badge.style.display = n > 0 ? '' : 'none';
-  badge.textContent = String(n);
-}
+import { feeIdOf, withoutEntry } from '../../domain/transfer-fee.js';
+import { detailsHtml, rowHtml } from './entry-row.js';
+import { findEntries } from './find-entries.js';
+import { chooseType, chosenFilters, clearFilters, fillFilterOptions, setupListFilters, showChosen } from './list-filters.js';
+import { monthsHtml } from './month-list.js';
+import { renderSearchTotals } from './search-totals.js';
 
 // A long ledger opens in parts, so the page stays quick on a phone.
 const PART = 50;
 let shownCount = PART;
 
-const monthOf = (e) => String(e.date).slice(0, 7);
-function countByMonth(list){
-  const counts = new Map();
-  for(const e of list) counts.set(monthOf(e), (counts.get(monthOf(e)) || 0) + 1);
-  return counts;
-}
-function monthHeading(month, n){
-  return `<h2 class="ledger-month"><span>${escapeHtml(monthTitle(month))}</span> <span class="ledger-month__count">${n} ${n === 1 ? 'entry' : 'entries'}</span></h2>`;
-}
+const emptyHtml = (name, title, text, button) => `<div class="card"><div class="ov-empty">
+  <span class="ov-empty__icon">${icon(name)}</span>
+  <div class="ov-empty__words"><strong>${title}</strong><p>${text}</p></div>
+  ${button}
+</div></div>`;
+const NOTHING_YET = emptyHtml('entries', 'No entries yet', 'Your income, expenses and transfers will be listed here.',
+  '<button class="btn small quiet" data-goto="add" type="button">New entry</button>');
+const NOTHING_FOUND = emptyHtml('search', 'No entries match your filters.', 'Try another word, or take a filter away.',
+  '<button class="btn small quiet list-start-over" type="button">Clear all filters</button>');
 
 // ---------- list ----------
+/* Draws the page from the data as it is now. */
 export function renderList(){
-  populateListFilterOptions();
-
-  const searchFilter = $('list-search').value.trim().toLowerCase();
-  const startFilter = $('list-date-start').value;
-  const endFilter = $('list-date-end').value;
-  const typeFilter = $('list-type-filter').value;
-  const categoryFilter = $('list-category-filter').value;
-  const accountFilter = $('list-account-filter').value;
-  const currencyFilter = $('list-currency-filter').value;
-  const minAmount = rawAmountNumber($('list-amount-min').value);
-  const maxAmount = rawAmountNumber($('list-amount-max').value);
-  const sortMode = $('list-sort').value;
+  fillFilterOptions();
+  drawList();
+}
+function drawList(){
+  const chosen = chosenFilters();
+  const list = findEntries(chosen);
   const wrap = $('ledger-list');
-
-  let list = state.entries.slice();
-
-  if(startFilter) list = list.filter(e => e.date >= startFilter);
-  if(endFilter) list = list.filter(e => e.date <= endFilter);
-  if(typeFilter) list = list.filter(e => e.type === typeFilter);
-  if(categoryFilter) list = list.filter(e => e.category === categoryFilter);
-  if(accountFilter){
-    list = list.filter(e => accountFilter === '_none'
-      ? !e.accountId
-      : (e.accountId === accountFilter || e.toAccountId === accountFilter));
-  }
-  if(currencyFilter) list = list.filter(e => e.currency === currencyFilter);
-  // Amount range is compared on the USD-equivalent of each entry's own
-  // frozen rate (relUSD) so mixed-currency entries can be filtered on one
-  // consistent scale rather than only matching within a single currency.
-  if(!isNaN(minAmount)) list = list.filter(e => relUSD(e) >= minAmount);
-  if(!isNaN(maxAmount)) list = list.filter(e => relUSD(e) <= maxAmount);
-
-  if(searchFilter){
-    list = list.filter(e => {
-      const amountStr = String(e.amount);
-      const amountFixed = Number(e.amount).toFixed(2);
-      const formatted = e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount);
-      return (
-        (e.category||'').toLowerCase().includes(searchFilter) ||
-        (e.note||'').toLowerCase().includes(searchFilter) ||
-        (e.currency||'').toLowerCase().includes(searchFilter) ||
-        (e.date||'').toLowerCase().includes(searchFilter) ||
-        amountStr.includes(searchFilter) ||
-        amountFixed.includes(searchFilter) ||
-        formatted.toLowerCase().includes(searchFilter)
-      );
-    });
-  }
-
-  // Creation time is baked into every entry id (Date.now() in base-36 is
-  // the first 8 characters), so "recently added" works for all existing
-  // entries — whether typed in, from a bill, or from a recurring rule —
-  // without storing anything new. Editing an entry doesn't change its id.
-  const addedMs = e => {
-    const id = String(e.id || '');
-    if(!/^[0-9a-z]{13}(-fee)?$/.test(id)) return 0;
-    const n = parseInt(id.slice(0,8), 36);
-    return isNaN(n) ? 0 : n;
-  };
-  if(sortMode === 'recent'){
-    list.sort((a,b)=> (addedMs(b) - addedMs(a)) || String(b.id).localeCompare(String(a.id)));
-  } else if(sortMode === 'oldest'){
-    list.sort((a,b)=> a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
-  } else if(sortMode === 'amount-high'){
-    list.sort((a,b)=> relUSD(b) - relUSD(a));
-  } else if(sortMode === 'amount-low'){
-    list.sort((a,b)=> relUSD(a) - relUSD(b));
-  } else {
-    // Of one day, the last one added comes first, as on the Overview.
-    list.sort((a,b)=> b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
-  }
-
-  updateListFilterBadge();
-  const filtersActive = countActiveListFilters() > 0 || !!searchFilter;
-  $('list-summary').textContent = filtersActive
-    ? `Showing ${list.length} of ${state.entries.length} entries`
-    : `${state.entries.length} entries`;
+  const filtersActive = showChosen(chosen);
+  const total = state.entries.length;
+  $('list-summary').textContent = filtersActive ? `Showing ${list.length} of ${total} entries` : `${total} entries`;
   renderSearchTotals(list, filtersActive);
 
   if(list.length === 0){
-    wrap.innerHTML = state.entries.length === 0
-      ? '<div class="empty">No entries yet. Add your first one from the "New Entry" tab.</div>'
-      : '<div class="empty">No entries match your filters.</div>';
+    wrap.innerHTML = total === 0 ? NOTHING_YET : NOTHING_FOUND;
+    markFound([], '');
     return;
   }
-  // Transfers don't have a spending/income category — instead show
-  // which account moved to which, and (for cross-currency transfers)
-  // both the sent and received amounts, so the ledger stays legible
-  // without pretending a transfer is income or an expense.
-  // Falls back to the currency (e.g. "USD") when a side of the transfer
-  // has no linked account — accounts are optional on a transfer now, so
-  // "Unknown account" would be misleading for one that was never linked.
-  const acctName = (id, fallbackCurrency) => { const a = state.accounts.find(x=>x.id===id); return a ? a.name : (fallbackCurrency || 'No account'); };
-  // Months only head the list when it is in date order.
-  const byMonth = sortMode === 'newest' || sortMode === 'oldest';
-  const inMonth = byMonth ? countByMonth(list) : null;
+  // Months and days only head the list when it is in date order.
+  const now = new Date();
+  const byMonth = chosen.sort === 'newest' || chosen.sort === 'oldest';
   const shown = list.slice(0, shownCount), left = list.length - shown.length;
-  wrap.innerHTML = shown.map((e, i) => {
-    const heading = byMonth && (i === 0 || monthOf(shown[i - 1]) !== monthOf(e)) ? monthHeading(monthOf(e), inMonth.get(monthOf(e))) : '';
-    const isTransfer = e.type === 'transfer';
-    const titleHtml = isTransfer
-      ? `${escapeHtml(acctName(e.accountId, e.currency))} → ${escapeHtml(acctName(e.toAccountId, e.toCurrency || e.currency))}`
-      : escapeHtml(e.category);
-    const amtHtml = isTransfer && e.toCurrency && e.toCurrency !== e.currency
-      ? `<span>${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</span> <span>→ ${e.toCurrency === 'USD' ? fmtUSD(e.toAmount) : fmtLBP(e.toAmount)}</span>`
-      : (e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount));
-    // For non-transfer entries, show the converted value in the other
-    // currency plus the rate actually used for THIS transaction — the
-    // rate is frozen on the entry, so this never shifts just because
-    // today's rate is different.
-    const convertedHtml = !isTransfer
-      ? `<div class="lr-converted">≈ ${fmtConverted(e)} @ ${entryRate(e).toLocaleString('en-US')} LBP/$</div>`
-      : '';
-    const fee = isTransfer && feeOf(e);
-    return `${heading}
-    <div class="ledger-row" data-id="${escapeHtml(e.id)}">
-      <div class="lr-top">
-        <div class="lr-cat">
-          <div class="t" data-saved>${titleHtml}</div>
-          ${e.note ? `<div class="n" translate="no">${escapeHtml(e.note)}</div>` : ''}
-        </div>
-        <div class="lr-amt ${escapeHtml(e.type)}">${amtHtml}</div>
-      </div>
-      <div class="lr-sub">
-        <span class="lr-tag ${escapeHtml(e.type)}">${isTransfer ? 'transfer' : escapeHtml(e.type)}</span>
-        <div class="lr-date num">${escapeHtml(e.date)}</div>
-        ${convertedHtml}
-        ${fee ? `<div class="lr-converted">Fee ${fmtByCurrency(fee.amount, fee.currency)}</div>` : ''}
-      </div>
-      <div class="lr-actions">
-        ${e.receipt ? `<button aria-label="View receipt" class="btn icon quiet view-receipt-btn" data-id="${escapeHtml(e.id)}" title="View receipt">${icon('bills')}</button>` : ''}
-        ${e.id === state.expandedEntryId ? `
-          <button class="btn quiet small edit-btn" data-id="${escapeHtml(e.id)}">Edit</button>
-          <button class="btn danger-quiet small del-btn" data-id="${escapeHtml(e.id)}">Delete</button>
-          <button aria-label="Close" class="btn icon quiet close-actions-btn" data-id="${escapeHtml(e.id)}" title="Close">${icon('close')}</button>
-        ` : `
-          <button aria-label="Edit or delete" class="btn icon quiet toggle-actions-btn" data-id="${escapeHtml(e.id)}" title="Edit or delete">${icon('edit')}</button>
-        `}
-      </div>
-    </div>
-  `;}).join('') + (left ? `<button class="btn quiet ledger-more" type="button">Show ${Math.min(PART, left)} more · ${left} remaining</button>` : '');
+  wrap.innerHTML = (byMonth ? monthsHtml(list, shown, now)
+    : `<div class="card ledger-group">${shown.map(e => rowHtml(e, { withDay: true, now })).join('')}</div>`)
+    + (left ? `<button class="btn quiet ledger-more" type="button">Show ${Math.min(PART, left)} more · ${left} remaining</button>` : '');
   showNewRows(wrap, state.entries.map(e => e.id));
+  // After the page has been translated, which happens right after it is drawn.
+  queueMicrotask(()=> markFound(wrap.querySelectorAll('.t, .n, .lr-amt'), chosen.search));
+}
 
-  wrap.querySelector('.ledger-more')?.addEventListener('click', ()=>{
-    const from = shownCount;
-    shownCount += PART;
-    renderList();
-    const rows = [...wrap.querySelectorAll('.ledger-row')].slice(from);
-    rows.slice(0, 8).forEach((row, i)=> play(row, [{ opacity: 0, translate: '0 10px' }, {}], { delay: i * 30 }));
-    rows[0]?.querySelector('button').focus({ preventScroll: true });
-  });
+const rowOf = (id) => $('ledger-list').querySelector(`.ledger-row[data-id="${CSS.escape(id)}"]`);
+function closeRow(id){
+  const row = rowOf(id);
+  state.expandedEntryId = null;
+  if(!row) return;
+  row.classList.remove('is-open');
+  row.querySelector('.toggle-actions-btn').setAttribute('aria-expanded', 'false');
+  const details = row.querySelector('.entry__more');
+  if(!details) return;
+  details.inert = true;
+  foldAway(details).then(()=> details.remove());
+}
+/* Opens the details of one entry in its place and closes the one that was open. */
+function openRow(id){
+  if(state.expandedEntryId) closeRow(state.expandedEntryId);
+  const row = rowOf(id), entry = state.entries.find(e => e.id === id);
+  if(!row || !entry) return;
+  state.expandedEntryId = id;
+  row.querySelector('.entry__more')?.remove(); // still folding from a moment ago
+  row.classList.add('is-open');
+  row.querySelector('.toggle-actions-btn').setAttribute('aria-expanded', 'true');
+  row.insertAdjacentHTML('beforeend', detailsHtml(entry));
+  const details = row.querySelector('.entry__more');
+  play(details, [
+    { height: 0, paddingBlock: 0, opacity: 0, overflow: 'clip' },
+    { height: `${details.offsetHeight}px`, overflow: 'clip' },
+  ], { duration: 280 });
+}
 
-  wrap.querySelectorAll('.toggle-actions-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      state.expandedEntryId = btn.dataset.id;
-      renderList();
-    });
-  });
-  wrap.querySelectorAll('.close-actions-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      state.expandedEntryId = null;
-      renderList();
-    });
-  });
-  wrap.querySelectorAll('.view-receipt-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      const entry = state.entries.find(e=>e.id===btn.dataset.id);
-      if(entry && entry.receipt) openReceiptViewer(entry.receipt);
-    });
-  });
-  wrap.querySelectorAll('.edit-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      const entry = state.entries.find(e=>e.id===btn.dataset.id);
-      if(entry){
-        state.expandedEntryId = null;
-        loadEntryIntoForm(entry);
-      }
-    });
-  });
-  wrap.querySelectorAll('.del-btn').forEach(btn=>{
-    btn.addEventListener('click', async ()=>{
-      if(btn.dataset.confirm !== '1'){
-        btn.dataset.confirm = '1';
-        btn.textContent = 'Confirm?';
-        btn.classList.add('confirming');
-        setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
-      } else {
-        const deleted = state.entries.find(e => e.id === btn.dataset.id);
-        state.entries = withoutEntry(state.entries, btn.dataset.id);
-        state.expandedEntryId = null;
-        const ok = await saveEntries('Entry deleted');
-        if(ok){
-          // What is open in the form may have gone too, or lost its fee.
-          if(state.editingId && !state.entries.some(e => e.id === state.editingId)) resetForm(true);
-          else if(btn.dataset.id === feeIdOf(state.editingId)) $('f-fee').value = '';
-          await foldAway(btn.closest('.ledger-row'));
-          renderList();
-          if(deleted) await billPaymentDeleted(deleted);
-          await addWaitingPayments();
-        }
-      }
-    });
-  });
+async function deleteEntry(btn){
+  const id = btn.dataset.id;
+  if(btn.dataset.confirm !== '1'){
+    const words = btn.querySelector('span');
+    btn.dataset.confirm = '1';
+    words.textContent = 'Confirm?';
+    btn.classList.add('confirming');
+    setTimeout(()=>{ btn.dataset.confirm = '0'; words.textContent = 'Delete'; btn.classList.remove('confirming'); }, 2500);
+    return;
+  }
+  const deleted = state.entries.find(e => e.id === id);
+  state.entries = withoutEntry(state.entries, id);
+  state.expandedEntryId = null;
+  const ok = await saveEntries('Entry deleted');
+  if(!ok) return;
+  // What is open in the form may have gone too, or lost its fee.
+  if(state.editingId && !state.entries.some(e => e.id === state.editingId)) resetForm(true);
+  else if(id === feeIdOf(state.editingId)) $('f-fee').value = '';
+  // The only entry of a day takes the name of the day with it.
+  const row = rowOf(id), day = row?.closest('.ledger-day');
+  await foldAway(day?.querySelectorAll('.ledger-row').length === 1 ? day : row);
+  renderList();
+  if(deleted) await billPaymentDeleted(deleted);
+  await addWaitingPayments();
+}
+
+function showMore(){
+  const from = shownCount;
+  shownCount += PART;
+  drawList();
+  const rows = [...$('ledger-list').querySelectorAll('.ledger-row')].slice(from);
+  rows.slice(0, 8).forEach((row, i)=> play(row, [{ opacity: 0, translate: '0 10px' }, {}], { delay: i * 30 }));
+  rows[0]?.querySelector('button').focus({ preventScroll: true });
+}
+
+function onListClick(ev){
+  const btn = ev.target.closest('button');
+  if(!btn){
+    // Pressing anywhere on an entry opens it. Text that was just selected stays selected.
+    const row = ev.target.closest('.entry__more') ? null : ev.target.closest('.ledger-row');
+    if(row && getSelection().isCollapsed) row.querySelector('.toggle-actions-btn').click();
+    return;
+  }
+  const id = btn.dataset.id;
+  const entry = state.entries.find(e => e.id === id);
+  if(btn.matches('.toggle-actions-btn')){ if(state.expandedEntryId === id) closeRow(id); else openRow(id); }
+  else if(btn.matches('.view-receipt-btn')){ if(entry?.receipt) openReceiptViewer(entry.receipt); }
+  else if(btn.matches('.edit-btn')){ if(entry){ state.expandedEntryId = null; loadEntryIntoForm(entry); } }
+  else if(btn.matches('.del-btn')) deleteEntry(btn);
+  else if(btn.matches('.ledger-more')) showMore();
+  else if(btn.matches('.list-start-over')){ clearFilters(); renderFromTop(); $('list-search').focus({ preventScroll: true }); }
 }
 
 function renderFromTop(){
   shownCount = PART;
-  renderList();
+  const wrap = $('ledger-list');
+  const settle = followRows(wrap, '.ledger-row');
+  drawList();
+  settle();
 }
 
+/* Opens the page with only what one filter lets through. */
+function openWith(field, value, type = ''){
+  clearFilters();
+  fillFilterOptions();
+  $(field).value = value;
+  chooseType(type);
+  shownCount = PART;
+  document.querySelector('#nav-tabs .tab-btn[data-tab="list"]').click(); // draws the list too
+}
+/* The entries of one category. `types` are the types they have. */
+export const showEntriesOf = (category, types) => openWith('list-category-filter', category, types.size === 1 ? [...types][0] : '');
+/* The entries of one account. */
+export const openEntriesOf = (accountId) => openWith('list-account-filter', accountId);
+
 export function setupEntries() {
-  $('list-search').addEventListener('input', renderFromTop);
-  $('list-sort').addEventListener('change', renderFromTop);
-  $('list-date-start').addEventListener('change', renderFromTop);
-  $('list-date-end').addEventListener('change', renderFromTop);
-  $('list-type-filter').addEventListener('change', renderFromTop);
-  $('list-category-filter').addEventListener('change', renderFromTop);
-  $('list-account-filter').addEventListener('change', renderFromTop);
-  $('list-currency-filter').addEventListener('change', renderFromTop);
-  $('list-amount-min').addEventListener('input', renderFromTop);
-  $('list-amount-max').addEventListener('input', renderFromTop);
-
-  $('list-filters-toggle').addEventListener('click', ()=>{
-    const panel = $('list-filters-panel');
-    const willShow = panel.style.display === 'none';
-    panel.style.display = willShow ? '' : 'none';
-    // Only the words change; the icon and the number of filters stay.
-    [...$('list-filters-toggle').childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.data.trim()).data = willShow ? 'Hide filters' : 'Filters';
-  });
-
-  $('list-clear-filter').addEventListener('click', ()=>{
-    $('list-search').value = '';
-    $('list-sort').value = 'newest';
-    $('list-date-start').value = '';
-    $('list-date-end').value = '';
-    $('list-type-filter').value = '';
-    $('list-category-filter').value = '';
-    $('list-account-filter').value = '';
-    $('list-currency-filter').value = '';
-    $('list-amount-min').value = '';
-    $('list-amount-max').value = '';
-    renderFromTop();
-  });
+  setupListFilters(renderFromTop);
+  $('ledger-list').addEventListener('click', onListClick);
 }

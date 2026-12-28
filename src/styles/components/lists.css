@@ -1,6 +1,4 @@
-/* ---------- Managed lists: accounts, categories, activity types ---------- */
-.acct-item,
-.cat-item,
+/* ---------- Managed lists: activity types ---------- */
 .acttype-row,
 .setting,
 .reminder-item {
@@ -11,110 +9,23 @@
   padding-block: var(--s2);
   border-block-end: 1px solid var(--line);
 }
-.acct-item:last-child,
-.cat-item:last-child,
 .acttype-row:last-child,
 .setting:last-child,
 .reminder-item:last-child {
   border-block-end: 0;
 }
-.acct-icon {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius);
-  background: var(--surface-sunken);
-  color: var(--ink-soft);
-}
-.acct-info,
-.cat-item-name,
 .acttype-name {
   flex: 1 1 0;
   overflow-wrap: anywhere;
 }
 .acct-name,
-.cat-item-name,
 .budget-item-name,
 .acttype-name {
   font-weight: 500;
 }
-.acct-body {
-  flex: 1 1 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px var(--s3);
-}
-.acct-body .acct-info {
-  flex-basis: 76px; /* name and amount side by side on a small phone */
-}
-.acct-balance {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  text-align: end;
-  margin-inline-start: auto;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.acct-balance.negative {
-  color: var(--out);
-}
-.acct-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--s2);
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-}
 .budget-item-head .budget-item-name {
   flex: 1 1 120px;
   overflow-wrap: anywhere;
-}
-.acct-type-badge {
-  padding-block: 0;
-}
-.cat-edit-input,
-.acct-edit-form {
-  flex: 1 1 220px;
-}
-.acct-edit-form {
-  display: grid;
-  align-items: center;
-  gap: var(--s2);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
-}
-.acct-item:has(.acct-edit-form),
-.cat-item:has(input, .cat-del),
-.acct-item:has(.acct-del) {
-  flex-wrap: wrap;
-}
-/* The buttons go below the name rather than break it. */
-.cat-item:has(.cat-del) .cat-item-name {
-  flex-basis: auto;
-  overflow-wrap: break-word;
-}
-.cat-item:has(.cat-del) .cat-actions {
-  margin-inline-start: auto;
-}
-@media (max-width: 599px) {
-  .acct-item:has(.acct-del) .acct-body {
-    flex-basis: calc(100% - 60px);
-  }
-  .acct-item:has(.acct-del) .acct-actions {
-    flex-basis: 100%;
-  }
-}
-.cat-add-row {
-  display: flex;
-  gap: var(--s2);
-}
-.cat-add-row .btn {
-  flex: none;
-}
-.cat-group-count {
-  color: var(--ink-soft);
 }
 
 /* Linking entries to accounts */

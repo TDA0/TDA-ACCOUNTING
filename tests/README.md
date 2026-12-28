@@ -8,11 +8,13 @@
 | `pages.test.js` | Every page on phone, tablet and computer in three languages: opens, fits, labels, clean console |
 | `languages.test.js` | Nothing stays in English in Arabic, and languages never change saved data |
 | `greeting.test.js` | The Overview greeting suits the time and language, and shows the username as plain text |
+| `categories-page.test.js` | The Categories page: the month's shares, details, renaming while other data arrives, adding a deleted name back, its entries, movement |
 | `daily-quote.test.js` | One quote a day on Overview, the same all day, changing overnight, in three languages |
 | `charts.test.js` | Bar charts: a name under every group, bars to scale, no bar without money, even period buttons |
 | `statistics-currencies.test.js` | Statistics in USD and LBP together: every figure as entered, nothing converted, one currency empty |
 | `files.test.js` | PDF report, Excel, CSV and full backup downloads |
 | `report-page.test.js` | The report page: months, old settings, turning pages, printing what the preview shows, transfer fees |
+| `settings-page.test.js` | The Settings page: the rate and its examples, the look, language, reminders, backup counts, dropping a file |
 | `page-viewer.test.js` | A page of the PDF on the whole screen: pinching, dragging, double tap, buttons, turning pages, sharpness, Back |
 | `overview-cards.test.js` | Overview cards that open when pressed, and the Reminders, Bills and Budgets cards, empty and filled |
 | `backup.test.js` | Full backup and restore: everything comes back, older files, nothing counted twice, failed settings, all Excel sheets |
@@ -23,6 +25,8 @@
 | `starting-accounts.test.js` | Everyone has a USD and an LBP cash account, once, every new money form starts with them, and none records money without an account |
 | `enough-money.test.js` | An account never pays more than it holds: every form, bills, recurring payments that wait, correcting old entries, credit cards |
 | `quick-add.test.js` | Quick Add: salary, transfers and exchanges are saved like in the full form, and every type fits a phone |
+| `entries-page.test.js` | Entries: types, periods, chips, search in any language, months and days, opening an entry, rows that glide |
+| `entry-page.test.js` | New entry: buttons for account, currency and category, the live summary, swapping a transfer, receipts, what stays filled in, large amounts |
 | `search-totals.test.js` | Totals of a search on Entries: by month, by year and overall, both currencies, transfers apart, every match counted |
 | `calendar-totals.test.js` | Calendar totals on Statistics: income and expenses apart by day, month and year, small amounts, transfers, fit on a phone |
 | `bills.test.js` | Paying a bill in USD, LBP or both, paying ahead, undoing it, a failed save, and bills that start on a chosen date |

@@ -1,4 +1,4 @@
-/* Sign-in, settings, the round photo and the plain icon button */
+/* Sign-in, the round photo and the plain icon button */
 .auth-screen {
   min-height: 100dvh;
   display: grid;
@@ -215,16 +215,4 @@
 }
 .icon-only:hover {
   background: var(--surface-sunken);
-}
-
-.setting {
-  justify-content: space-between;
-  gap: var(--s4);
-}
-.setting__name {
-  font-size: var(--text-md);
-}
-.setting select {
-  width: auto;
-  flex: none;
 }
