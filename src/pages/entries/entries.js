@@ -9,7 +9,7 @@ import { openReceiptViewer } from '../entry/receipts.js';
 import { loadEntryIntoForm, resetForm } from '../entry/entry-form.js';
 import { addWaitingPayments } from '../recurring/recurring-form.js';
 import { accountNameOf } from '../../domain/balances.js';
-import { feeOf, withoutEntry } from '../../domain/transfer-fee.js';
+import { feeIdOf, feeOf, withoutEntry } from '../../domain/transfer-fee.js';
 import { fmtConverted, relUSD } from '../../domain/entry-amounts.js';
 import { monthTitle, renderSearchTotals } from './search-totals.js';
 
@@ -258,7 +258,9 @@ export function renderList(){
         state.expandedEntryId = null;
         const ok = await saveEntries('Entry deleted');
         if(ok){
-          if(state.editingId === btn.dataset.id) resetForm(true);
+          // What is open in the form may have gone too, or lost its fee.
+          if(state.editingId && !state.entries.some(e => e.id === state.editingId)) resetForm(true);
+          else if(btn.dataset.id === feeIdOf(state.editingId)) $('f-fee').value = '';
           await foldAway(btn.closest('.ledger-row'));
           renderList();
           await addWaitingPayments();

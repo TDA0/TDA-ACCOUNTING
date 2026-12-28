@@ -229,14 +229,14 @@ test('a made-up or damaged file never stops the account from opening', async () 
     birthdays: [{ id: 'p', day: 1, month: 1, name: { a: 1 } }],
     budgets: { categories: [{ id: 'g', category: {}, usd: 1 }] },
     profile: { username: { a: 1 }, avatar: {}, jobTitle: [], jobTitleHistory: [{ date: day, title: {} }] },
-    entries: [entry('bad1', { category: { a: 1 } }), entry('bad2', { note: {} }), entry('bad3', { receipt: 'x' }), entry(7, {}), entry('good', {})],
+    entries: [entry('bad1', { category: { a: 1 } }), entry('bad2', { note: {} }), entry('bad3', { receipt: 'x' }), entry('bad4', { type: 'transfer', toAmount: '5' }), entry(7, {}), entry('good', {})],
   };
   const server = new FakeSupabase();
   const { user, page } = await open(server, { profile: { ...PROFILE, username: '' } });
   await page.setInputFiles('#backup-import-input', { name: 'b.json', mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify({ schema: 'tda-accounting-backup', version: 2, data: bad })) });
   await until(() => visible(page, 'modal-import-preview'), 'the preview');
-  assert.match(await textOf(page, '#import-preview-body'), /13 damaged items in this file can't be restored/);
+  assert.match(await textOf(page, '#import-preview-body'), /14 damaged items in this file can't be restored/);
   await clickIn(page, '#import-preview-confirm');
   await until(() => server.value(user.id, 'categories')?.expense.includes('Kept'), 'what was sound');
   assert.deepEqual(server.value(user.id, 'entries').map((e) => e.id), ['good']);
