@@ -23,6 +23,7 @@ import { populateRecAccountSelect, populateRecCategorySelect } from '../pages/re
 import { renderRecurringList } from '../pages/recurring/recurring.js';
 import { renderCalendar } from '../pages/stats/calendar-overview.js';
 import { renderSettings } from '../pages/settings/settings.js';
+import { renderStats } from '../pages/stats/stats.js';
 import { state } from '../state.js';
 import { $, setButtonText } from '../utils/format.js';
 
@@ -63,6 +64,7 @@ export function scheduleSyncRender(){
     renderDashboardBudgets();
     renderOverviewBills();
     renderActivityTypeManager();
+    renderStats();
     renderCalendar();
     renderTracker();
     renderSettings();

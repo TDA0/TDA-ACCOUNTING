@@ -61,10 +61,6 @@
 .actstat-box .val {
   font-size: 1.125rem;
 }
-/* The box grows to its longest amount: a number is never broken in two. */
-#panel-stats .stat-box .val {
-  overflow-wrap: break-word;
-}
 .val-note {
   color: var(--ink-soft);
   font-size: var(--text-xs);
@@ -83,11 +79,6 @@
 }
 .stat-box .val .val-note {
   color: var(--ink-soft);
-}
-
-#stats-output {
-  display: grid;
-  gap: var(--s4);
 }
 h4 {
   margin: var(--s2) 0;

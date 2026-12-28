@@ -142,7 +142,6 @@ export function renderCalendar(){
 }
 
 export function setupCalendarOverview() {
-  setupTurning($('cal-grid-wrap'), $('cal-prev'), $('cal-next'));
   $('cal-prev').addEventListener('click', ()=>{
     if(calState.scope === 'day'){
       calState.month -= 1;
@@ -165,6 +164,8 @@ export function setupCalendarOverview() {
     }
     renderCalendar();
   });
+  // After the month is drawn, so its new height is known.
+  setupTurning($('cal-grid-wrap'), $('cal-prev'), $('cal-next'));
   document.querySelectorAll('#cal-scope-toggle button').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       calState.scope = btn.dataset.calscope;

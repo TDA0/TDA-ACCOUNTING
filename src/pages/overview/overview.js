@@ -67,7 +67,7 @@ export function renderOverview(){
 
 export function setupOverview() {
   setupBalanceLine();
-  setupJumpBar('ov-jump');
+  setupJumpBar($('ov-jump'));
   document.querySelectorAll('#ov-curr-toggle button').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       state.ovCurrency = btn.dataset.c;

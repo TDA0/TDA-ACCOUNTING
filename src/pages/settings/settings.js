@@ -40,7 +40,7 @@ function dropArrow(button) {
 }
 
 export function setupSettings() {
-  setupJumpBar('set-jump');
+  setupJumpBar($('set-jump'));
   $('rem-toggle-enabled').addEventListener('change', (event) => { if (event.target.checked) ring(); });
   $('set-part-data').addEventListener('click', (event) => {
     const button = event.target.closest('button');
