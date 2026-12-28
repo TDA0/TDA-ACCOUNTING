@@ -1,185 +1,144 @@
 import { setupTurning } from '../../components/swipe.js';
 import { MONTH_NAMES } from '../../state.js';
 import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
-import { computeStats, filterEntries } from '../../domain/statistics.js';
+import { filterEntries } from '../../domain/statistics.js';
+import { moneyTotals } from '../../domain/period-totals.js';
 
 // ---------- statistics: calendar overview ----------
 const YEAR_GRID_SIZE = 12;
-const calState = { scope:'day', year: new Date().getFullYear(), month: new Date().getMonth(), currency:'USD', yearRangeStart: new Date().getFullYear() - 5 };
+const calState = { scope:'day', year: new Date().getFullYear(), month: new Date().getMonth(), yearRangeStart: new Date().getFullYear() - 5 };
 
-function calNetForList(list, currency){
-  const s = computeStats(list);
-  return currency === 'USD' ? s.netUSD : s.netLBP;
+// Both currencies stand next to each other as they were recorded. Nothing here
+// is converted, and dollars and pounds are never added together.
+const CURRENCIES = ['usd', 'lbp'];
+const fmt = (n, currency) => currency === 'usd' ? fmtUSD(n) : fmtLBP(n);
+
+/* What came in and went out in a period. The two are never taken from each
+   other, and transfers only move the user's own money, so they are in neither. */
+function calPeriod(period){
+  const list = filterEntries(period);
+  return { count: list.length, ...moneyTotals(list) };
 }
 
 function calFmt(n, currency){
   // Compact formatting so large totals still fit inside a small
   // calendar cell (e.g. 1,500,000 LBP -> 1.5M LBP).
-  const abs = Math.abs(n);
+  const usd = currency === 'usd';
   for(const [size, unit] of [[1e9,'B'],[1e6,'M'],[1e3,'K']]){
     // What would be written as 1000 of a unit is 1 of the next.
-    if(abs < (unit === 'K' ? size : size*0.9995)) continue;
-    const digits = abs >= size*100 ? 0 : (abs >= size*10 || unit === 'K') ? 1 : 2;
-    return (n/size).toFixed(digits).replace(/\.0+$/,'') + unit;
+    if(n < (unit === 'K' ? size : size*0.9995)) continue;
+    const digits = usd ? (n >= size*9.95 ? 0 : 1) : n >= size*100 ? 0 : (n >= size*10 || unit === 'K') ? 1 : 2;
+    return (usd ? '$' : '') + (n/size).toFixed(digits).replace(/\.0+$/,'') + unit + (usd ? '' : ' LBP');
   }
-  return currency === 'USD' ? fmtUSD(n) : fmtLBP(n);
+  return fmt(n, currency);
+}
+
+// Where there is no room, cents and the word LBP are left out (see .cents and
+// .unit), but never the cents of a small amount: $0.50 would read as $0.
+function calAmountHtml(n, currency, sign, kind){
+  if(!n) return '';
+  let text = calFmt(n, currency).replace(' LBP', '<span class="unit"> LBP</span>');
+  if(n >= 10) text = text.replace(/\.\d\d(?=<|$)/, '<span class="cents">$&</span>');
+  return `<span class="cv ${kind}" dir="ltr">${sign}${text}</span>`;
+}
+// A dash marks a period that only has transfers.
+const calAmountsHtml = (p) => CURRENCIES.map(c => calAmountHtml(p.income[c], c, '+', 'pos')).join('')
+  + CURRENCIES.map(c => calAmountHtml(p.expense[c], c, '-', 'neg')).join('') || '<span class="cv zero">—</span>';
+
+function calLineHtml(label, amounts, kind){
+  const amountsHtml = CURRENCIES.map(c => `<span class="cal-sum-amt${amounts[c] ? ' ' + kind : ''}">${fmt(amounts[c], c)}</span>`).join('');
+  return `<div class="cal-sum"><span>${label}</span><span class="cal-sum-amts">${amountsHtml}</span></div>`;
+}
+
+function showCalendarDetail(title, p){
+  const detail = $('cal-day-detail');
+  detail.classList.add('filled');
+  detail.innerHTML = `
+    <div>
+      <div class="cdd-date">${title}</div>
+      <div class="cdd-meta">${p.count} ${p.count === 1 ? 'entry' : 'entries'}</div>
+    </div>
+    <div class="cal-sums">${calLineHtml('Income', p.income, 'pos')}${calLineHtml('Expenses', p.expense, 'neg')}</div>
+    ${p.transfers ? `<div class="cdd-meta cdd-note">${p.transfers} ${p.transfers === 1 ? 'transfer' : 'transfers'}, not counted as income or expense</div>` : ''}
+  `;
+}
+
+/* Draws the grid and returns the totals of all its periods. Each cell is
+   { period, name, title, now }: what to add up, its name in the grid and in full,
+   and whether it is the current one. */
+function drawCalendar(cells, { gridClass, cellClass, nameClass, nowClass, before = '', after = '' }){
+  const periods = cells.map(c => calPeriod(c.period));
+  const cellsHtml = cells.map((c, i) => {
+    const hasData = periods[i].count > 0;
+    return `
+      <div class="${cellClass}${hasData ? ' has-data' : ''}${c.now ? ' ' + nowClass : ''}" data-i="${i}"${c.period.day ? ` data-date="${c.period.day}"` : ''}${hasData ? ' role="button" tabindex="0"' : ''}>
+        <span class="${nameClass}">${c.name}</span>
+        ${hasData ? calAmountsHtml(periods[i]) : ''}
+      </div>`;
+  }).join('');
+  const wrap = $('cal-grid-wrap');
+  const hasLBP = periods.some(p => p.income.lbp || p.expense.lbp);
+  wrap.innerHTML = `<div class="${gridClass}">${before}${cellsHtml}${after}</div>
+    ${hasLBP ? '<p class="cal-unit-note">Amounts with $ are USD, the others are LBP</p>' : ''}`;
+  wrap.querySelectorAll('.has-data').forEach(cell=>{
+    cell.addEventListener('click', ()=>{
+      wrap.querySelectorAll('.selected').forEach(c=>c.classList.remove('selected'));
+      cell.classList.add('selected');
+      showCalendarDetail(cells[cell.dataset.i].title, periods[cell.dataset.i]);
+    });
+  });
+  const totalOf = (kind) => Object.fromEntries(CURRENCIES.map(c => [c, periods.reduce((sum, p) => sum + p[kind][c], 0)]));
+  return { income: totalOf('income'), expense: totalOf('expense') };
 }
 
 function renderCalendarDayGrid(){
-  const y = calState.year, m = calState.month, cur = calState.currency;
-  const first = new Date(y, m, 1);
-  const startOffset = (first.getDay() + 6) % 7; // Monday first, like the activity calendar
+  const y = calState.year, m = calState.month;
+  const startOffset = (new Date(y, m, 1).getDay() + 6) % 7; // Monday first, like the activity calendar
   const daysInMonth = new Date(y, m+1, 0).getDate();
   const todayStr = todayISO();
-
-  const weekdayLabels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  let cellsHtml = weekdayLabels.map(w=>`<div class="cal-weekday">${w}</div>`).join('');
-  for(let i=0;i<startOffset;i++) cellsHtml += `<div class="cal-cell empty"></div>`;
-
-  let monthTotal = 0;
-  for(let day=1; day<=daysInMonth; day++){
-    const dateStr = `${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    const list = filterEntries({day:dateStr});
-    const net = calNetForList(list, cur);
-    monthTotal += net;
-    const hasData = list.length > 0;
-    const isToday = dateStr === todayStr;
-    const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : '');
-    cellsHtml += `
-      <div class="cal-cell${hasData ? ' has-data' : ''}${isToday ? ' today' : ''}" data-date="${dateStr}"${hasData ? ' role="button" tabindex="0"' : ''} data-net="${Number(net)||0}" data-count="${list.length}">
-        <span class="cn">${day}</span>
-        ${hasData ? `<span class="cv ${valClass || 'zero'}">${calFmt(net, cur).replace(' LBP', '').replace(/\.\d\d$/, '<span class="cents">$&</span>')}</span>` : ''}
-      </div>
-    `;
-  }
-  for(let i=startOffset+daysInMonth; i%7; i++) cellsHtml += `<div class="cal-cell empty"></div>`;
-  $('cal-grid-wrap').innerHTML = `<div class="cal-grid">${cellsHtml}</div>`;
+  const empty = (n) => '<div class="cal-cell empty"></div>'.repeat(n);
   $('cal-title').textContent = MONTH_NAMES[m] + ' ' + y;
-  $('cal-grid-wrap').querySelectorAll('.cal-cell.has-data').forEach(cell=>{
-    cell.addEventListener('click', ()=>{
-      $('cal-grid-wrap').querySelectorAll('.cal-cell.selected').forEach(c=>c.classList.remove('selected'));
-      cell.classList.add('selected');
-      const d = new Date(cell.dataset.date + 'T00:00:00');
-      const label = d.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
-      const net = parseFloat(cell.dataset.net);
-      const count = cell.dataset.count;
-      const amtClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : '');
-      const detail = $('cal-day-detail');
-      detail.classList.add('filled');
-      detail.innerHTML = `
-        <div>
-          <div class="cdd-date">${label}</div>
-          <div class="cdd-meta">${count} ${count == 1 ? 'entry' : 'entries'}</div>
-        </div>
-        <span class="cdd-amt ${amtClass}">${cur === 'USD' ? fmtUSD(net) : fmtLBP(net)}</span>
-      `;
-    });
+  const days = Array.from({length: daysInMonth}, (_, i) => {
+    const day = `${y}-${String(m+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`;
+    const title = new Date(day + 'T00:00:00').toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
+    return { period: {day}, name: i+1, title, now: day === todayStr };
   });
-  return monthTotal;
+  return drawCalendar(days, {
+    gridClass: 'cal-grid', cellClass: 'cal-cell', nameClass: 'cn', nowClass: 'today',
+    before: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(w=>`<div class="cal-weekday">${w}</div>`).join('') + empty(startOffset),
+    after: empty((7 - (startOffset + daysInMonth) % 7) % 7),
+  });
 }
 
+const PERIOD_CELLS = { gridClass: 'cal-month-grid', cellClass: 'cal-month-cell', nameClass: 'cmn', nowClass: 'current' };
+
 function renderCalendarMonthGrid(){
-  const y = calState.year, cur = calState.currency;
-  const now = new Date();
-  let cellsHtml = '';
-  let yearTotal = 0;
-  for(let m=0;m<12;m++){
-    const list = filterEntries({year:y, month:m});
-    const net = calNetForList(list, cur);
-    yearTotal += net;
-    const hasData = list.length > 0;
-    const isCurrent = (y === now.getFullYear() && m === now.getMonth());
-    const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : 'zero');
-    cellsHtml += `
-      <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-month="${m}"${hasData ? ' role="button" tabindex="0"' : ''} data-net="${Number(net)||0}" data-count="${list.length}">
-        <span class="cmn">${MONTH_NAMES[m].slice(0,3)}</span>
-        <span class="cmv ${valClass}">${hasData ? calFmt(net, cur) : '—'}</span>
-      </div>
-    `;
-  }
-  $('cal-grid-wrap').innerHTML = `<div class="cal-month-grid">${cellsHtml}</div>`;
+  const y = calState.year, now = new Date();
   $('cal-title').textContent = 'Year ' + y;
-  $('cal-grid-wrap').querySelectorAll('.cal-month-cell.has-data').forEach(cell=>{
-    cell.addEventListener('click', ()=>{
-      $('cal-grid-wrap').querySelectorAll('.cal-month-cell.selected').forEach(c=>c.classList.remove('selected'));
-      cell.classList.add('selected');
-      const mi = parseInt(cell.dataset.month, 10);
-      const net = parseFloat(cell.dataset.net);
-      const count = cell.dataset.count;
-      const amtClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : '');
-      const detail = $('cal-day-detail');
-      detail.classList.add('filled');
-      detail.innerHTML = `
-        <div>
-          <div class="cdd-date">${MONTH_NAMES[mi]} ${y}</div>
-          <div class="cdd-meta">${count} ${count == 1 ? 'entry' : 'entries'}</div>
-        </div>
-        <span class="cdd-amt ${amtClass}">${cur === 'USD' ? fmtUSD(net) : fmtLBP(net)}</span>
-      `;
-    });
-  });
-  return yearTotal;
+  return drawCalendar(MONTH_NAMES.map((name, m) => ({
+    period: {year:y, month:m}, name: name.slice(0,3), title: `${name} ${y}`, now: y === now.getFullYear() && m === now.getMonth(),
+  })), PERIOD_CELLS);
 }
 
 function renderCalendarYearGrid(){
-  const cur = calState.currency;
-  const now = new Date();
-  const startY = calState.yearRangeStart;
-  let cellsHtml = '';
-  let rangeTotal = 0;
-  for(let i=0;i<YEAR_GRID_SIZE;i++){
-    const y = startY + i;
-    const list = filterEntries({year:y});
-    const net = calNetForList(list, cur);
-    rangeTotal += net;
-    const hasData = list.length > 0;
-    const isCurrent = y === now.getFullYear();
-    const valClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : 'zero');
-    cellsHtml += `
-      <div class="cal-month-cell${hasData ? ' has-data' : ''}${isCurrent ? ' current' : ''}" data-year="${y}"${hasData ? ' role="button" tabindex="0"' : ''} data-net="${Number(net)||0}" data-count="${list.length}">
-        <span class="cmn">${y}</span>
-        <span class="cmv ${valClass}">${hasData ? calFmt(net, cur) : '—'}</span>
-      </div>
-    `;
-  }
-  $('cal-grid-wrap').innerHTML = `<div class="cal-month-grid">${cellsHtml}</div>`;
+  const startY = calState.yearRangeStart, thisYear = new Date().getFullYear();
   $('cal-title').textContent = startY + '–' + (startY + YEAR_GRID_SIZE - 1);
-  $('cal-grid-wrap').querySelectorAll('.cal-month-cell.has-data').forEach(cell=>{
-    cell.addEventListener('click', ()=>{
-      $('cal-grid-wrap').querySelectorAll('.cal-month-cell.selected').forEach(c=>c.classList.remove('selected'));
-      cell.classList.add('selected');
-      const y = parseInt(cell.dataset.year, 10);
-      const net = parseFloat(cell.dataset.net);
-      const count = cell.dataset.count;
-      const amtClass = net > 0 ? 'pos' : (net < 0 ? 'neg' : '');
-      const detail = $('cal-day-detail');
-      detail.classList.add('filled');
-      detail.innerHTML = `
-        <div>
-          <div class="cdd-date">Year ${y}</div>
-          <div class="cdd-meta">${count} ${count == 1 ? 'entry' : 'entries'}</div>
-        </div>
-        <span class="cdd-amt ${amtClass}">${cur === 'USD' ? fmtUSD(net) : fmtLBP(net)}</span>
-      `;
-    });
-  });
-  return rangeTotal;
+  return drawCalendar(Array.from({length: YEAR_GRID_SIZE}, (_, i) => startY + i).map(y => ({
+    period: {year:y}, name: y, title: 'Year ' + y, now: y === thisYear,
+  })), PERIOD_CELLS);
 }
 
 export function renderCalendar(){
   const detail = $('cal-day-detail');
   detail.classList.remove('filled');
-  const hint = calState.scope === 'day' ? 'Tap any day to see its full total'
-    : calState.scope === 'month' ? 'Tap any month to see its full total'
-    : 'Tap any year to see its full total';
+  const hint = calState.scope === 'day' ? 'Tap any day to see its income and expenses'
+    : calState.scope === 'month' ? 'Tap any month to see its income and expenses'
+    : 'Tap any year to see its income and expenses';
   detail.innerHTML = `<span class="cdd-label">${hint}</span>`;
   const total = calState.scope === 'day' ? renderCalendarDayGrid()
     : calState.scope === 'month' ? renderCalendarMonthGrid()
     : renderCalendarYearGrid();
-  const totalEl = $('cal-total-val');
-  totalEl.textContent = total === 0 ? (calState.currency === 'USD' ? fmtUSD(0) : fmtLBP(0)) : (calState.currency === 'USD' ? fmtUSD(total) : fmtLBP(total));
-  totalEl.classList.toggle('pos', total > 0);
-  totalEl.classList.toggle('neg', total < 0);
+  $('cal-totals').innerHTML = calLineHtml('Total income', total.income, 'pos') + calLineHtml('Total expenses', total.expense, 'neg');
 }
 
 export function setupCalendarOverview() {
@@ -210,13 +169,6 @@ export function setupCalendarOverview() {
     btn.addEventListener('click', ()=>{
       calState.scope = btn.dataset.calscope;
       document.querySelectorAll('#cal-scope-toggle button').forEach(b=>b.classList.toggle('on', b===btn));
-      renderCalendar();
-    });
-  });
-  document.querySelectorAll('#cal-curr-toggle button').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      calState.currency = btn.dataset.c;
-      document.querySelectorAll('#cal-curr-toggle button').forEach(b=>b.classList.toggle('on', b===btn));
       renderCalendar();
     });
   });
