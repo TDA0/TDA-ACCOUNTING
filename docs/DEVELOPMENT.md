@@ -71,6 +71,8 @@ On Overview, a card that opens when pressed is a `details.ov-collapsible` with a
 
 The line in the balance card (`balance-line.js`) goes back from today's balance through `src/domain/daily-balances.js`, so it always ends at the figure beside it. Below 1200px the page is one column, with a bar that jumps between its parts (`jump-bar.js`). Lists that can grow long show their first rows through `showFirst` in `src/components/show-all.js`. The rows of a list marked `cascade` arrive one after the other.
 
+The Recurring page takes its dates from `src/domain/recurring-dates.js` and its sums from `recurring-plan.js`, which never convert one currency into the other. What is overdue but waits, for money or an account, counts as today. The list is drawn again after every change; rows that only change place slide there through `src/components/moving-rows.js`.
+
 On the report page, "Print this PDF" prints the finished pages of the preview, and the plain Print button lets the browser lay out the report. The full-screen view (`page-viewer.js`, with its sums in `zoom.js`) shows the A4 sheet the PDF is drawn from, not its picture, so text stays sharp at any zoom. A transfer's fee is listed right under its transfer (`feesAfterTransfers`), and still counts as an expense.
 
 Loading is always shown by the same gold coin (`src/components/loading.js`, `src/styles/components/loading.css`). A button that waits uses `waitOn(button, words)`, a line of text gets `data-tone="busy"`, and an empty part of the page gets `loadingHtml()`. While a signed-in account's data loads, the coin covers the whole screen; `index.html` opens it before the first paint and `finishOpening` always takes it away, also when loading fails.
