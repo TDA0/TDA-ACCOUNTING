@@ -62,9 +62,15 @@ for (const [name, width, lang, text] of [
       await check(tab);
       if (tab === 'overview') { await clickIn(page, '#ov-chart-presets button:nth-child(4)'); await check('overview, 12 months'); }
       if (tab === 'list') { await clickIn(page, '#ledger-list .toggle-actions-btn'); await check('entries, editing'); }
-      if (tab === 'accounts') { await clickIn(page, '#acct-list .acct-toggle'); await check('accounts, editing'); }
-      if (tab === 'recurring') { await clickIn(page, '#panel-recurring .rec-open'); await check('recurring, editing'); }
-      if (tab === 'budgets') { await clickIn(page, '#budget-cat-list .budget-item:last-child .budget-toggle'); await check('budgets, editing'); }
+      if (tab === 'accounts') { await clickIn(page, '#acct-list .acct-toggle'); await clickIn(page, '#acct-add-toggle'); await check('accounts, editing and adding'); }
+      if (tab === 'bills') { await clickIn(page, '#bill-form-toggle'); await check('bills, adding'); }
+      if (tab === 'recurring') { await clickIn(page, '#rec-form-toggle'); await clickIn(page, '#panel-recurring .rec-open'); await check('recurring, editing'); }
+      if (tab === 'budgets') {
+        await clickIn(page, '#budget-cat-list .budget-item:last-child .budget-toggle');
+        await check('budgets, one budget opened');
+        for (const button of ['.budget-edit', '#budget-add-toggle', '#budget-overall-toggle']) await clickIn(page, button);
+        await check('budgets, everything open');
+      }
       if (tab === 'stats') { await clickIn(page, '#cal-curr-toggle [data-c="LBP"]'); await check('stats, LBP'); }
       if (tab === 'tracker') {
         await clickIn(page, '#birthday-toggle');

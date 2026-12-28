@@ -40,6 +40,7 @@ test('a comma typed as the decimal mark is not lost, and Arabic digits are read'
   await goTo(page, 'add');
   assert.equal(await typed(page, '#f-amount', '1234,5'), '1,234.5');
   await goTo(page, 'accounts');
+  await page.click('#acct-add-toggle');
   assert.equal(await typed(page, '#acct-new-balance', '-12,75'), '-12.75');
   await device.close();
   page = await open({ lang: 'ar' });

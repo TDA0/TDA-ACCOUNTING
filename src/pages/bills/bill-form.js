@@ -1,6 +1,7 @@
 // The form that adds or edits a bill.
 import { showChosenBalance, watchChosenBalance } from '../../components/account-balance.js';
 import { fillCategories } from '../../components/category-options.js';
+import { showPartWith } from '../../components/show-hide.js';
 import { toast } from '../../components/toast.js';
 import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { renderBills } from './bills.js';
@@ -84,11 +85,16 @@ export function loadBillIntoForm(id){
   jumpToForm('bill-form-title', 'bill-name');
 }
 
+function finishEdit(){
+  resetBillForm();
+  showPartWith($('bill-name'), false);
+}
+
 export function setupBillForm() {
   watchChosenBalance('bill-account');
   if($('bill-frequency')) $('bill-frequency').addEventListener('change', updateBillFormFieldsVisibility);
   if($('bill-currency')) $('bill-currency').addEventListener('change', ()=> populateBillAccountSelect($('bill-account').value));
-  if($('btn-bill-cancel-edit')) $('btn-bill-cancel-edit').addEventListener('click', resetBillForm);
+  if($('btn-bill-cancel-edit')) $('btn-bill-cancel-edit').addEventListener('click', finishEdit);
   onPress('btn-bill-add', async ()=>{
     const name = $('bill-name').value.trim();
     if(!name){ toast('Enter a bill name', true); return; }
@@ -123,7 +129,7 @@ export function setupBillForm() {
       if(start && start !== (b.createdAt || '').slice(0,10)) b.createdAt = start;
       b.name = name; b.frequency = frequency; b.dueDay = dueDay; b.dueMonth = dueMonth; b.currency = currency; b.amount = amount; b.category = category; b.accountId = accountId;
       const ok = await saveBills('Bill updated');
-      if(ok){ resetBillForm(); renderBills(); renderOverviewBills(); renderReminders(); }
+      if(ok){ finishEdit(); renderBills(); renderOverviewBills(); renderReminders(); }
     } else {
       const ok = await addRecord('bill', BILLS_KEY, v => v, {
         name, frequency, dueDay, dueMonth, currency, amount, category, accountId,

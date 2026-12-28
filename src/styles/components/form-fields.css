@@ -64,6 +64,15 @@ input[type='checkbox']:not(.switch) {
   margin: 0;
   accent-color: var(--brand);
 }
+/* What a show and hide button opens (show-hide.js). It ends above the phone bar. */
+.page-part {
+  display: grid;
+  gap: var(--s4);
+  scroll-margin-block-end: calc(var(--bottombar) + var(--s4));
+}
+.page-part[hidden] {
+  display: none;
+}
 .field-row {
   display: grid;
   gap: var(--s4);

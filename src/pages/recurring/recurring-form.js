@@ -2,6 +2,7 @@
 import { showChosenBalance, watchChosenBalance } from '../../components/account-balance.js';
 import { fillCategories } from '../../components/category-options.js';
 import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
+import { showPartWith } from '../../components/show-hide.js';
 import { toast } from '../../components/toast.js';
 import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { renderList } from '../entries/entries.js';
@@ -100,12 +101,17 @@ export function resetRecurringForm(){
   setRecType('expense');
 }
 
+function finishEdit(){
+  resetRecurringForm();
+  showPartWith($('rec-name'), false);
+}
+
 export function setupRecurringForm() {
   watchChosenBalance('rec-account');
   document.querySelectorAll('#rec-type-toggle button').forEach(btn=>{
     btn.addEventListener('click', ()=>{ if(btn.dataset.rtype !== state.currentRecType) setRecType(btn.dataset.rtype); });
   });
-  $('btn-rec-cancel-edit').addEventListener('click', resetRecurringForm);
+  $('btn-rec-cancel-edit').addEventListener('click', finishEdit);
   $('rec-currency').addEventListener('change', ()=> populateRecAccountSelect($('rec-account').value));
 
   onPress('btn-rec-add', async ()=>{
@@ -138,7 +144,7 @@ export function setupRecurringForm() {
       else if(startDate !== existing.startDate || !existing.nextDate) updated.nextDate = movedOccurrence(updated, existing.nextDate, todayISO());
       state.recurring[idx] = updated;
       const ok = await saveRecurring('Recurring transaction updated');
-      if(ok){ resetRecurringForm(); await addDueEntries(); }
+      if(ok){ finishEdit(); await addDueEntries(); }
     } else {
       const ok = await addRecord('recurring', RECURRING_KEY, v => v, {
         name, type: state.currentRecType, amount, currency, category,
