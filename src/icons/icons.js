@@ -44,6 +44,8 @@ export const ICONS = {
   expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   zoomOut: 'M5 12h14',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.500M12 7.800h.01',
+  pause: 'M8.500 5v14M15.500 5v14',
+  play: 'M8 5l11 7-11 7z',
   live: 'M13 3L5 14h6l-1 7 8-11h-6z',
   copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
   camera: 'M4 8h4l1.500-3h5L16 8h4v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',
