@@ -2,6 +2,7 @@ import { icon } from '../icons/icons.js';
 import { state } from '../state.js';
 import { $ } from '../utils/format.js';
 import { escapeHtml } from '../utils/amount-input.js';
+import { foldAway } from '../components/motion.js';
 import { computeReminders, dismissReminder, reminderTextHtml } from '../pages/overview/reminders.js';
 
 // ---------- bell popover (reminders + notifications, one bell) ----------
@@ -33,7 +34,9 @@ export function renderRemPopoverList(){
   wrap.querySelectorAll('.reminder-item').forEach(row=>{
     const id = row.dataset.id;
     const btn = row.querySelector('.reminder-dismiss');
-    if(btn) btn.addEventListener('click', ()=>{
+    if(btn) btn.addEventListener('click', async ()=>{
+      btn.disabled = true;
+      await foldAway(row);
       dismissReminder(id); // also re-renders the Overview card if present
       renderRemPopoverList();
     });

@@ -63,7 +63,7 @@
   gap: 2px var(--s3);
 }
 .acct-body .acct-info {
-  flex-basis: 96px;
+  flex-basis: 76px; /* name and amount side by side on a small phone */
 }
 .acct-balance {
   max-width: 100%;

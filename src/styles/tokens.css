@@ -91,6 +91,10 @@
   --shadow-pop: 0 12px 32px rgb(9 30 22 / 0.18);
   --speed: 140ms;
   --speed-move: 280ms;
+  /* What moves far, such as a sheet or the menu, starts softer and leaves sooner than it came. */
+  --speed-open: 400ms;
+  --speed-close: 240ms;
+  --ease-far: cubic-bezier(0.32, 0.72, 0, 1);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   --sidebar: 236px;

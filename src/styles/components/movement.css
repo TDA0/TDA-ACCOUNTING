@@ -62,32 +62,53 @@
   scale: 1.06;
 }
 
-/* Parts that open inside a page */
-#list-filters-panel,
-#acttype-card,
-#holiday-card,
-#birthday-card,
-#jobs-body,
-#qa-note-wrap,
-#ov-range-custom,
+/* Parts that open inside a page: folds.js opens them, this closes them. */
+@supports (interpolate-size: allow-keywords) {
+  .folds {
+    interpolate-size: allow-keywords;
+    transition:
+      height var(--speed-close) var(--ease-far),
+      padding var(--speed-close) var(--ease-far),
+      margin var(--speed-close) var(--ease-far),
+      opacity var(--speed-close),
+      display var(--speed-close) allow-discrete;
+  }
+  /* A grid would keep the space between its parts until the end. */
+  :is(.card, .entry-body):has(> .folds) {
+    display: flex;
+    flex-direction: column;
+  }
+  .folds:is([hidden], [style*='display: none']) {
+    height: 0;
+    min-height: 0;
+    padding-block: 0;
+    margin-block-end: calc(-1 * var(--s4)); /* the space between two parts goes with it */
+    opacity: 0;
+    overflow: clip;
+  }
+}
 .acct-edit-form,
-.budget-edit-form {
+.budget-edit-form,
+.lr-actions:has(.close-actions-btn) {
   transition:
-    opacity var(--speed-move) var(--ease),
+    opacity var(--speed-move),
     translate var(--speed-move) var(--ease);
 }
 @starting-style {
-  #list-filters-panel,
-  #acttype-card,
-  #holiday-card,
-  #birthday-card,
-  #jobs-body,
-  #qa-note-wrap,
-  #ov-range-custom,
   .acct-edit-form,
-  .budget-edit-form {
+  .budget-edit-form,
+  .lr-actions:has(.close-actions-btn) {
     opacity: 0;
     translate: 0 -8px;
+  }
+}
+@supports (interpolate-size: allow-keywords) {
+  .lr-actions:has(.close-actions-btn) {
+    interpolate-size: allow-keywords;
+    transition-property: opacity, translate, height;
+    @starting-style {
+      height: 0;
+    }
   }
 }
 @supports (interpolate-size: allow-keywords) and selector(::details-content) {
@@ -98,24 +119,11 @@
     height: 0;
     overflow: clip;
     transition:
-      height var(--speed-move) var(--ease),
-      content-visibility var(--speed-move) allow-discrete;
+      height 340ms var(--ease-far),
+      content-visibility 340ms allow-discrete;
   }
   :is(.ov-collapsible, .totals-year, .rule)[open]::details-content {
     height: auto;
-  }
-}
-
-/* Fields that join a form when another choice is made */
-:is(#modal-quickadd [data-qa-for], [data-pay-in], #pay-rate-field, #f-to-currency-row, #f-to-account-row, #f-fee-row, #f-exchange-hint-row) {
-  transition:
-    opacity var(--speed-move) var(--ease),
-    translate var(--speed-move) var(--ease);
-}
-@starting-style {
-  :is(#modal-quickadd [data-qa-for], [data-pay-in], #pay-rate-field, #f-to-currency-row, #f-to-account-row, #f-fee-row, #f-exchange-hint-row) {
-    opacity: 0;
-    translate: 0 8px;
   }
 }
 
@@ -170,13 +178,11 @@
   touch-action: pan-y;
 }
 
-/* Dark mode fades in and out instead of flashing. */
-.theme-changing,
-.theme-changing :is(*, ::before, ::after) {
-  transition:
-    background-color 260ms,
-    border-color 260ms,
-    color 260ms !important;
+/* Dark mode spreads over the page from its switch (motion.js). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 @media print {
   *,

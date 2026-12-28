@@ -21,7 +21,7 @@
   visibility: hidden;
   translate: 0 16px;
   transition:
-    opacity var(--speed-move),
+    opacity var(--speed),
     translate var(--speed-move) var(--ease),
     visibility var(--speed-move);
 }
@@ -41,7 +41,7 @@
     center / 100%;
 }
 #toast.done.show::before {
-  animation: toast-coin 640ms 80ms backwards;
+  animation: toast-coin 460ms 100ms ease-out backwards;
 }
 #toast.err.show {
   animation: toast-shake 380ms 120ms;
@@ -49,16 +49,17 @@
 @keyframes toast-coin {
   0% {
     scale: 1 1;
+    animation-timing-function: ease-in;
     background: url('../../icons/coin-faces.svg') 0 0 / 300% 100%;
   }
-  49% {
+  39% {
     scale: 0.06 1.1;
     background: url('../../icons/coin-faces.svg') 0 0 / 300% 100%;
   }
-  50% {
+  40% {
     scale: 0.06 1.1;
   }
-  80% {
+  75% {
     scale: 1.18 1.18;
   }
 }

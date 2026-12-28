@@ -16,8 +16,8 @@
   visibility: hidden;
   translate: -100% 0;
   transition:
-    translate var(--speed-move) var(--ease),
-    visibility var(--speed-move);
+    translate var(--speed-close) var(--ease-far),
+    visibility var(--speed-close);
 }
 [dir='rtl'] .side-nav {
   translate: 100% 0;
@@ -25,6 +25,7 @@
 .side-nav.open {
   visibility: visible;
   translate: none;
+  transition-duration: var(--speed-open);
 }
 .side-nav__head {
   display: flex;
