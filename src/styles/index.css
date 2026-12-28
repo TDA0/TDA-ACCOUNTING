@@ -39,6 +39,7 @@
 @import './pages/bills.css';
 @import './pages/bills-calendar.css';
 @import './pages/budgets.css';
+@import './pages/recurring.css';
 @import './pages/calendar.css';
 @import './pages/calendar-month.css';
 @import './pages/calendar-year.css';
