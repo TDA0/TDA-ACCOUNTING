@@ -10,6 +10,7 @@ import { isRealBirthday } from '../domain/birthdays.js';
 import { isPlainObject, occurrence } from '../services/combine-changes.js';
 import { replaceableStartingAccounts } from '../services/starting-accounts.js';
 import { isRealDate } from '../domain/job-time.js';
+import { FEE_CATEGORY, feeIdOf } from '../domain/transfer-fee.js';
 import { holidaySource, isHolidaySource } from '../pages/calendar/holidays.js';
 
 // A damaged or made-up file must never be saved: one name that is not text would
@@ -26,9 +27,21 @@ const isSound = (record) => isPlainObject(record) && Object.entries(record).ever
   TEXT_FIELDS.has(field) ? isText(v) : (Object.hasOwn(NESTED_FIELDS, field) ? NESTED_FIELDS[field] : isSingle)(v));
 const namesIn = (list) => (Array.isArray(list) ? list : []).filter(c => c && typeof c === 'string');
 
+const isCurrency = (v) => ['USD', 'LBP'].includes(v);
+const usableAccount = (a) => !!a.name && isCurrency(a.currency);
+// A rule without a proper amount or type would go on adding broken entries.
+const usableRule = (r) => isSound(r) && !!r.id && isRealDate(r.startDate) && isRealDate(r.nextDate)
+  && Number.isFinite(r.amount) && r.amount > 0 && ['expense', 'income', 'salary'].includes(r.type) && isCurrency(r.currency);
+const usableBill = (b) => !!b.name && Number.isFinite(b.amount) && isCurrency(b.currency) && (!b.createdAt || isRealDate(b.createdAt.slice(0, 10)));
 const usableEntry = (e) => isSound(e) && !!e.id && isRealDate(e.date) && Number.isFinite(e.amount)
   && (e.toAmount == null || Number.isFinite(e.toAmount))
-  && ['expense', 'income', 'salary', 'transfer'].includes(e.type) && ['USD', 'LBP'].includes(e.currency);
+  && ['expense', 'income', 'salary', 'transfer'].includes(e.type) && isCurrency(e.currency);
+// The money counts even when only its category is lost.
+function fixEntry(e){
+  fixEntryType(e);
+  if(e.category == null) e.category = e.type === 'transfer' ? 'Transfer' : 'Other';
+}
+const fixRule = (r) => { if(r.category == null) r.category = 'Other'; };
 
 // The list as the site keeps it: each record once. Items that aren't records stay,
 // so they are counted as damaged.
@@ -53,14 +66,22 @@ function recordedAgain(incoming){
   return (e) => here.has(occurrence(e));
 }
 
+// The fee of a transfer that is here, but has since been changed into something
+// else: it was taken out with that change.
+function isFeeOfNothing(e){
+  const transfer = e.category === FEE_CATEGORY && state.entries.find(own => feeIdOf(own.id) === e.id);
+  return !!transfer && transfer.type !== 'transfer';
+}
+
 export function planRestore(data){
-  const incomingEntries = recordsIn(data.entries, fixEntryType);
+  const incomingEntries = recordsIn(data.entries, fixEntry);
   // Lists whose records need no more than to be sound; the others are checked further below.
   let unsound = 0;
-  const soundIn = (list, fix) => recordsIn(list, fix).filter(x => (isSound(x) && !!x.id) || (unsound++, false));
-  const incomingAccounts = soundIn(data.accounts);
-  const incomingRecurring = recordsIn(data.recurring);
-  const incomingBills = soundIn(data.bills, fillBillDefaults);
+  const soundIn = (list, { fix, isUsable = () => true } = {}) => recordsIn(list, fix)
+    .filter(x => (isSound(x) && !!x.id && isUsable(x)) || (unsound++, false));
+  const incomingAccounts = soundIn(data.accounts, { isUsable: usableAccount });
+  const incomingRecurring = recordsIn(data.recurring, fixRule);
+  const incomingBills = soundIn(data.bills, { fix: fillBillDefaults, isUsable: usableBill });
   const incomingActivityTypes = soundIn(data.activityTypes);
   const incomingActivityRecords = (data.activityRecords && typeof data.activityRecords === 'object') ? data.activityRecords : {};
   const incomingExpenseCats = namesIn(data.categories?.expense);
@@ -93,16 +114,16 @@ export function planRestore(data){
   const existingJobHistoryDates = new Set((myProfile.jobTitleHistory||[]).map(h => h.date));
 
   const isRecordedAgain = recordedAgain(incomingEntries);
-  const alreadyHere = (e) => existingEntryIds.has(e.id) || isRecordedAgain(e);
+  const alreadyHere = (e) => existingEntryIds.has(e.id) || isRecordedAgain(e) || isFeeOfNothing(e);
   const newEntries = incomingEntries.filter(e => usableEntry(e) && !alreadyHere(e));
   const newAccounts = incomingAccounts.filter(a => a && a.id && !existingAccountIds.has(a.id));
-  const newRecurring = incomingRecurring.filter(r => isSound(r) && r.id && isRealDate(r.startDate) && isRealDate(r.nextDate) && !existingRecurringIds.has(r.id));
+  const newRecurring = incomingRecurring.filter(r => usableRule(r) && !existingRecurringIds.has(r.id));
   const newBills = incomingBills.filter(b => b && b.id && !existingBillIds.has(b.id));
   const newActivityTypes = incomingActivityTypes.filter(t => t && t.id && !existingActivityTypeIds.has(t.id));
   const newActivityDates = Object.keys(incomingActivityRecords).filter(d => isRealDate(d) && !existingActivityDates.has(d) && incomingActivityRecords[d]?.activities && isSound(incomingActivityRecords[d]));
   const incomingDismissed = Array.isArray(data.dismissedReminders) ? data.dismissedReminders.filter(id => typeof id === 'string') : [];
   const newDismissed = incomingDismissed.filter(id => !state.dismissedReminders.includes(id));
-  const incomingBirthdays = soundIn(data.birthdays).filter(isRealBirthday);
+  const incomingBirthdays = soundIn(data.birthdays, { isUsable: isRealBirthday });
   const newBirthdays = incomingBirthdays.filter(b => !state.birthdays.some(own => own.id === b.id));
   const seenBudgetCatNames = new Set();
   const newBudgetCats = incomingBudgetCats.filter(b => {

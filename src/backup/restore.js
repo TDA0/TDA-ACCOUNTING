@@ -19,6 +19,7 @@ import { setHolidaySource } from '../pages/calendar/holidays.js';
 import { renderConverter } from '../pages/overview/converter.js';
 import { renderDefaultRateCard } from '../pages/overview/default-rate.js';
 import { renderProfile } from '../pages/profile/profile.js';
+import { addWaitingPayments } from '../pages/recurring/recurring-form.js';
 import { planRestore } from './plan-restore.js';
 
 // ---------- restore from JSON backup ----------
@@ -188,6 +189,9 @@ export function setupRestore() {
     }
     await setFuelLookup({ source: fuelSource });
     if(p.settingsFill.holidaySource) await setHolidaySource(p.settingsFill.holidaySource);
+
+    // The restored rules, and money for the ones already here, can make payments due.
+    if(ok) await addWaitingPayments();
 
     done();
     closeModal('modal-import-preview');

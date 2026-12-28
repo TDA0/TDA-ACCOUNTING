@@ -28,6 +28,7 @@ const FULL = {
     entry('e7', { billId: 'b1', billPeriod: '2026-12', currency: 'LBP', amount: 900000, accountId: 'cash-lbp' }),
     entry('e8', { accountId: null }),
     entry('e9', { type: 'income', category: 'Side job' }),
+    entry('e4-fee', { amount: 2.5, category: 'Fees', accountId: 'bank', rate: 89000 }),
   ],
   categories: { expense: ['Food', 'Pets', 'Other'], income: ['Side job', 'Other'] },
   accounts: { legacyMigrated: true, startingCashAdded: true, list: [
@@ -148,7 +149,7 @@ test('a payment recorded again since is not counted twice', async () => {
   const again = [entry('n1', { recurringId: 'r1', occurrenceDate: '2026-12-10' }), entry('n2', { billId: 'b1', billPeriod: '2026-12', amount: 30 })];
   const { page, value } = await open(new FakeSupabase(), { ...FULL, appLanguage: { lang: 'en' }, entries: again });
   await restore(page, fileWith({ entries: FULL.entries }));
-  assert.deepEqual(value('entries').map((e) => e.id).sort(), ['e1', 'e2', 'e3', 'e4', 'e8', 'e9', 'n1', 'n2']);
+  assert.deepEqual(value('entries').map((e) => e.id).sort(), ['e1', 'e2', 'e3', 'e4', 'e4-fee', 'e8', 'e9', 'n1', 'n2']);
 });
 
 test('half of a bill payment that was deleted comes back', async () => {
@@ -243,4 +244,58 @@ test('a made-up or damaged file never stops the account from opening', async () 
   await page.reload();
   await ready(page);
   assert.deepEqual(page.problems, []);
+});
+
+test('a damaged recurring rule, bill or account is refused instead of making broken records', async () => {
+  const rule = (id, fields) => ({ id, name: 'Gym', type: 'expense', amount: 3, currency: 'USD', category: 'Food', accountId: 'cash-usd', frequency: 'monthly', startDate: '2026-12-10', nextDate: '2026-12-10', endDate: null, active: true, ...fields });
+  const bill = (id, fields) => ({ id, name: 'Water', amount: 5, currency: 'USD', category: '', frequency: 'monthly', paidPeriods: {}, ...fields });
+  const { page, value } = await open(new FakeSupabase(), { profile: PROFILE });
+  const text = await restore(page, fileWith({
+    recurring: [rule('r1', { amount: null }), rule('r2', { type: undefined }), rule('r3', { currency: 'X' }), rule('r4', { amount: -3 })],
+    bills: [bill('b1', { amount: '' }), bill('b2', { createdAt: 'x' }), bill('b3', { name: null }), bill('b4')],
+    accounts: [{ id: 'a1', type: 'cash', currency: 'USD' }, { id: 'a2', name: 'Acc', type: 'bank' }],
+    birthdays: [{ id: 'p1', name: 'Sara', day: 31, month: 2 }],
+    entries: [entry('e1', { category: undefined, amount: 7 })],
+  }));
+  assert.match(text, /10 damaged items/);
+  assert.deepEqual(value('entries').map((e) => [e.id, e.amount, e.category]), [['e1', 7, 'Other']]);
+  assert.deepEqual([value('recurring'), value('bills').map((b) => b.id)], [undefined, ['b4']]);
+  assert.deepEqual(page.problems, []);
+});
+
+test('a payment that waited for money is made once a restore brings it, and only once', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const rent = { id: 'r9', name: 'Rent', type: 'expense', amount: 50, currency: 'USD', category: 'Rent', accountId: 'cash-usd', frequency: 'yearly', startDate: today, nextDate: today, endDate: null, active: true };
+  const { page, value } = await open(new FakeSupabase(), { profile: PROFILE, recurring: [rent] });
+  const backup = fileWith({ entries: [entry('pay', { type: 'income', amount: 80 })] });
+  await restore(page, backup);
+  assert.deepEqual(value('entries').map((e) => e.recurringId || e.id).sort(), ['pay', 'r9']);
+  assert.ok(value('recurring')[0].nextDate > today);
+  await preview(page, backup);
+  assert.equal(await page.isEnabled('#import-preview-confirm'), false);
+});
+
+test('a transfer fee does not come back after its transfer became an expense', async () => {
+  const { page, value } = await open(new FakeSupabase(), { profile: PROFILE, entries: [entry('t1')] });
+  await restore(page, fileWith({ entries: [entry('t1', { type: 'transfer', toAccountId: 'cash-lbp', toCurrency: 'LBP', toAmount: 900000 }), entry('t1-fee', { category: 'Fees', amount: 1 }), entry('new')] }));
+  assert.deepEqual(value('entries').map((e) => e.id).sort(), ['new', 't1']);
+});
+
+test('without an account, everything also comes back on another device', async () => {
+  const stored = Object.fromEntries(Object.entries(FULL).map(([key, v]) => ['accounting:' + key, typeof v === 'string' ? v : JSON.stringify(v)]));
+  const openLocal = async (localStorage) => {
+    const device = await openDevice(new FakeSupabase(), { localStorage });
+    devices.push(device);
+    const page = await device.newTab();
+    await clickIn(page, '#auth-skip');
+    await ready(page);
+    return { page, value: (key) => page.evaluate((k) => JSON.parse(localStorage.getItem('accounting:' + k)), key) };
+  };
+  const from = await openLocal(stored);
+  const to = await openLocal({ 'accounting:profile': JSON.stringify(PROFILE) });
+  await restore(to.page, await backupOf(from.page));
+  for (const key of ['entries', 'budgets', 'recurring', 'bills', 'activityRecords', 'birthdays', 'exchangeRateSetting', 'reminderPrefs']) {
+    assert.deepEqual(await to.value(key), FULL[key], key);
+  }
+  assert.deepEqual(sorted((await to.value('accounts')).list), sorted(FULL.accounts.list));
 });
