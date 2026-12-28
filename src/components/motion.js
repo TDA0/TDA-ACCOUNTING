@@ -89,7 +89,8 @@ export function foldAway(row) {
 }
 
 // ---------- charts ----------
-const CHARTS = '.chart-body, .donut, .ring, .bill-steps, .track, .budget-track, .balance-line, .cascade, .actcal-grid, .due-days';
+const CHARTS = '.chart-body, .donut, .ring, .bill-steps, .track, ' +
+  '.budget-track, .budget-today, .month-days, .balance-line, .cascade, .actcal-grid, .due-days';
 
 function draw(chart) {
   if (chart.matches('.chart-body')) {
@@ -117,6 +118,11 @@ function draw(chart) {
     chart.querySelectorAll('.acdots:not(:empty), .mini__days').forEach((marks, i) => {
       play(marks, [{ opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1 }], { duration: 360, delay: 60 + i * 14, easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)' });
     });
+  } else if (chart.matches('.month-days')) {
+    // The days fill up to today, which arrives last.
+    chart.querySelectorAll('.past, .today').forEach((day, i) => play(day, [{ opacity: 0, scale: '1 0.2' }, {}], { duration: 360, delay: i * 16 }));
+  } else if (chart.matches('.budget-today')) {
+    play(chart, [{ opacity: 0, scale: '1 0' }, {}], { duration: 320, delay: 420 });
   } else if (chart.matches('.ring')) {
     play(chart, [{ '--to': '0deg' }, {}], { duration: 800, delay: 80 });
   } else if (chart.matches('.bill-steps')) {
