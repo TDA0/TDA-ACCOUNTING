@@ -17,12 +17,12 @@ import { refreshToAccounts } from '../pages/entry/transfer-fields.js';
 import { renderOverviewBills } from '../pages/overview/bills-card.js';
 import { renderDashboardBudgets } from '../pages/overview/budgets-card.js';
 import { renderOverview } from '../pages/overview/overview.js';
-import { renderReminders } from '../pages/overview/reminders.js';
 import { renderJobs } from '../pages/profile/jobs.js';
 import { renderAvatar } from '../pages/profile/profile-photo.js';
 import { populateRecAccountSelect, populateRecCategorySelect } from '../pages/recurring/recurring-form.js';
 import { renderRecurringList } from '../pages/recurring/recurring.js';
 import { renderCalendar } from '../pages/stats/calendar-overview.js';
+import { renderSettings } from '../pages/settings/settings.js';
 import { state } from '../state.js';
 import { $, setButtonText } from '../utils/format.js';
 
@@ -65,7 +65,7 @@ export function scheduleSyncRender(){
     renderActivityTypeManager();
     renderCalendar();
     renderTracker();
-    renderReminders();
+    renderSettings();
     renderNotifications();
     renderFooterStats();
     renderNotifyBell();

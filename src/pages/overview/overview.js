@@ -11,7 +11,7 @@ import { renderRangeChart, renderWeekChart } from './charts.js';
 import { renderIncomeSources, renderMonthFacts, renderRecentEntries } from './highlights.js';
 import { renderBalanceLine, setupBalanceLine } from './balance-line.js';
 import { renderSpending } from './spending-card.js';
-import { setupJumpBar } from './jump-bar.js';
+import { setupJumpBar } from '../../components/jump-bar.js';
 import { totalBalance, unlinkedBalance } from '../../domain/balances.js';
 import { renderDashboardBudgets } from './budgets-card.js';
 import { renderDailyQuote } from './daily-quote.js';
@@ -67,7 +67,7 @@ export function renderOverview(){
 
 export function setupOverview() {
   setupBalanceLine();
-  setupJumpBar();
+  setupJumpBar('ov-jump');
   document.querySelectorAll('#ov-curr-toggle button').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       state.ovCurrency = btn.dataset.c;

@@ -105,15 +105,3 @@
   margin-block: 4px 0;
   rotate: 225deg;
 }
-/* The files to download: even columns, with the full backup across the top. */
-.export-files {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
-  gap: var(--s2);
-}
-.export-files > :first-child {
-  grid-column: 1 / -1;
-}
-.export-files > .btn {
-  padding-inline: var(--s2);
-}

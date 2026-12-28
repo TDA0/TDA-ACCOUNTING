@@ -69,7 +69,9 @@ Movement lives in `src/components/motion.js` (pages, cards that are scrolled to,
 
 On Overview, a card that opens when pressed is a `details.ov-collapsible` with a Show / Hide button in its title row. The Reminders, Bills and Budgets cards share their title row (`.ov-head`) and what they show when empty (`src/pages/overview/card-empty.js`); their styles are in `src/styles/pages/overview-cards.css`.
 
-The line in the balance card (`balance-line.js`) goes back from today's balance through `src/domain/daily-balances.js`, so it always ends at the figure beside it. Below 1200px the page is one column, with a bar that jumps between its parts (`jump-bar.js`). Lists that can grow long show their first rows through `showFirst` in `src/components/show-all.js`. The rows of a list marked `cascade` arrive one after the other.
+The line in the balance card (`balance-line.js`) goes back from today's balance through `src/domain/daily-balances.js`, so it always ends at the figure beside it. Below 1200px the page is one column, with a bar that jumps between its parts (`src/components/jump-bar.js`). Lists that can grow long show their first rows through `showFirst` in `src/components/show-all.js`. The rows of a list marked `cascade` arrive one after the other.
+
+The look on Settings is `light`, `dark` or `auto` (follows the device), kept per device under `tda_theme`. `index.html` reads it before the first paint and `src/layout/display-settings.js` afterwards, so change both together. A backup file can be chosen or dropped on the Restore box; both go through the same reading and preview (`src/backup/restore.js`).
 
 On the report page, "Print this PDF" prints the finished pages of the preview, and the plain Print button lets the browser lay out the report. The full-screen view (`page-viewer.js`, with its sums in `zoom.js`) shows the A4 sheet the PDF is drawn from, not its picture, so text stays sharp at any zoom. A transfer's fee is listed right under its transfer (`feesAfterTransfers`), and still counts as an expense.
 

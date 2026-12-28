@@ -159,9 +159,12 @@ export function renderReminders(){
   if(billsChk) billsChk.disabled = !state.reminderPrefs.enabled;
   if(budgetsChk) budgetsChk.disabled = !state.reminderPrefs.enabled;
 
+  const count = list.length === 1 ? '1 thing to look at' : list.length ? `${list.length} things to look at` : '';
+  $('settings-reminders-sub').textContent = !state.reminderPrefs.enabled ? 'Reminders are turned off.' : count || 'Nothing needs your attention right now.';
+
   const wrap = $('ov-reminders-list');
   if(!wrap) return;
-  $('ov-reminders-sub').textContent = list.length ? (list.length === 1 ? '1 thing to look at' : `${list.length} things to look at`) : 'Bills, budgets and birthdays';
+  $('ov-reminders-sub').textContent = count || 'Bills, budgets and birthdays';
   if(!state.reminderPrefs.enabled){
     wrap.innerHTML = emptyCardHtml({ icon: 'bell', title: 'Reminders are turned off.', text: 'Turn them on to hear about bills, budgets and birthdays in time.', button: 'Open settings', goto: 'settings' });
     return;

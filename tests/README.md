@@ -13,6 +13,7 @@
 | `statistics-currencies.test.js` | Statistics in USD and LBP together: every figure as entered, nothing converted, one currency empty |
 | `files.test.js` | PDF report, Excel, CSV and full backup downloads |
 | `report-page.test.js` | The report page: months, old settings, turning pages, printing what the preview shows, transfer fees |
+| `settings-page.test.js` | The Settings page: the rate and its examples, the look, language, reminders, backup counts, dropping a file |
 | `page-viewer.test.js` | A page of the PDF on the whole screen: pinching, dragging, double tap, buttons, turning pages, sharpness, Back |
 | `overview-cards.test.js` | Overview cards that open when pressed, and the Reminders, Bills and Budgets cards, empty and filled |
 | `backup.test.js` | Full backup and restore: everything comes back, older files, nothing counted twice, failed settings, all Excel sheets |
