@@ -1,7 +1,6 @@
 /* ---------- Figures ---------- */
 .stat-grid,
-.actstat-grid,
-.highlight-grid {
+.actstat-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 1px;
@@ -11,8 +10,7 @@
   background: var(--surface);
 }
 .stat-box,
-.actstat-box,
-.highlight-box {
+.actstat-box {
   flex: 1 1 10rem; /* the last row fills its width, so no box is left empty */
   min-width: min-content;
   max-width: 100%;
@@ -25,28 +23,19 @@
 /* Phones: two in a row. An amount that needs more room gets a row of its own. */
 @media (max-width: 599px) {
   .stat-box,
-  .actstat-box,
-  .highlight-box {
+  .actstat-box {
     flex-basis: 40%;
     padding-inline: var(--s3);
   }
-  :is(.stat-box, .actstat-box, .highlight-box) .val {
+  :is(.stat-box, .actstat-box) .val {
     overflow-wrap: break-word;
     white-space: nowrap;
   }
-  :is(.stat-box, .actstat-box, .highlight-box) :is(.val[data-saved], .val-id, .val-note, [data-saved]) {
+  :is(.stat-box, .actstat-box) :is(.val[data-saved], .val-id, .val-note, [data-saved]) {
     white-space: normal;
   }
 }
-/* Sets of four and six keep even rows: two and two, three and three. */
-#bill-month-summary {
-  container-type: inline-size;
-}
-@container (max-width: 759px) {
-  #bill-month-summary .highlight-box {
-    flex-basis: 40%;
-  }
-}
+/* A set of six keeps even rows: three and three. */
 @media (min-width: 600px) {
   .live-grid .stat-box {
     flex-basis: 30%;
@@ -69,13 +58,8 @@
   font-size: var(--text-sm);
 }
 .stat-box .val,
-.actstat-box .val,
-.highlight-box .val {
+.actstat-box .val {
   font-size: 1.125rem;
-}
-/* The box grows to its longest amount: a number is never broken in two. */
-.highlight-box .val:not([data-saved]) {
-  overflow-wrap: break-word;
 }
 .val-note {
   color: var(--ink-soft);
