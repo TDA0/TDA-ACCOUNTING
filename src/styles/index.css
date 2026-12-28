@@ -36,6 +36,8 @@
 @import './pages/overview-balance.css';
 @import './pages/overview-cards.css';
 @import './pages/overview-month.css';
+@import './pages/bills.css';
+@import './pages/bills-calendar.css';
 @import './pages/budgets.css';
 @import './pages/recurring.css';
 @import './pages/calendar.css';

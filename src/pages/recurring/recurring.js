@@ -1,5 +1,5 @@
 // The Recurring page: the list by when each one is due, and what its buttons do.
-import { slideRows } from '../../components/moving-rows.js';
+import { glide } from '../../components/glide.js';
 import { showNewRows } from '../../components/new-rows.js';
 import { drawCharts, foldAway, play } from '../../components/motion.js';
 import { toast } from '../../components/toast.js';
@@ -55,7 +55,7 @@ function renderRows(){
   const rules = state.recurring.filter(rule => filter === 'all' || wayOf(rule) === filter)
     .sort((a,b)=> (a.nextDate||'').localeCompare(b.nextDate||'') || (a.name||'').localeCompare(b.name||''));
   const focused = list.contains(document.activeElement) && document.activeElement.closest('.rec-item')?.dataset.id;
-  slideRows(list, '.rec-item', ()=>{
+  glide(list, ()=>{
     list.innerHTML = GROUPS.map(([key, title]) => {
       const rows = rules.filter(rule => groupOf(rule, today) === key);
       if(!rows.length) return '';

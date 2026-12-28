@@ -115,24 +115,6 @@
 #admin-user-entries {
   container: entries / inline-size;
 }
-#bill-list {
-  container: bills / inline-size;
-}
-.bill-ahead {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-.bill-ahead li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 var(--s3);
-}
 /* Rows with written buttons give them their own line where space is short */
 @container (max-width: 599px) {
   .ledger-row:has(.lr-actions .btn:not(.icon)) :is(.lr-top, .lr-sub, .lr-actions) {
@@ -140,7 +122,7 @@
     grid-row: auto;
   }
 }
-/* Entries become one line of columns; bills keep two lines because their names and tags are longer. */
+/* Entries become one line of columns. */
 @container entries (min-width: 600px) {
   .ledger-row {
     grid-template-columns: 96px 118px minmax(7rem, 1fr) auto auto;
@@ -181,7 +163,6 @@
 .sync-badge,
 .acct-type-badge,
 .list-count-chip,
-.bill-asof-chip,
 .cat-group-count,
 .adm-you {
   display: inline-flex;

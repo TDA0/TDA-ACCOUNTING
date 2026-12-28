@@ -67,7 +67,7 @@ export function renderComingDays() {
 
   $('rec-days-marks').innerHTML = days.map(({ payments }) => {
     const marks = payments.slice(0, MOST_MARKS).map((rule) => `<i class="due-mark due-mark--${rule.type === 'expense' ? 'out' : 'in'}"></i>`);
-    return `<div class="due-day${payments.length ? ' has-due' : ''}">${marks.join('')}</div>`;
+    return `<div class="rec-day-col${payments.length ? ' has-due' : ''}">${marks.join('')}</div>`;
   }).join('');
   $('rec-days-end').textContent = dayName(days.at(-1).date);
   // The day that was being looked at, else the first one with a payment.

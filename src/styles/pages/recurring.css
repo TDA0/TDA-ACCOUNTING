@@ -75,7 +75,7 @@
   height: 76px;
   border-block-end: 1px solid rgb(255 255 255 / 0.22);
 }
-.due-day {
+.rec-day-col {
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
@@ -85,7 +85,7 @@
   background: linear-gradient(rgb(255 255 255 / 0.22) 0 0) 50% 100% / 1px 5px no-repeat;
   transition: background-color var(--speed);
 }
-.due-day.is-picked {
+.rec-day-col.is-picked {
   background-color: rgb(255 255 255 / 0.15);
 }
 .due-mark {

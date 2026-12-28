@@ -37,7 +37,7 @@ export function ruleHtml(rule, today, open) {
   const when = running ? daysAway(today, rule.nextDate) : { waiting: 'Waiting', paused: 'Paused', finished: 'Finished' }[group];
   const mismatch = !account ? 'Waiting for an account. Edit to choose one, then what is due is added.'
     : group === 'waiting' ? 'Waiting until there is enough money in the account.' : '';
-  return `<li class="rec-item rec-item--${group}${open ? ' is-open' : ''}" data-id="${escapeHtml(rule.id)}">
+  return `<li class="rec-item rec-item--${group}${open ? ' is-open' : ''}" data-id="${escapeHtml(rule.id)}" data-glide="${escapeHtml(rule.id)}">
     <button aria-expanded="${open}" class="rec-open" type="button">
       <span class="ring rec-ring rec-ring--${way}" style="--to:${passed(rule, group, today)}deg">${icon(way)}</span>
       <span class="rec-item__body">

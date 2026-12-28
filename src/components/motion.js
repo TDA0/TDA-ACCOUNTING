@@ -104,7 +104,7 @@ function draw(chart) {
     play(dot, [{ boxShadow: '0 0 0 0 rgb(245 184 46 / 0.7)' }, { boxShadow: '0 0 0 18px rgb(245 184 46 / 0)' }], { duration: 1100, delay: 1200 });
   } else if (chart.matches('.due-days')) {
     // The marks drop onto their days, from today on.
-    chart.querySelectorAll('.due-day').forEach((day, i) => [...day.children].forEach((mark, up) => {
+    chart.querySelectorAll('.rec-day-col').forEach((day, i) => [...day.children].forEach((mark, up) => {
       play(mark, [{ opacity: 0, translate: '0 -28px', scale: 0.4 }, { opacity: 1, translate: '0 0', scale: 1 }], { duration: 480, delay: 140 + i * 26 + up * 70 });
     }));
   } else if (chart.matches('.cascade')) {
