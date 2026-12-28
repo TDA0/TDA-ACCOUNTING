@@ -1,14 +1,12 @@
 import { MONTH_NAMES } from '../../state.js';
-import { $, fmtLBP, fmtUSD, isoLocal, todayISO } from '../../utils/format.js';
+import { $, CURRENCIES, fmtByCurrency, fmtLBP, fmtUSD, isoLocal, todayISO } from '../../utils/format.js';
 import { computeStats, filterEntries, statBoxesHtml } from '../../domain/statistics.js';
-import { byAccountToNamed, categoryBarsHtml, categoryTableHtml, extraInsightsHtml, pctChangeHtml } from './insights.js';
+import { byAccountToNamed, categoryBarsHtml, categoryTableHtml, changesHtml, eachCurrencyHtml, extraInsightsHtml } from './insights.js';
 import { dayGroup, monthGroup, renderBarChart, weekGroup, yearGroup } from '../../components/bar-chart.js';
 import { donutChartHtml, renderWeekdayBreakdown } from '../../components/charts.js';
-import { relLBP, relUSD } from '../../domain/entry-amounts.js';
 
 // ---------- stats tab ----------
 let statsScope = 'day';
-let statsCurrency = 'USD';
 let statsTrendGran = 'daily';
 
 export function renderStats(){
@@ -62,39 +60,21 @@ export function renderStats(){
     daysInPeriod = isLeap ? 366 : 365;
     periodStart = `${y}-01-01`; periodEnd = `${y}-12-31`;
   }
-  const curr = statsCurrency;
   const s = computeStats(list);
   const prevS = computeStats(prevList);
   let html = `<h3>${label} &nbsp;<span class="val-note">(${s.count} ${s.count === 1 ? 'entry' : 'entries'})</span></h3>`;
   html += statBoxesHtml(s);
   if(s.count){
-    html += extraInsightsHtml(s, prevS, daysInPeriod, list, curr, {periodStart, periodEnd, yoyS});
-    html += `
-      <h4>Where it went</h4>
-      <div class="donut-row">
-        <div class="donut-col">
-          <h4>Expenses by category</h4>
-          ${donutChartHtml(s.expenseByCat, {centerLabel:'spent', emptyText:'No expenses in this period.', curr})}
-        </div>
-        <div class="donut-col">
-          <h4>Income by category</h4>
-          ${donutChartHtml(s.incomeByCat, {centerLabel:'earned', emptyText:'No income in this period.', curr})}
-        </div>
-      </div>
-    `;
-    html += categoryBarsHtml(s.expenseByCat, 'Expense breakdown', curr);
+    html += extraInsightsHtml(s, prevS, daysInPeriod, list, {periodStart, periodEnd, yoyS});
+    const donuts = (byCat, centerLabel, emptyText) => eachCurrencyHtml(curr => donutChartHtml(byCat, {centerLabel, emptyText, curr}));
+    html += '<h4>Expenses by category</h4>' + donuts(s.expenseByCat, 'spent', 'No expenses in this period.');
+    html += '<h4>Income by category</h4>' + donuts(s.incomeByCat, 'earned', 'No income in this period.');
+    if(s.expenseCount) html += '<h4>Expense breakdown</h4>' + eachCurrencyHtml(curr => categoryBarsHtml(s.expenseByCat, curr));
     html += categoryTableHtml(s.expenseByCat, 'Expense category');
     html += categoryTableHtml(s.incomeByCat, 'Income category');
     const expByAcctNamed = byAccountToNamed(s.expenseByAccount);
     if(Object.keys(expByAcctNamed).length){
-      html += `
-        <h4>Spending by account</h4>
-        <div class="donut-row">
-          <div class="donut-col">
-            ${donutChartHtml(expByAcctNamed, {centerLabel:'spent', emptyText:'No expenses in this period.', curr})}
-          </div>
-        </div>
-      `;
+      html += '<h4>Spending by account</h4>' + donuts(expByAcctNamed, 'spent', 'No expenses in this period.');
       html += categoryTableHtml(expByAcctNamed, 'Account');
     }
     if(statsScope === 'year'){
@@ -106,8 +86,8 @@ export function renderStats(){
   }
   $('stats-output').innerHTML = html;
   renderWeekdayBreakdown(list);
-  renderTrendChart(list, curr);
-  renderMonthOverMonth(curr);
+  CURRENCIES.forEach(currency => renderTrendChart(list, currency));
+  renderMonthOverMonth();
 }
 
 function monthlyBreakdownTableHtml(year){
@@ -135,11 +115,10 @@ function monthlyBreakdownTableHtml(year){
 }
 
 // ---------- spending-over-time trend chart (daily/weekly/monthly/yearly) ----------
-function renderTrendChart(list, curr){
-  const wrap = $('stats-trend-chart');
-  if(!wrap) return;
-  const spendable = (list||[]).filter(e=> e.type !== 'transfer');
-  const relFn = curr === 'USD' ? relUSD : relLBP;
+// One chart per currency, each with its own scale: LBP amounts run into the
+// millions and would flatten the USD bars.
+function renderTrendChart(list, currency){
+  const spendable = list.filter(e=> e.type !== 'transfer' && (e.currency === 'USD' ? 'USD' : 'LBP') === currency);
   const buckets = {};
   spendable.forEach(e=>{
     const d = new Date(e.date+'T00:00:00');
@@ -159,18 +138,18 @@ function renderTrendChart(list, curr){
       group = yearGroup(key);
     }
     buckets[key] = buckets[key] || {...group, inc:0, exp:0};
-    buckets[key][e.type === 'expense' ? 'exp' : 'inc'] += relFn(e); // income + salary
+    buckets[key][e.type === 'expense' ? 'exp' : 'inc'] += e.amount; // income + salary
   });
   const groups = Object.keys(buckets).sort().map(k => buckets[k]).map(b => ({...b, values: [b.inc, b.exp, b.inc - b.exp]}));
-  renderBarChart(wrap, {
+  renderBarChart($('stats-trend-' + currency.toLowerCase()), {
     groups,
     series: [{kind:'inc', name:'Income'}, {kind:'exp', name:'Expenses'}, {kind:'net', name:'Net'}],
-    currency: curr,
+    currency,
   });
 }
 
 // ---------- always-on month-over-month comparison ----------
-function renderMonthOverMonth(curr){
+function renderMonthOverMonth(){
   const wrap = $('stats-mom-output');
   if(!wrap) return;
   const now = new Date();
@@ -178,24 +157,21 @@ function renderMonthOverMonth(curr){
   const prevM = m===0 ? 11 : m-1, prevY = m===0 ? y-1 : y;
   const s = computeStats(filterEntries({year:y, month:m}));
   const p = computeStats(filterEntries({year:prevY, month:prevM}));
-  const fmt = curr === 'USD' ? fmtUSD : fmtLBP;
-  const expKey = curr === 'USD' ? 'expenseRelUSD' : 'expenseRelLBP';
-  const incKeyBase = curr === 'USD' ? ['incomeRelUSD','salaryRelUSD'] : ['incomeRelLBP','salaryRelLBP'];
-  const curExp = s[expKey], prevExp = p[expKey];
-  const curInc = s[incKeyBase[0]] + s[incKeyBase[1]];
-  const prevInc = p[incKeyBase[0]] + p[incKeyBase[1]];
+  const income = (stats, c) => stats['income'+c] + stats['salary'+c];
+  const amounts = (figure) => CURRENCIES.map(c => `${fmtByCurrency(figure(s, c), c)}<br><span class="val-note">vs ${fmtByCurrency(figure(p, c), c)} in ${MONTH_NAMES[prevM]}</span>`).join('<br>');
+  const expenses = (stats, c) => stats['expense'+c];
   wrap.innerHTML = `
     <div class="stat-grid">
       <div class="stat-box expense">
         <div class="lbl">${MONTH_NAMES[m]} expenses</div>
-        <div class="val">${fmt(curExp)}<br><span class="val-note">vs ${fmt(prevExp)} in ${MONTH_NAMES[prevM]}</span></div>
+        <div class="val">${amounts(expenses)}</div>
       </div>
-      <div class="stat-box"><div class="lbl">Change in spending</div><div class="val">${pctChangeHtml(curExp, prevExp)}</div></div>
+      <div class="stat-box"><div class="lbl">Change in spending</div><div class="val">${changesHtml(c => [expenses(s, c), expenses(p, c)])}</div></div>
       <div class="stat-box income">
         <div class="lbl">${MONTH_NAMES[m]} income</div>
-        <div class="val">${fmt(curInc)}<br><span class="val-note">vs ${fmt(prevInc)} in ${MONTH_NAMES[prevM]}</span></div>
+        <div class="val">${amounts(income)}</div>
       </div>
-      <div class="stat-box"><div class="lbl">Change in income</div><div class="val">${pctChangeHtml(curInc, prevInc, true)}</div></div>
+      <div class="stat-box"><div class="lbl">Change in income</div><div class="val">${changesHtml(c => [income(s, c), income(p, c)], true)}</div></div>
     </div>
   `;
 }
@@ -210,13 +186,6 @@ export function setupStats() {
       $('stats-year-wrap').style.display = statsScope==='year' ? '' : 'none';
       $('stats-range-start-wrap').style.display = statsScope==='range' ? '' : 'none';
       $('stats-range-end-wrap').style.display = statsScope==='range' ? '' : 'none';
-      renderStats();
-    });
-  });
-  document.querySelectorAll('#stats-curr-toggle button').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      statsCurrency = btn.dataset.c;
-      document.querySelectorAll('#stats-curr-toggle button').forEach(b=>b.classList.toggle('on', b===btn));
       renderStats();
     });
   });

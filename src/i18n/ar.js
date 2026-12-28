@@ -694,7 +694,6 @@ export const phrases = {
   'What happened?': 'ماذا حدث؟',
   'When & how much': 'متى وكم',
   'Where the money went': 'أين ذهب المال',
-  'Where it went': 'أين ذهب المال',
   'Whole month': 'الشهر كاملاً',
   'Write what\'s new or what\'s wrong…': 'اكتب الجديد أو المشكلة…',
   'Write your message…': 'اكتب رسالتك…',

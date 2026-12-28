@@ -74,6 +74,7 @@
   font-size: 1.125rem;
 }
 /* The box grows to its longest amount: a number is never broken in two. */
+#panel-stats .stat-box .val,
 .highlight-box .val:not([data-saved]) {
   overflow-wrap: break-word;
 }

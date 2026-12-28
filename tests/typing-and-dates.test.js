@@ -151,7 +151,7 @@ test('weeks on the Statistics chart start on Monday, as on the calendars', async
   await goTo(page, 'stats');
   await clickIn(page, '#stats-scope-toggle [data-scope="month"]');
   await clickIn(page, '#stats-trend-toggle [data-gran="weekly"]');
-  const names = await page.evaluate(() => [...document.querySelectorAll('#stats-trend-chart .bar-col')].map((c) => c.getAttribute('aria-label')));
+  const names = await page.evaluate(() => [...document.querySelectorAll('#stats-trend-usd .bar-col')].map((c) => c.getAttribute('aria-label')));
   assert.deepEqual(names, ['Dec 14 – Dec 20', 'Dec 21 – Dec 27']);
 });
 

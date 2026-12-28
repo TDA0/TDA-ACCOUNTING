@@ -1,15 +1,8 @@
-import { fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
+import { CURRENCIES, fmtByCurrency, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { accountNameOf } from '../../domain/balances.js';
-import { relLBP, relUSD } from '../../domain/entry-amounts.js';
 
 // ---------- extra insight boxes (top category, trend vs previous period, daily avg, currency split) ----------
-// relTotal() previously re-converted already-aggregated USD+LBP sums
-// using one global rate — that's exactly the bug that made mixed-
-// currency totals inaccurate over time. Every caller below now reads
-// the .relUSD figure that computeStats() already built up entry-by-entry
-// (see computeStats), so each entry's own frozen rate is what actually
-// gets used.
 // higherIsGood: pass true for income-type figures, where a rise is good
 // news (green) and a drop is bad (red). Spending keeps the default, where
 // a rise is bad and a drop is good.
@@ -22,12 +15,18 @@ export function pctChangeHtml(curr, prev, higherIsGood, fmtFn){
   return `<span class="${up === !!higherIsGood ? good : bad}">${up?'▲':'▼'} ${Math.abs(pct)}%</span>`;
 }
 
-function topCategoryOf(byCat){
-  const cats = Object.keys(byCat);
-  if(!cats.length) return null;
-  let best = cats[0];
-  cats.forEach(c=>{ if(byCat[c].relUSD > byCat[best].relUSD) best = c; });
-  return { name: best, ...byCat[best] };
+// One line per currency. `lineHtml` gets the currency; what it returns needs no currency of its own.
+const linesHtml = (lineHtml) => CURRENCIES.map(c => `<span class="val-note">${c}</span> ${lineHtml(c)}`).join('<br>');
+// `pair` returns the amount now and the amount before, in the currency it is given.
+export const changesHtml = (pair, higherIsGood = false) =>
+  linesHtml(c => pctChangeHtml(...pair(c), higherIsGood, (n) => fmtByCurrency(n, c)));
+// The same figure in USD and in LBP, side by side where there is room.
+export const eachCurrencyHtml = (draw) => `<div class="donut-row">${CURRENCIES.map(c =>
+  `<div class="donut-col"><h5 class="currency-name">${c}</h5>${draw(c)}</div>`).join('')}</div>`;
+
+function topCategoryOf(byCat, currency){
+  const best = Object.keys(byCat).filter(c => byCat[c][currency] > 0).sort((a, b) => byCat[b][currency] - byCat[a][currency])[0];
+  return best === undefined ? null : { name: best, amount: byCat[best][currency] };
 }
 
 // Which category by transaction COUNT (not amount) shows up most often —
@@ -48,120 +47,97 @@ function topCategoryByFrequency(list){
 // previous period, in absolute terms — surfaces the category actually
 // driving a change in the totals, rather than making the person hunt for
 // it across two category tables.
-function biggestMoverCategory(byCat, prevByCat, relKey){
-  const cats = new Set([...Object.keys(byCat||{}), ...Object.keys(prevByCat||{})]);
-  let best = null, bestDelta = 0;
-  cats.forEach(c=>{
-    const curVal = byCat && byCat[c] ? (byCat[c][relKey] !== undefined ? byCat[c][relKey] : byCat[c].relUSD) : 0;
-    const prevVal = prevByCat && prevByCat[c] ? (prevByCat[c][relKey] !== undefined ? prevByCat[c][relKey] : prevByCat[c].relUSD) : 0;
-    const delta = curVal - prevVal;
-    if(best === null || Math.abs(delta) > Math.abs(bestDelta)){ best = c; bestDelta = delta; }
+function biggestMoverCategory(byCat, prevByCat, currency){
+  let best = null;
+  new Set([...Object.keys(byCat), ...Object.keys(prevByCat)]).forEach(name=>{
+    const delta = (byCat[name]?.[currency] || 0) - (prevByCat[name]?.[currency] || 0);
+    if(Math.abs(delta) > Math.max(0.01, Math.abs(best?.delta || 0))) best = { name, delta };
   });
-  return (best !== null && Math.abs(bestDelta) > 0.01) ? { name: best, delta: bestDelta } : null;
+  return best;
 }
 
-// Per-day expense totals for the period, used for the "highest spending
-// day" and "no-spend days" boxes below. Keyed by ISO date string.
-function perDayExpenseTotals(list, relFn){
-  const perDay = {};
-  (list||[]).filter(e=>e.type==='expense').forEach(e=>{
-    perDay[e.date] = (perDay[e.date] || 0) + relFn(e);
-  });
-  return perDay;
+function median(sorted){
+  const mid = Math.floor(sorted.length/2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid-1]+sorted[mid])/2;
 }
 
-export function extraInsightsHtml(s, prevS, daysInPeriod, list, curr='USD', opts={}){
-  const fmt = curr === 'USD' ? fmtUSD : fmtLBP;
-  const relKey = curr === 'USD' ? 'relUSD' : 'relLBP';
-  const relFn = curr === 'USD' ? relUSD : relLBP;
-  const relExpense = s[curr==='USD'?'expenseRelUSD':'expenseRelLBP'];
-  const relExpensePrev = prevS ? prevS[curr==='USD'?'expenseRelUSD':'expenseRelLBP'] : 0;
-  const relInflow = s[curr==='USD'?'incomeRelUSD':'incomeRelLBP'] + s[curr==='USD'?'salaryRelUSD':'salaryRelLBP'];
-  const relInflowPrev = prevS ? (prevS[curr==='USD'?'incomeRelUSD':'incomeRelLBP'] + prevS[curr==='USD'?'salaryRelUSD':'salaryRelLBP']) : 0;
-  const top = topCategoryOf(s.expenseByCat);
-  const usdShare = s.expenseRelUSD > 0 ? Math.round((s.expenseUSD / s.expenseRelUSD) * 100) : null;
-  const uniqueCats = new Set(Object.keys(s.expenseByCat).concat(Object.keys(s.incomeByCat))).size;
-  const expenseVals = (list||[]).filter(e=>e.type==='expense').map(e=> relFn(e)).sort((a,b)=>a-b);
-  let median = null;
-  if(expenseVals.length){
-    const mid = Math.floor(expenseVals.length/2);
-    median = expenseVals.length % 2 ? expenseVals[mid] : (expenseVals[mid-1]+expenseVals[mid])/2;
-  }
+// Every amount here is what was entered in that currency; nothing is converted, except
+// for the currency split, which compares the two.
+export function extraInsightsHtml(s, prevS, daysInPeriod, list, {periodStart, periodEnd, yoyS}){
+  const expenses = list.filter(e=>e.type==='expense');
+  const spent = (stats, c) => stats['expense'+c];
+  const earned = (stats, c) => stats['income'+c] + stats['salary'+c];
+  const box = (label, value, kind = '') => `<div class="stat-box${kind}"><div class="lbl">${label}</div><div class="val">${value}</div></div>`;
+  const note = (html) => `<span class="val-note">${html}</span>`;
+  const nameHtml = (name) => `<span data-saved>${escapeHtml(name)}</span>`;
+  const amounts = (figure) => CURRENCIES.map(c => fmtByCurrency(figure(c), c)).join('<br>');
   // For a period that's still in progress (the current day/month/year/range),
   // "average daily" must divide by the days that have actually elapsed, not
   // the full period length — otherwise it's understated until the period ends.
-  let avgDays = daysInPeriod;
-  if(opts.periodStart && opts.periodEnd){
-    const t = todayISO();
-    if(opts.periodStart <= t && opts.periodEnd > t){
-      avgDays = Math.max(1, Math.round((new Date(t+'T00:00:00') - new Date(opts.periodStart+'T00:00:00'))/86400000) + 1);
-    }
-  }
-
+  const today = todayISO();
+  const daysUntil = (end) => Math.round((new Date(end+'T00:00:00') - new Date(periodStart+'T00:00:00'))/86400000) + 1;
+  const avgDays = periodStart <= today && periodEnd > today ? Math.max(1, daysUntil(today)) : daysInPeriod;
   const monthsInPeriod = avgDays <= 31 ? 1 : avgDays / 30.44;
 
-  const boxes = [];
-  // Secondary figures go last so the headline ones (vs previous period, top
-  // category, daily average, biggest changes) are what you see first.
-  const late = [];
-  boxes.push(`<div class="stat-box"><div class="lbl">Spending vs previous period</div><div class="val">${pctChangeHtml(relExpense, relExpensePrev, false, fmt)}</div></div>`);
-  boxes.push(`<div class="stat-box"><div class="lbl">Income vs previous period</div><div class="val">${pctChangeHtml(relInflow, relInflowPrev, true, fmt)}</div></div>`);
-  boxes.push(`<div class="stat-box expense"><div class="lbl">Top spending category</div><div class="val">${top ? '<span data-saved>' + escapeHtml(top.name) + '</span><br><span class="val-note">≈ '+fmt(top[relKey] !== undefined ? top[relKey] : top.relUSD)+'</span>' : '—'}</div></div>`);
-  if(daysInPeriod > 1){
-    boxes.push(`<div class="stat-box"><div class="lbl">Average daily spending</div><div class="val">≈ ${fmt(relExpense / avgDays)}</div></div>`);
-  }
-  if(daysInPeriod >= 28){
-    boxes.push(`<div class="stat-box"><div class="lbl">Average monthly spending</div><div class="val">≈ ${fmt(relExpense / monthsInPeriod)}</div></div>`);
-  }
-  if(usdShare !== null){
-    late.push(`<div class="stat-box"><div class="lbl">Currency split (expenses)</div><div class="val">${usdShare}% USD · ${100-usdShare}% LBP</div></div>`);
-  }
-  late.push(`<div class="stat-box"><div class="lbl">Median expense</div><div class="val">${median === null ? '—' : '≈ '+fmt(median)}</div></div>`);
-  late.push(`<div class="stat-box"><div class="lbl">Categories used</div><div class="val">${uniqueCats}</div></div>`);
-
-  // ---- new insights ----
-  const freqCat = topCategoryByFrequency(list);
-  if(freqCat){
-    late.push(`<div class="stat-box expense"><div class="lbl">Most frequent expense</div><div class="val" data-saved>${escapeHtml(freqCat.name)}<br><span class="val-note">${freqCat.count} ${freqCat.count===1?'time':'times'}</span></div></div>`);
-  }
-  const mover = biggestMoverCategory(s.expenseByCat, prevS ? prevS.expenseByCat : null, relKey);
-  if(mover){
+  const boxes = [
+    box('Spending vs previous period', changesHtml(c => [spent(s, c), spent(prevS, c)])),
+    box('Income vs previous period', changesHtml(c => [earned(s, c), earned(prevS, c)], true)),
+    box('Top spending category', linesHtml(c => {
+      const top = topCategoryOf(s.expenseByCat, c);
+      return top ? `${nameHtml(top.name)}<br>${note(fmtByCurrency(top.amount, c))}` : '—';
+    }), ' expense'),
+  ];
+  if(daysInPeriod > 1) boxes.push(box('Average daily spending', amounts(c => spent(s, c) / avgDays)));
+  if(daysInPeriod >= 28) boxes.push(box('Average monthly spending', amounts(c => spent(s, c) / monthsInPeriod)));
+  boxes.push(box('Biggest category change', linesHtml(c => {
+    const mover = biggestMoverCategory(s.expenseByCat, prevS.expenseByCat, c);
+    if(!mover) return '—';
     const up = mover.delta > 0;
-    boxes.push(`<div class="stat-box"><div class="lbl">Biggest category change</div><div class="val" data-saved>${escapeHtml(mover.name)}<br><span class="${up ? 'trend-bad' : 'trend-good'}">${up?'▲':'▼'} ${fmt(Math.abs(mover.delta))}</span></div></div>`);
-  }
+    return `${nameHtml(mover.name)}<br><span class="${up ? 'trend-bad' : 'trend-good'}">${up?'▲':'▼'} ${fmtByCurrency(Math.abs(mover.delta), c)}</span>`;
+  })));
   if(daysInPeriod > 1){
-    const perDay = perDayExpenseTotals(list, relFn);
-    const dates = Object.keys(perDay);
-    if(dates.length){
-      let bestDate = dates[0];
-      dates.forEach(d=>{ if(perDay[d] > perDay[bestDate]) bestDate = d; });
-      const bd = new Date(bestDate+'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
-      boxes.push(`<div class="stat-box expense"><div class="lbl">Highest spending day</div><div class="val">${bd}<br><span class="val-note">≈ ${fmt(perDay[bestDate])}</span></div></div>`);
+    const perDay = { USD: {}, LBP: {} }; // ISO date -> spent that day
+    expenses.forEach(e=>{
+      const days = perDay[e.currency === 'USD' ? 'USD' : 'LBP'];
+      days[e.date] = (days[e.date] || 0) + e.amount;
+    });
+    if(expenses.length){
+      boxes.push(box('Highest spending day', linesHtml(c => {
+        const [best] = Object.entries(perDay[c]).sort((a, b) => b[1] - a[1]);
+        if(!best) return '—';
+        const day = new Date(best[0]+'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
+        return `<span>${day}</span><br>${note(fmtByCurrency(best[1], c))}`;
+      }), ' expense'));
     }
     // No-spend days only count days that have actually elapsed — a
     // future-dated or still-in-progress period shouldn't get credited
-    // (or blamed) for days that haven't happened yet.
-    const todayStr = todayISO();
-    const periodStart = opts.periodStart, periodEnd = opts.periodEnd;
-    if(periodStart && periodEnd){
-      const elapsedEnd = periodEnd > todayStr ? todayStr : periodEnd;
-      if(periodStart <= elapsedEnd){
-        const elapsedDays = Math.round((new Date(elapsedEnd+'T00:00:00') - new Date(periodStart+'T00:00:00'))/86400000) + 1;
-        const noSpendDays = elapsedDays - dates.filter(d => d <= elapsedEnd).length;
-        boxes.push(`<div class="stat-box"><div class="lbl">No-spend days</div><div class="val">${noSpendDays} <span class="val-note">of ${elapsedDays}</span></div></div>`);
-      }
+    // (or blamed) for days that haven't happened yet. A day counts as
+    // spent whichever currency was used.
+    const elapsedEnd = periodEnd > today ? today : periodEnd;
+    if(periodStart <= elapsedEnd){
+      const elapsedDays = daysUntil(elapsedEnd);
+      const spentDays = new Set(expenses.map(e => e.date).filter(d => d <= elapsedEnd)).size;
+      boxes.push(box('No-spend days', `${elapsedDays - spentDays} ${note('of ' + elapsedDays)}`));
     }
   }
   // Same month, one year earlier — a different comparison from "vs
   // previous period" (which for month scope means last month, not last
   // year), useful for spotting seasonal patterns a month-over-month
   // comparison would miss.
-  if(opts.yoyS){
-    const relExpenseYoy = opts.yoyS[curr==='USD'?'expenseRelUSD':'expenseRelLBP'];
-    boxes.push(`<div class="stat-box"><div class="lbl">Spending vs same month last year</div><div class="val">${pctChangeHtml(relExpense, relExpenseYoy, false, fmt)}</div></div>`);
-  }
+  if(yoyS) boxes.push(box('Spending vs same month last year', changesHtml(c => [spent(s, c), spent(yoyS, c)])));
 
-  boxes.push(...late);
+  // Secondary figures go last so the headline ones are what you see first.
+  if(s.expenseRelUSD > 0){
+    const usdShare = Math.round((s.expenseUSD / s.expenseRelUSD) * 100);
+    boxes.push(box('Currency split (expenses)', `${usdShare}% USD · ${100-usdShare}% LBP`));
+  }
+  boxes.push(box('Median expense', amounts(c => {
+    const values = expenses.filter(e => (e.currency === 'USD') === (c === 'USD')).map(e => e.amount).sort((a,b)=>a-b);
+    return values.length ? median(values) : 0;
+  })));
+  boxes.push(box('Categories used', new Set([...Object.keys(s.expenseByCat), ...Object.keys(s.incomeByCat)]).size));
+  const freqCat = topCategoryByFrequency(list);
+  if(freqCat) boxes.push(box('Most frequent expense', `${nameHtml(freqCat.name)}<br>${note(`${freqCat.count} ${freqCat.count===1?'time':'times'}`)}`, ' expense'));
   return `<div class="stat-grid">${boxes.join('')}</div>`;
 }
 
@@ -190,25 +166,17 @@ export function categoryTableHtml(byCat, title, opts){
   `;
 }
 
-export function categoryBarsHtml(byCat, title, curr='USD'){
-  const cats = Object.keys(byCat);
-  if(cats.length === 0) return '';
-  const valKey = curr === 'USD' ? 'relUSD' : 'relLBP';
-  const ranked = cats.map(c => ({c, usd:byCat[c].USD, lbp:byCat[c].LBP, relUSD: byCat[c][valKey] !== undefined ? byCat[c][valKey] : byCat[c].relUSD}))
-    .sort((a,b)=> b.relUSD - a.relUSD);
-  const max = Math.max(1, ...ranked.map(r=> r.relUSD));
-  return `
-    <h4>${title}</h4>
-    ${ranked.map(r=>{
-      const pct = Math.round((r.relUSD / max) * 100);
-      return `
-        <div class="cat-bar-row">
-          <div class="cbl"><span data-saved>${escapeHtml(r.c)}</span><span class="cbl-amount">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
-          <div class="track"><div class="fill" style="width:${pct}%;"></div></div>
-        </div>
-      `;
-    }).join('')}
-  `;
+export function categoryBarsHtml(byCat, currency){
+  const ranked = Object.keys(byCat).map(name => ({name, amount: byCat[name][currency]}))
+    .filter(r => r.amount > 0)
+    .sort((a,b)=> b.amount - a.amount);
+  if(!ranked.length) return '<div class="empty">No expenses in this period.</div>';
+  return ranked.map(r => `
+    <div class="cat-bar-row">
+      <div class="cbl"><span data-saved>${escapeHtml(r.name)}</span><span class="cbl-amount">${fmtByCurrency(r.amount, currency)}</span></div>
+      <div class="track"><div class="fill" style="width:${Math.round(r.amount / ranked[0].amount * 100)}%;"></div></div>
+    </div>
+  `).join('');
 }
 
 // Reshapes an accountId-keyed breakdown (from computeStats) into a
