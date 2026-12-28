@@ -10,6 +10,14 @@ export function setButtonText(button, text){
 // so every "today"/local-date calculation goes through these instead.
 export const isoLocal = (d) => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 export const todayISO = () => isoLocal(new Date());
+/* A date as people say it: "Today", "Yesterday", "Wed, Dec 23". */
+export function dayName(iso, now){
+  const day = new Date(iso + 'T00:00:00');
+  if(iso === isoLocal(now)) return 'Today';
+  if(iso === isoLocal(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'Yesterday';
+  if(Number.isNaN(day.getTime())) return iso;
+  return day.toLocaleDateString('en-US', {month:'short', day:'numeric', ...(day.getFullYear() === now.getFullYear() ? {weekday:'short'} : {year:'numeric'})});
+}
 // Fallback LBP-per-USD rate, used ONLY for entries saved before per-entry
 // exchange rates existed (see entryRate() in domain/exchange-rate.js). It never affects any
 // entry that carries its own .rate, and it is never written back onto

@@ -1,0 +1,303 @@
+/* ---------- Recording money ----------
+   The parts New entry and Quick Add share: the green card with the type and the amount,
+   and the accounts and categories as buttons. data-kind on the page or window is the type. */
+@property --tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+[data-kind] {
+  --kind: #ffc4ab;
+  --tint-now: rgb(228 112 58 / 0.3);
+}
+[data-kind='income'] {
+  --kind: #8fe0c0;
+  --tint-now: rgb(31 160 124 / 0.42);
+}
+[data-kind='salary'] {
+  --kind: #f8d27a;
+  --tint-now: rgb(245 184 46 / 0.26);
+}
+[data-kind='transfer'] {
+  --kind: #bcd2ff;
+  --tint-now: rgb(96 138 226 / 0.36);
+}
+/* The light in the corner takes the colour of the type. */
+.money-hero {
+  --tint: var(--tint-now);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  border-color: transparent;
+  background: radial-gradient(110% 130% at 100% 0, var(--tint), transparent 65%) var(--deep);
+  color: var(--on-deep);
+  transition: --tint 600ms;
+}
+[dir='rtl'] .money-hero {
+  background: radial-gradient(110% 130% at 0 0, var(--tint), transparent 65%) var(--deep);
+}
+.modal-box > .money-hero {
+  padding: var(--s3);
+  border-radius: var(--radius-l);
+}
+
+/* ---------- the type ---------- */
+.money-hero > :is(.type-toggle, .qa-type-toggle) {
+  --mark: var(--kind);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: rgb(255 255 255 / 0.09);
+}
+.money-hero > :is(.type-toggle, .qa-type-toggle) button {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 60px;
+  padding: var(--s2) 2px;
+  color: var(--on-deep-soft);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+.money-hero > :is(.type-toggle, .qa-type-toggle) button:hover {
+  color: var(--on-deep);
+}
+.money-hero > :is(.type-toggle, .qa-type-toggle) button.on {
+  --mark: var(--kind);
+  color: #11211a;
+}
+.money-hero > :is(.type-toggle, .qa-type-toggle) .icon {
+  display: block;
+  transition: scale var(--speed-move) cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.money-hero > :is(.type-toggle, .qa-type-toggle) .on .icon {
+  scale: 1.15;
+}
+@media (min-width: 700px) {
+  .panel > * > .money-hero > .type-toggle button {
+    flex-direction: row;
+    gap: var(--s2);
+    min-height: 48px;
+    font-size: var(--text-sm);
+  }
+}
+
+/* ---------- the amount ---------- */
+.amount-box {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+}
+.amount-box > label {
+  color: var(--on-deep-soft);
+}
+.amount-box .curr-toggle {
+  --mark: var(--accent);
+  background: rgb(255 255 255 / 0.09);
+}
+.amount-box .curr-toggle button {
+  min-width: 52px;
+  color: var(--on-deep-soft);
+}
+.amount-box .curr-toggle button:hover {
+  color: var(--on-deep);
+}
+.amount-box .curr-toggle button.on {
+  color: var(--on-accent);
+}
+.amount-box__line {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  /* The gold line grows from where the writing starts. */
+  background:
+    linear-gradient(var(--accent) 0 0) 0 100% / 0 3px no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.28) 0 0) 0 100% / 100% 1px no-repeat;
+  transition: background-size 420ms var(--ease-far);
+}
+[dir='rtl'] .amount-box__line {
+  background-position: 100% 100%;
+}
+.amount-box__line:focus-within {
+  background-size:
+    100% 3px,
+    100% 1px;
+}
+.amount-box__sign {
+  flex: none;
+  color: var(--on-deep-soft);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+.amount-box__line > input:not([type='checkbox'], [type='radio']) {
+  --chars: 7;
+  flex: 1;
+  min-height: 64px;
+  padding: var(--s1) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--on-deep);
+  /* As large as the longest amount allows: a figure is about 0.6 of its size wide. */
+  font-size: clamp(1.25rem, (100cqi - 3.5rem) / (var(--chars) * 0.6), 2.75rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  outline: none;
+  transition: font-size var(--speed) var(--ease);
+}
+.amount-box__line > input::placeholder {
+  color: rgb(255 255 255 / 0.45);
+}
+.amount-box__line > input:read-only {
+  color: var(--on-deep-soft);
+}
+.receive {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.receive .hint {
+  color: var(--on-deep-soft);
+}
+.receive .hint:empty {
+  display: none;
+}
+.swap-btn {
+  align-self: center;
+  width: var(--control);
+  height: var(--control);
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 50%;
+  background: var(--deep-raised);
+  color: var(--accent);
+  transition:
+    background-color var(--speed),
+    scale var(--speed) var(--ease);
+}
+.swap-btn .icon {
+  transform: rotate(90deg);
+}
+.swap-btn:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+.swap-btn:active {
+  scale: 0.9;
+}
+
+/* ---------- accounts and categories ---------- */
+.acct-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.qa-acct-chip {
+  /* As wide as its balance needs, so an amount is never broken. */
+  flex: 1 1 8rem;
+  min-width: min-content;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 60px;
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  text-align: start;
+}
+.qa-acct-chip:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+}
+.qa-acct-chip.on {
+  border-color: var(--brand);
+  background: color-mix(in oklab, var(--brand) 9%, transparent);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.qa-acct-chip__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+  transition:
+    background-color var(--speed-move),
+    color var(--speed-move);
+}
+.on > .qa-acct-chip__icon {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.qa-acct-chip__words {
+  min-width: min-content;
+  display: grid;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+.qa-acct-chip__words > span {
+  overflow-wrap: anywhere;
+}
+.qa-acct-chip__words > b {
+  min-width: min-content;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 600px) {
+  .qa-acct-chip {
+    max-width: 15rem;
+  }
+}
+.on .qa-acct-chip__words > span {
+  font-weight: 600;
+}
+.qa-chip-grid,
+.keep-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.qa-chip,
+.keep-chip {
+  min-height: 40px;
+  padding: var(--s1) var(--s4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: none;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.qa-chip:hover,
+.keep-chip:hover {
+  background: var(--surface-hover);
+}
+.qa-chip.on {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+/* What was just chosen answers with a small bounce. */
+.qa-chip.on,
+.qa-acct-chip.on .icon,
+.keep-chip:has(:checked) .icon {
+  animation: chosen 320ms var(--ease);
+}
+@keyframes chosen {
+  40% {
+    scale: 1.07;
+  }
+}
+/* What stays in the chosen account. */
+.account-balance:empty {
+  display: none;
+}
