@@ -85,5 +85,4 @@ export function setupAmountInput() {
   attachAmountFormatter('qa-fee');
   attachAmountFormatter('f-fee');
   attachAmountFormatter('default-rate-input');
-  if($('footer-year')) $('footer-year').textContent = new Date().getFullYear();
 }

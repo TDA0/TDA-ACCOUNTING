@@ -142,5 +142,5 @@ test('fuel prices and email news that could not be saved go back to what is save
   assert.equal(await page.inputValue('#fuel-95-lbp'), '1,700,000');
   await clickIn(page, '#btn-notify-optin');
   await until(async () => (await textOf(page, '#toast')).includes('Could not save profile'), 'the message');
-  assert.equal(await textOf(page, '#notify-optin-title'), 'Email updates: OFF');
+  assert.equal(await page.isChecked('#btn-notify-optin'), false);
 });
