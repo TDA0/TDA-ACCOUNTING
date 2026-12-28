@@ -1,6 +1,7 @@
 import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
-import { $ } from '../../utils/format.js';
+import { $, fmtUSD } from '../../utils/format.js';
+import { showFigure } from '../../components/counting.js';
 import { fetchJsonRobust } from '../../services/fetch-json.js';
 import { saveExchangeRateSetting } from '../../domain/exchange-rate.js';
 import { renderConverter } from './converter.js';
@@ -8,14 +9,19 @@ import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js'
 import { toast } from '../../components/toast.js';
 import { renderFooterStats } from '../../layout/footer.js';
 
-// ---------- default exchange rate card (Overview) ----------
+// ---------- default exchange rate band (Settings) ----------
 // Distinct from the converter above: this changes currentExchangeRate
 // itself — the rate pre-filled on every new entry/transfer form — not
 // just this card's own math. Manual save and live-fetch both go through
 // here so there's one obvious place to see and change it.
 export function renderDefaultRateCard(){
   if(!$('default-rate-current')) return;
-  $('default-rate-current').textContent = 'Current default: 1 USD = ' + Math.round(state.currentExchangeRate).toLocaleString('en-US') + ' LBP';
+  const rate = state.currentExchangeRate;
+  const pounds = (usd) => Math.round(rate * usd).toLocaleString('en-US') + ' LBP';
+  showFigure($('default-rate-current'), pounds(1));
+  showFigure($('set-rate-10'), pounds(10));
+  showFigure($('set-rate-100'), pounds(100));
+  showFigure($('set-rate-million'), fmtUSD(1000000 / rate));
 }
 // Changes the default rate and shows it everywhere. A rate already waiting in
 // the entry form follows, unless another one was typed there.
