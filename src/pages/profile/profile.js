@@ -1,3 +1,4 @@
+import { showFigure } from '../../components/counting.js';
 import { state } from '../../state.js';
 import { isSupabaseConfigured, supabaseClient } from '../../config.js';
 import { finishPendingSaves } from '../../services/storage.js';
@@ -21,8 +22,8 @@ export function renderProfile(){
   renderAvatar();
 
   const bal = totalBalance(state.entries);
-  $('profile-balance-usd').textContent = fmtUSD(bal.usd) + ' left';
-  $('profile-balance-lbp').textContent = fmtLBP(bal.lbp) + ' left';
+  showFigure($('profile-balance-usd'), fmtUSD(bal.usd) + ' left');
+  showFigure($('profile-balance-lbp'), fmtLBP(bal.lbp) + ' left');
   const balCard = $('profile-balance-card');
   balCard.classList.toggle('is-negative', bal.usd < 0);
   if(state.currentUser){

@@ -1,3 +1,4 @@
+import { showNewRows } from '../../components/new-rows.js';
 import { foldAway } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { BUDGETS_KEY, state } from '../../state.js';
@@ -79,6 +80,7 @@ export function renderBudgetCatList(){
       </div>
     `;
   }).join('');
+  showNewRows(wrap, state.budgets.categories.map(b => b.id));
 
   wrap.querySelectorAll('.budget-item').forEach(row=>{
     const id = row.dataset.id;

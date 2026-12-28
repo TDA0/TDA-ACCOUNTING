@@ -1,3 +1,4 @@
+import { showNewRows } from '../../components/new-rows.js';
 import { foldAway } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { CATS_KEY, state } from '../../state.js';
@@ -32,7 +33,7 @@ function renderCategoryList(kind){
   wrap.innerHTML = list.map(name => {
     const isOpen = expandedCat && expandedCat.kind === kind && expandedCat.name === name;
     return `
-    <div class="cat-item" data-name="${escapeHtml(name)}">
+    <div class="cat-item" data-id="${escapeHtml(name)}" data-name="${escapeHtml(name)}">
       <span class="cat-item-name" data-saved>${escapeHtml(name)}</span>
       <div class="cat-actions">
         ${isOpen ? `
@@ -45,6 +46,7 @@ function renderCategoryList(kind){
       </div>
     </div>
   `;}).join('');
+  showNewRows(wrap, list);
 
   wrap.querySelectorAll('.cat-item').forEach(row=>{
     const name = row.dataset.name;

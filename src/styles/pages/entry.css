@@ -110,6 +110,7 @@ label:has(+ .visually-hidden:focus-visible),
 }
 .qa-note-toggle {
   justify-self: start;
+  align-self: start;
   min-height: 40px;
   padding: 0;
   border: 0;

@@ -39,6 +39,7 @@
   font-size: var(--text-xs);
 }
 .side-nav .tab-btn {
+  position: relative;
   width: 100%;
   min-height: var(--control);
   display: flex;
@@ -58,9 +59,21 @@
   background: var(--deep-raised);
 }
 .side-nav .tab-btn.active {
-  background: var(--accent);
+  background: none;
   color: var(--on-accent);
   font-weight: 600;
+}
+/* The mark behind the open page's name. choice-slide.js moves it from the page before. */
+.side-nav .tab-btn.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
 }
 .nav-profile-slot {
   display: flex;

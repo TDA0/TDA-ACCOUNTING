@@ -1,3 +1,4 @@
+import { setupTurning } from '../../components/swipe.js';
 import { MONTH_NAMES } from '../../state.js';
 import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
 import { computeStats, filterEntries } from '../../domain/statistics.js';
@@ -182,6 +183,7 @@ export function renderCalendar(){
 }
 
 export function setupCalendarOverview() {
+  setupTurning($('cal-grid-wrap'), $('cal-prev'), $('cal-next'));
   $('cal-prev').addEventListener('click', ()=>{
     if(calState.scope === 'day'){
       calState.month -= 1;

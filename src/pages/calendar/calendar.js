@@ -1,3 +1,4 @@
+import { setupTurning } from '../../components/swipe.js';
 import { setupDisclosure } from '../../components/disclosure.js';
 import { icon } from '../../icons/icons.js';
 import { MONTH_NAMES, state } from '../../state.js';
@@ -146,6 +147,7 @@ export function setupCalendar() {
 }
 
 export function setupMonthButtons() {
+  setupTurning($('actcal-grid-wrap'), $('actcal-prev'), $('actcal-next'));
   $('actcal-prev').addEventListener('click', ()=>{
     actCalState.month -= 1;
     if(actCalState.month < 0){ actCalState.month = 11; actCalState.year -= 1; }

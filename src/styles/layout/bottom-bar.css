@@ -34,7 +34,16 @@
   color: var(--accent);
   font-weight: 600;
 }
-.bar-btn.active .icon {
+.bar-btn .icon {
+  grid-area: 1 / 1;
+}
+/* The mark behind the open page's icon. choice-slide.js moves it from the page before. */
+.bar-btn.active::before {
+  content: '';
+  grid-area: 1 / 1;
+  width: 44px;
+  height: 28px;
+  border-radius: var(--radius-full);
   background: rgb(245 184 46 / 0.16);
 }
 .bar-btn:focus-visible {

@@ -21,7 +21,7 @@ async function open() {
     accounts: { list: [account('Cash', 'USD', 100), account('Whish', 'USD', 0), account('Lira', 'LBP', 0)], legacyMigrated: true, startingCashAdded: true },
     profile: { username: 'Alice', avatar: 'data:,', notifyOptIn: false, jobTitle: '', jobTitleHistory: [] },
   });
-  const device = await openDevice(server);
+  const device = await openDevice(server, { motion: false });
   devices.push(device);
   return login(device, ALICE);
 }

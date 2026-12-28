@@ -172,6 +172,11 @@
   }
 }
 
+#profile-account-actions {
+  display: grid;
+  gap: var(--s4);
+  justify-items: start;
+}
 .profile-hero {
   display: flex;
   flex-wrap: wrap;

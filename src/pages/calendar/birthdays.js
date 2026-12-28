@@ -1,4 +1,5 @@
 // The Birthdays card on the Calendar page, and how a birthday looks elsewhere in the calendar.
+import { showNewRows } from '../../components/new-rows.js';
 import { setupDisclosure } from '../../components/disclosure.js';
 import { birthdaysOn, isMine, myBirthday, nextBirthday, saveBirthdays } from '../../domain/birthdays.js';
 import { icon } from '../../icons/icons.js';
@@ -86,6 +87,7 @@ export function renderBirthdays(){
   const others = state.birthdays.filter(b => !isMine(b)).sort((a, b) => order(a) - order(b));
   $('birthday-list').innerHTML = others.slice(0, showAll ? undefined : SHOWN_AT_FIRST).map(rowHtml).join('')
     || '<p class="hint">No birthdays of family or friends yet.</p>';
+  showNewRows($('birthday-list'), others.map(b => b.id));
   $('birthday-show-all').hidden = others.length <= SHOWN_AT_FIRST;
   $('birthday-show-all').textContent = showAll ? 'Show fewer' : `Show all (${others.length})`;
 }

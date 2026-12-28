@@ -27,6 +27,7 @@
 | `failed-changes.test.js` | A change that could not be saved is taken back on the page, and the form keeps what was typed |
 | `everyday-use.test.js` | Recurring rules, a page left open overnight, damaged backups, receipts, bill counts |
 | `movement.test.js` | Back, refresh and the address, long lists, pulling a dialog closed, and movement that ends where it should or stays off |
+| `effects.test.js` | Figures that count to the exact amount, the saved check mark, the glow of a new row, swiping months, and save buttons that stay in reach |
 | `money-saving.test.js` | The same records reach the database correctly, also with a failed save |
 | `own-database.test.js` | A copy of the code or of the published site has no database, and still works on one device |
 | `security/` | Saved text never runs as code, and emails are not shared between users |
