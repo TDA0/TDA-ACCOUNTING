@@ -589,3 +589,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Amounts and month names stay whole: on a phone the table moves sideways and the month stays in view. */
+#panel-stats .report-table :is(th, td) {
+  white-space: nowrap;
+}
+#panel-stats .report-table :is(th, td):first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--surface);
+}

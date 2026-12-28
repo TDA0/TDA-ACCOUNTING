@@ -133,6 +133,27 @@ test('the jump bar goes to a part of the page, and the bars suit the period', as
   await device.close();
 });
 
+test('on a phone the table keeps its month names whole and in view while it moves sideways', async () => {
+  for (const lang of ['en', 'ar', 'fr']) {
+    const { device, page } = await openStats({ lang, viewport: PHONE });
+    await page.click('#stats-scope-toggle [data-scope="year"]');
+    const cells = await page.evaluate(() => {
+      const scroll = document.querySelector('#panel-stats .table-scroll');
+      scroll.scrollLeft = document.dir === 'rtl' ? -9999 : 9999;
+      const frame = scroll.getBoundingClientRect();
+      return [...scroll.querySelectorAll('tr > :first-child')].map((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        const box = cell.getBoundingClientRect();
+        return { lines: range.getClientRects().length, moved: scroll.scrollLeft !== 0, inView: box.left >= frame.left - 1 && box.right <= frame.right + 1 };
+      });
+    });
+    assert.equal(cells.length, 13);
+    for (const cell of cells) assert.deepEqual(cell, { lines: 1, moved: true, inView: true }, lang);
+    await device.close();
+  }
+});
+
 test('every scope fits, with large amounts, on every size of screen', async () => {
   for (const [lang, sizes] of [['en', [320, 360, 768, 1000, 1200, 1920]], ['ar', [320, 393, 700, 1100]], ['fr', [320, 360, 820, 1280]]]) {
     const { device, page } = await openStats({ lang, large: true });
