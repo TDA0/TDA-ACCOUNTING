@@ -1,6 +1,6 @@
 // The bills sections of the report.
 import { billInPeriod, billsActiveAsOf, dailyBillReportStats, monthKeyFor } from '../../domain/bill-periods.js';
-import { billReportRow } from '../bills/bills.js';
+import { billReportRow } from '../bills/bill-row.js';
 import { BILL_FREQ_LABEL, state } from '../../state.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
