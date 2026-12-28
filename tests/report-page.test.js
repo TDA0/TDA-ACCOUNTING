@@ -19,7 +19,7 @@ const preview = async (page) => { await clickIn(page, '#btn-pdf'); await pdfRead
 test('a month is picked by a press on it, by its box and by the keyboard', async () => {
   const { device, page } = await openSample({ viewport: PHONE, touch: true });
   await clickIn(page, '.tab-btn[data-tab="report"]');
-  await page.selectOption('#rep-scope', 'multi');
+  await page.click('[data-repscope="multi"]');
   const picked = () => page.locator('.month-chip input:checked').count();
   const before = await picked();
   await page.locator('.month-chip').nth(0).click();
@@ -66,7 +66,7 @@ test('"Print this PDF" prints exactly the pages of the preview, on the same pape
     const { device, page } = await openSample({ lang, large: true });
     await page.evaluate(() => { window.print = () => { window.printed = true; }; });
     await clickIn(page, '.tab-btn[data-tab="report"]');
-    await page.selectOption('#rep-orientation', orientation);
+    await clickIn(page, `[data-paper="${orientation}"]`);
     await report(page);
     await preview(page);
     const pages = await page.locator('.pdf-thumb').count();
@@ -115,11 +115,88 @@ test('the closing line of the report is never alone on a page', async () => {
     }).observe(document.body, { childList: true });
   });
   await clickIn(page, '.tab-btn[data-tab="report"]');
-  await page.selectOption('#rep-orientation', 'landscape');
+  await clickIn(page, '[data-paper="landscape"]');
   await report(page);
   await preview(page);
   const breaks = await page.evaluate(() => window.afterBreaks);
   assert.ok(breaks.length > 2, 'page breaks were seen');
   assert.ok(!breaks.includes('report-footer'), breaks.join(', '));
   await device.close();
+});
+
+test('the green card names exactly the parts the report then has, for every type and period', async () => {
+  const { device, page } = await openSample({ large: true });
+  await clickIn(page, '.tab-btn[data-tab="report"]');
+  for (const type of ['financial', 'activity', 'combined']) {
+    for (const scope of ['month', 'multi', 'year', 'all']) {
+      if (type !== 'financial' && ['multi', 'all'].includes(scope)) {
+        assert.equal(await page.locator(`[data-repscope="${scope}"]`).isDisabled(), true, `${type}: ${scope}`);
+        continue;
+      }
+      await clickIn(page, `[data-reptype="${type}"]`);
+      await clickIn(page, `[data-repscope="${scope}"]`);
+      if (scope === 'multi') await clickIn(page, '#btn-rep-months-all');
+      await clickIn(page, '#btn-generate');
+      const { promised, made } = await page.evaluate(() => {
+        // "Monthly Calendar — December 2026" is promised as "Monthly calendar".
+        const plain = (el) => el.textContent.split(/ — | \(/)[0].toLowerCase();
+        return {
+          promised: [...document.querySelectorAll('#rep-contents li')].map(plain),
+          made: [...document.querySelectorAll('#reportOutput .report-section h3')].map(plain),
+        };
+      });
+      const same = { 'combined summary': 'financial summary', 'year summary': 'financial summary', 'overall summary': 'financial summary' };
+      assert.deepEqual(promised, made.map((title) => same[title] ?? title), `${type}, ${scope}`);
+      if (type !== 'activity') {
+        const count = await page.evaluate(() => document.querySelector('#reportOutput .report-doc').textContent.match(/Entries\s*([\d,]+)/)[1]);
+        assert.equal((await page.locator('#rep-count').textContent()).split(' ')[0], count, `${type}, ${scope}`);
+      }
+    }
+  }
+  assert.deepEqual(page.problems, []);
+  await device.close();
+});
+
+test('the arrows step through months and years, and the quick buttons show when they fit', async () => {
+  const { device, page } = await openSample({ viewport: PHONE });
+  await clickIn(page, '.tab-btn[data-tab="report"]');
+  const pressed = () => page.evaluate(() => document.querySelector('#rep-quick [aria-pressed="true"]')?.dataset.quick ?? null);
+  const step = (box, by) => clickIn(page, `#${box} [data-step="${by}"]`);
+  assert.equal(await pressed(), 'this-month');
+  await step('rep-month-wrap', -1);
+  assert.equal(await page.inputValue('#rep-month'), '2026-11');
+  assert.equal(await pressed(), 'last-month');
+  assert.equal(await page.textContent('#rep-period'), 'November 2026');
+  await step('rep-month-wrap', 1);
+  await step('rep-month-wrap', 1);
+  assert.equal(await page.inputValue('#rep-month'), '2027-01', 'into the next year');
+  assert.equal(await pressed(), null);
+  await page.fill('#rep-month', '');
+  assert.equal(await page.isVisible('#rep-inside'), false, 'nothing is promised without a month');
+  await clickIn(page, '[data-quick="this-year"]');
+  assert.equal(await page.isVisible('#rep-year'), true);
+  await step('rep-year-wrap', -1);
+  assert.equal(await page.textContent('#rep-period'), 'Full year 2025');
+  await clickIn(page, '[data-repscope="multi"]');
+  await clickIn(page, '#btn-rep-months-all');
+  assert.equal(await page.locator('.month-chip input:checked').count(), 12);
+  assert.equal(await page.textContent('#btn-rep-months-all'), 'Select none');
+  await device.close();
+});
+
+test('no width or language makes the report page wider than the screen', async () => {
+  for (const [lang, width] of [['fr', 320], ['ar', 360], ['fr', 820], ['fr', 1000], ['ar', 1200]]) {
+    const { device, page } = await openSample({ lang, viewport: { width, height: 900 } });
+    await clickIn(page, '.tab-btn[data-tab="report"]');
+    for (const press of ['[data-reptype="combined"]', '[data-paper="landscape"]', '[data-repscope="year"]', '#btn-generate']) {
+      await clickIn(page, press);
+      const cut = await page.evaluate(() => [
+        document.documentElement.scrollWidth > innerWidth ? 'page' : '',
+        ...[...document.querySelectorAll('.rep-top :is(button, h2, p, li, b, small)')]
+          .filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim()),
+      ].filter(Boolean));
+      assert.deepEqual(cut, [], `${lang} ${width}, after ${press}`);
+    }
+    await device.close();
+  }
 });

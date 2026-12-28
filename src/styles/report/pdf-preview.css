@@ -22,8 +22,46 @@
     0 0 0 1px rgb(9 30 22 / 0.08),
     0 14px 34px -14px rgb(9 30 22 / 0.4);
 }
-#pdf-preview-wrap > * + * {
-  margin-block-start: var(--s3);
+#pdf-preview-wrap {
+  display: none;
+}
+.pdf-layout {
+  display: grid;
+  gap: var(--s4);
+  margin-block-start: var(--s4);
+}
+.pdf-stage,
+.pdf-side {
+  display: grid;
+  align-content: start;
+  gap: var(--s3);
+  min-width: 0;
+}
+.pdf-pager-toolbar,
+.pdf-pager-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.pdf-page-label {
+  min-width: 6.5rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.pdf-meta,
+.pdf-fallback-note {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.pdf-side__actions {
+  display: grid;
+  gap: var(--s2);
+}
+.pdf-side__actions .btn.primary {
+  min-height: 52px;
 }
 .pdf-thumbs {
   display: flex;
@@ -119,4 +157,25 @@
   font-weight: 600;
   line-height: 18px;
   text-align: center;
+}
+/* The pages, their file and its buttons stand beside the open page. */
+@media (min-width: 800px) {
+  .pdf-layout {
+    grid-template-columns: minmax(0, 1fr) 236px;
+    gap: var(--s5);
+  }
+  .pdf-side {
+    position: sticky;
+    inset-block-start: calc(var(--topbar) + var(--s4));
+    align-self: start;
+  }
+  .pdf-thumbs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-height: min(480px, 50vh);
+    overflow: hidden auto;
+  }
+  .pdf-thumbs .pdf-thumb {
+    width: 100%;
+  }
 }
