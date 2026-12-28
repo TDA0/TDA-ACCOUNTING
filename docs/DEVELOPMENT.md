@@ -90,6 +90,8 @@ The fee of a transfer is an expense entry of its own, with the transfer's id and
 
 Pages are written in English. `src/i18n/ar.js` and `fr.js` map each English phrase to its translation, with `{}` for a changing part. When you change or add text, add it to both files; `tests/languages.test.js` lists anything left in English. Text the user typed is never translated: mark it `translate="no"`, or `data-saved` for names that may be one of the defaults, such as a category.
 
+The Rules and terms (`src/layout/rules.html`) describe what the app really does with people's data. When that changes, such as a new outside service, change them too, with the date at the top. Their translations are in `about-ar.js` and `about-fr.js`.
+
 ## Database
 
 Accounts and sync use Supabase. The live address and publishable key are filled in while publishing, never written in the code. Every visitor's browser still receives them, so they are not secrets: the row-level rules are what keeps each account's data private. The `admin-actions` server function is in `supabase/functions/admin-actions`; publishing the site does not deploy it. Its permanent admins come from the `ADMIN_EMAILS` secret in Supabase. `supabase/setup.sql` creates the tables and rules for a new project; the live project was set up before that file existed, so never run it there.

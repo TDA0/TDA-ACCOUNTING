@@ -1,0 +1,24 @@
+<div class="modal-overlay" id="modal-contact">
+  <div aria-labelledby="contact-modal-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="modal-contact-close" type="button"><svg data-icon="close"></svg></button>
+    <h2 id="contact-modal-title">Report a bug</h2>
+    <p class="modal-sub" id="contact-modal-sub">Tell us what went wrong — this opens your email app with the details filled in.</p>
+    <div class="field">
+      <label for="contact-name">Your name (optional)</label>
+      <input id="contact-name" placeholder="Your name" type="text" />
+    </div>
+    <div class="field">
+      <label for="contact-email">Your email (optional, so we can reply)</label>
+      <input id="contact-email" placeholder="you@example.com" type="email" />
+    </div>
+    <div class="field">
+      <label for="contact-message" id="contact-message-label">What happened?</label>
+      <textarea id="contact-message" placeholder="Describe the issue in as much detail as you can…" rows="5"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="contact-send" type="button"><svg data-icon="send"></svg>Open email app</button>
+      <button class="btn quiet" id="contact-cancel" type="button">Cancel</button>
+    </div>
+    <p>This opens your device's email app with a pre-filled message — nothing is sent automatically.</p>
+  </div>
+</div>

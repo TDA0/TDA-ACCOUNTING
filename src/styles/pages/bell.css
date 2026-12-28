@@ -105,22 +105,3 @@
     inset-inline-end: var(--s6);
   }
 }
-
-.about-list {
-  display: grid;
-  gap: var(--s3);
-}
-.about-list dt {
-  font-weight: 600;
-}
-.about-list dd,
-.rules-text p {
-  color: var(--ink-soft);
-}
-.rules-text {
-  display: grid;
-  gap: var(--s2);
-}
-.rules-text h3 {
-  margin-block-start: var(--s2);
-}

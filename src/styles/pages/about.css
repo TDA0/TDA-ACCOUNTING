@@ -1,0 +1,210 @@
+/* The About us and Rules and terms windows */
+.info-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--in-soft);
+  color: var(--in);
+}
+
+/* ---------- About us ---------- */
+.about {
+  gap: var(--s6);
+}
+.about.modal-box::before {
+  z-index: 1; /* the handle, above the green top */
+  background: var(--on-deep-soft);
+}
+.about-hero {
+  position: relative;
+  display: grid;
+  gap: var(--s3);
+  margin: calc(-1 * var(--s5)) calc(-1 * var(--s4)) 0;
+  padding: var(--s5) var(--s4) var(--s6);
+  background: var(--deep);
+  color: var(--on-deep);
+}
+.about-hero h2 {
+  margin-block-start: var(--s4);
+  padding: 0;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.about-hero p,
+.about-end p {
+  max-width: 56ch;
+  color: var(--on-deep-soft);
+}
+.about > .modal-close {
+  z-index: 1;
+  color: var(--on-deep);
+}
+.about > .modal-close:hover {
+  background: var(--deep-raised);
+}
+.about-part {
+  display: grid;
+  gap: var(--s3);
+}
+.about-part > p {
+  max-width: 65ch;
+  color: var(--ink-soft);
+}
+.about-grid {
+  display: grid;
+  gap: var(--s4) var(--s5);
+}
+.about-grid > li {
+  display: flex;
+  gap: var(--s3);
+}
+.about-grid h4 {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.about-grid p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.about-end {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s5) var(--s4);
+  border-radius: var(--radius-l);
+  background: var(--deep);
+  color: var(--on-deep);
+}
+.about-end .btn-row {
+  margin-block-start: var(--s2);
+}
+.btn.accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.btn.accent:hover {
+  background: var(--accent-hover);
+}
+.btn.on-dark {
+  border-color: var(--on-deep-soft);
+  color: var(--on-deep);
+}
+.btn.on-dark:hover {
+  background: var(--deep-raised);
+}
+@media (min-width: 600px) {
+  .about-hero {
+    margin-inline: calc(-1 * var(--s5));
+    padding-inline: var(--s5);
+  }
+  .about-end {
+    padding-inline: var(--s5);
+  }
+  .about-grid:not(.about-grid--wide) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------- Rules and terms ---------- */
+.rules-short {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-radius: var(--radius);
+  background: var(--in-soft);
+}
+.rules-short ul {
+  display: grid;
+  gap: var(--s2);
+}
+.rules-short li {
+  display: flex;
+  gap: var(--s2);
+}
+.rules-short .icon {
+  margin-block-start: 2px;
+  color: var(--in);
+}
+.rules-all {
+  justify-self: start;
+}
+.rules-group > h3 {
+  padding-block-end: var(--s2);
+  border-block-end: 1px solid var(--line);
+}
+#modal-rules .modal-box {
+  counter-reset: rule;
+}
+.rule {
+  counter-increment: rule;
+  border-block-end: 1px solid var(--line);
+}
+.rule > summary {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding-inline-end: var(--s2);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.rule > summary::-webkit-details-marker {
+  display: none;
+}
+.rule > summary:hover {
+  background: var(--surface-hover);
+}
+.rule > summary .icon {
+  color: var(--in);
+}
+.rule__title {
+  flex: 1;
+}
+.rule__title::before {
+  content: counter(rule) '. ';
+}
+.rule > summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-block-end: 4px;
+  border: solid var(--ink-soft);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.rule[open] > summary::after {
+  margin-block: 4px 0;
+  rotate: 225deg;
+}
+.rule__text {
+  display: grid;
+  gap: var(--s3);
+  max-width: 68ch;
+  padding-block: var(--s1) var(--s4);
+  padding-inline: calc(20px + var(--s3)) var(--s2);
+  color: var(--ink-soft);
+}
+.rule__text ul {
+  display: grid;
+  gap: var(--s2);
+  padding-inline-start: var(--s4);
+  list-style: disc;
+}
+.info-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3) var(--s5);
+  padding: var(--s4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.info-contact p {
+  color: var(--ink-soft);
+}
