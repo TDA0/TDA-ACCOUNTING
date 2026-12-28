@@ -75,6 +75,8 @@ The line in the balance card (`balance-line.js`) goes back from today's balance 
 
 On Statistics, `period.js` reads the period from the fields at the top and gives the one before it; the arrows, a swipe on the green card and the fields all go through it. `summary.js` draws the green card, `breakdown.js` the two rings with one list for both currencies, and `insights.js` the facts. USD and LBP always stand beside each other as entered and are never added together. Hidden cards of an empty period have the class `stats-filled`.
 
+The look on Settings is `light`, `dark` or `auto` (follows the device), kept per device under `tda_theme`. `index.html` reads it before the first paint and `src/layout/display-settings.js` afterwards, so change both together. A backup file can be chosen or dropped on the Restore box; both go through the same reading and preview (`src/backup/restore.js`).
+
 New entry and Quick Add share their green card, amount and account buttons (`src/styles/components/money-form.css`, `src/components/amount-box.js`, `choice-buttons.js`). The buttons stand in the place of a `<select>`, which is out of sight but still holds the value: change the select, then call `showEntry()` (`src/pages/entry/entry-summary.js`), which draws the buttons, the balance after the entry and the summary from the form. Only accounts in the chosen currency are shown.
 
 The Recurring page takes its dates from `src/domain/recurring-dates.js` and its sums from `recurring-plan.js`, which never convert one currency into the other. What is overdue but waits, for money or an account, counts as today. The list is drawn again after every change; rows that only change place glide there through `src/components/glide.js`.

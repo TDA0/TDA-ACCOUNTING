@@ -5,123 +5,191 @@
       <p class="page-sub">Language, display, reminders and your data.</p>
     </div>
   </header>
-  <div class="columns columns--even">
-    <div class="stack">
-      <section class="card">
-        <div class="card-head">
-          <h2>Display and language</h2>
-          <p>Dark mode and the Add button are saved on this device.</p>
-        </div>
-        <div>
-          <div class="setting">
-            <div>
-              <label class="setting__name" for="setting-language">Language</label>
-              <p class="hint">Used for menus, pages and messages</p>
-            </div>
-            <select id="setting-language">
-              <option value="en">English</option>
-              <option lang="ar" value="ar">العربية</option>
-              <option lang="fr" value="fr">Français</option>
-            </select>
-          </div>
-          <div class="setting">
-            <div>
-              <label class="setting__name" for="setting-darkmode-toggle">Dark mode</label>
-              <p class="hint">Easier on the eyes at night</p>
-            </div>
-            <input class="switch" id="setting-darkmode-toggle" role="switch" type="checkbox" />
-          </div>
-          <div class="setting">
-            <div>
-              <label class="setting__name" for="setting-quickadd-toggle">Quick Add button</label>
-              <p class="hint">Show the Add button on every screen</p>
-            </div>
-            <input class="switch" id="setting-quickadd-toggle" role="switch" type="checkbox" />
-          </div>
-        </div>
-      </section>
-      <section class="card" id="ov-default-rate-card">
-        <div class="card-head">
-          <h2>Default exchange rate</h2>
-          <p class="hint">Fills in new entries and transfers. Past entries keep their own rate.</p>
-        </div>
-        <div class="conv-rate-row">
-          <span id="default-rate-current">Current default: 1 USD = 90,000 LBP</span>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="default-rate-input">Set manually (LBP per $1)</label>
-            <input autocomplete="off" id="default-rate-input" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
-          </div>
-        </div>
-        <div class="btn-row">
-          <button class="btn small primary" id="default-rate-save" type="button">Save as default</button>
-          <button class="btn small quiet" id="default-rate-live" type="button"><svg data-icon="live"></svg>Use live rate</button>
-        </div>
-        <div class="status-line" id="default-rate-status" role="status"></div>
-      </section>
+  <section aria-labelledby="set-rate-title" class="rate-band on-deep" id="ov-default-rate-card">
+    <div class="rate-band__main">
+      <h2 class="hlbl" id="set-rate-title">Default exchange rate</h2>
+      <p class="rate-band__one" dir="ltr">1 USD =</p>
+      <p class="hval" id="default-rate-current"></p>
+      <p class="hsub">Fills in new entries and transfers. Past entries keep their own rate.</p>
     </div>
-    <div class="stack">
-      <section class="card" id="settings-reminders">
-        <div class="card-head">
-          <h2>Reminders</h2>
-          <p>They appear under the bell and on the overview.</p>
+    <div class="rate-band__form">
+      <div class="field">
+        <label for="default-rate-input">Set manually (LBP per $1)</label>
+        <input autocomplete="off" id="default-rate-input" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="default-rate-save" type="button">Save as default</button>
+        <button class="btn quiet" id="default-rate-live" type="button"><svg data-icon="live"></svg>Use live rate</button>
+      </div>
+      <div class="status-line" id="default-rate-status" role="status"></div>
+    </div>
+    <dl aria-label="At this rate" class="rate-band__facts" id="set-rate-facts">
+      <div><dt translate="no">$10</dt><dd id="set-rate-10"></dd></div>
+      <div><dt translate="no">$100</dt><dd id="set-rate-100"></dd></div>
+      <div><dt>1,000,000 LBP</dt><dd id="set-rate-million"></dd></div>
+    </dl>
+  </section>
+  <nav aria-label="Parts of this page" class="ov-jump chart-presets" id="set-jump">
+    <button aria-current="true" class="on" data-part="set-part-display" type="button">Display</button>
+    <button data-part="settings-reminders" type="button">Reminders</button>
+    <button data-part="set-part-data" type="button">Backup</button>
+  </nav>
+  <div class="columns columns--even set-columns">
+    <section class="card" id="set-part-display">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="settings"></svg></span>
+        <div class="ov-head__words">
+          <h2>Display and language</h2>
+          <p>The look and the Add button are saved on this device.</p>
         </div>
-        <div>
-          <div class="setting">
-            <div>
-              <label class="setting__name" for="rem-toggle-enabled">Reminders</label>
-              <p class="hint">Turn all reminders on or off</p>
-            </div>
-            <input class="switch" id="rem-toggle-enabled" role="switch" type="checkbox" />
-          </div>
-          <div class="setting">
-            <div>
-              <label class="setting__name" for="rem-toggle-bills">Bills and recurring</label>
-              <p class="hint">Three days before something is due</p>
-            </div>
-            <input class="switch" id="rem-toggle-bills" role="switch" type="checkbox" />
-          </div>
-          <div class="setting">
-            <div>
-              <label class="setting__name" for="rem-toggle-budgets">Budget limits</label>
-              <p class="hint">From 80% of a budget</p>
-            </div>
-            <input class="switch" id="rem-toggle-budgets" role="switch" type="checkbox" />
-          </div>
-          <div class="setting">
-            <div>
-              <label class="setting__name" for="rem-toggle-birthdays">Birthdays</label>
-              <p class="hint">A week before, and on the day</p>
-            </div>
-            <input class="switch" id="rem-toggle-birthdays" role="switch" type="checkbox" />
-          </div>
+      </div>
+      <fieldset class="set-group">
+        <legend class="setting__name">Look</legend>
+        <div class="looks">
+          <label class="look">
+            <input class="visually-hidden" id="setting-lightmode-toggle" name="setting-theme" type="radio" value="light" />
+            <span aria-hidden="true" class="look__picture"><span class="look__page" data-look="light"><i></i><i></i><i></i></span></span>
+            <span class="look__name">Light</span>
+            <span aria-hidden="true" class="look__check"><svg data-icon="check"></svg></span>
+          </label>
+          <label class="look">
+            <input class="visually-hidden" id="setting-darkmode-toggle" name="setting-theme" type="radio" value="dark" />
+            <span aria-hidden="true" class="look__picture"><span class="look__page" data-look="dark"><i></i><i></i><i></i></span></span>
+            <span class="look__name">Dark</span>
+            <span aria-hidden="true" class="look__check"><svg data-icon="check"></svg></span>
+          </label>
+          <label class="look">
+            <input class="visually-hidden" id="setting-automode-toggle" name="setting-theme" type="radio" value="auto" />
+            <span aria-hidden="true" class="look__picture"><span class="look__page" data-look="light"><i></i><i></i><i></i></span><span class="look__page" data-look="dark"><i></i><i></i><i></i></span></span>
+            <span class="look__name">Automatic</span>
+            <span aria-hidden="true" class="look__check"><svg data-icon="check"></svg></span>
+          </label>
         </div>
-      </section>
-      <div class="card">
+        <p class="hint">Automatic follows the look of your phone or computer.</p>
+      </fieldset>
+      <div class="set-group">
+        <p class="setting__name" id="setting-language-name">Language</p>
+        <div aria-labelledby="setting-language-name" class="scope-toggle language-toggle" dir="ltr" id="setting-language" role="group">
+          <button data-lang="en" lang="en" translate="no" type="button">English</button>
+          <button data-lang="ar" lang="ar" translate="no" type="button">العربية</button>
+          <button data-lang="fr" lang="fr" translate="no" type="button">Français</button>
+        </div>
+      </div>
+      <div>
+        <div class="setting">
+          <span class="setting__icon"><svg data-icon="add"></svg></span>
+          <div class="setting__words">
+            <label class="setting__name" for="setting-quickadd-toggle">Quick Add button</label>
+            <p class="hint">Show the Add button on every screen</p>
+          </div>
+          <input class="switch" id="setting-quickadd-toggle" role="switch" type="checkbox" />
+        </div>
+      </div>
+    </section>
+    <section class="card" id="settings-reminders">
+      <div class="ov-head">
+        <span class="ov-head__icon" id="settings-reminders-bell"><svg data-icon="bell"></svg></span>
+        <div class="ov-head__words">
+          <h2><label for="rem-toggle-enabled">Reminders</label></h2>
+          <p id="settings-reminders-sub"></p>
+        </div>
+        <input class="switch" id="rem-toggle-enabled" role="switch" type="checkbox" />
+      </div>
+      <div class="set-kinds cascade">
+        <div class="setting">
+          <span class="setting__icon"><svg data-icon="bills"></svg></span>
+          <div class="setting__words">
+            <label class="setting__name" for="rem-toggle-bills">Bills and recurring</label>
+            <p class="hint">Three days before something is due</p>
+          </div>
+          <input class="switch" id="rem-toggle-bills" role="switch" type="checkbox" />
+        </div>
+        <div class="setting">
+          <span class="setting__icon"><svg data-icon="budgets"></svg></span>
+          <div class="setting__words">
+            <label class="setting__name" for="rem-toggle-budgets">Budget limits</label>
+            <p class="hint">From 80% of a budget</p>
+          </div>
+          <input class="switch" id="rem-toggle-budgets" role="switch" type="checkbox" />
+        </div>
+        <div class="setting">
+          <span class="setting__icon"><svg data-icon="cake"></svg></span>
+          <div class="setting__words">
+            <label class="setting__name" for="rem-toggle-birthdays">Birthdays</label>
+            <p class="hint">A week before, and on the day</p>
+          </div>
+          <input class="switch" id="rem-toggle-birthdays" role="switch" type="checkbox" />
+        </div>
+      </div>
+      <p class="set-note"><svg data-icon="info"></svg><span>They appear under the bell and on the overview.</span></p>
+    </section>
+  </div>
+  <section class="card" id="set-part-data">
+    <div class="ov-head">
+      <span class="ov-head__icon"><svg data-icon="shield"></svg></span>
+      <div class="ov-head__words">
         <h2>Backup &amp; restore</h2>
-        <p class="hint">A restore only adds what you do not already have. It never deletes or changes anything.</p>
-        <h3 class="backup-group-label">Export</h3>
-        <div class="export-files">
-          <button class="btn small primary" id="btn-export-full-backup"><svg data-icon="download"></svg>Full backup (JSON)</button>
-          <button class="btn small quiet" id="btn-export-my-csv"><svg data-icon="download"></svg>Transactions (CSV)</button>
-          <button class="btn small quiet" id="btn-export-categories-csv"><svg data-icon="download"></svg>Categories (CSV)</button>
-          <button class="btn small quiet" id="btn-export-accounts-csv"><svg data-icon="download"></svg>Accounts (CSV)</button>
-          <button class="btn small quiet" id="btn-export-budgets-csv"><svg data-icon="download"></svg>Budgets (CSV)</button>
-          <button class="btn small quiet" id="btn-export-recurring-csv"><svg data-icon="download"></svg>Recurring (CSV)</button>
-          <button class="btn small quiet" id="btn-export-excel"><svg data-icon="download"></svg>Everything (Excel .xlsx)</button>
-        </div>
-        <p class="hint">
-          The full backup is the only file that holds everything, and the only one you can restore. Transfers are included in the
-          transactions file.
-        </p>
-        <h3 class="backup-group-label">Restore</h3>
-        <div class="btn-row">
-          <label class="btn small quiet" for="backup-import-input"><svg data-icon="upload"></svg>Choose backup file (JSON)</label>
-          <input accept="application/json,.json" class="visually-hidden" id="backup-import-input" type="file" />
-        </div>
+        <p>A restore only adds what you do not already have. It never deletes or changes anything.</p>
+      </div>
+    </div>
+    <div class="data-halves">
+      <div class="full-backup">
+        <h3>Full backup</h3>
+        <p class="hint">The only file that holds everything, and the only one you can restore.</p>
+        <dl class="full-backup__facts">
+          <div><dt>Entries</dt><dd id="set-count-entries">0</dd></div>
+          <div><dt>Accounts</dt><dd id="set-count-accounts">0</dd></div>
+          <div><dt>Bills</dt><dd id="set-count-bills">0</dd></div>
+          <div><dt>Budgets</dt><dd id="set-count-budgets">0</dd></div>
+          <div><dt>Recurring</dt><dd id="set-count-recurring">0</dd></div>
+          <div><dt>Birthdays</dt><dd id="set-count-birthdays">0</dd></div>
+        </dl>
+        <button class="btn primary" id="btn-export-full-backup" type="button"><svg data-icon="download"></svg>Download full backup</button>
+      </div>
+      <div class="restore-drop" id="restore-drop">
+        <span class="restore-drop__icon"><svg data-icon="upload"></svg></span>
+        <h3>Restore</h3>
+        <label class="btn quiet" for="backup-import-input">Choose backup file (JSON)</label>
+        <input accept="application/json,.json" class="visually-hidden" id="backup-import-input" type="file" />
+        <p class="restore-drop__or">or drop the file here</p>
         <p class="hint">You see what will be added before anything is imported. Restoring the same file twice is safe.</p>
       </div>
     </div>
-  </div>
+    <div class="set-group">
+      <h3>Files for a spreadsheet</h3>
+      <p class="hint">To read or print elsewhere. Transfers are included in the transactions file.</p>
+      <div class="file-tiles cascade">
+        <button class="file-tile" id="btn-export-excel" type="button">
+          <span class="file-tile__icon"><svg data-icon="stats"></svg></span>
+          <span class="file-tile__words"><span class="file-tile__name">Everything</span> <span class="file-tile__kind">Excel</span></span>
+          <svg data-icon="download"></svg>
+        </button>
+        <button class="file-tile" id="btn-export-my-csv" type="button">
+          <span class="file-tile__icon"><svg data-icon="entries"></svg></span>
+          <span class="file-tile__words"><span class="file-tile__name">Transactions</span> <span class="file-tile__kind">CSV</span></span>
+          <svg data-icon="download"></svg>
+        </button>
+        <button class="file-tile" id="btn-export-categories-csv" type="button">
+          <span class="file-tile__icon"><svg data-icon="categories"></svg></span>
+          <span class="file-tile__words"><span class="file-tile__name">Categories</span> <span class="file-tile__kind">CSV</span></span>
+          <svg data-icon="download"></svg>
+        </button>
+        <button class="file-tile" id="btn-export-accounts-csv" type="button">
+          <span class="file-tile__icon"><svg data-icon="accounts"></svg></span>
+          <span class="file-tile__words"><span class="file-tile__name">Accounts</span> <span class="file-tile__kind">CSV</span></span>
+          <svg data-icon="download"></svg>
+        </button>
+        <button class="file-tile" id="btn-export-budgets-csv" type="button">
+          <span class="file-tile__icon"><svg data-icon="budgets"></svg></span>
+          <span class="file-tile__words"><span class="file-tile__name">Budgets</span> <span class="file-tile__kind">CSV</span></span>
+          <svg data-icon="download"></svg>
+        </button>
+        <button class="file-tile" id="btn-export-recurring-csv" type="button">
+          <span class="file-tile__icon"><svg data-icon="recurring"></svg></span>
+          <span class="file-tile__words"><span class="file-tile__name">Recurring</span> <span class="file-tile__kind">CSV</span></span>
+          <svg data-icon="download"></svg>
+        </button>
+      </div>
+    </div>
+  </section>
 </div>
