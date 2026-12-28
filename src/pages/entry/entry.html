@@ -1,179 +1,160 @@
-<div class="panel active" id="panel-add">
-  <header class="page-head">
+<div class="panel active" id="panel-add" data-kind="expense">
+  <header class="page-head entry-head">
     <div>
       <p class="page-date phone-only" data-greeting></p>
       <h1 id="add-form-title">New entry</h1>
       <p class="page-sub">Record an expense, income, salary or transfer.</p>
     </div>
+    <button class="btn small quiet" id="btn-clear-form" type="button">Clear</button>
   </header>
-  <div class="card">
-    <div class="entry-body">
-      <p class="keep-hint">
-        Tick "keep" beside a field to leave it filled in after you add an entry — handy for entering a batch of similar transactions fast.
-      </p>
-      <div class="entry-section">
-        <div class="field-label-row">
-          <span class="entry-eyebrow">Type</span>
-          <label class="keep-chk"><input aria-label="Keep this field for the next entry" id="keep-type" type="checkbox" /> keep</label>
-        </div>
-        <div class="type-toggle">
-          <button class="sel-expense on" data-type="expense" type="button">Expense</button>
-          <button class="sel-income" data-type="income" type="button">Income</button>
-          <button class="sel-salary" data-type="salary" type="button">Salary</button>
-          <button class="sel-transfer" data-type="transfer" type="button">Transfer / Exchange</button>
+  <div class="entry-layout">
+    <section aria-label="Amount" class="card money-hero on-deep">
+      <div aria-label="Type" class="type-toggle" role="group">
+        <button class="sel-expense on" data-type="expense" type="button"><svg data-icon="out"></svg><span>Expense</span></button>
+        <button class="sel-income" data-type="income" type="button"><svg data-icon="in"></svg><span>Income</span></button>
+        <button class="sel-salary" data-type="salary" type="button"><svg data-icon="work"></svg><span>Salary</span></button>
+        <button class="sel-transfer" data-type="transfer" type="button"><svg data-icon="move"></svg><span>Transfer / Exchange</span></button>
+      </div>
+      <div class="amount-box">
+        <label for="f-amount"><span id="f-amount-label-text">Amount</span></label>
+        <div aria-label="Currency" class="curr-toggle" id="f-currency-choices" role="group"></div>
+        <select aria-hidden="true" aria-label="Currency" class="visually-hidden" id="f-currency" tabindex="-1">
+          <option value="USD">USD</option>
+          <option value="LBP">LBP</option>
+        </select>
+        <div class="amount-box__line">
+          <span aria-hidden="true" class="amount-box__sign" id="f-amount-sign">$</span>
+          <input autocomplete="off" id="f-amount" inputmode="decimal" placeholder="0.00" type="text" />
         </div>
       </div>
-      <div class="entry-section">
-        <span class="entry-eyebrow">When &amp; how much</span>
-        <div class="field-row entry-grid-3">
-          <div class="field">
-            <div class="field-label-row">
-              <label for="f-date">Date</label>
-              <label class="keep-chk"><input aria-label="Keep this field for the next entry" id="keep-date" type="checkbox" /> keep</label>
-            </div>
-            <input id="f-date" type="date" />
-          </div>
-          <div class="field">
-            <div class="field-label-row">
-              <label for="f-currency"><span id="f-currency-label-text">Currency</span></label>
-              <label class="keep-chk"
-                ><input aria-label="Keep this field for the next entry" id="keep-currency" type="checkbox" /> keep</label
-              >
-            </div>
-            <select id="f-currency">
-              <option value="USD">USD</option>
-              <option value="LBP">LBP</option>
-            </select>
-          </div>
-          <div class="field">
-            <div class="field-label-row">
-              <label for="f-amount">Amount</label>
-              <label class="keep-chk"
-                ><input aria-label="Keep this field for the next entry" id="keep-amount" type="checkbox" /> keep</label
-              >
-            </div>
-            <input autocomplete="off" id="f-amount" inputmode="decimal" placeholder="0.00" type="text" />
-          </div>
-        </div>
-      </div>
-      <div class="field-row entry-grid-rate" id="f-rate-row">
-        <div class="field">
-          <div class="field-label-row">
-            <label for="f-rate">Exchange rate (LBP per $1)</label>
-            <label class="keep-chk"><input aria-label="Keep this field for the next entry" id="keep-rate" type="checkbox" /> keep</label>
-          </div>
-          <input autocomplete="off" id="f-rate" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
-        </div>
-        <div class="field">
-          <div id="f-rate-hint">Locked in for this entry — changing today's rate later won't touch it.</div>
-        </div>
-      </div>
-      <div class="entry-section">
-        <div class="field-row">
-          <div class="field" id="f-account-wrap">
-            <div class="field-label-row">
-              <label for="f-account"><span id="f-account-label-text">Account</span></label>
-              <label class="keep-chk"
-                ><input aria-label="Keep this field for the next entry" id="keep-account" type="checkbox" /> keep</label
-              >
-            </div>
-            <select id="f-account"></select>
-            <p class="hint account-balance" id="f-account-balance" role="status"></p>
-          </div>
-        </div>
-      </div>
-      <div class="folds field-row" id="f-to-currency-row" style="display: none">
-        <div class="field">
-          <div class="field-label-row">
-            <label for="f-to-currency">To currency</label>
-          </div>
-          <select id="f-to-currency">
+      <div class="folds receive" id="f-to-currency-row" style="display: none">
+        <button aria-label="Swap the two sides" class="swap-btn" id="btn-swap-sides" title="Swap the two sides" type="button"><svg data-icon="move"></svg></button>
+        <div class="amount-box">
+          <label for="f-to-amount">You receive</label>
+          <div aria-label="To currency" class="curr-toggle" id="f-to-currency-choices" role="group"></div>
+          <select aria-hidden="true" aria-label="To currency" class="visually-hidden" id="f-to-currency" tabindex="-1">
             <option value="USD">USD</option>
             <option value="LBP">LBP</option>
           </select>
-        </div>
-        <div class="field" id="f-to-amount-wrap" style="display: none">
-          <div class="field-label-row">
-            <label for="f-to-amount">Received amount</label>
-          </div>
-          <input autocomplete="off" id="f-to-amount" inputmode="decimal" placeholder="0.00" type="text" />
-        </div>
-      </div>
-      <div class="folds field-row" id="f-exchange-hint-row" style="display: none">
-        <div class="field">
-          <div id="f-exchange-hint">
-            Pick the currencies you're exchanging above and the two accounts below.
+          <div class="amount-box__line" id="f-to-amount-wrap" style="display: none">
+            <span aria-hidden="true" class="amount-box__sign" id="f-to-amount-sign">LBP</span>
+            <input autocomplete="off" id="f-to-amount" inputmode="decimal" placeholder="0.00" type="text" />
           </div>
         </div>
+        <p class="hint" id="f-exchange-hint"></p>
       </div>
-      <div class="folds field-row" id="f-to-account-row" style="display: none">
+    </section>
+    <section class="card entry-accounts">
+      <div class="field" id="f-account-wrap">
+        <h2 id="f-account-label-text">Account</h2>
+        <div aria-labelledby="f-account-label-text" class="acct-choices" id="f-account-choices" role="group"></div>
+        <select aria-hidden="true" aria-label="Account" class="visually-hidden" id="f-account" tabindex="-1"></select>
+        <p class="hint account-balance" id="f-account-after" role="status"></p>
+      </div>
+      <div class="folds" id="f-to-account-row" style="display: none">
         <div class="field" id="f-to-account-wrap">
-          <div class="field-label-row">
-            <label for="f-to-account">To account</label>
-          </div>
-          <select id="f-to-account"></select>
-          <p class="hint account-balance" id="f-to-account-balance" role="status"></p>
+          <h2 id="f-to-account-label">To account</h2>
+          <div aria-labelledby="f-to-account-label" class="acct-choices" id="f-to-account-choices" role="group"></div>
+          <select aria-hidden="true" aria-label="To account" class="visually-hidden" id="f-to-account" tabindex="-1"></select>
+          <p class="hint account-balance" id="f-to-account-after" role="status"></p>
         </div>
       </div>
-      <div class="folds field-row" id="f-fee-row" style="display: none">
+      <div class="folds" id="f-fee-row" style="display: none">
         <div class="field">
-          <div class="field-label-row">
-            <label for="f-fee">Fee (optional)</label>
-          </div>
+          <label for="f-fee">Fee (optional)</label>
           <input aria-describedby="f-fee-hint" autocomplete="off" id="f-fee" inputmode="decimal" placeholder="0.00" type="text" />
           <p class="hint" id="f-fee-hint">Taken from the sending account on top of the amount, and counted as an expense.</p>
         </div>
       </div>
-      <div class="entry-section">
-        <span class="entry-eyebrow">Details</span>
-        <div class="field-row entry-grid-2">
-          <div class="field" id="f-category-wrap">
-            <div class="field-label-row">
-              <label for="f-category">Category</label>
-              <label class="keep-chk"
-                ><input aria-label="Keep this field for the next entry" id="keep-category" type="checkbox" /> keep</label
-              >
-            </div>
-            <select id="f-category"></select>
-          </div>
-          <div class="field">
-            <div class="field-label-row">
-              <label for="f-note">Note (optional)</label>
-              <label class="keep-chk"><input aria-label="Keep this field for the next entry" id="keep-note" type="checkbox" /> keep</label>
-            </div>
-            <input id="f-note" placeholder="e.g. groceries at Spinneys" type="text" />
-          </div>
+    </section>
+    <section class="card entry-details">
+      <div class="folds" id="f-category-wrap">
+        <div class="field">
+          <h2 id="f-category-label">Category</h2>
+          <div aria-labelledby="f-category-label" class="qa-chip-grid" id="f-category-choices" role="group"></div>
+          <select aria-hidden="true" aria-label="Category" class="visually-hidden" id="f-category" tabindex="-1"></select>
         </div>
       </div>
-      <div class="entry-section">
-        <span class="entry-eyebrow">Receipt</span>
-        <div class="field-row">
-          <div class="field">
-            <div class="receipt-dropzone">
-              <div class="receipt-row" id="f-receipt-row">
-                <label class="btn small quiet" for="f-receipt-input" id="f-receipt-attach-label"
-                  ><svg data-icon="attach"></svg>Attach receipt</label
-                >
-                <input
-                  accept="image/*,application/pdf,.pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.heif"
-                  class="visually-hidden"
-                  id="f-receipt-input"
-                  type="file"
-                />
-                <span class="receipt-name" id="f-receipt-name" style="display: none"></span>
-                <button class="btn small quiet" id="btn-receipt-view" style="display: none" type="button">View</button>
-                <button class="btn small danger-quiet" id="btn-receipt-remove" style="display: none" type="button">Remove</button>
-              </div>
-              <div class="receipt-hint">Photo, image, or PDF — private to your account. Images up to 8MB, PDFs up to 3MB.</div>
+      <h2>Details</h2>
+      <div class="entry-fields">
+        <div class="field">
+          <div class="field-label-row">
+            <label for="f-date">Date</label>
+            <div class="day-chips" id="f-day-chips">
+              <button data-back="0" type="button">Today</button>
+              <button data-back="1" type="button">Yesterday</button>
             </div>
           </div>
+          <input id="f-date" type="date" />
+        </div>
+        <div class="field">
+          <div class="field-label-row">
+            <label for="f-rate">Exchange rate (LBP per $1)</label>
+          </div>
+          <input aria-describedby="f-rate-hint" autocomplete="off" id="f-rate" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
+          <p id="f-rate-hint">Locked in for this entry — changing today's rate later won't touch it.</p>
+        </div>
+        <div class="field entry-fields__wide">
+          <label for="f-note">Note (optional)</label>
+          <input id="f-note" placeholder="e.g. groceries at Spinneys" type="text" />
         </div>
       </div>
-      <div class="entry-actions btn-row">
+      <div class="receipt-drop" id="f-receipt-drop">
+        <span aria-hidden="true" class="receipt-drop__picture" id="f-receipt-picture"></span>
+        <div class="receipt-drop__words">
+          <h3>Receipt</h3>
+          <p class="receipt-name" hidden id="f-receipt-name" translate="no"></p>
+          <p class="receipt-hint" id="f-receipt-hint">Photo, image, or PDF — private to your account. Images up to 8MB, PDFs up to 3MB.</p>
+        </div>
+        <div class="btn-row" id="f-receipt-row">
+          <label class="btn small quiet" for="f-receipt-input" id="f-receipt-attach-label"><svg data-icon="attach"></svg>Attach receipt</label>
+          <input
+            accept="image/*,application/pdf,.pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.heif"
+            class="visually-hidden"
+            id="f-receipt-input"
+            type="file"
+          />
+          <button class="btn small quiet" hidden id="btn-receipt-view" type="button">View</button>
+          <button class="btn small danger-quiet" hidden id="btn-receipt-remove" type="button">Remove</button>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="keep-title" class="card entry-keep" role="group">
+      <div>
+        <h2 id="keep-title">Adding several in a row?</h2>
+        <p class="hint">Choose what stays filled in after you add an entry.</p>
+      </div>
+      <div class="keep-chips">
+        <label class="keep-chip"><input id="keep-type" type="checkbox" /><svg data-icon="check"></svg><span>Type</span></label>
+        <label class="keep-chip"><input id="keep-amount" type="checkbox" /><svg data-icon="check"></svg><span>Amount</span></label>
+        <label class="keep-chip"><input id="keep-currency" type="checkbox" /><svg data-icon="check"></svg><span>Currency</span></label>
+        <label class="keep-chip"><input id="keep-account" type="checkbox" /><svg data-icon="check"></svg><span>Account</span></label>
+        <label class="keep-chip keep-chip--category"><input id="keep-category" type="checkbox" /><svg data-icon="check"></svg><span>Category</span></label>
+        <label class="keep-chip"><input id="keep-date" type="checkbox" /><svg data-icon="check"></svg><span>Date</span></label>
+        <label class="keep-chip"><input id="keep-rate" type="checkbox" /><svg data-icon="check"></svg><span>Exchange rate</span></label>
+        <label class="keep-chip"><input id="keep-note" type="checkbox" /><svg data-icon="check"></svg><span>Note</span></label>
+      </div>
+    </section>
+    <aside aria-label="What will be saved" class="ticket" id="entry-ticket">
+      <div class="ticket__head">
+        <p class="ticket__type" id="ticket-type">Expense</p>
+        <p class="ticket__amount" id="ticket-amount">$0.00</p>
+        <p class="ticket__after" id="ticket-after"></p>
+      </div>
+      <dl class="ticket__rows">
+        <div><dt>Date</dt><dd id="ticket-date"></dd></div>
+        <div><dt id="ticket-account-label">Account</dt><dd data-saved id="ticket-account"></dd></div>
+        <div><dt>To account</dt><dd data-saved id="ticket-to-account"></dd></div>
+        <div><dt>You receive</dt><dd id="ticket-received"></dd></div>
+        <div><dt>Fee</dt><dd id="ticket-fee"></dd></div>
+        <div><dt>Category</dt><dd data-saved id="ticket-category"></dd></div>
+        <div><dt>Note</dt><dd id="ticket-note" translate="no"></dd></div>
+        <div><dt>Receipt</dt><dd id="ticket-receipt" translate="no"></dd></div>
+      </dl>
+      <div class="entry-actions">
         <button class="btn primary" id="btn-add"><svg data-icon="add"></svg>Add Entry</button>
-        <button class="btn quiet" id="btn-clear-form" type="button">Clear</button>
         <button class="btn quiet" id="btn-cancel-edit" style="display: none">Cancel edit</button>
       </div>
-    </div>
+    </aside>
   </div>
 </div>

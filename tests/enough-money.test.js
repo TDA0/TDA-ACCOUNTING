@@ -124,22 +124,25 @@ test('a salary and the rent it pays can fall due on the same day', async () => {
 test('choosing an account shows its balance in every money form', async () => {
   const page = await open({ list: [account('Wallet', 'USD', 50), account('Bank', 'USD', -20.5), account('Lira', 'LBP', 1000000)],
     bills: [{ id: 'b1', name: 'Internet', amount: 60, currency: 'USD', category: '', frequency: 'monthly', dueDay: 5, paidPeriods: {}, createdAt: '2026-01-01' }] });
+  // New entry and Quick Add show the balance on the account itself, the other forms on a line under their list.
+  const chosen = (row) => textOf(page, `#${row} .on b`);
   const line = (id) => textOf(page, `#${id}-balance`);
   await clickIn(page, '#btn-fab-quickadd');
   await clickIn(page, '[data-qatype="transfer"]');
-  assert.equal(await line('qa-account-row'), 'Balance: $50.00', 'it starts with the cash account');
+  assert.equal(await chosen('qa-account-row'), '$50.00', 'it starts with the cash account');
   for (const [id, says] of [['Wallet', '$50.00'], ['Bank', '-$20.50'], ['Lira', '1,000,000.00 LBP']]) {
-    await clickIn(page, `#qa-account-row [data-acct="${id}"]`);
-    assert.equal(await line('qa-account-row'), 'Balance: ' + says);
-    await clickIn(page, `#qa-to-account-row [data-acct="${id}"]`);
-    assert.equal(await line('qa-to-account-row'), 'Balance: ' + says);
+    for (const row of ['qa-account-row', 'qa-to-account-row']) {
+      await clickIn(page, `#${row} [data-acct="${id}"]`);
+      assert.equal(await chosen(row), says);
+    }
   }
   await clickIn(page, '#modal-quickadd-close');
   await clickIn(page, '.bill-toggle-btn[data-id="b1"]');
   await type(page, 'transfer');
   for (const id of ['f-account', 'f-to-account', 'rec-account', 'bill-account', 'pay-usd-account']) {
     await page.evaluate((i) => { const el = document.getElementById(i); el.value = 'Wallet'; el.dispatchEvent(new Event('change', { bubbles: true })); }, id);
-    assert.equal(await line(id), 'Balance: $50.00', id);
+    if (id.startsWith('f-')) assert.equal(await chosen(id + '-choices'), '$50.00', id);
+    else assert.equal(await line(id), 'Balance: $50.00', id);
   }
 });
 
