@@ -35,7 +35,7 @@ function assertOwner(){
 }
 
 // These settings are plain text rather than JSON.
-const PLAIN_TEXT_KEYS = ['fuelSourcePref', 'fuelProxyPref', 'holidayApiSource', 'calendarificApiKey'];
+const PLAIN_TEXT_KEYS = ['fuelSourcePref', 'holidayApiSource', 'calendarificApiKey'];
 const decodeStored = (key, raw) => PLAIN_TEXT_KEYS.includes(key) ? raw : JSON.parse(raw);
 const encodeStored = (key, value) => PLAIN_TEXT_KEYS.includes(key) ? String(value) : JSON.stringify(value);
 

@@ -25,7 +25,7 @@ The code holds no database address, so `npm run dev` works on your device only, 
 
 **A push to `main` publishes the live site.** GitHub Actions installs, lints, builds and uploads `dist/` (`.github/workflows/static.yml`). Work on a branch and open a pull request: `checks.yml` runs the tests on it.
 
-The live site's database address and publishable key are the repository variables `SUPABASE_URL` and `SUPABASE_KEY` (Settings > Secrets and variables > Actions > Variables). Publishing stops if they are missing. Copies of the repository do not get them. The published site uses its database only on its own address.
+The live site's database address and publishable key are the repository secrets `SUPABASE_URL` and `SUPABASE_KEY` (Settings > Secrets and variables > Actions > Secrets). Publishing stops if they are missing. Copies of the repository do not get them. The published site uses its database only on its own address.
 
 ## Where things are
 
