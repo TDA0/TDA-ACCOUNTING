@@ -2,31 +2,44 @@
   <header class="page-head">
     <div>
       <h1>Categories</h1>
-      <p class="page-sub">Renaming updates past entries. Removing only takes a category out of the picker.</p>
+      <p class="page-sub">What each category took or brought in this month, and the names you choose from.</p>
     </div>
   </header>
-  <div class="columns columns--even">
-    <div class="card cat-group">
-      <div class="card-head card-head--row">
-        <h2>Expense categories</h2>
-        <span class="cat-group-count" id="cat-count-expense"></span>
+  <div class="card cat-tools">
+    <div class="cat-tools__row">
+      <div aria-label="Kind of category" class="scope-toggle" id="cat-kind" role="group">
+        <button aria-pressed="true" class="on" data-kind="expense" type="button">Expenses <span class="cat-kind__count" id="cat-count-expense"></span></button>
+        <button aria-pressed="false" data-kind="income" type="button">Income <span class="cat-kind__count" id="cat-count-income"></span></button>
       </div>
-      <div class="cat-item-list" id="cat-list-expense"></div>
-      <div class="cat-add-row">
-        <input aria-label="New expense category" id="cat-new-expense" placeholder="New expense category" type="text" />
-        <button class="btn small primary" id="cat-add-expense"><svg data-icon="add"></svg>Add</button>
+      <button aria-controls="cat-add-form" aria-expanded="false" class="btn quiet disclosure" data-hide="Hide the form" data-show="Add a category" id="cat-add-toggle" type="button">Add a category</button>
+    </div>
+    <div aria-labelledby="cat-add-toggle" class="folds page-part" hidden id="cat-add-form" role="group">
+      <div class="cat-add-row" data-for="expense">
+        <div class="field">
+          <label for="cat-new-expense">New expense category</label>
+          <input autocomplete="off" id="cat-new-expense" type="text" />
+        </div>
+        <button class="btn primary" id="cat-add-expense" type="button"><svg data-icon="add"></svg>Add</button>
+      </div>
+      <div class="cat-add-row" data-for="income" hidden>
+        <div class="field">
+          <label for="cat-new-income">New income category</label>
+          <input autocomplete="off" id="cat-new-income" type="text" />
+        </div>
+        <button class="btn primary" id="cat-add-income" type="button"><svg data-icon="add"></svg>Add</button>
       </div>
     </div>
-    <div class="card cat-group">
-      <div class="card-head card-head--row">
-        <h2>Income categories</h2>
-        <span class="cat-group-count" id="cat-count-income"></span>
-      </div>
-      <div class="cat-item-list" id="cat-list-income"></div>
-      <div class="cat-add-row">
-        <input aria-label="New income category" id="cat-new-income" placeholder="New income category" type="text" />
-        <button class="btn small primary" id="cat-add-income"><svg data-icon="add"></svg>Add</button>
-      </div>
+  </div>
+  <section aria-labelledby="cat-month-title" class="cat-summary on-deep" id="cat-summary">
+    <div>
+      <h2 class="hlbl" id="cat-month-title">Expenses this month</h2>
+      <div class="hval" id="cat-month-usd"></div>
+      <div class="hsub--second" id="cat-month-lbp"></div>
     </div>
+    <div class="cat-split" id="cat-split"></div>
+  </section>
+  <div class="cat-lists" id="cat-lists">
+    <div class="cat-list" id="cat-list-expense"></div>
+    <div class="cat-list" hidden id="cat-list-income"></div>
   </div>
 </div>
