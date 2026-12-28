@@ -46,9 +46,7 @@
   align-items: baseline;
   gap: 2px var(--s3);
 }
-.lr-top:last-of-type,
-.mini-list .lr-top,
-.mini-list .lr-sub {
+.lr-top:last-of-type {
   grid-column: 1 / -1;
 }
 .lr-cat {
@@ -115,7 +113,6 @@
 }
 /* The rows follow the width of their list, not of the screen: a list can sit in a narrow column. */
 #ledger-list,
-#ov-recent,
 #admin-user-entries {
   container: entries / inline-size;
 }

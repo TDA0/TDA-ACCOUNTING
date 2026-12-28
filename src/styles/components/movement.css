@@ -19,6 +19,7 @@
     .reminder-dismiss,
     .rem-popover-close,
     .live-refresh-btn,
+    .ov-head__go,
     .conv-swap-btn,
     .social-btn
   ) {
@@ -40,6 +41,7 @@
     .reminder-dismiss,
     .rem-popover-close,
     .live-refresh-btn,
+    .ov-head__go,
     .conv-swap-btn,
     .social-btn
   ):active:not(:disabled) {
