@@ -1,5 +1,5 @@
 import { state } from '../state.js';
-import { fmtLBP, fmtUSD } from '../utils/format.js';
+import { CURRENCIES, fmtByCurrency, fmtLBP, fmtUSD } from '../utils/format.js';
 import { entryRate } from './exchange-rate.js';
 import { escapeHtml } from '../utils/amount-input.js';
 import { relLBP, relUSD } from './entry-amounts.js';
@@ -54,7 +54,13 @@ export function computeStats(list){
     // show the rate(s) that were actually in effect for its period,
     // instead of today's rate.
     rateSamples:[],
-    biggestExpense:null, biggestIncome:null
+    biggestExpense:null, biggestIncome:null,
+    // The same per currency, in the amounts as entered, for pages that show USD and LBP apart.
+    expenseCountIn:{USD:0, LBP:0},
+    biggestExpenseIn:{USD:null, LBP:null}, biggestIncomeIn:{USD:null, LBP:null}
+  };
+  const keepBiggest = (byCurrency, key, e) => {
+    if(!byCurrency[key] || e.amount > byCurrency[key].amount) byCurrency[key] = e;
   };
   list.forEach(e=>{
     const key = e.currency === 'USD' ? 'USD' : 'LBP';
@@ -74,6 +80,8 @@ export function computeStats(list){
       s.expenseRelUSD += relUSD(e);
       s.expenseRelLBP += relLBP(e);
       s.expenseCount++;
+      s.expenseCountIn[key]++;
+      keepBiggest(s.biggestExpenseIn, key, e);
       s.expenseByCat[e.category] = s.expenseByCat[e.category] || {USD:0,LBP:0,relUSD:0,relLBP:0};
       s.expenseByCat[e.category][key] += e.amount;
       s.expenseByCat[e.category].relUSD += relUSD(e);
@@ -90,6 +98,7 @@ export function computeStats(list){
       s.incomeRelUSD += relUSD(e);
       s.incomeRelLBP += relLBP(e);
       s.incomeCount++;
+      keepBiggest(s.biggestIncomeIn, key, e);
       s.incomeByCat[e.category] = s.incomeByCat[e.category] || {USD:0,LBP:0,relUSD:0,relLBP:0};
       s.incomeByCat[e.category][key] += e.amount;
       s.incomeByCat[e.category].relUSD += relUSD(e);
@@ -106,6 +115,7 @@ export function computeStats(list){
       s.salaryRelUSD += relUSD(e);
       s.salaryRelLBP += relLBP(e);
       s.salaryCount++;
+      keepBiggest(s.biggestIncomeIn, key, e);
       // Salary is income too: give it its own category row so "Top income
       // sources" and the income-by-category charts/tables don't report
       // "no income" for a period that only has salary.
@@ -163,12 +173,10 @@ export function computeStats(list){
 }
 
 export function statBoxesHtml(s){
-  const biggestExpenseHtml = s.biggestExpense
-    ? `${s.biggestExpense.currency === 'USD' ? fmtUSD(s.biggestExpense.amount) : fmtLBP(s.biggestExpense.amount)}<br><span class="val-note" data-saved>${escapeHtml(s.biggestExpense.category)}</span>`
-    : '—';
-  const biggestIncomeHtml = s.biggestIncome
-    ? `${s.biggestIncome.currency === 'USD' ? fmtUSD(s.biggestIncome.amount) : fmtLBP(s.biggestIncome.amount)}<br><span class="val-note" data-saved>${escapeHtml(s.biggestIncome.category)}</span>`
-    : '—';
+  const averageExpense = CURRENCIES.map(c => fmtByCurrency(s.expenseCountIn[c] ? s['expense'+c] / s.expenseCountIn[c] : 0, c)).join('<br>');
+  const biggestHtml = (byCurrency) => CURRENCIES.map(c => byCurrency[c]).filter(Boolean)
+    .map(e => `${fmtByCurrency(e.amount, e.currency)}<br><span class="val-note" data-saved>${escapeHtml(e.category)}</span>`)
+    .join('<br>') || '—';
   return `
     <div class="stat-grid">
       <div class="stat-box income"><div class="lbl">Income</div><div class="val">${fmtUSD(s.incomeUSD)}<br>${fmtLBP(s.incomeLBP)}</div></div>
@@ -184,9 +192,9 @@ export function statBoxesHtml(s){
     </div>
     <div class="stat-grid">
       <div class="stat-box"><div class="lbl">Transactions</div><div class="val">${s.count} <span class="val-note">(${s.expenseCount} exp · ${s.incomeCount} inc · ${s.salaryCount} sal${s.transferCount ? ' · ' + s.transferCount + ' trf' : ''})</span></div></div>
-      <div class="stat-box expense"><div class="lbl">Avg expense</div><div class="val">≈ ${fmtUSD(s.avgExpenseRel)}</div></div>
-      <div class="stat-box expense"><div class="lbl">Biggest expense</div><div class="val">${biggestExpenseHtml}</div></div>
-      <div class="stat-box income"><div class="lbl">Biggest income</div><div class="val">${biggestIncomeHtml}</div></div>
+      <div class="stat-box expense"><div class="lbl">Avg expense</div><div class="val">${averageExpense}</div></div>
+      <div class="stat-box expense"><div class="lbl">Biggest expense</div><div class="val">${biggestHtml(s.biggestExpenseIn)}</div></div>
+      <div class="stat-box income"><div class="lbl">Biggest income</div><div class="val">${biggestHtml(s.biggestIncomeIn)}</div></div>
       <div class="stat-box"><div class="lbl">Savings rate</div><div class="val">${s.savingsRatePct === null ? '—' : s.savingsRatePct + '%'}</div></div>
     </div>
   `;

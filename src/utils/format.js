@@ -30,4 +30,6 @@ export const fmtLBP = (n) => {
   return twoDecimals.format(Math.abs(v) < 0.005 ? 0 : v) + ' LBP';
 };
 
+// The order in which amounts stand wherever both currencies are shown.
+export const CURRENCIES = ['USD', 'LBP'];
 export function fmtByCurrency(n, currency){ return currency === 'LBP' ? fmtLBP(n) : fmtUSD(n); }

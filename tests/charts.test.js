@@ -107,16 +107,16 @@ test('on Statistics a loss is drawn below zero, and arrow keys move through the 
   await clickIn(page, '.tab-btn[data-tab="stats"]');
   await clickIn(page, '#stats-scope-toggle [data-scope="year"]');
   await clickIn(page, '#stats-trend-toggle [data-gran="monthly"]');
-  const months = await readChart(page, 'stats-trend-chart');
+  const months = await readChart(page, 'stats-trend-usd');
   for (const m of months) assert.ok(Math.abs(amountOf(m.amounts[0]) - amountOf(m.amounts[1]) - amountOf(m.amounts[2])) < 0.011, m.name);
-  const below = await page.evaluate(() => [...document.querySelectorAll('#stats-trend-chart .bar-col')].map((col) => {
-    const zero = document.querySelector('#stats-trend-chart .chart-grid.zero').getBoundingClientRect().top;
+  const below = await page.evaluate(() => [...document.querySelectorAll('#stats-trend-usd .bar-col')].map((col) => {
+    const zero = document.querySelector('#stats-trend-usd .chart-grid.zero').getBoundingClientRect().top;
     return Math.abs(col.querySelector('.bar.net')?.getBoundingClientRect().top - zero) < 1.5;
   }));
   assert.deepEqual(below, months.map((m) => amountOf(m.amounts[2]) < 0));
-  await page.locator('#stats-trend-chart .bar-col[aria-pressed="true"]').press('ArrowLeft');
-  assert.equal(await page.locator('#stats-trend-chart .chart-name').textContent(), months.at(-2).name);
-  const weekday = await page.locator('#stats-weekday .chart-name').textContent();
+  await page.locator('#stats-trend-usd .bar-col[aria-pressed="true"]').press('ArrowLeft');
+  assert.equal(await page.locator('#stats-trend-usd .chart-name').textContent(), months.at(-2).name);
+  const weekday = await page.locator('#stats-weekday-usd .chart-name').textContent();
   assert.equal(weekday, 'Wednesday', 'the weekday chart starts at the largest');
   await device.close();
 });

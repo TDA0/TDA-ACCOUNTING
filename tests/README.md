@@ -10,6 +10,7 @@
 | `greeting.test.js` | The Overview greeting suits the time and language, and shows the username as plain text |
 | `daily-quote.test.js` | One quote a day on Overview, the same all day, changing overnight, in three languages |
 | `charts.test.js` | Bar charts: a name under every group, bars to scale, no bar without money, even period buttons |
+| `statistics-currencies.test.js` | Statistics in USD and LBP together: every figure as entered, nothing converted, one currency empty |
 | `files.test.js` | PDF report, Excel, CSV and full backup downloads |
 | `report-page.test.js` | The report page: months, old settings, turning pages, printing what the preview shows, transfer fees |
 | `page-viewer.test.js` | A page of the PDF on the whole screen: pinching, dragging, double tap, buttons, turning pages, sharpness, Back |
