@@ -71,6 +71,8 @@ On Overview, a card that opens when pressed is a `details.ov-collapsible` with a
 
 The line in the balance card (`balance-line.js`) goes back from today's balance through `src/domain/daily-balances.js`, so it always ends at the figure beside it. Below 1200px the page is one column, with a bar that jumps between its parts (`jump-bar.js`). Lists that can grow long show their first rows through `showFirst` in `src/components/show-all.js`. The rows of a list marked `cascade` arrive one after the other.
 
+The Recurring page takes its dates from `src/domain/recurring-dates.js` and its sums from `recurring-plan.js`, which never convert one currency into the other. What is overdue but waits, for money or an account, counts as today. The list is drawn again after every change; rows that only change place glide there through `src/components/glide.js`.
+
 The Bills page is drawn from one list, `billSchedule` in `src/domain/bill-schedule.js`: each bill with its status (overdue, soon, open, paid, waiting) and the days until it is due. The green card (`bills-summary.js`), the groups (`bills.js`, one row in `bill-row.js`) and the month beside them (`due-calendar.js`) all read it. USD and LBP are added up apart. When a list is drawn again, `glide` in `src/components/glide.js` moves its rows (`data-glide`) from their old places to the new ones.
 
 The Profile page is one green card (user ID, photo, name, current job, balance), the jobs, and two cards side by side: what the account holds and what can be done with it. The photo itself is the button that changes it. The jobs are a line through time (`jobs.js`), each with a bar that compares how long it lasted with the longest one. Its styles are in `src/styles/pages/profile.css`.
