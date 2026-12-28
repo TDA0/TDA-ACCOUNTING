@@ -149,7 +149,7 @@ test('no screen of an account runs code hidden in its saved data', async () => {
   }
   // Every report type and period.
   const options = await page.evaluate(() => ({
-    scopes: [...document.querySelectorAll('#rep-scope option')].map(o => o.value),
+    scopes: [...document.querySelectorAll('#rep-scope button')].map(b => b.dataset.repscope),
     types: document.querySelectorAll('#rep-type-toggle button').length
   }));
   assert.ok(options.scopes.length && options.types, 'report controls were found');
@@ -157,9 +157,7 @@ test('no screen of an account runs code hidden in its saved data', async () => {
     for(const scope of options.scopes){
       await page.evaluate(([t, s]) => {
         document.querySelectorAll('#rep-type-toggle button')[t].click();
-        const select = document.getElementById('rep-scope');
-        select.value = s;
-        select.dispatchEvent(new Event('change'));
+        document.querySelector(`[data-repscope="${s}"]`).click();
         document.querySelectorAll('#rep-month-grid input').forEach(cb => { if(!cb.checked) cb.closest('label, div').click(); });
         document.getElementById('btn-generate').click();
       }, [type, scope]);
