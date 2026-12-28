@@ -141,7 +141,7 @@ test('an address that was never confirmed is not an admin', async () => {
 test('an admin cannot take over another admin, and nobody can touch the permanent one', async () => {
   const password = 'long enough';
   for(const [token, target] of [['helper', 'second'], ['helper', 'boss'], ['second', 'boss']]){
-    for(const action of ['admin_set_password', 'ban_user', 'sign_out_user', 'wipe_user_data', 'save_user_entries', 'set_admin']){
+    for(const action of ['admin_set_password', 'ban_user', 'sign_out_user', 'wipe_user_data', 'get_user_data', 'save_user_entries', 'set_admin']){
       const reply = await call(token, { action, userId: users[target].id, password, entries: [], isAdmin: false });
       assert.equal(reply.status, 403, `${token}: ${action} on ${target}`);
     }
@@ -149,6 +149,7 @@ test('an admin cannot take over another admin, and nobody can touch the permanen
   assert.equal((await call('helper', { action: 'set_admin', userId: uid(2), isAdmin: true })).status, 403, 'a normal admin makes no admins');
   assert.equal((await call('boss', { action: 'ban_user', userId: uid(1) })).status, 400, 'no banning yourself');
   assert.deepEqual(changed, []);
+  assert.equal((await call('helper', { action: 'get_user_data', userId: users.helper.id })).status, 200, 'an admin still opens their own account');
 
   assert.equal((await call('helper', { action: 'admin_set_password', userId: uid(2), password })).status, 200, 'an admin still helps users');
   assert.equal((await call('boss', { action: 'admin_set_password', userId: uid(4), password })).status, 200, 'the permanent admin manages admins');

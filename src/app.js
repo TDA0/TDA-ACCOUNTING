@@ -8,7 +8,7 @@ import { initDefaultRateCard } from './pages/overview/default-rate.js';
 import { initConverter, renderConverter } from './pages/overview/converter.js';
 import { initLiveRateKpi } from './pages/overview/live-rate.js';
 import { initGoldKpi } from './pages/overview/gold-price.js';
-import { initFuelPricesCard, loadFuelPricesSetting, loadFuelProxyPref, loadFuelSourcePref, renderFuelKpis } from './pages/overview/fuel-prices.js';
+import { initFuelPricesCard, loadFuelPricesSetting, loadFuelSourcePref, renderFuelKpis } from './pages/overview/fuel-prices.js';
 import { initGoldFuelCalculator } from './pages/overview/gold-fuel-calculator.js';
 import { formatAmountValue } from './utils/amount-input.js';
 import { busyLoading, toast } from './components/toast.js';
@@ -66,7 +66,7 @@ async function init(){
   document.documentElement.classList.add('is-loading');
   for(;;){
     failedLoads.clear();
-    const loads = [loadEntries(), loadCategories(), loadProfile(), loadAccounts(), loadBudgets(), loadRecurring(), loadBills(), loadExchangeRateSetting(), loadReminderPrefs(), loadDismissedReminders(), loadReadNotificationIds(), loadInboxNotifications(), loadActivityTypes(), loadActivityRecords(), loadBirthdays(), loadFuelPricesSetting(), loadFuelSourcePref(), loadFuelProxyPref(), loadLanguageSetting(), loadHolidayApiSettings()];
+    const loads = [loadEntries(), loadCategories(), loadProfile(), loadAccounts(), loadBudgets(), loadRecurring(), loadBills(), loadExchangeRateSetting(), loadReminderPrefs(), loadDismissedReminders(), loadReadNotificationIds(), loadInboxNotifications(), loadActivityTypes(), loadActivityRecords(), loadBirthdays(), loadFuelPricesSetting(), loadFuelSourcePref(), loadLanguageSetting(), loadHolidayApiSettings()];
     let loaded = 0;
     showProgress(0, loads.length);
     await Promise.all(loads.map(load => load.then(()=> showProgress(++loaded, loads.length))));

@@ -68,7 +68,7 @@ const FULL = {
   appLanguage: { lang: 'fr' },
   reminderPrefs: { enabled: true, bills: false, budgets: true, birthdays: false },
   remindersDismissed: ['bill:b1:2026-12'],
-  fuelSourcePref: 'ipt', fuelProxyPref: 'allorigins', holidayApiSource: 'calendarific', calendarificApiKey: 'a-secret-key',
+  fuelSourcePref: 'ipt', holidayApiSource: 'calendarific', calendarificApiKey: 'a-secret-key',
 };
 const PROFILE = { username: 'Tee', avatar: PHOTO, jobTitle: '', jobTitleHistory: [] }; // what a new user has entered
 
@@ -108,7 +108,7 @@ test('a backup brings everything back into a new account', async () => {
   const to = await open(server, { profile: PROFILE });
   assert.match(await restore(to.page, backup), /exception: 3 items the site starts with/); // Work, Gym and the unused USD cash account
   for (const key of ['entries', 'budgets', 'recurring', 'bills', 'activityRecords', 'birthdays', 'profile', 'exchangeRateSetting',
-    'appLanguage', 'reminderPrefs', 'remindersDismissed', 'fuelSourcePref', 'fuelProxyPref', 'holidayApiSource']) {
+    'appLanguage', 'reminderPrefs', 'remindersDismissed', 'fuelSourcePref', 'holidayApiSource']) {
     assert.deepEqual(to.value(key), from.value(key), key);
   }
   const fuel = to.value('fuelPricesSetting');
