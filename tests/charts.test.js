@@ -139,6 +139,29 @@ for (const lang of ['en', 'ar', 'fr']) {
   });
 }
 
+for (const lang of ['en', 'ar', 'fr']) {
+  test(`month names under days and weeks stay apart when entries are rare (${lang})`, async () => {
+    const { device, page } = await openSample({ lang, viewport: phone, large: true });
+    await clickIn(page, '.tab-btn[data-tab="stats"]');
+    await clickIn(page, '#stats-scope-toggle [data-scope="year"]');
+    for (const gran of ['daily', 'weekly']) {
+      await clickIn(page, `#stats-trend-toggle [data-gran="${gran}"]`);
+      for (const id of ['stats-trend-usd', 'stats-trend-lbp']) {
+        const names = await page.evaluate((chart) => [...document.querySelectorAll(`#${chart} .bl-sub`)]
+          .filter((el) => el.textContent.trim()).map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const { left, right } = range.getBoundingClientRect();
+            return { text: el.textContent, left, right };
+          }).sort((a, b) => a.left - b.left), id);
+        assert.ok(names.length > 1, `${id} names its months`);
+        names.slice(1).forEach((n, i) => assert.ok(n.left >= names[i].right + 1, `${id}, ${gran}: ${names[i].text} and ${n.text} stay apart`));
+      }
+    }
+    await device.close();
+  });
+}
+
 test('on Statistics a loss is drawn below zero, and arrow keys move through the groups', async () => {
   const { device, page } = await openSample({ viewport: phone, large: true });
   await clickIn(page, '.tab-btn[data-tab="stats"]');

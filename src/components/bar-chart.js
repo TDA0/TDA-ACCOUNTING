@@ -116,11 +116,14 @@ export function renderBarChart(el, { groups, series, currency, everySub = false,
   const bar = (v, kind) => `<i class="bar ${some(v) ? kind : 'none'}${v < 0 ? ' neg' : ''}"${!some(v) ? '' : ` style="--t:${share(top - Math.max(v, 0))};--h:${share(Math.abs(v))}"`}></i>`;
   // A second line that changes at once would run into the first one, so that one is left out.
   const subOf = (g, i) => everySub || g.sub !== groups[i - 1]?.sub && !(i === 0 && groups.length > 2 && groups[1].sub !== g.sub) ? g.sub || '' : '';
+  const subs = groups.map(subOf);
+  // Month names one or two columns apart may be longer than that (كانون الأول), so their columns grow with them.
+  const crowded = (i) => subs[i] && [-2, -1, 1, 2].some((step) => subs[i + step]);
   const column = (g, i) => `
-    <button aria-label="${g.name}" class="bar-col" type="button">
+    <button aria-label="${g.name}" class="bar-col${crowded(i) ? ' bar-col--grows' : ''}" type="button">
       <span class="bar-pair">${series.map((s, k) => bar(g.values[k], s.kind)).join('')}</span>
       <span class="bl${g.letter ? ' bl--short' : ''}"${g.letter ? ` data-digit="${g.digit}" data-letter="${g.letter}"` : ''}><span>${g.label}</span></span>
-      ${groups[0].sub ? `<span class="bl-sub">${subOf(g, i)}</span>` : ''}
+      ${groups[0].sub ? `<span class="bl-sub">${subs[i]}</span>` : ''}
     </button>`;
   const oldScroll = el.querySelector('.chart-scroll')?.scrollLeft;
   el.innerHTML = `
