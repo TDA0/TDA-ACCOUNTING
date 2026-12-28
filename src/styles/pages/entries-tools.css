@@ -1,0 +1,212 @@
+/* Entries: the search, the types, the filters and what is chosen. */
+.list-bar {
+  display: grid;
+  grid-template: 'search search filters' 'types types types' 'count sort sort' / minmax(min-content, 1fr) minmax(0, auto) var(--control);
+  align-items: center;
+  gap: var(--s3);
+}
+
+/* ---------- search ---------- */
+.list-search {
+  grid-area: search;
+  position: relative;
+}
+.list-search > .icon {
+  position: absolute;
+  inset-block-start: calc(50% - 10px);
+  inset-inline-start: var(--s3);
+  color: var(--ink-soft);
+  pointer-events: none;
+  transition: color var(--speed-move);
+}
+.list-search:focus-within > .icon {
+  color: var(--link);
+}
+.list-search input#list-search {
+  padding-inline: 42px var(--control);
+  border-color: transparent;
+  background: var(--surface-sunken);
+  text-overflow: ellipsis;
+}
+.list-search input#list-search:hover {
+  border-color: var(--line-strong);
+}
+.list-search input#list-search:focus {
+  border-color: var(--brand);
+  background: var(--surface);
+}
+.list-search__clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: var(--control);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+  transition:
+    opacity var(--speed-move),
+    scale var(--speed-move) var(--ease);
+}
+.list-search__clear:hover {
+  color: var(--ink);
+}
+.list-search__clear .icon {
+  width: 18px;
+  height: 18px;
+}
+@starting-style {
+  .list-search__clear {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+::highlight(found) {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---------- filters button, types, count, order ---------- */
+.list-filters-btn {
+  grid-area: filters;
+  position: relative;
+}
+.list-filters-btn[aria-expanded='true'] {
+  border-color: var(--brand);
+  background: var(--surface-sunken);
+}
+.list-types.chart-presets {
+  grid-area: types;
+  display: flex;
+  flex-wrap: wrap;
+}
+.list-types .sel-expense.on {
+  --mark: #a83c10;
+  color: #ffffff;
+}
+.list-types .sel-transfer.on {
+  --mark: #2b559b;
+  color: #ffffff;
+}
+.list-count {
+  grid-area: count;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.list-sort {
+  grid-area: sort;
+}
+.list-sort select {
+  min-height: 40px;
+  padding-block: var(--s1);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+/* Phones: the button is its icon, with the number of filters on its corner. */
+@media (max-width: 699px) {
+  .list-filters-btn {
+    width: var(--control);
+    padding: 0;
+  }
+  #list-filters-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .list-filters-btn .filter-badge {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+}
+@media (min-width: 700px) {
+  .list-bar {
+    grid-template: 'search sort filters' 'types count count' / minmax(0, 1fr) auto auto;
+  }
+  .list-sort select {
+    min-height: var(--control);
+    font-size: var(--text-md);
+    font-weight: 400;
+  }
+  .list-count {
+    justify-self: end;
+  }
+}
+
+/* ---------- filters ---------- */
+.list-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.6rem), 1fr));
+  gap: var(--s3);
+}
+/* A label on two lines must not push its field out of the row. */
+.list-fields .field {
+  align-content: end;
+}
+.list-fields .field:last-child {
+  grid-column: 1 / -1;
+}
+@media (min-width: 700px) {
+  #list-filters-panel {
+    padding: var(--s4);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+  }
+  .list-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s4);
+  }
+  .list-fields .field:last-child {
+    grid-column: span 2;
+  }
+}
+.chosen-filters,
+.chosen-filters ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.chosen-filters {
+  justify-content: space-between;
+  gap: var(--s1) var(--s4);
+}
+.filter-chip {
+  min-height: 40px;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--s1) var(--s3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--in-soft);
+  color: var(--in);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: start;
+  transition:
+    border-color var(--speed),
+    scale var(--speed) var(--ease);
+}
+.filter-chip span {
+  overflow-wrap: anywhere;
+}
+.filter-chip:hover {
+  border-color: currentColor;
+}
+.filter-chip:active {
+  scale: 0.95;
+}
+.filter-chip .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.25;
+}

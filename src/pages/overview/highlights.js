@@ -5,6 +5,7 @@ import { computeStats, filterEntries } from '../../domain/statistics.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { escapeHtml } from '../../utils/amount-input.js';
+import { dayName } from '../../utils/day-name.js';
 import { $, fmtLBP, fmtUSD, isoLocal } from '../../utils/format.js';
 import { pctChangeHtml } from '../stats/insights.js';
 import { emptyCardHtml } from './card-empty.js';
@@ -93,13 +94,6 @@ export function renderMonthFacts({ now, list, month, before, year }){
 }
 
 const ENTRY_ICON = { expense: 'out', transfer: 'move' };
-function dayName(iso, now){
-  const day = new Date(iso + 'T00:00:00');
-  if(iso === isoLocal(now)) return 'Today';
-  if(iso === isoLocal(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'Yesterday';
-  if(Number.isNaN(day.getTime())) return iso;
-  return day.toLocaleDateString('en-US', {month:'short', day:'numeric', ...(day.getFullYear() === now.getFullYear() ? {weekday:'short'} : {year:'numeric'})});
-}
 export function renderRecentEntries(now){
   const recent = state.entries.slice().sort((a,b)=> b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0,6);
   $('ov-recent').innerHTML = recent.length === 0

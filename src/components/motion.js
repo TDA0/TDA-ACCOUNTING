@@ -6,7 +6,7 @@
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 const EASE_FAR = 'cubic-bezier(0.32, 0.72, 0, 1)'; // softer at the start, for what moves far
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const scrollStyle = () => (calm() ? 'auto' : 'smooth');
 
 export function play(el, frames, options = {}) {

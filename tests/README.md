@@ -23,6 +23,7 @@
 | `starting-accounts.test.js` | Everyone has a USD and an LBP cash account, once, every new money form starts with them, and none records money without an account |
 | `enough-money.test.js` | An account never pays more than it holds: every form, bills, recurring payments that wait, correcting old entries, credit cards |
 | `quick-add.test.js` | Quick Add: salary, transfers and exchanges are saved like in the full form, and every type fits a phone |
+| `entries-page.test.js` | Entries: types, periods, chips, search in any language, months and days, opening an entry, rows that glide |
 | `search-totals.test.js` | Totals of a search on Entries: by month, by year and overall, both currencies, transfers apart, every match counted |
 | `calendar-totals.test.js` | Calendar totals on Statistics: income and expenses apart by day, month and year, small amounts, transfers, fit on a phone |
 | `bills.test.js` | Paying a bill in USD, LBP or both, paying ahead, undoing it, a failed save, and bills that start on a chosen date |

@@ -132,30 +132,13 @@ label:has(+ .visually-hidden:focus-visible),
   font-weight: 400;
 }
 
-/* Entries list */
+/* Above a list */
 .list-toolbar,
-.list-toolbar-actions,
 .bills-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s3);
-}
-.list-toolbar > .field-row {
-  flex: 1 1 100%;
-  grid-template-columns: minmax(0, 1fr);
-}
-#list-filters-panel {
-  display: grid;
-  gap: var(--s4);
-  padding: var(--s4);
-  border-radius: var(--radius);
-  background: var(--surface-sunken);
-}
-@media (min-width: 700px) {
-  .list-toolbar > .field-row {
-    grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
-  }
 }
 /* What the chosen account holds, under every account list. */
 .account-balance {
