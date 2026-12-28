@@ -82,8 +82,7 @@ export const syncedDocs = {
 // ---------- storage: entries ----------
 export async function loadEntries(){
   try{
-    const res = await store.get(ENTRIES_KEY);
-    applyEntries(res && res.value ? JSON.parse(res.value) : []);
+    applyEntries(await store.getCopy(ENTRIES_KEY) ?? []);
   }catch(e){
     markLoadFailed(ENTRIES_KEY);
   }
@@ -91,7 +90,7 @@ export async function loadEntries(){
 export async function saveEntries(successMsg){
   busySaving();
   try{
-    const res = await store.set(ENTRIES_KEY, JSON.stringify(state.entries));
+    const res = await store.set(ENTRIES_KEY); // reads the entries itself: with photos of receipts they are large
     if(!res){ toast('Could not save', true); return false; }
     toast(successMsg || 'Saved');
     return true;

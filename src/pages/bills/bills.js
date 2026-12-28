@@ -204,6 +204,19 @@ async function changeBillPaid(id, key, payment){
   }
   return ok;
 }
+// A payment deleted on Entries: once nothing of it is left, the bill is unpaid again.
+export async function billPaymentDeleted({ billId, billPeriod }){
+  const b = billId && state.bills.find(x => x.id === billId);
+  if(!b?.paidPeriods?.[billPeriod] || billsBeingSaved.has(billId)) return;
+  if(state.entries.some(e => e.billId === billId && e.billPeriod === billPeriod)) return;
+  await onceAtATime(billId, ()=>{
+    b.paidPeriods[billPeriod] = false;
+    return saveBills('Entry deleted. Its bill is unpaid again');
+  });
+  renderBills();
+  renderOverviewBills();
+  renderReminders();
+}
 function renderBillSummary(list){
   const totals = {USD:{paid:0,unpaid:0}, LBP:{paid:0,unpaid:0}};
   list.forEach(b=>{

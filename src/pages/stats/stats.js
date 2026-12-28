@@ -148,7 +148,7 @@ function renderTrendChart(list, curr){
       key = e.date;
       group = dayGroup(d);
     } else if(statsTrendGran === 'weekly'){
-      const wkStart = new Date(d); wkStart.setDate(wkStart.getDate() - wkStart.getDay());
+      const wkStart = new Date(d); wkStart.setDate(wkStart.getDate() - (wkStart.getDay() + 6) % 7); // Monday, as on the calendars
       key = isoLocal(wkStart);
       group = weekGroup(wkStart);
     } else if(statsTrendGran === 'monthly'){

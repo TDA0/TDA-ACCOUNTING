@@ -1145,6 +1145,7 @@ export const phrases = {
   '≈ {} @ {} LBP/$': '≈ {} à {} LBP/$',
   'View receipt': 'Voir le reçu',
   'Entry deleted': 'Entrée supprimée',
+  'Entry deleted. Its bill is unpaid again': 'Entrée supprimée. Sa facture est de nouveau impayée',
   'Pick two different currencies above to record an exchange — or, for a same-currency transfer, pick two different accounts below.': 'Choisissez deux devises différentes pour un change, ou deux comptes différents pour un virement dans la même devise.',
   '≈ {} LBP per $1 on this exchange': '≈ {} LBP pour 1 $ sur ce change',
   'Enter the amount you sent and the amount you actually received to see your effective exchange rate.': 'Saisissez le montant envoyé et le montant reçu pour voir le taux réel.',

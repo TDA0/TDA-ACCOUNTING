@@ -6,6 +6,7 @@ import { $, fmtByCurrency, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { entryRate } from '../../domain/exchange-rate.js';
 import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
 import { saveEntries } from '../../services/records.js';
+import { billPaymentDeleted } from '../bills/bills.js';
 import { openReceiptViewer } from '../entry/receipts.js';
 import { loadEntryIntoForm, resetForm } from '../entry/entry-form.js';
 import { addWaitingPayments } from '../recurring/recurring-form.js';
@@ -63,8 +64,12 @@ const PART = 50;
 let shownCount = PART;
 
 const monthOf = (e) => String(e.date).slice(0, 7);
-function monthHeading(month, list){
-  const n = list.filter(e => monthOf(e) === month).length;
+function countByMonth(list){
+  const counts = new Map();
+  for(const e of list) counts.set(monthOf(e), (counts.get(monthOf(e)) || 0) + 1);
+  return counts;
+}
+function monthHeading(month, n){
   return `<h2 class="ledger-month"><span>${escapeHtml(monthTitle(month))}</span> <span class="ledger-month__count">${n} ${n === 1 ? 'entry' : 'entries'}</span></h2>`;
 }
 
@@ -165,9 +170,10 @@ export function renderList(){
   const acctName = (id, fallbackCurrency) => { const a = state.accounts.find(x=>x.id===id); return a ? a.name : (fallbackCurrency || 'No account'); };
   // Months only head the list when it is in date order.
   const byMonth = sortMode === 'newest' || sortMode === 'oldest';
+  const inMonth = byMonth ? countByMonth(list) : null;
   const shown = list.slice(0, shownCount), left = list.length - shown.length;
   wrap.innerHTML = shown.map((e, i) => {
-    const heading = byMonth && (i === 0 || monthOf(shown[i - 1]) !== monthOf(e)) ? monthHeading(monthOf(e), list) : '';
+    const heading = byMonth && (i === 0 || monthOf(shown[i - 1]) !== monthOf(e)) ? monthHeading(monthOf(e), inMonth.get(monthOf(e))) : '';
     const isTransfer = e.type === 'transfer';
     const titleHtml = isTransfer
       ? `${escapeHtml(acctName(e.accountId, e.currency))} → ${escapeHtml(acctName(e.toAccountId, e.toCurrency || e.currency))}`
@@ -256,6 +262,7 @@ export function renderList(){
         btn.classList.add('confirming');
         setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
       } else {
+        const deleted = state.entries.find(e => e.id === btn.dataset.id);
         state.entries = withoutEntry(state.entries, btn.dataset.id);
         state.expandedEntryId = null;
         const ok = await saveEntries('Entry deleted');
@@ -265,6 +272,7 @@ export function renderList(){
           else if(btn.dataset.id === feeIdOf(state.editingId)) $('f-fee').value = '';
           await foldAway(btn.closest('.ledger-row'));
           renderList();
+          if(deleted) await billPaymentDeleted(deleted);
           await addWaitingPayments();
         }
       }

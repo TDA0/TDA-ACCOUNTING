@@ -1,6 +1,6 @@
 import { state } from '../state.js';
 import { supabaseClient } from '../config.js';
-import { emptyLike, mergeValue, sameValue } from './combine-changes.js';
+import { copyOf, emptyLike, mergeValue, sameValue } from './combine-changes.js';
 import { $ } from '../utils/format.js';
 import { toast } from '../components/toast.js';
 import { syncedDocs } from './records.js';
@@ -131,18 +131,24 @@ export function markLoadFailed(key){
 
 export const store = {
   async get(key){
+    const value = await this.getCopy(key);
+    return value === undefined ? null : { key, value: encodeStored(key, value), shared: false };
+  },
+  // The stored value itself instead of as text, undefined when there is none.
+  async getCopy(key){
     assertOwner();
     try{
       const stored = await readWithRetry(key);
       assertOwner();
       lastSynced.set(key, stored);
       failedLoads.delete(key);
-      return stored.value === undefined ? null : { key, value: encodeStored(key, stored.value), shared: false };
+      return copyOf(stored.value);
     }catch(e){
       markLoadFailed(key);
       throw e;
     }
   },
+  // What is in syncedDocs is read from the page when it is saved, so it needs no value.
   set(key, value){
     const save = async () => {
       try{ return await saveKey(key, value); }
@@ -177,7 +183,7 @@ async function saveKey(key, value){
     if(!synced) throw new Error('Not saved: "' + key + '" has not been loaded');
     // Take the data as it is now, not as it was when the save was queued:
     // an earlier save may have brought in another device's changes since.
-    const mine = doc ? JSON.parse(JSON.stringify(doc.read())) : decodeStored(key, value);
+    const mine = doc ? copyOf(doc.read()) : decodeStored(key, value);
     if(!sameValue(mine, synced.value)){
       const version = await writeOnce(key, mine, synced.version);
       assertOwner();
@@ -216,9 +222,9 @@ function combineWithStored(doc, before, mine, stored){
   if(stored === undefined) stored = emptyLike(mine);
   const merged = mergeValue(before === undefined ? emptyLike(mine) : before, mine, stored);
   // Anything edited while the save was running sits on top of `mine`.
-  const now = JSON.parse(JSON.stringify(doc.read()));
+  const now = copyOf(doc.read());
   const current = mergeValue(mine, now, merged.value);
-  doc.apply(JSON.parse(JSON.stringify(current.value))); // a copy: the page edits its data in place
+  doc.apply(copyOf(current.value)); // a copy: the page edits its data in place
   const conflicts = merged.conflicts + current.conflicts;
   if(conflicts) showSyncNotice(doc.label);
   scheduleSyncRender();
@@ -231,7 +237,7 @@ export function revertToStored(key){
   const doc = syncedDocs[key];
   if(!synced || !doc) return;
   const value = synced.value === undefined ? emptyLike(doc.read()) : synced.value;
-  doc.apply(JSON.parse(JSON.stringify(value)));
+  doc.apply(copyOf(value));
   scheduleSyncRender();
 }
 

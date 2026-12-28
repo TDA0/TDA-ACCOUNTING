@@ -144,3 +144,34 @@ test('fuel prices and email news that could not be saved go back to what is save
   await until(async () => (await textOf(page, '#toast')).includes('Could not save profile'), 'the message');
   assert.equal(await page.isChecked('#btn-notify-optin'), false);
 });
+
+test('weeks on the Statistics chart start on Monday, as on the calendars', async () => {
+  const page = await open({ entries: [entry('sun', { date: '2026-12-20' }), entry('mon', { date: '2026-12-21' })] });
+  await goTo(page, 'stats');
+  await clickIn(page, '#stats-scope-toggle [data-scope="month"]');
+  await clickIn(page, '#stats-trend-toggle [data-gran="weekly"]');
+  const names = await page.evaluate(() => [...document.querySelectorAll('#stats-trend-chart .bar-col')].map((c) => c.getAttribute('aria-label')));
+  assert.deepEqual(names, ['Dec 14 – Dec 20', 'Dec 21 – Dec 27']);
+});
+
+test('holidays from a file stay in the window when they could not be saved', async () => {
+  const server = new FakeSupabase();
+  const alice = server.addUser('alice@example.test');
+  server.seed(alice.id, {
+    entries: [], accounts: { list: [CASH, LIRA], legacyMigrated: true, startingCashAdded: true },
+    profile: { username: 'Alice', avatar: 'data:,', jobTitle: '', jobTitleHistory: [] },
+  });
+  device = await openDevice(server);
+  const page = await login(device, 'alice@example.test');
+  const file = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20260501\r\nSUMMARY:Labour Day\r\nEND:VEVENT\r\nEND:VCALENDAR';
+  await page.setInputFiles('#holiday-ics-file', { name: 'h.ics', mimeType: 'text/calendar', buffer: Buffer.from(file) });
+  await page.waitForSelector('#modal-holiday-ics-preview', { state: 'visible' });
+  server.fail = (r) => r.method !== 'GET' && 'offline';
+  await clickIn(page, '#ics-preview-confirm');
+  await until(async () => (await textOf(page, '#holiday-ics-status')).includes('Could not save'), 'the message');
+  assert.equal(await page.inputValue('#ics-preview-list .icsprev-name'), 'Labour Day');
+  server.fail = null;
+  await clickIn(page, '#ics-preview-confirm');
+  await page.waitForSelector('#modal-holiday-ics-preview', { state: 'hidden' });
+  assert.ok(server.value(alice.id, 'activityRecords')['2026-05-01']);
+});

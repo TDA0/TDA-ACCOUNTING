@@ -15,16 +15,19 @@ export const todayISO = () => isoLocal(new Date());
 // entry that carries its own .rate, and it is never written back onto
 // old entries — it just lets legacy data keep rendering as it always has.
 export const LBP_PER_USD = 90000;
+// Made once: toLocaleString makes a new one on every call, which takes a phone
+// half a second for a few thousand amounts.
+const twoDecimals = new Intl.NumberFormat('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 export const fmtUSD = (n) => {
   // Sign goes before the currency symbol ("-$150.00", not "$-150.00"), and a
   // value that rounds to zero never shows as "-$0.00".
   const v = Number(n) || 0;
   const neg = v <= -0.005;
-  return (neg ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+  return (neg ? '-' : '') + '$' + twoDecimals.format(Math.abs(v));
 };
 export const fmtLBP = (n) => {
   const v = Number(n) || 0;
-  return (Math.abs(v) < 0.005 ? 0 : v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' LBP';
+  return twoDecimals.format(Math.abs(v) < 0.005 ? 0 : v) + ' LBP';
 };
 
 export function fmtByCurrency(n, currency){ return currency === 'LBP' ? fmtLBP(n) : fmtUSD(n); }
