@@ -241,7 +241,7 @@ export function renderBills(){
   if($('bill-month-label')) $('bill-month-label').textContent = 'as of ' + new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
   const list = billsActiveAsOf(today), later = billsStartingLater(today);
   if(list.length + later.length === 0){
-    wrap.innerHTML = '<div class="empty">No bills yet. Add one above — daily, monthly, or yearly: rent, utilities, subscriptions, anything that repeats.</div>';
+    wrap.innerHTML = '<div class="empty">No bills yet. Add one below — daily, monthly, or yearly: rent, utilities, subscriptions, anything that repeats.</div>';
     $('bill-month-summary').innerHTML = '';
     return;
   }
