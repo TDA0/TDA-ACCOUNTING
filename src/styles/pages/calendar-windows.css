@@ -214,12 +214,15 @@ h3 {
   .cal-weekday {
     font-size: min(0.75rem, 3.6vw);
   }
-  .cv {
+  .cal-cell .cv {
     font-size: min(0.6875rem, 3.1vw);
     letter-spacing: -0.02em;
   }
-  /* The day's exact total shows below the calendar when it is tapped. */
-  .cv .cents {
+  /* The day's exact amounts show below the calendar when it is tapped. */
+  .cal-cell :is(.cents, .unit) {
     display: none;
+  }
+  .cal-grid + .cal-unit-note {
+    display: block;
   }
 }
