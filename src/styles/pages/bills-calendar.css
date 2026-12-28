@@ -1,0 +1,158 @@
+/* The month beside the bills, with the days they are due. */
+.due-calendar {
+  container: due / inline-size;
+}
+.due-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: calc(-1 * var(--s2)) calc(-1 * var(--s3)) var(--s2);
+}
+.due-head h2 {
+  text-align: center;
+}
+.due-head .cal-nav-btn:disabled {
+  background: none;
+  opacity: 0.35;
+  cursor: default;
+}
+.due-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  touch-action: pan-y;
+}
+.due-weekday {
+  padding-block-end: var(--s1);
+  color: var(--ink-soft);
+  font-size: 0.6875rem;
+  text-align: center;
+}
+.due-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 46px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+button.due-day {
+  font-weight: 600;
+  transition:
+    scale var(--speed-move) var(--ease),
+    box-shadow var(--speed);
+}
+button.due-day:hover {
+  scale: 1.08;
+}
+button.due-day:active {
+  scale: 0.94;
+}
+.due-day--open {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.due-day--overdue {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+.due-day--paid {
+  background: var(--in-soft);
+  color: var(--in);
+}
+.due-day .icon {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+.due-day[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--ink);
+  z-index: 1;
+}
+/* Today is underlined, whatever else the day shows. */
+.due-day.is-today {
+  color: var(--ink);
+  font-weight: 700;
+}
+.due-day--open.is-today {
+  color: var(--on-accent);
+}
+.due-day--overdue.is-today {
+  color: var(--on-danger);
+}
+.due-day.is-today::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 5px;
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.due-side {
+  margin-block-start: var(--s4);
+  padding-block-start: var(--s4);
+  border-block-start: 1px solid var(--line);
+}
+.due-left {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.due-left:empty {
+  display: none;
+}
+#due-day-bills h3 {
+  margin-block-start: var(--s2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.due-none {
+  color: var(--ink-soft);
+}
+.due-bill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 56px;
+}
+.due-bill__what {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+}
+.due-bill__what strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.due-bill__what span {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.due-bill > :last-child {
+  flex: none;
+}
+@container due (min-width: 560px) {
+  .due-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: var(--s6);
+  }
+  .due-side {
+    margin-block-start: 0;
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+}

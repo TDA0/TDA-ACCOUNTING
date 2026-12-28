@@ -5,31 +5,65 @@
       <p class="page-sub">Rent, utilities, subscriptions, loans. Mark each one paid as you settle it.</p>
     </div>
   </header>
-  <div class="columns columns--main">
-    <div class="card">
-      <div class="card-head">
-        <h2>Your bills</h2>
-        <p>Each bill shows its current period and becomes unpaid again when the next one starts.</p>
-      </div>
-      <div class="entry-body">
-        <div class="bills-toolbar">
-          <span class="bill-asof-chip" id="bill-month-label"></span>
-        </div>
-        <div id="bill-month-summary"></div>
-        <div id="bill-list"></div>
+  <section aria-label="Bills to pay" class="balance balance--overview balance--bills on-deep" hidden id="bills-summary">
+    <div class="balance__main bills-left">
+      <div class="hlbl">Left to pay</div>
+      <div id="bills-left-usd"></div>
+      <div id="bills-left-lbp"></div>
+    </div>
+    <div class="bills-progress">
+      <div aria-hidden="true" class="bills-progress__ring"><i class="ring" id="bills-ring"></i><b id="bills-ring-share"></b></div>
+      <div>
+        <p class="bills-progress__count" id="bills-paid-count"></p>
+        <p class="bills-progress__date" id="bill-month-label"></p>
       </div>
     </div>
-    <div class="card">
-      <div class="card-head card-head--row">
-        <h2 id="bill-form-title">New bill</h2>
+    <dl class="balance__facts bills-facts">
+      <div>
+        <dt><svg data-icon="calendar"></svg><span>Next due</span></dt>
+        <dd id="bills-next"></dd>
+      </div>
+      <div>
+        <dt><svg data-icon="warning"></svg><span>Overdue</span></dt>
+        <dd id="bills-overdue"></dd>
+      </div>
+      <div>
+        <dt><svg data-icon="check"></svg><span>Paid</span></dt>
+        <dd id="bills-paid"></dd>
+      </div>
+    </dl>
+  </section>
+  <div class="bills-columns">
+    <div class="card bills-form-card">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="add"></svg></span>
+        <div class="ov-head__words">
+          <h2 id="bill-form-title">New bill</h2>
+          <p>What it costs and when it is due</p>
+        </div>
         <button aria-controls="bill-form" aria-expanded="false" aria-labelledby="bill-form-toggle bill-form-title" class="btn small quiet disclosure" data-hide="Hide" data-show="Show" id="bill-form-toggle" type="button">Show</button>
       </div>
       <div class="folds page-part" hidden id="bill-form">
-        <div class="field-row entry-grid-2">
+        <div class="field-row">
           <div class="field">
             <label for="bill-name">Bill name</label>
             <input id="bill-name" placeholder="e.g. Rent, Electricity, Netflix" type="text" />
           </div>
+        </div>
+        <div class="field-row bill-pair">
+          <div class="field">
+            <label for="bill-currency">Currency</label>
+            <select id="bill-currency">
+              <option value="USD">USD</option>
+              <option value="LBP">LBP</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bill-amount">Amount</label>
+            <input autocomplete="off" id="bill-amount" inputmode="decimal" placeholder="0.00" type="text" />
+          </div>
+        </div>
+        <div class="field-row bill-pair">
           <div class="field">
             <label for="bill-frequency">Frequency</label>
             <select id="bill-frequency">
@@ -38,8 +72,6 @@
               <option value="yearly">Yearly</option>
             </select>
           </div>
-        </div>
-        <div class="field-row entry-grid-2">
           <div class="field" id="bill-due-month-field" style="display: none">
             <label for="bill-due-month">Month</label>
             <select id="bill-due-month">
@@ -62,23 +94,12 @@
             <label for="bill-due-day" id="bill-due-day-label">Due day of month</label>
             <input id="bill-due-day" inputmode="numeric" max="31" min="1" placeholder="e.g. 5" type="number" />
           </div>
+        </div>
+        <div class="field-row bill-pair">
           <div class="field">
             <label for="bill-start">Starts on</label>
             <input aria-describedby="bill-start-hint" id="bill-start" type="date" />
             <p class="hint" id="bill-start-hint">The bill appears from this day.</p>
-          </div>
-        </div>
-        <div class="field-row entry-grid-3">
-          <div class="field">
-            <label for="bill-currency">Currency</label>
-            <select id="bill-currency">
-              <option value="USD">USD</option>
-              <option value="LBP">LBP</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="bill-amount">Amount</label>
-            <input autocomplete="off" id="bill-amount" inputmode="decimal" placeholder="0.00" type="text" />
           </div>
           <div class="field">
             <label for="bill-category">Category (optional)</label>
@@ -100,5 +121,29 @@
         </div>
       </div>
     </div>
+    <div class="card bills-list-card">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="bills"></svg></span>
+        <div class="ov-head__words">
+          <h2>Your bills</h2>
+          <p>Each one becomes unpaid again when its next period starts.</p>
+        </div>
+      </div>
+      <div id="bill-list"></div>
+    </div>
+    <section aria-label="Due dates" class="card due-calendar" id="due-calendar">
+      <div class="due-head">
+        <button aria-label="Previous month" class="cal-nav-btn" id="due-prev" type="button"><svg data-icon="previous"></svg></button>
+        <h2 aria-live="polite" id="due-title"></h2>
+        <button aria-label="Next month" class="cal-nav-btn" id="due-next" type="button"><svg data-icon="next"></svg></button>
+      </div>
+      <div class="due-body">
+        <div class="due-grid" id="due-grid"></div>
+        <div class="due-side">
+          <p class="due-left" id="due-left"></p>
+          <div aria-live="polite" id="due-day-bills"></div>
+        </div>
+      </div>
+    </section>
   </div>
 </div>

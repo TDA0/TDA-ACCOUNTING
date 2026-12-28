@@ -10,7 +10,7 @@ import { onPress } from '../../services/add-record.js';
 import { state } from '../../state.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { $, fmtByCurrency, todayISO } from '../../utils/format.js';
-import { payBill } from './bills.js';
+import { focusBill, payBill } from './bills.js';
 
 const AMOUNT = { USD: 'pay-usd', LBP: 'pay-lbp' };
 const ACCOUNT = { USD: 'pay-usd-account', LBP: 'pay-lbp-account' };
@@ -40,6 +40,9 @@ function showStatus(){
   const parts = partsOf(chosen);
   const known = parts.length > 0 && rate() > 0;
   const difference = known ? paymentDifference(bill, parts, rate()) : 0;
+  const covered = known ? Math.min(1, Math.max(0, 1 + difference / bill.amount)) : 0;
+  $('pay-cover').style.width = `${covered * 100}%`;
+  $('pay-cover').parentElement.classList.toggle('is-covered', known && difference >= 0);
   const amount = fmtByCurrency(Math.abs(difference), bill.currency);
   $('pay-bill-status').textContent = !known ? 'Enter one amount and the rest is worked out in the other currency.'
     : !difference ? 'This covers the whole bill.'
@@ -71,12 +74,14 @@ function fillAccounts(currency){
 // The due date, or today when paying before it: the money has left by then.
 const paymentDate = (due) => due && due < todayISO() ? due : todayISO();
 
-export function openPayBill(b){
+/* `period` is the one to start with; without it, the first that is not paid yet. */
+export function openPayBill(b, period){
   bill = { id: b.id, currency: b.currency === 'LBP' ? 'LBP' : 'USD', amount: Number(b.amount) || 0, accountId: b.accountId };
   periods = payablePeriods(b).filter(p => !(b.paidPeriods && b.paidPeriods[p.key]))
     .map(p => ({ key: p.key, date: paymentDate(billDueDateForPeriod(b, p.date)) }));
   if(!periods.length){ toast('Everything that can be paid ahead is already paid'); return; }
   $('pay-period').innerHTML = periods.map(p => `<option value="${p.key}">${periodName(p.key)}</option>`).join('');
+  if(periods.some(p => p.key === period)) $('pay-period').value = period;
   typed = {};
   $('pay-bill-name').textContent = b.name;
   $('pay-bill-amount').textContent = fmtByCurrency(bill.amount, bill.currency);
@@ -109,6 +114,9 @@ export function setupPayBill() {
     const { key, date } = periods.find(p => p.key === $('pay-period').value);
     const paid = await payBill(bill.id, { period: key, date, parts, rate: rate() });
     $('btn-pay-bill').textContent = 'Mark paid';
-    if(paid) closeModal('modal-pay-bill'); // otherwise it stays open with what was typed
+    if(!paid) return; // it stays open with what was typed
+    closeModal('modal-pay-bill');
+    // The button that opened it was drawn anew with the list.
+    if((document.activeElement === document.body || $('modal-pay-bill').contains(document.activeElement)) && $('panel-bills').classList.contains('active')) focusBill(bill.id);
   });
 }
