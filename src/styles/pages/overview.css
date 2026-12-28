@@ -78,6 +78,10 @@
 .live-refresh-btn.btn {
   justify-self: start;
 }
+.live-also {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
 .live-grid .sub {
   color: var(--ink-soft);
   font-size: var(--text-xs);
@@ -90,12 +94,14 @@
 .conv-row > .field {
   flex: 1 1 0;
 }
-/* Phones: the amount gets its own row, so the currencies are not cut off. */
+/* Phones: the amount gets its own row, so the currencies are not cut off. So does the fuel type. */
 @media (max-width: 599px) {
-  .conv-row:has(.conv-swap-btn) {
+  .conv-row:has(.conv-swap-btn),
+  #calc-fuel-row {
     flex-wrap: wrap;
   }
-  .conv-row:has(.conv-swap-btn) > .field:first-child {
+  .conv-row:has(.conv-swap-btn) > .field:first-child,
+  #calc-fuel-row > .field:first-child {
     flex-basis: 100%;
   }
 }

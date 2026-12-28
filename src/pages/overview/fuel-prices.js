@@ -21,6 +21,10 @@ import { FUEL_SOURCES, relayed } from './fuel-sources.js';
 // always falls back to the same manual entry that used to be the only
 // option, and never blocks on the network.
 export let fuelPrices = { octane95: null, octane98: null, diesel: null, gas: null, asOf: null, source: null, lastAutoFetchAttempt: null };
+// Cooking gas is priced and saved per 10 kg bottle. Bottles come in other
+// sizes too, so the price of one kg is worked out from it.
+const BOTTLE_KG = 10;
+export const gasPerKg = () => fuelPrices.gas ? fuelPrices.gas / BOTTLE_KG : null;
 const FUEL_KEY = 'fuelPricesSetting';
 // Which source(s) the person wants the "Check live prices" button (and
 // the silent daily background check) to use — 'auto' tries all three in
@@ -113,7 +117,7 @@ async function attemptLiveFuelFetch(manual){
     if(fuelPrices.octane95) $('fuel-95-lbp').value = formatAmountValue(String(fuelPrices.octane95));
     if(fuelPrices.octane98) $('fuel-98-lbp').value = formatAmountValue(String(fuelPrices.octane98));
     if(fuelPrices.diesel) $('fuel-diesel-lbp').value = formatAmountValue(String(fuelPrices.diesel));
-    if(fuelPrices.gas) $('fuel-gas-lbp').value = formatAmountValue(String(fuelPrices.gas));
+    if(fuelPrices.gas) showGasPrice(fuelPrices.gas);
     $('fuel-asof').value = fuelPrices.asOf;
   }
   if(statusEl){ statusEl.dataset.tone = 'good'; statusEl.textContent = 'Updated live from ' + usedLabel; }
@@ -154,8 +158,11 @@ export function renderFuelKpis(){
   }
   const vG = $('ov-kpi-gas'), sG = $('ov-kpi-gas-sub');
   if(vG && sG){
-    // Cooking gas is priced per 10kg bottle in Lebanon, not per liter —
-    // shown and used that way everywhere, including the calculator card.
+    // Cooking gas is priced per 10kg bottle in Lebanon, not per liter. The
+    // price of one kg is under it, for bottles of another size.
+    const perKg = gasPerKg(), kgLine = $('ov-kpi-gas-kg');
+    kgLine.hidden = !perKg;
+    kgLine.textContent = perKg ? Math.round(perKg).toLocaleString('en-US') + ' LBP/kg · ' + fmtUSD(perKg / state.currentExchangeRate) + '/kg' : '';
     if(fuelPrices.gas){
       vG.textContent = Math.round(fuelPrices.gas).toLocaleString('en-US') + ' LBP/bottle';
       sG.textContent = '≈ ' + fmtUSD(fuelPrices.gas / state.currentExchangeRate) + '/bottle' + (asOfLabel ? ' · ' + asOfLabel : '') + sourceTag;
@@ -166,16 +173,29 @@ export function renderFuelKpis(){
   }
   renderGoldFuelCalc();
 }
+// The two gas fields hold one price: typing in either fills the other.
+const amountText = (n) => n > 0 ? formatAmountValue(String(Math.round(n * 100) / 100)) : '';
+function showGasPrice(perBottle){
+  $('fuel-gas-lbp').value = amountText(perBottle);
+  $('fuel-gas-kg-lbp').value = amountText(perBottle / BOTTLE_KG);
+}
 export function initFuelPricesCard(){
   if(!$('fuel-95-lbp')) return;
   attachAmountFormatter('fuel-95-lbp');
   attachAmountFormatter('fuel-98-lbp');
   attachAmountFormatter('fuel-diesel-lbp');
   attachAmountFormatter('fuel-gas-lbp');
+  attachAmountFormatter('fuel-gas-kg-lbp');
+  $('fuel-gas-lbp').addEventListener('input', ()=>{
+    $('fuel-gas-kg-lbp').value = amountText(rawAmountNumber($('fuel-gas-lbp').value) / BOTTLE_KG);
+  });
+  $('fuel-gas-kg-lbp').addEventListener('input', ()=>{
+    $('fuel-gas-lbp').value = amountText(rawAmountNumber($('fuel-gas-kg-lbp').value) * BOTTLE_KG);
+  });
   if(fuelPrices.octane95) $('fuel-95-lbp').value = formatAmountValue(String(fuelPrices.octane95));
   if(fuelPrices.octane98) $('fuel-98-lbp').value = formatAmountValue(String(fuelPrices.octane98));
   if(fuelPrices.diesel) $('fuel-diesel-lbp').value = formatAmountValue(String(fuelPrices.diesel));
-  if(fuelPrices.gas) $('fuel-gas-lbp').value = formatAmountValue(String(fuelPrices.gas));
+  if(fuelPrices.gas) showGasPrice(fuelPrices.gas);
   $('fuel-asof').value = fuelPrices.asOf || todayISO();
 
   const sourceSelect = $('fuel-source-pref');
