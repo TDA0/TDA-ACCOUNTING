@@ -39,6 +39,7 @@
 @import './pages/budgets.css';
 @import './pages/calendar.css';
 @import './pages/calendar-windows.css';
+@import './pages/statistics.css';
 @import './pages/admin.css';
 @import './pages/report-controls.css';
 @import './components/loading.css';

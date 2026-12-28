@@ -52,7 +52,7 @@ test('a refresh stays on the page, with its figures', async () => {
   await go(page, 'stats');
   await page.reload();
   await clickIn(page, '#auth-skip');
-  await until(() => page.evaluate(() => document.querySelector('#stats-output').textContent.includes('$')), 'the statistics');
+  await until(() => page.evaluate(() => document.querySelector('#stats-sum').textContent.includes('$')), 'the statistics');
   assert.equal(await shownPage(page), 'stats');
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains('is-loading')), false);
   await device.close();
