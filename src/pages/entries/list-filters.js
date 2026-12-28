@@ -101,7 +101,7 @@ export function showChosen(chosen){
   return inUse.length > 0 || !!chosen.search || !!chosen.type;
 }
 
-function chooseType(type){
+export function chooseType(type){
   document.querySelectorAll('#list-types button').forEach(button => {
     button.classList.toggle('on', button.dataset.type === type);
     button.setAttribute('aria-pressed', String(button.dataset.type === type));

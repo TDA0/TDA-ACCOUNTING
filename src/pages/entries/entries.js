@@ -13,7 +13,7 @@ import { addWaitingPayments } from '../recurring/recurring-form.js';
 import { feeIdOf, withoutEntry } from '../../domain/transfer-fee.js';
 import { detailsHtml, rowHtml } from './entry-row.js';
 import { findEntries } from './find-entries.js';
-import { chosenFilters, clearFilters, fillFilterOptions, setupListFilters, showChosen } from './list-filters.js';
+import { chooseType, chosenFilters, clearFilters, fillFilterOptions, setupListFilters, showChosen } from './list-filters.js';
 import { monthsHtml } from './month-list.js';
 import { renderSearchTotals } from './search-totals.js';
 
@@ -151,6 +151,16 @@ function renderFromTop(){
   const settle = followRows(wrap, '.ledger-row');
   drawList();
   settle();
+}
+
+/* Opens the page with only the entries of one category. `types` are the types they have. */
+export function showEntriesOf(category, types){
+  clearFilters();
+  fillFilterOptions();
+  $('list-category-filter').value = category;
+  if(types.size === 1) chooseType([...types][0]);
+  shownCount = PART;
+  document.querySelector('#nav-tabs .tab-btn[data-tab="list"]').click(); // draws the list too
 }
 
 export function setupEntries() {
