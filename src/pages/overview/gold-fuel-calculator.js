@@ -1,15 +1,20 @@
 import { state } from '../../state.js';
 import { $, fmtUSD } from '../../utils/format.js';
 import { GOLD_KARATS, lastGoldPriceUSD } from './gold-price.js';
-import { fuelPrices } from './fuel-prices.js';
+import { fuelPrices, gasPerKg } from './fuel-prices.js';
 import { attachAmountFormatter, rawAmountNumber } from '../../utils/amount-input.js';
 
 // ---------- gold & fuel calculator (Overview card) ----------
 // Prices whatever grams/liters/bottles the person types in, using the
 // live gold spot price and the fuel prices saved just above. Cooking
 // gas is the one exception: Lebanon prices it per 10kg bottle, not per
-// liter, so its quantity field and math both switch to "bottles".
-const FUEL_LABELS = { octane95: '95 Octane', octane98: '98 Octane', diesel: 'Diesel', gas: 'Cooking gas' };
+// liter, so it is counted in those bottles, or in kg for other sizes.
+const LITERS = { label: 'Liters', example: 'e.g. 20', ask: 'Enter a quantity in liters', short: 'L', per: 'L' };
+const UNITS = {
+  gas: { label: 'Bottles (10kg)', example: 'e.g. 1', ask: 'Enter a number of bottles', short: 'bottle(s)', per: 'bottle' },
+  gasKg: { label: 'Kilograms', example: 'e.g. 12', ask: 'Enter a weight in kilograms', short: 'kg', per: 'kg' },
+};
+const unitOf = (fuelType) => UNITS[fuelType] || LITERS;
 export function initGoldFuelCalculator(){
   const toggle = $('calc-type-toggle');
   if(!toggle) return;
@@ -28,9 +33,9 @@ export function initGoldFuelCalculator(){
   $('calc-gold-karat').addEventListener('change', renderGoldFuelCalc);
   $('calc-gold-grams').addEventListener('input', renderGoldFuelCalc);
   $('calc-fuel-type').addEventListener('change', ()=>{
-    const isGas = $('calc-fuel-type').value === 'gas';
-    $('calc-fuel-qty-label').textContent = isGas ? 'Bottles (10kg)' : 'Liters';
-    $('calc-fuel-qty').placeholder = isGas ? 'e.g. 1' : 'e.g. 20';
+    const unit = unitOf($('calc-fuel-type').value);
+    $('calc-fuel-qty-label').textContent = unit.label;
+    $('calc-fuel-qty').placeholder = unit.example;
     renderGoldFuelCalc();
   });
   $('calc-fuel-qty').addEventListener('input', renderGoldFuelCalc);
@@ -65,24 +70,23 @@ export function renderGoldFuelCalc(){
   } else {
     const fuelType = $('calc-fuel-type').value;
     const qty = rawAmountNumber($('calc-fuel-qty').value);
-    const unitPriceLBP = fuelPrices[fuelType];
-    const isGas = fuelType === 'gas';
+    const unitPriceLBP = fuelType === 'gasKg' ? gasPerKg() : fuelPrices[fuelType];
     if(!unitPriceLBP){
       resultEl.textContent = '≈ $0.00';
-      statusEl.textContent = 'Set the ' + FUEL_LABELS[fuelType] + ' price in the card above';
+      statusEl.textContent = 'Set this price in the card above';
       statusEl.dataset.tone = 'bad';
       return;
     }
     if(!qty || qty <= 0){
       resultEl.textContent = '≈ $0.00';
-      statusEl.textContent = isGas ? 'Enter a number of bottles' : 'Enter a quantity in liters';
+      statusEl.textContent = unitOf(fuelType).ask;
       statusEl.dataset.tone = 'muted';
       return;
     }
     const totalLBP = unitPriceLBP * qty;
     const totalUSD = totalLBP / state.currentExchangeRate;
     resultEl.textContent = '≈ ' + fmtUSD(totalUSD) + ' · ' + Math.round(totalLBP).toLocaleString('en-US') + ' LBP';
-    statusEl.textContent = qty + (isGas ? ' bottle(s) of ' : 'L of ') + FUEL_LABELS[fuelType];
+    statusEl.textContent = qty + ' ' + unitOf(fuelType).short + ' at ' + Math.round(unitPriceLBP).toLocaleString('en-US') + ' LBP/' + unitOf(fuelType).per;
     statusEl.dataset.tone = 'muted';
   }
 }
