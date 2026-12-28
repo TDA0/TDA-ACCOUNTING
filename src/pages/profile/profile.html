@@ -5,69 +5,91 @@
       <p class="page-sub">Your name, photo and job title appear on your reports.</p>
     </div>
   </header>
-  <div class="columns columns--main">
-    <div class="stack">
-      <div class="card profile-hero">
-        <div class="profile-id" id="profile-id-row" hidden>
-          <span class="profile-hero-label">User ID</span>
-          <button aria-label="Copy user ID" class="icon-only" id="btn-copy-user-id" title="Copy user ID" type="button"><svg data-icon="copy"></svg></button>
-          <span class="profile-id-value" dir="ltr" id="profile-user-id" translate="no"></span>
-        </div>
-        <div class="profile-photo">
-          <div class="avatar-row">
-            <div class="avatar-circle" id="avatar-circle">?</div>
-            <div class="profile-username">
-              <span class="profile-username-text" id="profile-username-shown" translate="no"></span>
-              <span class="profile-username-text is-empty" id="profile-username-empty">Pick a username</span>
-              <button aria-label="Edit username" class="icon-only" id="btn-username-edit" title="Edit username" type="button"><svg data-icon="edit"></svg></button>
-            </div>
-          </div>
-          <div class="avatar-actions">
-            <label class="btn small quiet" for="avatar-input"><svg data-icon="camera"></svg>Change photo</label>
-            <input
-              accept="image/*,.png,.jpg,.jpeg,.gif,.webp,.bmp,.heic,.heif,.avif,.svg"
-              class="visually-hidden"
-              id="avatar-input"
-              type="file"
-            />
-            <button class="btn small danger-quiet" id="btn-avatar-remove" type="button">Remove photo</button>
-          </div>
-        </div>
-        <div class="profile-hero-meta" id="profile-current-job" hidden>
-          <span class="profile-hero-label">Current job</span>
-          <span class="profile-hero-name" id="profile-job-title" translate="no"></span>
-          <span class="profile-hero-time" id="profile-job-time" translate="no"></span>
-        </div>
+  <section aria-label="Profile" class="profile-hero on-deep">
+    <div class="profile-id" id="profile-id-row" hidden>
+      <span class="hlbl">User ID</span>
+      <button aria-label="Copy user ID" class="icon-only copy-btn" id="btn-copy-user-id" title="Copy user ID" type="button"><svg data-icon="copy"></svg><svg data-icon="check"></svg></button>
+      <span class="profile-id-value" dir="ltr" id="profile-user-id" translate="no"></span>
+    </div>
+    <div class="profile-who">
+      <div class="profile-photo">
+        <input
+          accept="image/*,.png,.jpg,.jpeg,.gif,.webp,.bmp,.heic,.heif,.avif,.svg"
+          aria-label="Change photo"
+          class="visually-hidden"
+          id="avatar-input"
+          type="file"
+        />
+        <label class="profile-photo__pick" for="avatar-input" title="Change photo">
+          <span class="avatar-circle" id="avatar-circle">?</span>
+          <span class="profile-photo__badge"><svg data-icon="camera"></svg></span>
+        </label>
       </div>
-      <div class="card" id="jobs-card">
-        <div class="card-head card-head--row">
-          <div>
-            <h2>Jobs</h2>
-            <p id="job-count"></p>
-          </div>
-          <button aria-controls="jobs-body" aria-expanded="false" class="btn small quiet disclosure" data-hide="Hide jobs" data-show="Show jobs" id="btn-jobs-toggle" type="button">Show jobs</button>
+      <div class="profile-name">
+        <div class="profile-username">
+          <span class="profile-username-text" id="profile-username-shown" translate="no"></span>
+          <span class="profile-username-text is-empty" id="profile-username-empty">Pick a username</span>
+          <button aria-label="Edit username" class="icon-only" id="btn-username-edit" title="Edit username" type="button"><svg data-icon="edit"></svg></button>
         </div>
-        <div class="folds page-part jobs-body" id="jobs-body" hidden>
-          <div id="job-list"></div>
-          <button class="btn small primary" id="btn-job-add" type="button"><svg data-icon="add"></svg>Add job</button>
-          <p class="hint">Reports show the job title you had at the time.</p>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Details</h2>
-        <div id="profile-info"></div>
+        <button class="link-btn" id="btn-avatar-remove" type="button">Remove photo</button>
       </div>
     </div>
-    <div class="stack">
-      <div class="balance on-deep profile-balance" id="profile-balance-card">
-        <div class="hlbl">Balance still available</div>
-        <div class="hval" id="profile-balance-usd">$0.00</div>
-        <div class="hsub" id="profile-balance-lbp">0 LBP</div>
+    <div class="profile-facts cascade">
+      <div class="profile-fact" id="profile-current-job" hidden>
+        <span class="profile-fact__icon"><svg data-icon="work"></svg></span>
+        <div>
+          <p class="hlbl">Current job</p>
+          <p class="profile-fact__main" id="profile-job-title" translate="no"></p>
+          <p class="hsub" id="profile-job-time" translate="no"></p>
+        </div>
       </div>
-      <div class="card" id="profile-account-card">
-        <h2>Account</h2>
-        <div id="profile-account-actions"></div>
+      <div class="profile-fact" id="profile-balance-card">
+        <span class="profile-fact__icon"><svg data-icon="cash"></svg></span>
+        <div>
+          <p class="hlbl">Balance still available</p>
+          <p class="profile-fact__main hval" id="profile-balance-usd">$0.00</p>
+          <p class="hsub" id="profile-balance-lbp">0 LBP</p>
+        </div>
       </div>
+    </div>
+  </section>
+  <div class="card" id="jobs-card">
+    <div class="ov-head">
+      <span class="ov-head__icon"><svg data-icon="work"></svg></span>
+      <div class="ov-head__words">
+        <h2 id="jobs-title">Jobs</h2>
+        <p id="job-count"></p>
+      </div>
+      <button aria-controls="jobs-body" aria-expanded="false" aria-labelledby="btn-jobs-toggle jobs-title" class="btn small quiet disclosure" data-hide="Hide" data-show="Show" id="btn-jobs-toggle" type="button">Show</button>
+    </div>
+    <div class="folds page-part jobs-body" id="jobs-body" hidden>
+      <div id="job-list"></div>
+      <div class="jobs-foot">
+        <button class="btn small primary" id="btn-job-add" type="button"><svg data-icon="add"></svg>Add job</button>
+        <p class="hint">Reports show the job title you had at the time.</p>
+      </div>
+    </div>
+  </div>
+  <div class="columns columns--even profile-columns">
+    <div class="card">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="info"></svg></span>
+        <div class="ov-head__words">
+          <h2>Details</h2>
+          <p>What this account holds</p>
+        </div>
+      </div>
+      <dl class="profile-details cascade" id="profile-info"></dl>
+    </div>
+    <div class="card" id="profile-account-card">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="shield"></svg></span>
+        <div class="ov-head__words">
+          <h2>Account</h2>
+          <p>Settings and sign-in</p>
+        </div>
+      </div>
+      <div class="cascade" id="profile-account-actions"></div>
     </div>
   </div>
 </div>

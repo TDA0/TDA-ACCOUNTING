@@ -1,4 +1,5 @@
 // Profile photo, also shown in the menu.
+import { play } from '../../components/motion.js';
 import { toast } from '../../components/toast.js';
 import { icon } from '../../icons/icons.js';
 import { saveProfile } from './profile-data.js';
@@ -18,6 +19,12 @@ export function renderAvatar(){
     circle.textContent = initial || '?';
   }
   updateNavProfileSlot();
+}
+
+/* The photo was changed: it grows into its ring. */
+function showNewPhoto(){
+  renderAvatar();
+  play($('avatar-circle'), [{ scale:0.7, opacity:0.2 }, { scale:1.05, opacity:1, offset:0.6 }, { scale:1 }], { duration:560 });
 }
 
 function updateNavProfileSlot(){
@@ -50,7 +57,7 @@ export function setupProfilePhoto() {
         const w = img.width*scale, h = img.height*scale;
         ctx.drawImage(img, (size-w)/2, (size-h)/2, w, h);
         myProfile.avatar = canvas.toDataURL('image/jpeg', 0.85);
-        renderAvatar();
+        showNewPhoto();
         await saveProfile('Profile photo updated');
       };
       img.onerror = ()=>{
@@ -67,7 +74,7 @@ export function setupProfilePhoto() {
   $('btn-avatar-remove').addEventListener('click', async ()=>{
     if(!myProfile.avatar) return;
     myProfile.avatar = '';
-    renderAvatar();
+    showNewPhoto();
     await saveProfile('Profile photo removed');
   });
 }
