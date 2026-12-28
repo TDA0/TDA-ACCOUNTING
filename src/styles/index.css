@@ -29,6 +29,7 @@
 @import './layout/wide-screens.css';
 @import './pages/account.css';
 @import './pages/bell.css';
+@import './pages/about.css';
 @import './pages/entry.css';
 @import './pages/entries-totals.css';
 @import './pages/overview.css';

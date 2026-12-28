@@ -20,7 +20,7 @@ const openTab = (page, tab) => clickIn(page, `.tab-btn[data-tab="${tab}"]`);
 
 // Text that is right to keep in Latin letters: currencies, formats, names.
 const KEPT = [
-  'TDA Accounting', 'TDA', 'LBP', 'USD', 'XAU', 'PDF', 'CSV', 'JSON', 'JS', 'Excel', 'A4', 'oz', 'Supabase', 'README', 'md', 'xlsx', 'json', 'ics',
+  'TDA Accounting', 'TDA', 'LBP', 'USD', 'XAU', 'PDF', 'CSV', 'JSON', 'JS', 'Excel', 'A4', 'oz', 'Supabase', 'GitHub', 'README', 'md', 'xlsx', 'json', 'ics',
   'Calendarific', 'Nager.Date', 'Jina Reader', 'AllOrigins', 'CORSProxy.io', 'CodeTabs', 'ThingProxy', 'IPT', 'Netflix', 'Wi-Fi', 'Bluetooth',
   'WhatsApp', 'Instagram', 'Facebook', 'Twitter', 'English', 'Français', 'http', 'https', 'name@example.com', 'you@example.com',
   'Internet', 'Tax', 'Designer', // typed by the user in the sample data
