@@ -1,4 +1,4 @@
-/* Sign-in, profile, settings and the bell */
+/* Sign-in and profile */
 .auth-screen {
   min-height: 100dvh;
   display: grid;
@@ -424,16 +424,4 @@
   .job-change .field:first-child {
     grid-column: 1 / -1;
   }
-}
-
-.setting {
-  justify-content: space-between;
-  gap: var(--s4);
-}
-.setting__name {
-  font-size: var(--text-md);
-}
-.setting select {
-  width: auto;
-  flex: none;
 }

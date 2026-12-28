@@ -1,0 +1,160 @@
+/* Settings: backup, restore and the files for a spreadsheet. */
+.data-halves {
+  display: grid;
+  gap: var(--s4);
+}
+.data-halves h3,
+.set-group h3 {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.set-group h3 + .hint {
+  margin-block-start: calc(-1 * var(--s2));
+}
+.full-backup,
+.restore-drop {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-radius: var(--radius-l);
+}
+.full-backup {
+  align-content: start;
+  background: var(--surface-sunken);
+}
+.full-backup h3 + .hint {
+  margin-block-start: calc(-1 * var(--s2));
+}
+.full-backup__facts {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: var(--s3);
+  padding-block: var(--s2);
+}
+.full-backup__facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.full-backup__facts dt {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.full-backup__facts dd {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- restore: choose a file, or drop it here ---------- */
+.restore-drop {
+  align-content: center;
+  justify-items: center;
+  border: 2px dashed var(--line-strong);
+  text-align: center;
+  transition:
+    border-color var(--speed-move),
+    background-color var(--speed-move);
+}
+.restore-drop .hint {
+  max-width: 44ch;
+}
+.restore-drop__icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--in-soft);
+  color: var(--in);
+  transition: translate var(--speed-move) var(--ease);
+}
+.restore-drop__or {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.restore-drop:has(input:focus-visible) .btn {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.restore-drop.is-over {
+  border-color: var(--brand);
+  background: var(--in-soft);
+}
+.restore-drop.is-over .restore-drop__icon {
+  translate: 0 -6px;
+}
+/* A finger cannot drop a file. */
+@media (hover: none) {
+  .restore-drop__or {
+    display: none;
+  }
+}
+
+/* ---------- files for a spreadsheet ---------- */
+.file-tiles {
+  display: grid;
+  gap: var(--s2);
+}
+.file-tile {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: start;
+}
+.file-tile:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+}
+.file-tile__icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  color: var(--brand);
+}
+.file-tile__words {
+  flex: 1 1 0;
+  display: grid;
+}
+.file-tile__name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.file-tile__kind {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.file-tile > .icon {
+  color: var(--ink-soft);
+}
+.file-tile:hover > .icon {
+  color: var(--ink);
+}
+@media (min-width: 700px) {
+  .data-halves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .full-backup,
+  .restore-drop {
+    padding: var(--s5);
+  }
+  .file-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .file-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s3);
+  }
+}

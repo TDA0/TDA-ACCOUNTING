@@ -56,7 +56,7 @@ test('a saved entry is confirmed with a check mark, a refusal is not, and its ro
   const glowing = () => page.evaluate(() => [...document.querySelectorAll('#ledger-list .ledger-row')]
     .filter((row) => row.getAnimations().some((a) => a.effect.getKeyframes().some((k) => k.backgroundColor)))
     .map((row) => row.querySelector('.lr-amt').textContent.trim()));
-  assert.deepEqual(await glowing(), ['$5.00']);
+  assert.deepEqual(await glowing(), ['-$5.00']);
   await until(async () => (await glowing()).length === 0, 'the glow to end');
   await page.fill('#list-search', 'food');
   await page.fill('#list-search', '');

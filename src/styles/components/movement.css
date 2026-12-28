@@ -13,6 +13,8 @@
     .bar-btn,
     .qa-chip,
     .qa-acct-chip,
+    .keep-chip,
+    .day-chips button,
     .rep-chip,
     .month-chip,
     .modal-close,
@@ -21,7 +23,8 @@
     .live-refresh-btn,
     .ov-head__go,
     .conv-swap-btn,
-    .social-btn
+    .social-btn,
+    .file-tile
   ) {
   transition:
     background-color var(--speed),
@@ -35,6 +38,8 @@
     .bar-btn,
     .qa-chip,
     .qa-acct-chip,
+    .keep-chip,
+    .day-chips button,
     .rep-chip,
     .month-chip,
     .modal-close,
@@ -43,7 +48,8 @@
     .live-refresh-btn,
     .ov-head__go,
     .conv-swap-btn,
-    .social-btn
+    .social-btn,
+    .file-tile
   ):active:not(:disabled) {
   scale: 0.95;
 }
@@ -149,7 +155,6 @@
 .day-activity-opt.checked .ck {
   scale: 1;
 }
-.actcal-cell:not(.empty),
 .has-data:is(.cal-cell, .cal-month-cell) {
   transition: background-color var(--speed);
 }

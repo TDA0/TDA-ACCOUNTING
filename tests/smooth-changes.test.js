@@ -36,8 +36,16 @@ test('the mark of a choice stays inside its group while the window grows', async
   assert.ok(seen.every((s) => s.top > -1 && s.top < 12 && s.left > -1 && s.right > -1), JSON.stringify(seen));
   assert.ok(seen[0].left < 20, 'it starts at the old choice, before anything is painted');
   assert.ok(seen.at(-1).sheet > seen[0].sheet, 'the window grew');
-  const steps = seen.slice(1).map((s, i) => Math.abs(s.sheet - seen[i].sheet));
-  assert.ok(Math.max(...steps) < seen.at(-1).sheet - seen[0].sheet, 'in more than one step');
+  // Looked at with its clock stopped: a busy computer may paint nothing between the first moment and the last.
+  await clickIn(page, '[data-pay="USD"]');
+  await atRest(page);
+  const [start, early, end] = await page.evaluate(async () => {
+    const height = () => document.querySelector('#modal-pay-bill .modal-box').scrollHeight; // the window itself stops at the edge of the phone
+    document.querySelector('[data-pay="USD LBP"]').click();
+    await null;
+    return [0, 60, 10000].map((time) => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = time; } return height(); });
+  });
+  assert.ok(early > start && early < end, `it grows on the way: ${start}, ${early}, ${end}`);
   assert.deepEqual(page.problems, []);
   await device.close();
 });
@@ -49,7 +57,9 @@ test('a page never shows for a moment before it moves in, and is never blank', a
   const seen = await watch(page, '.tab-btn[data-tab="budgets"]', () => Number(getComputedStyle(document.querySelector('#panel-budgets .card')).opacity));
   assert.ok(seen[0] < 0.5 && seen[0] > 0, 'faint at first: ' + seen[0]);
   assert.ok(seen.every((opacity, i) => i === 0 || opacity >= seen[i - 1]), 'and only ever clearer: ' + seen);
-  assert.equal(seen.at(-1), 1);
+  // A slow machine can still be at 0.999 when the watching ends.
+  await atRest(page);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#panel-budgets .card')).opacity), '1');
   await device.close();
 });
 
@@ -108,7 +118,7 @@ test('dark mode comes at once without movement, and with it when pressed twice',
     await clickIn(page, '#setting-darkmode-toggle');
     if (!motion) assert.equal(await theme(), 'dark');
     await until(async () => (await theme()) === 'dark', 'the dark page');
-    await clickIn(page, '#setting-darkmode-toggle');
+    await clickIn(page, '#setting-lightmode-toggle');
     await clickIn(page, '#setting-darkmode-toggle');
     await until(async () => (await theme()) === 'dark', 'the last choice');
     await page.waitForTimeout(150);

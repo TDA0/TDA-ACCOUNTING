@@ -1,0 +1,320 @@
+/* Settings: the exchange rate, the look, the language and the reminders. Backup is in settings-data.css. */
+#set-jump ~ * :is(#set-part-display, #settings-reminders),
+#set-part-data {
+  scroll-margin-block-start: 62px; /* the jump bar, below the space base.css keeps for the top bar */
+}
+@media (min-width: 700px) {
+  #set-jump {
+    display: none;
+  }
+}
+.set-columns {
+  align-items: stretch;
+}
+.set-columns > .card,
+#set-part-data {
+  align-content: start;
+  gap: var(--s5);
+}
+.set-group {
+  display: grid;
+  gap: var(--s3);
+}
+.set-group > legend {
+  padding: 0;
+  margin-block-end: var(--s3);
+}
+
+#panel-settings .ov-head {
+  align-items: flex-start;
+}
+#panel-settings .ov-head .switch {
+  margin-block: var(--s1);
+}
+
+/* ---------- the exchange rate ---------- */
+.rate-band {
+  display: grid;
+  gap: var(--s5) var(--s6);
+  padding: var(--s5) var(--s4);
+  border-radius: var(--radius-l);
+  background: radial-gradient(120% 140% at 100% 0, var(--deep-raised), var(--deep) 62%);
+  color: var(--on-deep);
+}
+[dir='rtl'] .rate-band {
+  background: radial-gradient(120% 140% at 0 0, var(--deep-raised), var(--deep) 62%);
+}
+.rate-band__one {
+  margin-block-start: var(--s2);
+  color: var(--accent);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+[dir='rtl'] .rate-band__one {
+  text-align: right;
+}
+.rate-band .hval {
+  margin-block-end: var(--s2);
+}
+.rate-band .hsub {
+  max-width: 44ch;
+  font-size: var(--text-sm);
+}
+.rate-band__form {
+  align-self: center;
+  display: grid;
+  gap: var(--s4);
+}
+.rate-band__form input:not([type='checkbox']) {
+  border-color: rgb(255 255 255 / 0.45);
+  background: rgb(255 255 255 / 0.08);
+  color: var(--on-deep);
+}
+.rate-band__form input:focus {
+  border-color: var(--accent);
+}
+.rate-band__form ::placeholder {
+  color: var(--on-deep-soft);
+}
+.rate-band__form .btn {
+  flex: 1 1 auto;
+  color: var(--on-deep);
+}
+.rate-band__form .btn.quiet {
+  border-color: rgb(255 255 255 / 0.45);
+}
+#default-rate-save {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+#default-rate-save:hover {
+  background: var(--accent-hover);
+}
+.rate-band .status-line {
+  color: var(--on-deep-soft);
+}
+.rate-band .status-line[data-tone='good'] {
+  color: #7fe0ba;
+}
+.rate-band .status-line[data-tone='bad'] {
+  color: #ffc4ab;
+}
+.rate-band__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4) var(--s3);
+  padding-block-start: var(--s5);
+  border-block-start: 1px solid rgb(255 255 255 / 0.14);
+}
+.rate-band__facts dt {
+  color: var(--on-deep-soft);
+  font-size: var(--text-sm);
+}
+.rate-band__facts dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 700px) {
+  .rate-band {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: var(--s5);
+  }
+  .rate-band__facts {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--s5);
+  }
+}
+@media (min-width: 1200px) {
+  .rate-band {
+    padding: var(--s6);
+  }
+}
+
+/* ---------- light, dark or automatic ---------- */
+.looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s3);
+}
+.look {
+  position: relative;
+  display: grid;
+  gap: var(--s2);
+  cursor: pointer;
+}
+.look__picture {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius);
+  outline: 1px solid var(--line-strong);
+  transition:
+    outline-color var(--speed-move),
+    outline-width var(--speed),
+    scale var(--speed-move) var(--ease);
+}
+.look:hover .look__picture {
+  scale: 1.02;
+}
+.look:active .look__picture {
+  scale: 0.97;
+}
+.look:has(:checked) .look__picture {
+  outline: 3px solid var(--brand);
+}
+.look:has(:focus-visible) .look__picture {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+}
+.look__name {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.look:has(:checked) .look__name {
+  font-weight: 600;
+}
+/* The mark sits on the corner of the picture and springs up when chosen. */
+.look__check {
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline-end: -8px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  scale: 0;
+  transition: scale var(--speed-move) var(--ease);
+}
+.look__check .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.look:has(:checked) .look__check {
+  scale: 1;
+  transition-timing-function: cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+/* A small page. Its colours are fixed: it shows the look, not the page it is on. */
+.look__page {
+  --page: #f3f6f3;
+  --menu: #0b3529;
+  --box: #ffffff;
+  --edge: #c9d6cf;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--menu), var(--menu)) no-repeat 0 0 / 24% 100% var(--page);
+}
+.look__page[data-look='dark'] {
+  --page: #0c1512;
+  --menu: #154234;
+  --box: #1b2c25;
+  --edge: #33493f;
+}
+.look__page + .look__page {
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.look__page i {
+  position: absolute;
+  left: 32%;
+  right: 8%;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--box);
+}
+.look__page i:nth-child(1) {
+  top: 14%;
+  height: 26%;
+  border: 0;
+  background: linear-gradient(90deg, #0f5c45, #1c7d60);
+}
+.look__page i:nth-child(2) {
+  top: 48%;
+  bottom: 12%;
+  right: 42%;
+}
+.look__page i:nth-child(3) {
+  top: 48%;
+  bottom: 12%;
+  left: 64%;
+}
+.look__page::after {
+  content: '';
+  position: absolute;
+  top: 16%;
+  left: 5%;
+  width: 14%;
+  height: 8%;
+  border-radius: 3px;
+  background: #f5b82e;
+}
+
+/* It keeps its order when the page turns around, so the mark ends under the word that was pressed. */
+.language-toggle.scope-toggle {
+  flex-wrap: nowrap;
+}
+
+/* ---------- rows with a switch ---------- */
+.setting {
+  gap: var(--s3);
+}
+.setting__icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--in-soft);
+  color: var(--in);
+  transition:
+    background-color var(--speed-move),
+    color var(--speed-move);
+}
+.setting:has(.switch:not(:checked)) .setting__icon,
+.setting:has(.switch:disabled) .setting__icon {
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+}
+.setting__words {
+  flex: 1 1 0;
+}
+.setting__name {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+/* As tall as the card beside it: the rows share the room, and the note stays at the end. */
+#settings-reminders {
+  grid-template-rows: auto 1fr auto;
+}
+.set-kinds {
+  display: grid;
+  transition: opacity var(--speed-move);
+}
+.set-kinds:has(.switch:disabled) {
+  opacity: 0.7;
+}
+.set-kinds .setting {
+  min-height: 72px;
+}
+#settings-reminders-bell .icon {
+  transform-origin: 50% 12%;
+}
+#settings-reminders h2 label {
+  font: inherit;
+}
+.set-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}

@@ -5,64 +5,92 @@
       <p class="page-sub">Only real expenses count. Transfers between your accounts are left out.</p>
     </div>
   </header>
-  <div class="columns columns--main">
-    <div class="card">
-      <div class="card-head">
-        <h2>By category</h2>
-        <p>What you spent this month, and what is left.</p>
+  <section aria-label="This month" class="balance budget-month" hidden id="budget-month">
+    <div class="budget-month__left">
+      <p class="hlbl">Left to spend in your categories</p>
+      <p class="hval" id="budget-left"></p>
+      <p class="hsub hsub--second" id="budget-left-second"></p>
+    </div>
+    <div class="budget-month__time">
+      <div class="budget-month__name">
+        <strong id="budget-month-name"></strong>
+        <span id="budget-month-day"></span>
       </div>
-      <div class="entry-body">
-        <div id="budget-cat-list"></div>
-        <div class="budget-add-section">
-          <button aria-controls="budget-add-form" aria-expanded="false" class="btn quiet disclosure" data-hide="Hide the form" data-show="Add a category budget" id="budget-add-toggle" type="button">
-            Add a category budget
-          </button>
-          <div aria-labelledby="budget-add-toggle" class="folds page-part" hidden id="budget-add-form" role="group">
-            <div class="field-row">
-              <div class="field">
-                <label for="budget-new-cat">Category</label>
-                <select id="budget-new-cat"></select>
-              </div>
-              <div class="field">
-                <label for="budget-new-usd">Monthly budget (USD)</label>
-                <input autocomplete="off" id="budget-new-usd" inputmode="decimal" placeholder="0.00" type="text" />
-              </div>
-              <div class="field">
-                <label for="budget-new-lbp">Monthly budget (LBP)</label>
-                <input autocomplete="off" id="budget-new-lbp" inputmode="decimal" placeholder="0" type="text" />
-              </div>
+      <div aria-hidden="true" class="month-days" id="budget-month-days"></div>
+    </div>
+    <dl class="budget-month__counts">
+      <div class="within">
+        <dt>Within budget</dt>
+        <dd id="budget-count-within"></dd>
+      </div>
+      <div class="close">
+        <dt>Close to the limit</dt>
+        <dd id="budget-count-close"></dd>
+      </div>
+      <div class="over">
+        <dt>Over budget</dt>
+        <dd id="budget-count-over"></dd>
+      </div>
+    </dl>
+  </section>
+  <div class="card" id="budget-overall-card">
+    <div class="card-head card-head--row">
+      <div>
+        <h2 id="budget-overall-title">Whole month</h2>
+        <p>One spending limit for the month, across every category.</p>
+      </div>
+      <button aria-controls="budget-overall-body" aria-expanded="false" aria-labelledby="budget-overall-toggle budget-overall-title" class="btn small quiet disclosure" data-hide="Hide" data-show="Show" id="budget-overall-toggle" type="button">Show</button>
+    </div>
+    <div class="folds page-part" hidden id="budget-overall-body">
+      <div class="budget-overall-parts">
+        <div id="budget-overall-status"></div>
+        <div class="budget-overall-form">
+          <div class="field-row">
+            <div class="field">
+              <label for="budget-overall-usd">Monthly budget (USD)</label>
+              <input autocomplete="off" id="budget-overall-usd" inputmode="decimal" placeholder="0.00" type="text" />
             </div>
-            <p class="hint">Fill in one currency and payments in USD and LBP both count toward it, at the rate saved with each payment. Fill in both to keep a separate limit for each.</p>
-            <div class="btn-row">
-              <button class="btn primary" id="budget-cat-add" type="button"><svg data-icon="add"></svg>Add budget</button>
+            <div class="field">
+              <label for="budget-overall-lbp">Monthly budget (LBP)</label>
+              <input autocomplete="off" id="budget-overall-lbp" inputmode="decimal" placeholder="0" type="text" />
             </div>
+          </div>
+          <p class="hint">Fill in one currency and payments in USD and LBP both count toward it, at the rate saved with each payment. Fill in both to keep a separate limit for each.</p>
+          <div class="btn-row">
+            <button class="btn primary" id="budget-overall-save" type="button">Save overall budget</button>
           </div>
         </div>
       </div>
     </div>
-    <div class="card" id="budget-overall-card">
-      <div class="card-head card-head--row">
-        <div>
-          <h2 id="budget-overall-title">Whole month</h2>
-          <p>One spending limit for the month, across every category.</p>
-        </div>
-        <button aria-controls="budget-overall-body" aria-expanded="false" aria-labelledby="budget-overall-toggle budget-overall-title" class="btn small quiet disclosure" data-hide="Hide" data-show="Show" id="budget-overall-toggle" type="button">Show</button>
-      </div>
-      <div class="folds page-part" hidden id="budget-overall-body">
-        <div id="budget-overall-status"></div>
-        <div class="field-row">
-          <div class="field">
-            <label for="budget-overall-usd">Monthly budget (USD)</label>
-            <input autocomplete="off" id="budget-overall-usd" inputmode="decimal" placeholder="0.00" type="text" />
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <h2>By category</h2>
+      <p>What is left this month, the fullest budget first. The line on each bar is today.</p>
+    </div>
+    <div class="entry-body">
+      <div class="cascade" id="budget-cat-list"></div>
+      <div class="budget-add-section">
+        <button aria-controls="budget-add-form" aria-expanded="false" class="btn quiet disclosure" data-hide="Hide the form" data-show="Add a category budget" id="budget-add-toggle" type="button">Add a category budget</button>
+        <div aria-labelledby="budget-add-toggle" class="folds page-part" hidden id="budget-add-form" role="group">
+          <div class="field-row">
+            <div class="field">
+              <label for="budget-new-cat">Category</label>
+              <select id="budget-new-cat"></select>
+            </div>
+            <div class="field">
+              <label for="budget-new-usd">Monthly budget (USD)</label>
+              <input autocomplete="off" id="budget-new-usd" inputmode="decimal" placeholder="0.00" type="text" />
+            </div>
+            <div class="field">
+              <label for="budget-new-lbp">Monthly budget (LBP)</label>
+              <input autocomplete="off" id="budget-new-lbp" inputmode="decimal" placeholder="0" type="text" />
+            </div>
           </div>
-          <div class="field">
-            <label for="budget-overall-lbp">Monthly budget (LBP)</label>
-            <input autocomplete="off" id="budget-overall-lbp" inputmode="decimal" placeholder="0" type="text" />
+          <p class="hint">Fill in one currency and payments in USD and LBP both count toward it, at the rate saved with each payment. Fill in both to keep a separate limit for each.</p>
+          <div class="btn-row">
+            <button class="btn primary" id="budget-cat-add" type="button"><svg data-icon="add"></svg>Add budget</button>
           </div>
-        </div>
-        <p class="hint">Fill in one currency and payments in USD and LBP both count toward it, at the rate saved with each payment. Fill in both to keep a separate limit for each.</p>
-        <div class="btn-row">
-          <button class="btn primary" id="budget-overall-save" type="button">Save overall budget</button>
         </div>
       </div>
     </div>

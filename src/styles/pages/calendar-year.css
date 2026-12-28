@@ -1,0 +1,76 @@
+/* The year on the Calendar page: twelve small months. */
+.actcal-grid.is-year {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+}
+.mini {
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: start;
+  transition:
+    border-color var(--speed),
+    box-shadow var(--speed-move) var(--ease),
+    translate var(--speed-move) var(--ease),
+    scale var(--speed) var(--ease);
+}
+.mini:active {
+  scale: 0.97;
+}
+@media (hover: hover) {
+  .mini:hover {
+    border-color: var(--line-strong);
+    box-shadow: 0 6px 16px rgb(9 30 22 / 0.12);
+    translate: 0 -2px;
+  }
+}
+.mini.current {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.mini__name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.mini__name::first-letter {
+  text-transform: uppercase;
+}
+.mini__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.mini__days i {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--surface-sunken);
+}
+.mini__days i[data-on] {
+  background: color-mix(in oklab, var(--c) 72%, var(--surface));
+}
+[data-theme='dark'] .mini__days i[data-on] {
+  background: color-mix(in oklab, var(--c) 72%, white);
+}
+.mini__days .now {
+  outline: 2px solid var(--accent);
+}
+.mini__count {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+@media (min-width: 700px) {
+  .actcal-grid.is-year {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s3);
+  }
+  .mini {
+    padding: var(--s3);
+  }
+  .mini__days {
+    gap: 3px;
+  }
+}

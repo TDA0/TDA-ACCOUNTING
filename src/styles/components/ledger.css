@@ -34,10 +34,6 @@
   font-size: var(--text-sm);
   font-weight: 400;
 }
-.ledger-more {
-  width: 100%;
-  margin-block-start: var(--s3);
-}
 .lr-top,
 .lr-sub {
   grid-column: 1;
@@ -100,7 +96,6 @@
   color: var(--move);
 }
 .lr-actions,
-.acct-actions,
 .cat-actions,
 .budget-item-actions,
 .au-actions {
@@ -111,7 +106,6 @@
   gap: var(--s2);
 }
 /* The rows follow the width of their list, not of the screen: a list can sit in a narrow column. */
-#ledger-list,
 #admin-user-entries {
   container: entries / inline-size;
 }
@@ -161,7 +155,6 @@
 }
 .lr-tag,
 .sync-badge,
-.acct-type-badge,
 .list-count-chip,
 .adm-you {
   display: inline-flex;

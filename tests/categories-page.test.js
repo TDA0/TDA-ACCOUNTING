@@ -81,10 +81,11 @@ test('its entries open in Entries, whatever was filtered there before', async ()
   await tile(page, 'Food').locator('.cat-toggle').click();
   await tile(page, 'Food').locator('.cat-see').click();
   assert.equal(await page.isVisible('#panel-list'), true);
-  const shown = await page.locator('#ledger-list .lr-cat .t').allTextContents();
+  const shown = await page.locator('#ledger-list .t').allTextContents();
   assert.equal(shown.length, 10);
   assert.ok(shown.every((name) => name.trim() === 'Food'), shown.join());
-  assert.equal(await textOf(page, '#list-filters-badge'), '2');
+  assert.equal(await textOf(page, '#list-filters-badge'), '1');
+  assert.equal(await textOf(page, '#list-types .on'), 'Expenses');
   await device.close();
 });
 
@@ -192,7 +193,8 @@ test('details open and close in steps, and rest where they look the same without
   assert.equal(closing.at(-1), opening[0]);
   await page.click('#cat-kind [data-kind="income"]');
   await atRest(page);
-  assert.equal(await textOf(page, '#cat-month-usd'), '$850.00');
+  // The figure is written once more, in full, in the frame after its counting ends.
+  await until(async () => (await textOf(page, '#cat-month-usd')) === '$850.00', 'the figure to finish counting');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), PHONE.width);
   assert.deepEqual(page.problems, []);
   await device.close();

@@ -3,37 +3,48 @@
     <button aria-label="Close" class="modal-close" id="modal-quickadd-close" type="button"><svg data-icon="close"></svg></button>
     <h2 id="qa-title">Quick Add</h2>
     <p class="modal-sub">Pick a type, enter the amount, and it is saved.</p>
-    <div class="qa-type-toggle" id="qa-type-toggle">
-      <button class="qa-expense on" data-qatype="expense" type="button">Expense</button>
-      <button class="qa-income" data-qatype="income" type="button"><svg data-icon="add"></svg>Income</button>
-      <button class="qa-salary" data-qatype="salary" type="button">Salary</button>
-      <button class="qa-transfer" data-qatype="transfer" type="button">Transfer / Exchange</button>
-    </div>
-    <p class="folds qa-section-label" data-qa-for="transfer">You send</p>
-    <div class="qa-amount-row">
-      <select aria-label="Currency" id="qa-currency">
-        <option value="USD">USD</option>
-        <option value="LBP">LBP</option>
-      </select>
-      <input aria-label="Amount" autocomplete="off" id="qa-amount" inputmode="decimal" placeholder="0.00" type="text" />
+    <div class="money-hero on-deep">
+      <div aria-label="Type" class="qa-type-toggle" id="qa-type-toggle" role="group">
+        <button class="qa-expense on" data-qatype="expense" type="button"><svg data-icon="out"></svg><span>Expense</span></button>
+        <button class="qa-income" data-qatype="income" type="button"><svg data-icon="in"></svg><span>Income</span></button>
+        <button class="qa-salary" data-qatype="salary" type="button"><svg data-icon="work"></svg><span>Salary</span></button>
+        <button class="qa-transfer" data-qatype="transfer" type="button"><svg data-icon="move"></svg><span>Transfer / Exchange</span></button>
+      </div>
+      <div class="amount-box">
+        <label for="qa-amount"><span id="qa-amount-label">Amount</span></label>
+        <div aria-label="Currency" class="curr-toggle" id="qa-currency-choices" role="group"></div>
+        <select aria-hidden="true" aria-label="Currency" class="visually-hidden" id="qa-currency" tabindex="-1">
+          <option value="USD">USD</option>
+          <option value="LBP">LBP</option>
+        </select>
+        <div class="amount-box__line">
+          <span aria-hidden="true" class="amount-box__sign" id="qa-amount-sign">$</span>
+          <input autocomplete="off" id="qa-amount" inputmode="decimal" placeholder="0.00" type="text" />
+        </div>
+      </div>
+      <div class="folds receive" data-qa-for="transfer">
+        <div class="amount-box">
+          <label for="qa-to-amount">You receive</label>
+          <div aria-label="To currency" class="curr-toggle" id="qa-to-currency-choices" role="group"></div>
+          <select aria-hidden="true" aria-label="To currency" class="visually-hidden" id="qa-to-currency" tabindex="-1">
+            <option value="USD">USD</option>
+            <option value="LBP">LBP</option>
+          </select>
+          <div class="amount-box__line">
+            <span aria-hidden="true" class="amount-box__sign" id="qa-to-amount-sign">LBP</span>
+            <input autocomplete="off" id="qa-to-amount" inputmode="decimal" placeholder="0.00" type="text" />
+          </div>
+        </div>
+        <p class="hint" id="qa-rate" role="status"></p>
+      </div>
     </div>
     <p class="folds qa-section-label" data-qa-for="expense income">Category</p>
     <div class="folds qa-chip-grid" data-qa-for="expense income" id="qa-category-grid"></div>
     <p class="qa-section-label"><b id="qa-account-label">Account</b></p>
-    <div aria-labelledby="qa-account-label" class="qa-acct-row" id="qa-account-row" role="group"></div>
-    <p class="hint account-balance" id="qa-account-row-balance" role="status"></p>
-    <p class="folds qa-section-label" data-qa-for="transfer">You receive</p>
-    <div class="folds qa-amount-row" data-qa-for="transfer">
-      <select aria-label="To currency" id="qa-to-currency">
-        <option value="USD">USD</option>
-        <option value="LBP">LBP</option>
-      </select>
-      <input aria-label="Received amount" autocomplete="off" id="qa-to-amount" inputmode="decimal" placeholder="0.00" type="text" />
-    </div>
-    <p class="folds hint" data-qa-for="transfer" id="qa-rate" role="status"></p>
+    <div aria-labelledby="qa-account-label" class="acct-choices" id="qa-account-row" role="group"></div>
+    <p class="hint account-balance" id="qa-account-row-after" role="status"></p>
     <p class="folds qa-section-label" data-qa-for="transfer"><b id="qa-to-account-label">To account</b></p>
-    <div aria-labelledby="qa-to-account-label" class="folds qa-acct-row" data-qa-for="transfer" id="qa-to-account-row" role="group"></div>
-    <p class="folds hint account-balance" data-qa-for="transfer" id="qa-to-account-row-balance" role="status"></p>
+    <div aria-labelledby="qa-to-account-label" class="folds acct-choices" data-qa-for="transfer" id="qa-to-account-row" role="group"></div>
     <div class="folds field" data-qa-for="transfer">
       <label for="qa-fee">Fee (optional)</label>
       <input aria-describedby="qa-fee-hint" autocomplete="off" id="qa-fee" inputmode="decimal" placeholder="0.00" type="text" />

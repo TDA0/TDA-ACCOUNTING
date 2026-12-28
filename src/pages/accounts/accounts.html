@@ -5,14 +5,34 @@
       <p class="page-sub">Balances come from the starting balance plus every entry linked to the account.</p>
     </div>
   </header>
+  <section aria-label="Total of all accounts" class="balance balance--accounts on-deep">
+    <div class="balance__main">
+      <div class="hlbl">Total of all accounts</div>
+      <div class="hval" id="acct-total-usd">$0.00</div>
+      <div class="hsub hsub--second" id="acct-total-lbp">0 LBP</div>
+      <p class="hsub" id="acct-count"></p>
+    </div>
+    <div class="acct-shares">
+      <h2 class="hlbl">Where your money is</h2>
+      <div id="acct-shares-USD"></div>
+      <div id="acct-shares-LBP"></div>
+      <p class="hint" id="acct-shares-note" hidden>Accounts below zero are left out.</p>
+    </div>
+  </section>
   <div class="card" id="link-card" hidden>
-    <div class="card-head"><h2>Entries without an account</h2></div>
+    <div class="ov-head">
+      <span class="ov-head__icon"><svg data-icon="attach"></svg></span>
+      <div class="ov-head__words">
+        <h2>Entries without an account</h2>
+        <p>Not counted in your balance</p>
+      </div>
+    </div>
     <div id="link-undo-row" hidden>
       <p>The entries are linked. You can take this back until you close or reload the site.</p>
       <div class="btn-row"><button class="btn quiet" id="link-undo" type="button">Undo linking</button></div>
     </div>
     <div id="link-form">
-      <p>These are not counted in your balance. Choose the account they belong to.</p>
+      <p>Choose the account they belong to.</p>
       <div class="field-row">
         <div class="field" id="link-row-USD">
           <label for="link-to-USD">USD entries</label>
@@ -37,48 +57,62 @@
       </div>
     </div>
   </div>
-  <div class="columns columns--main">
-    <div class="card">
-      <div class="entry-body">
-        <div class="acct-item-list" id="acct-list"></div>
+  <div class="empty" hidden id="acct-none">No accounts yet — add one below.</div>
+  <div class="columns acct-groups" id="acct-list">
+    <section aria-labelledby="acct-title-USD" class="stack acct-group" id="acct-group-USD">
+      <div class="acct-group__head">
+        <h2 id="acct-title-USD">USD accounts</h2>
+        <b id="acct-sum-USD"></b>
       </div>
-    </div>
-    <div class="card">
-      <div class="card-head card-head--row">
+      <div class="acct-tiles cascade" id="acct-tiles-USD"></div>
+    </section>
+    <section aria-labelledby="acct-title-LBP" class="stack acct-group" id="acct-group-LBP">
+      <div class="acct-group__head">
+        <h2 id="acct-title-LBP">LBP accounts</h2>
+        <b id="acct-sum-LBP"></b>
+      </div>
+      <div class="acct-tiles cascade" id="acct-tiles-LBP"></div>
+    </section>
+  </div>
+  <div class="card">
+    <div class="ov-head">
+      <span class="ov-head__icon"><svg data-icon="add"></svg></span>
+      <div class="ov-head__words">
         <h2 id="acct-add-title">Add an account</h2>
-        <button aria-controls="acct-add-form" aria-expanded="false" aria-labelledby="acct-add-toggle acct-add-title" class="btn small quiet disclosure" data-hide="Hide" data-show="Show" id="acct-add-toggle" type="button">Show</button>
+        <p>Cash, a bank, a card or a wallet</p>
       </div>
-      <div class="folds page-part" hidden id="acct-add-form">
-        <div class="field-row">
-          <div class="field">
-            <label for="acct-new-name">Name</label>
-            <input id="acct-new-name" placeholder="e.g. Main Bank" type="text" />
-          </div>
-          <div class="field">
-            <label for="acct-new-type">Type</label>
-            <select id="acct-new-type">
-              <option value="cash">Cash</option>
-              <option value="bank">Bank</option>
-              <option value="credit_card">Credit Card</option>
-              <option value="digital_wallet">Digital Wallet</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="acct-new-currency">Currency</label>
-            <select id="acct-new-currency">
-              <option value="USD">USD</option>
-              <option value="LBP">LBP</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="acct-new-balance">Starting balance</label>
-            <input autocomplete="off" id="acct-new-balance" inputmode="text" placeholder="0.00" type="text" />
-          </div>
+      <button aria-controls="acct-add-form" aria-expanded="false" aria-labelledby="acct-add-toggle acct-add-title" class="btn small quiet disclosure" data-hide="Hide" data-show="Show" id="acct-add-toggle" type="button">Show</button>
+    </div>
+    <div class="folds page-part" hidden id="acct-add-form">
+      <div class="field-row">
+        <div class="field">
+          <label for="acct-new-name">Name</label>
+          <input id="acct-new-name" placeholder="e.g. Main Bank" type="text" />
         </div>
-        <div class="btn-row">
-          <button class="btn primary" id="acct-add-btn"><svg data-icon="add"></svg>Add account</button>
+        <div class="field">
+          <label for="acct-new-type">Type</label>
+          <select id="acct-new-type">
+            <option value="cash">Cash</option>
+            <option value="bank">Bank</option>
+            <option value="credit_card">Credit Card</option>
+            <option value="digital_wallet">Digital Wallet</option>
+            <option value="other">Other</option>
+          </select>
         </div>
+        <div class="field">
+          <label for="acct-new-currency">Currency</label>
+          <select id="acct-new-currency">
+            <option value="USD">USD</option>
+            <option value="LBP">LBP</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="acct-new-balance">Starting balance</label>
+          <input autocomplete="off" id="acct-new-balance" inputmode="text" placeholder="0.00" type="text" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="acct-add-btn"><svg data-icon="add"></svg>Add account</button>
       </div>
     </div>
   </div>

@@ -1,4 +1,4 @@
-// The bar that jumps between the parts of a long page, such as Overview, while it is one column.
+// The bar that jumps between the parts of a long page while it is one column.
 // It stays under the top bar, and marks the part that is being read.
 import { markPlace, slideMark } from './choice-slide.js';
 import { scrollStyle } from './motion.js';
@@ -26,7 +26,7 @@ function followPage(bar) {
   mark(bar, reached.at(-1) ?? buttons[0]);
 }
 
-/* `bar` is a nav.ov-jump.chart-presets; each of its buttons names a part of the page in data-part. */
+/* bar: its buttons name the part they go to in data-part. */
 export function setupJumpBar(bar) {
   let asked = false;
   window.addEventListener('scroll', () => {

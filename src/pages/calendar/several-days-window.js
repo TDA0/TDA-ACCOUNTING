@@ -8,7 +8,8 @@ import { escapeHtml, safeColor } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { enabledActivityTypes, saveActivityRecords } from '../../domain/activities.js';
 import { dayNote, holidayNames, makeDay } from '../../domain/holidays.js';
-import { bulkSelectedDates, renderActivityCalendar, renderActivityStats, updateBulkBar } from './calendar.js';
+import { renderActivityStats } from './activity-figures.js';
+import { bulkSelectedDates, renderActivityCalendar, updateBulkBar } from './calendar.js';
 
 function openBulkActivityModal(){
   if(bulkSelectedDates.size === 0){ toast('Select at least one day first', true); return; }
@@ -28,7 +29,7 @@ const syncHolidayField = () => { $('bulk-holiday-wrap').hidden = !state.bulkModa
 
 function renderBulkActivityOptions(){
   $('bulk-activity-list').innerHTML = enabledActivityTypes().map(t => `
-    <label class="day-activity-opt${state.bulkModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}">
+    <label class="day-activity-opt${state.bulkModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}" style="--c:${safeColor(t.color)}">
       <input type="checkbox" ${state.bulkModalSelected.includes(t.id) ? 'checked' : ''}>
       <span class="ic-badge" style="--c:${safeColor(t.color)}" data-saved>${escapeHtml(t.icon)}</span>
       <span class="nm" data-saved>${escapeHtml(t.name)}</span>
