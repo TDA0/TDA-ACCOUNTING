@@ -9,8 +9,8 @@
   background: transparent;
   pointer-events: none;
   transition:
-    background-color 220ms,
-    display 220ms allow-discrete;
+    background-color var(--speed-close),
+    display var(--speed-close) allow-discrete;
 }
 .modal-overlay.open {
   display: flex;
@@ -33,12 +33,13 @@
   box-shadow: var(--shadow-pop);
   translate: 0 100%;
   transition:
-    translate var(--speed-move) var(--ease),
-    scale var(--speed-move) var(--ease),
+    translate var(--speed-close) var(--ease-far),
+    scale var(--speed-close) var(--ease),
     opacity 180ms;
 }
 .modal-overlay.open .modal-box {
   translate: 0 0;
+  transition-duration: var(--speed-open), var(--speed-move), 180ms;
 }
 /* The handle: this sheet can be pulled down (sheet-drag.js). */
 @media (max-width: 599px) {

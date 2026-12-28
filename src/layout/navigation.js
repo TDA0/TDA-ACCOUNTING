@@ -17,7 +17,7 @@ import { renderCalendar } from '../pages/stats/calendar-overview.js';
 import { renderOverview } from '../pages/overview/overview.js';
 import { renderSettings } from '../pages/settings/settings.js';
 import { drawCharts, enterPage, forgetUnseen, play, scrollStyle } from '../components/motion.js';
-import { slideMark } from '../components/choice-slide.js';
+import { markPlace, slideMark } from '../components/choice-slide.js';
 import { closeOnBack } from '../components/back-button.js';
 import { closeTopDialog } from '../components/dialogs.js';
 import { translate } from '../i18n/index.js';
@@ -47,34 +47,39 @@ function openNavMenu(){
   $('btn-menu-toggle').setAttribute('aria-expanded','true');
   document.body.classList.add('menu-open');
   const side = document.documentElement.dir === 'rtl' ? 24 : -24;
-  document.querySelectorAll('#nav-tabs .nav-group').forEach((group, i)=> play(group, [{ opacity: 0, translate: `${side}px 0` }, {}], { delay: 60 + i * 45 }));
+  document.querySelectorAll('#nav-tabs .nav-group').forEach((group, i)=> play(group, [{ opacity: 0, translate: `${side}px 0` }, {}], { delay: i * 35 }));
   stopBack = closeOnBack(closeNavMenu);
   $('btn-menu-close').focus({preventScroll:true});
 }
 
 // ---------- pages ----------
-/* Shows one page and marks it in the side menu and the phone bar. */
+const panelOf = (tab) => $('panel-' + tab);
+const isOpen = (tab) => panelOf(tab).classList.contains('active');
+
+/* Shows a page that is already drawn. The page that is open stays as it is. */
 export function showPage(tab){
+  if(isOpen(tab)) return;
+  turnTo(tab);
+  enterPage(panelOf(tab));
+}
+/* Opens one page and marks it in the side menu and the phone bar. */
+function turnTo(tab){
   rememberPage(tab);
   markPage(tab);
   nameTab(tab);
   forgetUnseen();
-  // Once it is drawn and scrolled into place, just before it is first painted.
-  requestAnimationFrame(()=> enterPage($('panel-' + tab)));
 }
 function markPage(tab){
-  const MARKS = ['#nav-tabs .tab-btn.active', '.bottom-bar .bar-btn.active'];
-  const from = MARKS.map(mark => document.querySelector(mark)?.getBoundingClientRect());
+  const bars = [...document.querySelectorAll('#nav-tabs, .bottom-bar')];
+  const marked = (bar) => bar.querySelector('.tab-btn.active, .bar-btn.active');
+  const from = bars.map(bar => marked(bar) && markPlace(marked(bar), bar));
   document.querySelectorAll('.panel').forEach(p=> p.classList.toggle('active', p.id === 'panel-' + tab));
   document.querySelectorAll('.tab-btn, [data-goto]').forEach(b=>{
     const current = (b.dataset.tab || b.dataset.goto) === tab;
     b.classList.toggle('active', current);
     if(current) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
-  MARKS.forEach((mark, i)=>{
-    const chosen = document.querySelector(mark);
-    if(from[i] && chosen) slideMark(from[i], chosen);
-  });
+  bars.forEach((bar, i)=>{ if(from[i] && marked(bar)) slideMark(from[i], marked(bar), bar); });
 }
 /* The browser tab and the phone's list of open pages say which page this is. */
 function nameTab(tab){
@@ -101,15 +106,17 @@ function renderPage(tab){
     renderAdminNotifList();
     admRenderLog();
   }
-  drawCharts($('panel-' + tab));
+  drawCharts(panelOf(tab));
 }
 function openPage(tab, scroll = 0){
   // Pressing the page that is already open brings its top back.
-  const again = $('panel-' + tab).classList.contains('active');
-  if(!again) showPage(tab);
+  const again = isOpen(tab);
+  if(!again) turnTo(tab);
   renderPage(tab);
   closeNavMenu();
   window.scrollTo({top:scroll, behavior: again ? scrollStyle() : 'auto'});
+  // Drawn and scrolled into place, but not painted yet.
+  if(!again) enterPage(panelOf(tab));
 }
 /* Fills the page that was open before a refresh, once the data has loaded. */
 export function renderOpenPage(){

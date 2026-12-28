@@ -281,7 +281,7 @@ input[type='checkbox']:not(.switch) {
   transition:
     inset-inline-start var(--speed-move) var(--ease),
     width var(--speed) var(--ease),
-    background-color var(--speed-move);
+    background-color 90ms;
 }
 /* The knob stretches under the finger. */
 .switch:active:not(:disabled)::before {
@@ -290,13 +290,16 @@ input[type='checkbox']:not(.switch) {
 .switch:checked:active:not(:disabled)::before {
   inset-inline-start: 19px;
 }
+/* The darker part changes first, so the knob never melts into the track. */
 .switch:checked {
   border-color: var(--brand);
   background: var(--brand);
+  transition-duration: 90ms;
 }
 .switch:checked::before {
   inset-inline-start: 24px;
   background: var(--on-brand);
+  transition-duration: var(--speed-move), var(--speed), var(--speed-move);
 }
 .switch:disabled {
   opacity: 0.5;

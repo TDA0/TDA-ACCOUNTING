@@ -4,6 +4,7 @@
 // The A4 report never moves, because its PDF is made from a picture of the page.
 
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const EASE_FAR = 'cubic-bezier(0.32, 0.72, 0, 1)'; // softer at the start, for what moves far
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const scrollStyle = () => (calm() ? 'auto' : 'smooth');
@@ -18,7 +19,8 @@ const partsOf = (box) => [...box.children].flatMap((el) => {
   if (el.matches('.columns, .stack')) return partsOf(el);
   return el.querySelector('.report-doc') || !el.getClientRects().length ? [] : [el];
 });
-const rise = (el, delay = 0) => play(el, [{ opacity: 0, translate: '0 20px' }, { opacity: 1, translate: '0 0' }], { delay, duration: 420 });
+// It starts faint rather than invisible, so pages opened one after the other never leave the screen empty.
+const rise = (el, delay = 0) => play(el, [{ opacity: 0.25, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], { delay, duration: 400 });
 
 /* A page arrives from just below, one card after the other. Cards further down
    rise when they are scrolled to. */
@@ -26,7 +28,7 @@ export function enterPage(panel) {
   if (calm()) return;
   let i = 0;
   for (const part of partsOf(panel)) {
-    if (inView(part)) rise(part, Math.min(i++, 6) * 45);
+    if (inView(part)) rise(part, Math.min(i++, 6) * 35);
     else whenSeen(part, () => {
       // Only at the bottom edge: a card the eye is already on must not blink.
       if (part.getBoundingClientRect().top > innerHeight * 0.7) rise(part);
@@ -34,9 +36,42 @@ export function enterPage(panel) {
   }
 }
 
-/* The next month, or any page of a calendar, comes in from its side: 1 right, -1 left. */
-export function slideIn(el, side) {
-  play(el, [{ opacity: 0, translate: `${side * 36}px 0` }, { opacity: 1, translate: '0 0' }], { duration: 300 });
+/* Moved to the side by x px, and cut off where the element ends, so nothing shows beside its card. */
+export const aside = (x) => ({ translate: `${x}px 0`, clipPath: `inset(0 ${Math.max(0, x)}px 0 ${Math.max(0, -x)}px)` });
+/* The next month, or any page of a calendar, comes in from its side: 1 right, -1 left.
+   A month with more or fewer weeks grows or shrinks from the height before. */
+export function slideIn(el, side, height = el.offsetHeight) {
+  el.getAnimations().forEach((turn) => turn.cancel()); // pressed again before the last month was in
+  const held = { overflow: 'hidden', alignContent: 'start' };
+  const more = el.offsetHeight - height;
+  if (more > 0) play(el, [{ height: `${height}px`, ...held }, { height: `${el.offsetHeight}px`, ...held }], { duration: 300 });
+  if (more < 0) play(el, [{ marginBlockEnd: `${-more}px` }, {}], { duration: 300 });
+  play(el, [{ opacity: 0.3, ...aside(side * 36) }, { opacity: 1, ...aside(0) }], { duration: 300 });
+}
+
+/* A part of the page opens and moves what is below it down. */
+export function unfold(el) {
+  // Its height may still change on the way, when a scroll bar comes or goes.
+  const full = CSS.supports('interpolate-size: allow-keywords') ? 'auto' : `${el.offsetHeight}px`;
+  play(el, [
+    { height: 0, minHeight: 0, paddingBlock: 0, marginBlockEnd: 'calc(-1 * var(--s4))', opacity: 0, overflow: 'clip' },
+    { height: full, overflow: 'clip' },
+  ], { duration: 340, easing: EASE_FAR });
+}
+
+/* The new look of the whole screen spreads from what was pressed. A fade would pass
+   through a grey on which no word can be read. */
+export function spreadFrom(el, change) {
+  if (calm() || document.hidden || !document.startViewTransition) { change(); return; }
+  const box = el.getBoundingClientRect();
+  const x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(change).ready.then(() => {
+    document.documentElement.animate(
+      { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
+      { duration: 480, easing: 'ease-in-out', pseudoElement: '::view-transition-new(root)' },
+    );
+  }, () => {}); // pressed again meanwhile: the change is made, only without this
 }
 
 /* Folds a deleted row away. Resolves when the list can be drawn without it. */
