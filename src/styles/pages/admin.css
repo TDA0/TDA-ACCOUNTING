@@ -219,7 +219,7 @@
   }
 }
 #panel-admin [id^='admin-part-'] {
-  scroll-margin-block-start: calc(var(--topbar) + 70px); /* below the jump bar */
+  scroll-margin-block-start: 62px; /* the jump bar, below the space base.css keeps for the top bar */
 }
 
 /* ---------- search, order and choice ---------- */
