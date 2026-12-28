@@ -292,7 +292,7 @@ test('a report shows the job at the end of its period, with the time in it by th
   const job = (type, scope, fields = {}) => page.evaluate(({ type, scope, fields }) => {
     const set = (id, value) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
     document.querySelector(`[data-reptype="${type}"]`).click();
-    set('rep-scope', scope);
+    document.querySelector(`[data-repscope="${scope}"]`).click();
     for (const [id, value] of Object.entries(fields)) set(id, value);
     document.getElementById('btn-generate').click();
     return [...document.querySelectorAll('#reportOutput .rpt-holder-job')].map((el) => el.textContent.replace('Time in this job: ', ''));

@@ -5,6 +5,7 @@ import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { toast } from '../../components/toast.js';
 import { lastReportName } from './report.js';
+import { isLandscape } from './report-controls.js';
 import { openPageViewer, setViewerReport, setupPageViewer, viewerFollows } from './page-viewer.js';
 import { PDF_DL_LABEL, PDF_JPEG_QUALITY, createPdfFrame, layoutPdfReport, makePdfSheet, nextFrame, pdfCanvasScale, pdfGeometry } from './pdf.js';
 
@@ -82,10 +83,14 @@ function markPdfThumb(){
     b.classList.toggle('on', on);
     if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
-  // Only the row of thumbnails moves. scrollIntoView would also pull the whole page back here.
+  // Only the thumbnails move. scrollIntoView would also pull the whole page back here.
   const on = box.children[state.pdfPageNum - 1]?.getBoundingClientRect(), row = box.getBoundingClientRect();
-  if(!on || (on.left >= row.left && on.right <= row.right)) return;
-  box.scrollBy({ left: on.left + on.width / 2 - row.left - row.width / 2, behavior: scrollStyle() });
+  if(!on || (on.left >= row.left && on.right <= row.right && on.top >= row.top && on.bottom <= row.bottom)) return;
+  box.scrollBy({
+    left: on.left + on.width / 2 - row.left - row.width / 2,
+    top: on.top + on.height / 2 - row.top - row.height / 2,
+    behavior: scrollStyle(),
+  });
 }
 
 // ---------- button states ----------
@@ -184,7 +189,7 @@ async function buildPdf(){
   }
   if(!alive()) return;
 
-  const g = pdfGeometry($('rep-orientation').value === 'landscape');
+  const g = pdfGeometry(isLandscape());
   let frame = null;
   try{
     frame = await createPdfFrame(g);

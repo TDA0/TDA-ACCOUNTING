@@ -125,7 +125,7 @@ test('the balance is the total of all accounts, and what is left out is shown wi
 
   // The report ends on the same balance, and its rows still add up.
   await tab(page, 'report');
-  await page.selectOption('#rep-scope', 'all');
+  await page.click('[data-repscope="all"]');
   await page.click('#btn-generate');
   assert.equal(num(await text(page, '#reportOutput .rpt-hero-usd')), 900);
   const rows = await page.$$eval('#reportOutput .rpt-flow tbody tr', (list) => list.map((r) => [r.cells[0].textContent.split(' ·')[0], r.cells[1].textContent]));
@@ -173,14 +173,14 @@ test('report balances include opening balances, and opening plus change equals c
     ],
   });
   await tab(page, 'report');
-  await page.selectOption('#rep-scope', 'all');
+  await page.click('[data-repscope="all"]');
   await page.click('#btn-generate');
   assert.equal(num(await text(page, '#reportOutput .rpt-hero-usd')), 1250);
   const statement = await page.$$eval('#reportOutput .rpt-flow tbody tr', (rows) => rows.map((r) => r.textContent));
   assert.match(statement.find((r) => r.startsWith('Start of period')), /\$1,000\.00/);
   assert.match(statement.find((r) => r.startsWith('Change over the period')), /\+\$250\.00/);
 
-  await page.selectOption('#rep-scope', 'month');
+  await page.click('[data-repscope="month"]');
   await page.fill('#rep-month', '2025-05');
   await page.click('#btn-generate');
   assert.equal(num(await text(page, '#reportOutput .rpt-hero-usd')), 1250);
@@ -212,12 +212,12 @@ test('a report shows every account as it was at the end of its period, adding up
     assert.equal(num(await text(page, '#reportOutput .rpt-hero-usd')), total[2]);
   }
   for (const scope of ['year', 'all']) {
-    await page.selectOption('#rep-scope', scope);
+    await page.click(`[data-repscope="${scope}"]`);
     if (scope === 'year') await page.fill('#rep-year', '2025');
     await page.click('#btn-generate');
     assert.deepEqual((await accounts()).slice(0, 3), [[1000, 100, 1100], [0, 150, 150], [1000, 250, 1250]], scope);
   }
-  await page.selectOption('#rep-scope', 'month');
+  await page.click('[data-repscope="month"]');
   await page.click('[data-reptype="activity"]');
   await page.click('#btn-generate');
   assert.equal(await page.locator('.rpt-acc-table').count(), 0, 'the calendar report has no money');
@@ -234,7 +234,7 @@ test('the statement on a report adds up, also when a month in between is left ou
     ],
   });
   await tab(page, 'report');
-  await page.selectOption('#rep-scope', 'multi');
+  await page.click('[data-repscope="multi"]');
   await page.fill('#rep-multi-year', '2025');
   await page.click('#rep-month-grid .month-chip:nth-child(1)');
   await page.click('#rep-month-grid .month-chip:nth-child(3)');

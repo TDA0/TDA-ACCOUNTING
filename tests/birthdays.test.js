@@ -258,7 +258,7 @@ test('reports count the birthdays of their own period', async () => {
     await clickIn(page, `[data-reptype="${type}"]`);
     await page.evaluate(({ scope, fields }) => {
       const set = (id, value) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
-      set('rep-scope', scope);
+      document.querySelector(`[data-repscope="${scope}"]`).click();
       for (const [id, value] of Object.entries(fields)) set(id, value);
       document.getElementById('btn-generate').click();
     }, { scope, fields });
