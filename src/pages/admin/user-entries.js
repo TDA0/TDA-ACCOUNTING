@@ -5,7 +5,7 @@ import { $, fmtLBP, fmtUSD, setButtonText, todayISO } from '../../utils/format.j
 import { entryRate } from '../../domain/exchange-rate.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
-import { withoutEntry } from '../../domain/transfer-fee.js';
+import { withFee, withoutEntry } from '../../domain/transfer-fee.js';
 import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
 import { adminCall } from './admin-api.js';
 import { resetAdminEntryForm } from './user-window.js';
@@ -148,7 +148,13 @@ export function setupUserEntries() {
     if(state.adminEditingId){
       const idx = state.adminTargetEntries.findIndex(e => e.id === state.adminEditingId);
       if(idx === -1){ toast('This entry no longer exists', true); resetAdminEntryForm(); return; }
-      state.adminTargetEntries[idx] = {...state.adminTargetEntries[idx], date, type, currency, amount, category, note, rate};
+      const before = state.adminTargetEntries[idx], entry = {...before, date, type, currency, amount, category, note, rate};
+      state.adminTargetEntries[idx] = entry;
+      // Only a transfer has a second side and a fee.
+      if(before.type === 'transfer' && type !== 'transfer'){
+        ['toAccountId', 'toCurrency', 'toAmount'].forEach(field => delete entry[field]);
+        state.adminTargetEntries = withFee(state.adminTargetEntries, entry, 0);
+      }
     } else {
       state.adminTargetEntries.push({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),

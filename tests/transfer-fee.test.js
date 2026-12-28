@@ -93,6 +93,71 @@ test('deleting a transfer, or turning it into an expense, takes its fee along', 
   assert.deepEqual(await balances(page), [90, 0, 0]);
 });
 
+test('the rate in the form is kept with the fee, also when the transfer is edited', async () => {
+  const page = await open();
+  await send(page, { 'f-amount': '10', 'f-fee': '1', 'f-rate': '89000' });
+  await until(() => fees().length === 1, 'the fee');
+  assert.equal(fees()[0].rate, 89000);
+  await press(page, 'edit-btn', value('entries').find((e) => e.type === 'transfer').id);
+  assert.equal(await page.inputValue('#f-rate'), '89,000');
+  await submitForm(page, { 'f-fee': '2' }, 'btn-add');
+  await until(() => fees()[0].amount === 2, 'the new fee');
+  assert.equal(fees()[0].rate, 89000);
+});
+
+test('a fee turned into something else stands on its own', async () => {
+  const page = await open();
+  await send(page, { 'f-amount': '10', 'f-fee': '1' });
+  await until(() => fees().length === 1, 'the fee');
+  const transfer = value('entries').find((e) => e.type === 'transfer').id;
+  await press(page, 'edit-btn', transfer + '-fee');
+  await clickIn(page, '.type-toggle [data-type="income"]');
+  await submitForm(page, { 'f-amount': '3' }, 'btn-add');
+  await until(() => value('entries').some((e) => e.type === 'income'), 'the income');
+  await press(page, 'edit-btn', transfer);
+  assert.equal(await page.inputValue('#f-fee'), '');
+  await submitForm(page, { 'f-fee': '2' }, 'btn-add');
+  await until(() => value('entries').length === 3, 'a new fee');
+  await press(page, 'del-btn', transfer);
+  await clickIn(page, `.del-btn[data-id="${transfer}"]`);
+  await until(() => value('entries').length === 1, 'only the income');
+  assert.equal(value('entries')[0].type, 'income');
+});
+
+test('deleting a fee or its transfer also reaches the open form', async () => {
+  const page = await open();
+  await send(page, { 'f-amount': '10', 'f-fee': '1' });
+  await until(() => fees().length === 1, 'the fee');
+  const transfer = value('entries').find((e) => e.type === 'transfer').id;
+  await press(page, 'edit-btn', transfer);
+  await press(page, 'del-btn', transfer + '-fee');
+  await clickIn(page, `.del-btn[data-id="${transfer}-fee"]`);
+  await until(async () => (await page.inputValue('#f-fee')) === '', 'the field to be emptied');
+  await submitForm(page, { 'f-fee': '1' }, 'btn-add');
+  await until(() => value('entries').length === 2, 'the fee again');
+  await press(page, 'edit-btn', transfer + '-fee');
+  await press(page, 'del-btn', transfer);
+  await clickIn(page, `.del-btn[data-id="${transfer}"]`);
+  await until(async () => (await textOf(page, '#add-form-title')) === 'New Entry', 'an empty form');
+  assert.deepEqual(value('entries'), []);
+});
+
+test('a failed change leaves the transfer and its fee as they were', async () => {
+  const page = await open();
+  await send(page, { 'f-amount': '10', 'f-fee': '1' });
+  await until(() => value('entries').length === 2, 'the transfer');
+  const id = value('entries').find((e) => e.type === 'transfer').id;
+  await press(page, 'edit-btn', id);
+  server.fail = () => true;
+  await submitForm(page, { 'f-amount': '20', 'f-fee': '5' }, 'btn-add');
+  await says(page, 'Could not save');
+  server.fail = null;
+  await until(async () => (await balances(page))[0] === 89, 'the old balance');
+  await submitForm(page, {}, 'btn-add');
+  await until(async () => (await balances(page))[0] === 75, 'the new balance');
+  assert.equal(fees().length, 1);
+});
+
 test('Quick Add saves an exchange with its fee; a failed save leaves neither, and trying again saves each once', async () => {
   const page = await open();
   await clickIn(page, '#btn-fab-quickadd');

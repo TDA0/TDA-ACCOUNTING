@@ -247,6 +247,17 @@ const addEntry = async (page, amount) => {
 };
 const saves = (page) => page.evaluate(() => window.__calls.filter(c => c.action === 'save_user_entries'));
 
+test('a transfer the admin turns into an expense loses its second account and its fee', async () => {
+  const list = [entry({ id: 't1', type: 'transfer', toAccountId: 'a2', toCurrency: 'USD', toAmount: 5 }), entry({ id: 't1-fee', category: 'Fees' })];
+  const page = await openTarget({ get_user_data: [{ entries: list, entriesUpdatedAt: 'v1' }], save_user_entries: [{ ok: true, entriesUpdatedAt: 'v2' }] });
+  await page.click('.admin-entry-edit[data-id="t1"]');
+  await page.selectOption('#admin-e-type', 'expense');
+  await page.click('#admin-e-save');
+  await page.waitForFunction(() => document.querySelectorAll('#admin-user-entries .ledger-row').length === 1);
+  const [saved] = await saves(page);
+  assert.deepEqual(saved.entries.map((e) => [e.id, e.type, 'toAccountId' in e]), [['t1', 'expense', false]]);
+});
+
 test('when the user changed their entries meanwhile, the admin sees the new list and keeps what they typed', async () => {
   const mine = entry({ id: 'e1' }), theirs = entry({ id: 'e2', note: 'added by the user' });
   const page = await openTarget({
