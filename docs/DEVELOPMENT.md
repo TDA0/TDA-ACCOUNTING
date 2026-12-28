@@ -73,6 +73,8 @@ The line in the balance card (`balance-line.js`) goes back from today's balance 
 
 On Budgets, `budget-view.js` draws what is shown and `budgets.js` holds the forms and buttons. The figures of the top card and the amount left per day come from `src/domain/budget-status.js`. The tiles are sorted by how much of their limit is used; a tile whose place changes glides there.
 
+The Recurring page takes its dates from `src/domain/recurring-dates.js` and its sums from `recurring-plan.js`, which never convert one currency into the other. What is overdue but waits, for money or an account, counts as today. The list is drawn again after every change; rows that only change place glide there through `src/components/glide.js`.
+
 The Bills page is drawn from one list, `billSchedule` in `src/domain/bill-schedule.js`: each bill with its status (overdue, soon, open, paid, waiting) and the days until it is due. The green card (`bills-summary.js`), the groups (`bills.js`, one row in `bill-row.js`) and the month beside them (`due-calendar.js`) all read it. USD and LBP are added up apart. When a list is drawn again, `glide` in `src/components/glide.js` moves its rows (`data-glide`) from their old places to the new ones.
 
 On the report page, "Print this PDF" prints the finished pages of the preview, and the plain Print button lets the browser lay out the report. The full-screen view (`page-viewer.js`, with its sums in `zoom.js`) shows the A4 sheet the PDF is drawn from, not its picture, so text stays sharp at any zoom. A transfer's fee is listed right under its transfer (`feesAfterTransfers`), and still counts as an expense.

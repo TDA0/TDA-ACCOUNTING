@@ -61,6 +61,7 @@ import { setupJobDialogs } from './pages/profile/job-dialogs.js';
 import { setupProfilePhoto } from './pages/profile/profile-photo.js';
 import { setupUsername } from './pages/profile/username.js';
 import { setupRecurringForm } from './pages/recurring/recurring-form.js';
+import { setupRecurringList } from './pages/recurring/recurring.js';
 import { setupOverviewCharts } from './pages/overview/charts.js';
 import { setupReportControls } from './pages/report/report-controls.js';
 
@@ -108,6 +109,7 @@ setupEntries();
 setupCategories();
 setupAccounts();
 setupRecurringForm();
+setupRecurringList();
 setupStats();
 setupCalendarOverview();
 setupOverview();
