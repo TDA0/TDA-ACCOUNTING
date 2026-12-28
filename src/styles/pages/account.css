@@ -83,6 +83,11 @@
 .auth-note {
   color: var(--ink-soft);
 }
+.auth-terms {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  text-align: center;
+}
 .auth-card .eyebrow {
   color: var(--ink-soft);
   font-size: var(--text-sm);

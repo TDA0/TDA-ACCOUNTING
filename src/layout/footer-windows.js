@@ -5,6 +5,35 @@ import { BUG_REPORT_EMAIL, SUPPORT_EMAIL } from '../config.js';
 import { state } from '../state.js';
 import { $ } from '../utils/format.js';
 
+/* One window leads to another: the first closes, so Back never has two to go through. */
+function moveOn(from, open){
+  closeModal(from);
+  open();
+}
+
+/* Each rule opens on its own; this button opens or closes them all. */
+function setupRules(){
+  const button = $('rules-open-all');
+  const rules = [...document.querySelectorAll('#modal-rules .rule')];
+  const allOpen = () => rules.every(rule => rule.open);
+  const showState = () => { button.textContent = allOpen() ? 'Close all sections' : 'Open all sections'; };
+  button.addEventListener('click', ()=>{
+    const open = !allOpen();
+    rules.forEach(rule => { rule.open = open; });
+    showState();
+  });
+  rules.forEach(rule => rule.addEventListener('toggle', showState));
+  $('rules-contact').addEventListener('click', ()=> moveOn('modal-rules', ()=> openContactModal('support')));
+}
+function openRules(){
+  openModal('modal-rules');
+  $('modal-rules').querySelector('.modal-box').scrollTop = 0;
+}
+function openAbout(){
+  openModal('modal-about');
+  $('modal-about').querySelector('.modal-box').scrollTop = 0;
+}
+
 let contactType = 'bug';
 
 function openContactModal(type){
@@ -27,9 +56,13 @@ function openContactModal(type){
 }
 
 export function setupFooterWindows() {
-  $('btn-footer-rules').addEventListener('click', ()=> openModal('modal-rules'));
+  setupRules();
+  $('btn-footer-rules').addEventListener('click', openRules);
+  $('auth-rules').addEventListener('click', openRules);
   $('modal-rules-close').addEventListener('click', ()=> closeModal('modal-rules'));
-  $('btn-footer-about').addEventListener('click', ()=> openModal('modal-about'));
+  $('btn-footer-about').addEventListener('click', openAbout);
+  $('about-rules').addEventListener('click', ()=> moveOn('modal-about', openRules));
+  $('about-contact').addEventListener('click', ()=> moveOn('modal-about', ()=> openContactModal('support')));
   $('modal-about-close').addEventListener('click', ()=> closeModal('modal-about'));
   $('btn-footer-bug').addEventListener('click', ()=> openContactModal('bug'));
   $('btn-footer-support').addEventListener('click', ()=> openContactModal('support'));

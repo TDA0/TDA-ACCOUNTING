@@ -22,7 +22,7 @@ const openTab = (page, tab) => clickIn(page, `.tab-btn[data-tab="${tab}"]`);
 const KEPT = [
   'TDA Accounting', 'TDA', 'LBP', 'USD', 'XAU', 'PDF', 'CSV', 'JSON', 'JS', 'Excel', 'A4', 'oz', 'Supabase', 'README', 'md', 'xlsx', 'json', 'ics',
   'Calendarific', 'Nager.Date', 'IPT', 'Netflix', 'Wi-Fi', 'Bluetooth',
-  'WhatsApp', 'Instagram', 'Facebook', 'Twitter', 'English', 'Français', 'http', 'https', 'name@example.com', 'you@example.com',
+  'GitHub', 'WhatsApp', 'Instagram', 'Facebook', 'Twitter', 'English', 'Français', 'http', 'https', 'name@example.com', 'you@example.com',
   'Internet', 'Tax', 'Designer', // typed by the user in the sample data
   'thefuelprice.com', 'globalpetrolprices.com', 'calendarific.com/signup',
 ];

@@ -50,7 +50,7 @@
     border-color var(--speed),
     background-color var(--speed);
 }
-:is(.disclosure, .ov-collapsible > summary, .totals-year > summary)::after {
+:is(.disclosure, .ov-collapsible > summary, .totals-year > summary, .rule > summary)::after {
   transition: rotate var(--speed-move) var(--ease);
 }
 .bar-btn .icon {
@@ -91,17 +91,17 @@
   }
 }
 @supports (interpolate-size: allow-keywords) and selector(::details-content) {
-  :is(.ov-collapsible, .totals-year) {
+  :is(.ov-collapsible, .totals-year, .rule) {
     interpolate-size: allow-keywords;
   }
-  :is(.ov-collapsible, .totals-year)::details-content {
+  :is(.ov-collapsible, .totals-year, .rule)::details-content {
     height: 0;
     overflow: clip;
     transition:
       height var(--speed-move) var(--ease),
       content-visibility var(--speed-move) allow-discrete;
   }
-  :is(.ov-collapsible, .totals-year)[open]::details-content {
+  :is(.ov-collapsible, .totals-year, .rule)[open]::details-content {
     height: auto;
   }
 }
