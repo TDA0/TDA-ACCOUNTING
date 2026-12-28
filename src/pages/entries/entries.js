@@ -285,6 +285,27 @@ function renderFromTop(){
   renderList();
 }
 
+function clearFilters(){
+  $('list-search').value = '';
+  $('list-sort').value = 'newest';
+  $('list-date-start').value = '';
+  $('list-date-end').value = '';
+  $('list-type-filter').value = '';
+  $('list-category-filter').value = '';
+  $('list-account-filter').value = '';
+  $('list-currency-filter').value = '';
+  $('list-amount-min').value = '';
+  $('list-amount-max').value = '';
+}
+/* Opens the page with only the entries of one account. */
+export function openEntriesOf(accountId){
+  clearFilters();
+  populateListFilterOptions();
+  $('list-account-filter').value = accountId;
+  shownCount = PART;
+  document.querySelector('#nav-tabs .tab-btn[data-tab="list"]').click();
+}
+
 export function setupEntries() {
   $('list-search').addEventListener('input', renderFromTop);
   $('list-sort').addEventListener('change', renderFromTop);
@@ -306,16 +327,7 @@ export function setupEntries() {
   });
 
   $('list-clear-filter').addEventListener('click', ()=>{
-    $('list-search').value = '';
-    $('list-sort').value = 'newest';
-    $('list-date-start').value = '';
-    $('list-date-end').value = '';
-    $('list-type-filter').value = '';
-    $('list-category-filter').value = '';
-    $('list-account-filter').value = '';
-    $('list-currency-filter').value = '';
-    $('list-amount-min').value = '';
-    $('list-amount-max').value = '';
+    clearFilters();
     renderFromTop();
   });
 }

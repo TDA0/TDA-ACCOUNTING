@@ -1,6 +1,5 @@
-/* ---------- Managed lists: accounts, categories, recurring, activity types ---------- */
+/* ---------- Managed lists: categories, recurring, activity types ---------- */
 .rec-item,
-.acct-item,
 .cat-item,
 .acttype-row,
 .profile-row,
@@ -14,7 +13,6 @@
   border-block-end: 1px solid var(--line);
 }
 .rec-item:last-child,
-.acct-item:last-child,
 .cat-item:last-child,
 .acttype-row:last-child,
 .profile-row:last-child,
@@ -22,8 +20,7 @@
 .reminder-item:last-child {
   border-block-end: 0;
 }
-.rec-item-icon,
-.acct-icon {
+.rec-item-icon {
   width: 36px;
   height: 36px;
   flex: none;
@@ -42,7 +39,6 @@
   color: var(--out);
 }
 .rec-item-main,
-.acct-info,
 .cat-item-name,
 .acttype-name {
   flex: 1 1 0;
@@ -55,28 +51,6 @@
 .acttype-name {
   font-weight: 500;
 }
-.acct-body {
-  flex: 1 1 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px var(--s3);
-}
-.acct-body .acct-info {
-  flex-basis: 76px; /* name and amount side by side on a small phone */
-}
-.acct-balance {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  text-align: end;
-  margin-inline-start: auto;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.acct-balance.negative {
-  color: var(--out);
-}
-.acct-meta,
 .rec-item-meta {
   display: flex;
   flex-wrap: wrap;
@@ -113,22 +87,10 @@
 .rec-mismatch {
   color: var(--danger);
 }
-.acct-type-badge {
-  padding-block: 0;
-}
-.cat-edit-input,
-.acct-edit-form {
+.cat-edit-input {
   flex: 1 1 220px;
 }
-.acct-edit-form {
-  display: grid;
-  align-items: center;
-  gap: var(--s2);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
-}
-.acct-item:has(.acct-edit-form),
 .cat-item:has(input, .cat-del),
-.acct-item:has(.acct-del),
 .rec-item:has(.rec-del) {
   flex-wrap: wrap;
 }
@@ -141,11 +103,9 @@
   margin-inline-start: auto;
 }
 @media (max-width: 599px) {
-  .acct-item:has(.acct-del) .acct-body,
   .rec-item:has(.rec-del) .rec-item-main {
     flex-basis: calc(100% - 60px);
   }
-  .acct-item:has(.acct-del) .acct-actions,
   .rec-item:has(.rec-del) .rec-item-actions {
     flex-basis: 100%;
   }
