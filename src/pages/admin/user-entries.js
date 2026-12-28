@@ -1,5 +1,9 @@
+// One user's entries in their window: the figures, the list, and adding or correcting an entry.
 import { waitOn } from '../../components/loading.js';
-import { scrollStyle } from '../../components/motion.js';
+import { foldAway, play, scrollStyle } from '../../components/motion.js';
+import { showNewRows } from '../../components/new-rows.js';
+import { showPartWith } from '../../components/show-hide.js';
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $, fmtLBP, fmtUSD, setButtonText, todayISO } from '../../utils/format.js';
 import { entryRate } from '../../domain/exchange-rate.js';
@@ -10,14 +14,17 @@ import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
 import { adminCall } from './admin-api.js';
 import { resetAdminEntryForm } from './user-window.js';
 
-export function renderAdminUserEntries(){
-  const wrap = $('admin-user-entries');
-  if(state.adminTargetEntries.length === 0){
-    wrap.innerHTML = '<div class="empty">This user has no entries.</div>';
-    return;
-  }
-  const list = state.adminTargetEntries.slice().sort((a,b)=> String(b.date||'').localeCompare(String(a.date||'')));
-  wrap.innerHTML = list.map(e => `
+const PAGE = 30; // entries shown at first, and added by "Show more"
+let shown = PAGE;
+let allFigures = false;
+let rows = null; // the list as it is on the screen; a new one for every account
+
+function matches(e, words){
+  const text = [e.category, e.note, e.type, e.currency, e.date, e.amount, e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)].join(' ').toLowerCase();
+  return words.every(word => text.includes(word));
+}
+
+const entryRowHtml = (e) => `
     <div class="ledger-row" data-id="${escapeHtml(e.id)}">
       <div class="lr-top">
         <div class="lr-cat">
@@ -31,43 +38,69 @@ export function renderAdminUserEntries(){
         <div class="lr-date">${escapeHtml(e.date)}</div>
       </div>
       <div class="lr-actions">
-        <button class="btn quiet small admin-entry-edit" data-id="${escapeHtml(e.id)}">Edit</button>
-        <button class="btn danger-quiet small admin-entry-del" data-id="${escapeHtml(e.id)}">Delete</button>
+        <button class="btn icon admin-entry-edit" type="button" aria-label="Edit" data-id="${escapeHtml(e.id)}">${icon('edit')}</button>
+        <button class="btn icon admin-entry-del" type="button" aria-label="Delete" data-id="${escapeHtml(e.id)}">${icon('delete')}</button>
       </div>
-    </div>
-  `).join('');
-  wrap.querySelectorAll('.admin-entry-edit').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      const entry = state.adminTargetEntries.find(e=>e.id===btn.dataset.id);
-      if(!entry) return;
-      state.adminEditingId = entry.id;
-      setButtonText($('admin-e-save'), 'Update entry');
-      $('admin-e-cancel-edit').style.display = 'inline-block';
-      $('admin-e-date').value = entry.date;
-      $('admin-e-type').value = entry.type;
-      $('admin-e-currency').value = entry.currency;
-      $('admin-e-amount').value = formatAmountValue(String(entry.amount));
-      $('admin-e-rate').value = formatAmountValue(String(entryRate(entry)));
-      $('admin-e-category').value = entry.category;
-      $('admin-e-note').value = entry.note || '';
-      $('admin-e-amount').scrollIntoView({behavior:scrollStyle(),block:'center'}); $('admin-e-amount').focus();
-    });
-  });
-  wrap.querySelectorAll('.admin-entry-del').forEach(btn=>{
-    btn.addEventListener('click', async (ev)=>{
-      const b = ev.currentTarget;
-      if(b.dataset.confirm !== '1'){
-        b.dataset.confirm = '1';
-        b.textContent = 'Confirm?';
-        b.classList.add('confirming');
-        setTimeout(()=>{ if(b){ b.dataset.confirm='0'; b.textContent='Delete'; b.classList.remove('confirming'); } }, 2500);
-        return;
-      }
-      if(saving) return;
-      state.adminTargetEntries = withoutEntry(state.adminTargetEntries, b.dataset.id);
-      await saveAdminUserEntries();
-    });
-  });
+    </div>`;
+
+export function renderAdminUserEntries(){
+  const wrap = $('admin-user-entries'), all = state.adminTargetEntries;
+  $('admin-entry-search-box').hidden = all.length <= 10;
+  if(!rows || !wrap.contains(rows)){
+    rows = document.createElement('div');
+    wrap.replaceChildren(rows);
+  }
+  if(all.length === 0){
+    rows.innerHTML = '<div class="empty">This user has no entries.</div>';
+    return;
+  }
+  const words = $('admin-entry-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const list = all.filter(e => matches(e, words)).sort((a,b)=> String(b.date||'').localeCompare(String(a.date||'')));
+  const left = list.length - shown;
+  rows.innerHTML = list.slice(0, shown).map(entryRowHtml).join('') || '<div class="empty">No entries match.</div>';
+  if(left > 0) rows.insertAdjacentHTML('beforeend', `<button type="button" class="btn quiet adm-more">Show ${Math.min(PAGE, left)} more · ${left} remaining</button>`);
+  showNewRows(rows, all.map(e => e.id));
+}
+
+function startEdit(entry){
+  state.adminEditingId = entry.id;
+  setButtonText($('admin-e-save'), 'Update entry');
+  $('admin-e-cancel-edit').style.display = 'inline-block';
+  $('admin-e-date').value = entry.date;
+  $('admin-e-type').value = entry.type;
+  $('admin-e-currency').value = entry.currency;
+  $('admin-e-amount').value = formatAmountValue(String(entry.amount));
+  $('admin-e-rate').value = formatAmountValue(String(entryRate(entry)));
+  $('admin-e-category').value = entry.category;
+  $('admin-e-note').value = entry.note || '';
+  showPartWith($('admin-e-amount'), true);
+  $('admin-e-amount').scrollIntoView({behavior:scrollStyle(),block:'center'});
+  $('admin-e-amount').focus({preventScroll:true});
+}
+
+/* The first press asks, the second one deletes. */
+async function pressDelete(b){
+  if(b.dataset.confirm !== '1'){
+    b.dataset.confirm = '1';
+    b.textContent = 'Confirm?';
+    b.removeAttribute('aria-label');
+    b.classList.add('confirming');
+    setTimeout(()=>{
+      if(b.disabled) return;
+      b.dataset.confirm = '0';
+      b.innerHTML = icon('delete');
+      b.setAttribute('aria-label', 'Delete');
+      b.classList.remove('confirming');
+    }, 2500);
+    return;
+  }
+  if(saving) return;
+  const id = b.dataset.id;
+  state.adminTargetEntries = withoutEntry(state.adminTargetEntries, id);
+  const done = waitOn(b);
+  await saveAdminUserEntries(b.closest('.ledger-row'));
+  done();
+  if(state.adminEditingId === id && !state.adminTargetEntries.some(e => e.id === id)) resetAdminEntryForm({ close: true });
 }
 
 state.adminSavedEntries = [];
@@ -86,7 +119,8 @@ export function clearAdminUserEntries(){
   state.adminEntriesLoaded = false;
 }
 
-async function saveAdminUserEntries(){
+/* `gone` is the row of an entry that was deleted. It folds away once that is saved. */
+async function saveAdminUserEntries(gone){
   const user = state.adminTargetUser;
   const stillOpen = () => state.adminTargetUser === user;
   saving = true;
@@ -98,7 +132,8 @@ async function saveAdminUserEntries(){
     toast('Account updated');
     if(!stillOpen()) return true;
     setAdminUserEntries(state.adminTargetEntries, res && res.entriesUpdatedAt);
-    showAdminUserEntries();
+    if(gone) await foldAway(gone);
+    if(stillOpen()) showAdminUserEntries();
     return true;
   } catch(e){
     if(!stillOpen()){ toast((e.message || 'Save failed') + ' — nothing was changed', true); return false; }
@@ -110,8 +145,20 @@ async function saveAdminUserEntries(){
   } finally { saving = false; done(); }
 }
 
-function showAdminUserEntries(){
-  $('admin-user-summary').innerHTML = statBoxesHtml(computeStats(state.adminTargetEntries));
+function drawFigures(){
+  const text = allFigures ? 'Fewer figures' : 'All figures';
+  $('admin-user-summary').innerHTML = `<div class="adm-figures${allFigures ? ' is-all' : ''}">${statBoxesHtml(computeStats(state.adminTargetEntries))}</div>
+    <button type="button" class="link-btn adm-figures-more" aria-expanded="${allFigures}">${text}</button>`;
+}
+/* `first`: an account that was just opened starts with a short list and the main figures. */
+export function showAdminUserEntries({ first = false } = {}){
+  if(first){
+    shown = PAGE;
+    allFigures = false;
+    rows = null;
+    $('admin-entry-search').value = '';
+  }
+  drawFigures();
   renderAdminUserEntries();
 }
 
@@ -129,7 +176,23 @@ async function reloadAdminUserEntries(user, stillOpen){
 }
 
 export function setupUserEntries() {
-  $('admin-e-cancel-edit').addEventListener('click', resetAdminEntryForm);
+  $('admin-user-entries').addEventListener('click', (ev)=>{
+    const b = ev.target.closest('button');
+    if(!b) return;
+    if(b.classList.contains('adm-more')){ shown += PAGE; renderAdminUserEntries(); return; }
+    if(b.classList.contains('admin-entry-del')){ pressDelete(b); return; }
+    const entry = state.adminTargetEntries.find(e=>e.id===b.dataset.id);
+    if(entry) startEdit(entry);
+  });
+  $('admin-user-summary').addEventListener('click', (ev)=>{
+    if(!ev.target.closest('.adm-figures-more')) return;
+    allFigures = !allFigures;
+    drawFigures();
+    if(allFigures) $('admin-user-summary').querySelectorAll('.stat-grid:nth-child(n+2)').forEach((grid, i)=> play(grid, [{ opacity: 0, translate: '0 -8px' }, {}], { delay: i * 60 }));
+    $('admin-user-summary').querySelector('.adm-figures-more').focus({ preventScroll: true });
+  });
+  $('admin-entry-search').addEventListener('input', ()=>{ shown = PAGE; renderAdminUserEntries(); });
+  $('admin-e-cancel-edit').addEventListener('click', ()=> resetAdminEntryForm({ close: true }));
   $('admin-e-save').addEventListener('click', async ()=>{
     const date = $('admin-e-date').value || todayISO();
     const type = $('admin-e-type').value;
@@ -161,6 +224,7 @@ export function setupUserEntries() {
         date, type, currency, amount, category, note, rate
       });
     }
-    if(await saveAdminUserEntries()) resetAdminEntryForm();
+    const editing = !!state.adminEditingId;
+    if(await saveAdminUserEntries()) resetAdminEntryForm({ close: editing });
   });
 }

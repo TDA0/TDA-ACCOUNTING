@@ -1,4 +1,8 @@
+// The list of accounts: searching, filtering and sorting it, and what each row can do.
 import { waitOn } from '../../components/loading.js';
+import { glide } from '../../components/glide.js';
+import { play, scrollStyle } from '../../components/motion.js';
+import { setupJumpBar } from '../../components/jump-bar.js';
 import { state } from '../../state.js';
 import { supabaseClient } from '../../config.js';
 import { $, todayISO } from '../../utils/format.js';
@@ -10,18 +14,10 @@ import { getOnlineUserIds } from '../../services/presence.js';
 import { loginAsUser, openAdminBanModal, signOutUser } from './user-actions.js';
 import { admBulkUI, admSel } from './bulk-actions.js';
 import { adminCall } from './admin-api.js';
-import { admAgo, admDate } from './dates.js';
-import { renderSignupsChart, adminSummaryHtml } from './user-figures.js';
+import { renderSignupsChart, renderAdminSummary, renderWhoIsOnline } from './user-figures.js';
+import { countEntries, isUnconfirmed, userRowHtml } from './user-row.js';
+import { closeRowMenus, setupRowMenus, toggleRowMenu } from './row-menu.js';
 import { openAdminUserModal } from './user-window.js';
-
-function adminBadgeHtml(u){
-  const adminTag = u.isAdmin ? '<span class="sync-badge admin">Admin</span> ' : '';
-  if(u.banned) return adminTag + '<span class="sync-badge banned"><span class="dot"></span>Banned</span>';
-  if(u.email_confirmed_at === false || (u.email_confirmed_at === null && 'email_confirmed_at' in u)) {
-    return adminTag + '<span class="sync-badge pending"><span class="dot"></span>Unconfirmed</span>';
-  }
-  return adminTag + '<span class="sync-badge cloud"><span class="dot"></span>Active</span>';
-}
 
 function sortAdminUsers(list, mode){
   const sorted = list.slice();
@@ -41,16 +37,25 @@ function filterAdminUsers(list, mode){
   if(mode === 'online'){ const on = new Set(getOnlineUserIds()); return list.filter(u=>on.has(u.id)); }
   if(mode === 'active') return list.filter(u=>!u.banned);
   if(mode === 'banned') return list.filter(u=>u.banned);
-  if(mode === 'unconfirmed') return list.filter(u=> u.email_confirmed_at === false || u.email_confirmed_at === null);
+  if(mode === 'unconfirmed') return list.filter(isUnconfirmed);
   return list;
 }
 
-let admReq = 0, admShown = 25, admT, admNarrowed = false;
-function admCloseMenus(){ document.querySelectorAll('.adm-menu').forEach(m=> m.hidden = true); document.documentElement.classList.remove('adm-menu-open'); }
+const MORE = 25; // rows added by "Show more"
+// Rows shown at first. On a wide screen the list stands beside other cards, so there is room for more.
+const first = () => (matchMedia('(min-width: 1200px)').matches ? 15 : 10);
+let admReq = 0, admShown = first(), admT, admNarrowed = false, admFilter = 'all';
+
+/* What the page shows while there is no list: the skeleton of one, or why there is none. */
+function showNoList(html, loading){
+  $('admin-users-list').innerHTML = html;
+  $('admin-summary').hidden = !loading;
+  $('admin-part-growth').hidden = !loading;
+}
 
 export async function renderAdminUsers(serverQuery){
-  const wrap = $('admin-users-list'), my = ++admReq;
-  if(!state.adminUsersCache.length) wrap.innerHTML = Array(5).fill('<div class="adm-skel"></div>').join('');
+  const my = ++admReq;
+  if(!state.adminUsersCache.length) showNoList('<div class="adm-skel"></div>'.repeat(5), true);
   try{
     const query = serverQuery === true ? $('admin-user-search').value.trim() : '';
     admNarrowed = !!query;
@@ -59,62 +64,65 @@ export async function renderAdminUsers(serverQuery){
     state.adminUsersCache = (res && res.users) || [];
   } catch(e){
     if(my !== admReq) return;
-    wrap.innerHTML = `<div class="empty">Couldn't load users: ${escapeHtml(e.message || String(e))}</div>`;
-    $('admin-summary-grid').innerHTML = ''; $('admin-growth-chart').innerHTML = '';
+    showNoList(`<div class="empty adm-failed"><p>Couldn't load users: ${escapeHtml(e.message || String(e))}</p><button type="button" class="btn small quiet adm-retry">Try again</button></div>`, false);
     return;
   }
+  $('admin-part-growth').hidden = false;
   $('admin-updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-  $('admin-summary-grid').innerHTML = adminSummaryHtml(state.adminUsersCache);
+  renderAdminSummary(state.adminUsersCache);
   renderSignupsChart($('admin-growth-chart'), state.adminUsersCache);
   admPaint();
 }
 
-export function admPaint(){
+/* Someone came online or left: only what says so changes, so an open menu stays open. */
+export function admShowOnline(){
+  if(!state.adminUsersCache.length) return;
+  renderWhoIsOnline(state.adminUsersCache);
+  if(admFilter === 'online'){ admPaint(); return; }
+  paintFilters();
+  const online = new Set(getOnlineUserIds());
+  $('admin-users-list').querySelectorAll('.admin-user-row').forEach(row => {
+    const dot = row.querySelector('.adm-on');
+    if(online.has(row.dataset.id) === !!dot) return;
+    if(dot) dot.remove();
+    else row.querySelector('.au-avatar').insertAdjacentHTML('beforeend', '<i class="adm-on" title="Online now"></i>');
+  });
+}
+
+function paintFilters(){
+  $('admin-user-filter').querySelectorAll('button').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.filter === admFilter));
+    b.querySelector('b').textContent = filterAdminUsers(state.adminUsersCache, b.dataset.filter).length;
+  });
+}
+
+const arrive = (rows) => rows.forEach((row, i) => play(row, [{ opacity: 0, translate: '0 10px' }, {}], { delay: Math.min(i, 8) * 35 }));
+
+/* `moving` when the person asked for another order or choice: the rows glide or arrive. */
+export function admPaint({ moving = false } = {}){
   const wrap = $('admin-users-list'), all = state.adminUsersCache;
-  const filterEl = $('admin-user-filter');
-  [['all','All accounts'],['active','Active'],['banned','Banned'],['unconfirmed','Unconfirmed'],['admins','Admins'],['online','Online now']]
-    .forEach(([v,l])=>{ const o = filterEl.querySelector(`option[value="${v}"]`); if(o) o.textContent = `${l} (${filterAdminUsers(all, v).length})`; });
+  paintFilters();
   const q = $('admin-user-search').value.trim().toLowerCase();
-  let view = filterAdminUsers(all, filterEl.value);
+  let view = filterAdminUsers(all, admFilter);
   if(q) view = view.filter(u => (u.email||'').toLowerCase().includes(q) || String(u.id).toLowerCase().includes(q));
   view = sortAdminUsers(view, $('admin-user-sort').value);
   state.admViewIds = view.map(u => u.id);
   const known = new Set(all.map(u => u.id)); admSel.forEach(id => { if(!known.has(id)) admSel.delete(id); });
   admBulkUI();
   $('admin-result-count').textContent = all.length ? `Showing ${Math.min(admShown, view.length)} of ${view.length} account${view.length===1?'':'s'}` : '';
-  if(!all.length){ wrap.innerHTML = '<div class="empty">No users found.</div>'; return; }
-  if(!view.length){ wrap.innerHTML = '<div class="empty">No accounts match your search or filter.</div>'; return; }
-  const onl = new Set(getOnlineUserIds()), me = state.currentUser && state.currentUser.id;
-  const row = u => {
-    const self = u.id === me, on = onl.has(u.id);
-    return `
-    <div class="admin-user-row${admSel.has(u.id) ? ' is-sel' : ''}" data-id="${escapeHtml(u.id)}">
-      <div class="au-left">
-        <input type="checkbox" class="adm-chk" aria-label="Select ${escapeHtml(u.email || 'user')}"${admSel.has(u.id) ? ' checked' : ''}>
-        <div class="au-avatar${u.banned ? ' is-banned' : ''}">${escapeHtml((u.email||'?').charAt(0).toUpperCase())}${on ? '<i class="adm-on" title="Online now"></i>' : ''}</div>
-        <div>
-          <div class="au-email"><span translate="no">${escapeHtml(u.email || '(no email)')}</span>${self ? ' <span class="adm-you">You</span>' : ''} ${adminBadgeHtml(u)}</div>
-          <div class="au-meta">Joined ${admDate(u.created_at)} · Active ${admAgo(u.last_sign_in_at)} · ${Number(u.entryCount)||0} entries</div>
-          ${u.banned && u.ban_reason ? `<div class="au-ban-reason"><span translate="no">“${escapeHtml(u.ban_reason)}”</span>${u.ban_until ? ' · until ' + admDate(u.ban_until) : ' · forever'}</div>` : ''}
-        </div>
-      </div>
-      <div class="au-actions">
-        <button class="btn small primary admin-view-btn" type="button">Manage</button>
-        <div class="adm-menu-wrap">
-          <button class="btn small quiet adm-menu-btn" type="button" aria-label="More actions" aria-haspopup="true">⋯</button>
-          <div class="adm-menu" hidden>
-            ${self ? '' : '<button type="button" class="admin-login-as-btn">Log in as user</button>'}
-            <button type="button" class="admin-reset-btn">Send reset link</button>
-            ${self ? '' : '<button type="button" class="admin-signout-btn">Sign out everywhere</button>'}
-            ${self ? '' : (u.banned ? '<button type="button" class="admin-unban-btn">Unban user</button>' : '<button type="button" class="admin-ban-btn danger">Ban user…</button>')}
-          </div>
-        </div>
-      </div>
-    </div>`;
-  };
+  if(!view.length){ wrap.innerHTML = `<div class="empty">${all.length ? 'No accounts match your search or filter.' : 'No users found.'}</div>`; return; }
+  const online = new Set(getOnlineUserIds()), me = state.currentUser && state.currentUser.id;
+  const most = Math.max(...all.map(countEntries));
   const left = view.length - admShown;
-  wrap.innerHTML = view.slice(0, admShown).map(row).join('') +
-    (left > 0 ? `<button type="button" class="btn quiet adm-more">Show ${Math.min(25,left)} more · ${left} remaining</button>` : '');
+  const draw = () => {
+    wrap.innerHTML = view.slice(0, admShown).map(u => userRowHtml(u, { self: u.id === me, online: online.has(u.id), selected: admSel.has(u.id), most })).join('') +
+      (left > 0 ? `<button type="button" class="btn quiet adm-more">Show ${Math.min(MORE,left)} more · ${left} remaining</button>` : '');
+  };
+  if(!moving){ draw(); return; }
+  const shown = () => [...wrap.querySelectorAll('.admin-user-row')].map(row => row.dataset.id).sort().join();
+  const before = shown();
+  glide(wrap, draw); // when the same rows only changed places
+  if(shown() !== before) arrive([...wrap.querySelectorAll('.admin-user-row')]);
 }
 
 // Sends a password-reset email — the standard Supabase client call, no
@@ -137,16 +145,23 @@ export function setupUserList() {
   // One delegated handler for every row action (rows are re-rendered often).
   $('admin-users-list').addEventListener('click', async (ev)=>{
     const b = ev.target.closest('button'); if(!b) return;
-    if(b.classList.contains('adm-more')){ admShown += 25; admPaint(); return; }
-    if(b.classList.contains('adm-menu-btn')){
-      const m = b.nextElementSibling, wasOpen = !m.hidden;
-      admCloseMenus(); m.hidden = wasOpen; document.documentElement.classList.toggle('adm-menu-open', !wasOpen); return;
+    if(b.classList.contains('adm-retry')){ renderAdminUsers(); return; }
+    if(b.classList.contains('adm-more')){
+      const from = admShown;
+      admShown += MORE;
+      admPaint();
+      const added = [...$('admin-users-list').querySelectorAll('.admin-user-row')].slice(from);
+      arrive(added);
+      added[0]?.querySelector('.admin-view-btn').focus({ preventScroll: true }); // the button that was pressed is gone
+      return;
     }
+    if(b.classList.contains('adm-menu-btn')){ toggleRowMenu(b); return; }
     const rowEl = b.closest('.admin-user-row');
     const u = rowEl && state.adminUsersCache.find(x => x.id === rowEl.dataset.id);
     if(!u) return;
     const c = b.classList;
-    admCloseMenus();
+    if(!c.contains('admin-view-btn')) b.closest('.adm-menu-wrap').querySelector('.adm-menu-btn').focus({ preventScroll: true }); // a window that opens gives the focus back to it
+    closeRowMenus();
     if(c.contains('admin-login-as-btn')){ await loginAsUser(u, b); return; }
     if(c.contains('admin-view-btn')) openAdminUserModal(u);
     else if(c.contains('admin-reset-btn')) await sendAdminResetLink(u);
@@ -157,10 +172,15 @@ export function setupUserList() {
       catch(e){ toast(e.message || 'Unban failed', true); }
     }
   });
-  document.addEventListener('click', (ev)=>{ if(!ev.target.closest('.adm-menu-wrap')) admCloseMenus(); });
+  setupRowMenus();
+  setupJumpBar($('admin-jump'));
+  $('admin-online-people').addEventListener('click', (ev)=>{
+    const face = ev.target.closest('.adm-face');
+    const u = face && state.adminUsersCache.find(x => x.id === face.dataset.id);
+    if(u) openAdminUserModal(u);
+  });
   document.addEventListener('keydown', (ev)=>{
-    if(ev.key === 'Escape') admCloseMenus();
-    if(ev.key === '/' && $('panel-admin').classList.contains('active') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+    if(ev.key === '/' && !document.querySelector('.modal-overlay.open') && $('panel-admin').classList.contains('active') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
       ev.preventDefault(); $('admin-user-search').focus();
     }
   });
@@ -169,9 +189,17 @@ export function setupUserList() {
     await renderAdminUsers();
     done();
   });
-  $('admin-user-search').addEventListener('input', ()=>{ clearTimeout(admT); admT = setTimeout(()=>{ admShown = 25; if(admNarrowed && !$('admin-user-search').value.trim()) renderAdminUsers(); else admPaint(); }, 150); });
+  $('admin-user-search').addEventListener('input', ()=>{ clearTimeout(admT); admT = setTimeout(()=>{ admShown = first(); if(admNarrowed && !$('admin-user-search').value.trim()) renderAdminUsers(); else admPaint(); }, 150); });
   $('admin-user-search').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter') renderAdminUsers(true); });
-  ['sort','filter'].forEach(k => $('admin-user-'+k).addEventListener('change', ()=>{ admShown = 25; admPaint(); }));
+  $('admin-user-sort').addEventListener('change', ()=>{ admShown = first(); admPaint({ moving: true }); });
+  $('admin-user-filter').addEventListener('click', (ev)=>{
+    const chip = ev.target.closest('button');
+    if(!chip || chip.dataset.filter === admFilter) return;
+    admFilter = chip.dataset.filter;
+    admShown = first();
+    admPaint({ moving: true });
+    chip.scrollIntoView({ behavior: scrollStyle(), block: 'nearest', inline: 'center' });
+  });
   $('admin-export-users').addEventListener('click', ()=>{
     if(!state.adminUsersCache.length){ toast('No users loaded yet', true); return; }
     const header = ['email','user_id','joined','last_active','banned','email_confirmed','entry_count'];

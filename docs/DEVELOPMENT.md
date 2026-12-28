@@ -73,7 +73,7 @@ Movement lives in `src/components/motion.js` (pages, cards that are scrolled to,
 
 On Overview, a card that opens when pressed is a `details.ov-collapsible` with a Show / Hide button in its title row. The Reminders, Bills and Budgets cards share their title row (`.ov-head`) and what they show when empty (`src/pages/overview/card-empty.js`); their styles are in `src/styles/pages/overview-cards.css`.
 
-The line in the balance card (`balance-line.js`) goes back from today's balance through `src/domain/daily-balances.js`, so it always ends at the figure beside it. Below 1200px the page is one column, with a bar that jumps between its parts (`src/components/jump-bar.js`, also on Statistics). Lists that can grow long show their first rows through `showFirst` in `src/components/show-all.js`. The rows of a list marked `cascade` arrive one after the other.
+The line in the balance card (`balance-line.js`) goes back from today's balance through `src/domain/daily-balances.js`, so it always ends at the figure beside it. Below 1200px the page is one column, with a bar that jumps between its parts (`src/components/jump-bar.js`, also on Statistics and Admin). Lists that can grow long show their first rows through `showFirst` in `src/components/show-all.js`. The rows of a list marked `cascade` arrive one after the other.
 
 On Statistics, `period.js` reads the period from the fields at the top and gives the one before it; the arrows, a swipe on the green card and the fields all go through it. `summary.js` draws the green card, `breakdown.js` the two rings with one list for both currencies, and `insights.js` the facts. USD and LBP always stand beside each other as entered and are never added together. Hidden cards of an empty period have the class `stats-filled`.
 
@@ -90,6 +90,8 @@ On the Calendar page, `calendar.js` holds the month or year shown and draws the 
 The Recurring page takes its dates from `src/domain/recurring-dates.js` and its sums from `recurring-plan.js`, which never convert one currency into the other. What is overdue but waits, for money or an account, counts as today. The list is drawn again after every change; rows that only change place glide there through `src/components/glide.js`.
 
 The Bills page is drawn from one list, `billSchedule` in `src/domain/bill-schedule.js`: each bill with its status (overdue, soon, open, paid, waiting) and the days until it is due. The green card (`bills-summary.js`), the groups (`bills.js`, one row in `bill-row.js`) and the month beside them (`due-calendar.js`) all read it. USD and LBP are added up apart. When a list is drawn again, `glide` in `src/components/glide.js` moves its rows (`data-glide`) from their old places to the new ones.
+
+On the Admin page, a row of the list is drawn by `user-row.js`, its menu by `row-menu.js`, and the green card by `user-figures.js`. When someone comes online only `admShowOnline` runs, so an open menu stays open. The window of one account has three parts (`data-part` in `admin-dialogs.html`); a new action is a row in one of them. Admin actions go through `adminCall`, which also writes them in the activity log.
 
 The Profile page is one green card (user ID, photo, name, current job, balance), the jobs, and two cards side by side: what the account holds and what can be done with it. The photo itself is the button that changes it. The jobs are a line through time (`jobs.js`), each with a bar that compares how long it lasted with the longest one. Its styles are in `src/styles/pages/profile.css`.
 

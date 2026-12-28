@@ -1,8 +1,7 @@
 import { state } from '../state.js';
 import { isSupabaseConfigured, supabaseClient } from '../config.js';
 import { $ } from '../utils/format.js';
-import { admPaint } from '../pages/admin/user-list.js';
-import { adminSummaryHtml } from '../pages/admin/user-figures.js';
+import { admShowOnline } from '../pages/admin/user-list.js';
 
 // ---------- online presence (Supabase Realtime) ----------
 // The channel is private: the database lets signed-in accounts report
@@ -20,7 +19,7 @@ export async function startPresenceTracking(){
   });
   state.onlineChannel.on('presence', { event: 'sync' }, ()=>{
     onlinePresenceState = state.onlineChannel.presenceState();
-    if(state.isAdminUser && $('panel-admin').classList.contains('active')) refreshAdminOnlineCount();
+    if(state.isAdminUser && $('panel-admin').classList.contains('active')) admShowOnline();
   });
   const channel = state.onlineChannel;
   try{ await supabaseClient.realtime.setAuth(); }catch(e){ return; } // the list is a nicety, never an error
@@ -34,10 +33,4 @@ export async function startPresenceTracking(){
 
 export function getOnlineUserIds(){
   return Object.keys(onlinePresenceState || {});
-}
-
-function refreshAdminOnlineCount(){
-  if(!state.adminUsersCache.length) return;
-  $('admin-summary-grid').innerHTML = adminSummaryHtml(state.adminUsersCache);
-  if($('admin-users-list').children.length) admPaint();
 }

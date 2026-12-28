@@ -13,7 +13,8 @@ state.admViewIds = [];
 export function admBulkUI(){
   const n = admSel.size;
   $('admin-bulk').hidden = n === 0;
-  $('admin-bulk-count').textContent = n + ' selected';
+  $('admin-users-list').classList.toggle('is-selecting', n > 0);
+  if(n) $('admin-bulk-count').textContent = n + ' selected'; // the bar keeps its words while it leaves
   const all = $('admin-select-all');
   all.checked = state.admViewIds.length > 0 && state.admViewIds.every(id => admSel.has(id));
   all.indeterminate = !all.checked && state.admViewIds.some(id => admSel.has(id));

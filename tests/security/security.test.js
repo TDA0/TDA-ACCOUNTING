@@ -240,6 +240,7 @@ async function openTarget(answers){
   return opened.page;
 }
 const addEntry = async (page, amount) => {
+  if(await page.locator('#admin-e-form').isHidden()) await page.click('#admin-e-toggle');
   await page.fill('#admin-e-amount', String(amount));
   await page.click('#admin-e-save');
 };

@@ -1,13 +1,13 @@
 <div class="panel" id="panel-admin">
-  <header class="page-head">
+  <header class="page-head adm-head">
     <div>
       <h1>Admin</h1>
       <p class="page-sub">Accounts, moderation and announcements. Every action is checked on the server.</p>
     </div>
-    <div class="btn-row adm-hero-actions">
+    <div class="btn-row">
       <span class="adm-updated" id="admin-updated"></span>
-      <button class="btn small quiet" id="admin-refresh-users"><svg data-icon="refresh"></svg>Refresh</button>
-      <button class="btn small primary" id="btn-open-notify"><svg data-icon="bell"></svg>New notification</button>
+      <button class="btn small quiet" id="admin-refresh-users" type="button"><svg data-icon="refresh"></svg>Refresh</button>
+      <button class="btn small primary" id="btn-open-notify" type="button"><svg data-icon="bell"></svg>New notification</button>
     </div>
   </header>
   <div class="card" id="admin-not-ready" style="display: none">
@@ -17,34 +17,64 @@
       accounts has to happen on a trusted server.
     </p>
   </div>
-  <div class="stat-grid adm-kpis" id="admin-summary-grid"></div>
-  <div class="card adm-card">
-    <div class="card-head card-head--row">
-      <div><h2>Signups — last 6 months</h2></div>
+  <section aria-label="Accounts in figures" class="balance balance--overview balance--admin on-deep is-loading" id="admin-summary">
+    <div class="balance__main">
+      <div class="hlbl">Total accounts</div>
+      <div class="hval" id="admin-total">0</div>
+      <div aria-hidden="true" class="adm-mix" id="admin-mix"><i data-kind="confirmed"></i><i data-kind="unconfirmed"></i><i data-kind="banned"></i></div>
+      <ul class="adm-mix-names" id="admin-mix-names"></ul>
     </div>
-    <div id="admin-growth-chart"></div>
-  </div>
-  <div class="card adm-card">
-    <div class="card-head card-head--row">
+    <div class="adm-online">
+      <p class="adm-online__title"><i class="adm-live"></i><span>Online now</span></p>
+      <div class="hsub hsub--second adm-online__count" id="admin-online">0</div>
+      <div class="adm-online__people" id="admin-online-people"></div>
+    </div>
+    <dl class="balance__facts adm-facts">
       <div>
-        <h2>Accounts</h2>
-        <p>Search, filter and open any account to fix its entries.</p>
+        <dt><svg data-icon="add"></svg><span>New this month</span></dt>
+        <dd id="admin-new-month"></dd>
+        <dd class="adm-facts__more" id="admin-new-week"></dd>
       </div>
-      <button class="btn small quiet" id="admin-export-users"><svg data-icon="download"></svg>Export CSV</button>
-    </div>
-    <details class="adm-note">
-      <summary>About passwords</summary>
-      Nobody can read a password back, not even Supabase. Log in as the user to open their account without one, send a reset link if they are
-      locked out, or set a new password from the account window.
-    </details>
-    <div class="adm-toolbar">
-      <div class="field">
-        <label for="admin-user-search">Search email or ID</label
-        ><input autocomplete="off" id="admin-user-search" placeholder="name@example.com" type="text" />
+      <div>
+        <dt><svg data-icon="check"></svg><span>Active accounts</span></dt>
+        <dd id="admin-active"></dd>
+        <dd aria-hidden="true" class="track"><div class="fill" data-kind="in" id="admin-active-share"></div></dd>
       </div>
-      <div class="field">
-        <label for="admin-user-sort">Sort by</label>
-        <select id="admin-user-sort">
+      <div>
+        <dt><svg data-icon="entries"></svg><span>Total entries (all users)</span></dt>
+        <dd id="admin-entries"></dd>
+        <dd class="adm-facts__more" id="admin-entries-each"></dd>
+      </div>
+      <div>
+        <dt><svg data-icon="flame"></svg><span>Most active user</span></dt>
+        <dd id="admin-top" translate="no"></dd>
+        <dd class="adm-facts__more" id="admin-top-entries"></dd>
+      </div>
+    </dl>
+  </section>
+  <nav aria-label="Parts of this page" class="ov-jump chart-presets" id="admin-jump">
+    <button aria-current="true" class="on" data-part="admin-part-users" type="button">Accounts</button>
+    <button data-part="admin-part-growth" type="button">Signups</button>
+    <button data-part="admin-part-messages" type="button">Messages</button>
+    <button data-part="admin-part-log" type="button">Activity</button>
+  </nav>
+  <div class="adm-columns">
+    <section aria-labelledby="admin-users-title" class="card adm-users" id="admin-part-users">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="people"></svg></span>
+        <div class="ov-head__words">
+          <h2 id="admin-users-title">Accounts</h2>
+          <p>Press an account to open it.</p>
+        </div>
+        <button aria-label="Export CSV" class="btn small quiet" id="admin-export-users" type="button"><svg data-icon="download"></svg>CSV</button>
+      </div>
+      <div class="adm-toolbar">
+        <div class="adm-search">
+          <svg data-icon="search"></svg>
+          <input aria-label="Search email or ID" autocomplete="off" id="admin-user-search" placeholder="Search email or ID" type="search" />
+          <kbd aria-hidden="true" translate="no">/</kbd>
+        </div>
+        <select aria-label="Sort by" id="admin-user-sort">
           <option value="joined-desc">Newest first</option>
           <option value="joined-asc">Oldest first</option>
           <option value="entries-desc">Most entries</option>
@@ -52,51 +82,62 @@
           <option value="lastseen-desc">Last active</option>
         </select>
       </div>
-      <div class="field">
-        <label for="admin-user-filter">Show</label>
-        <select id="admin-user-filter">
-          <option value="all">All accounts</option>
-          <option value="active">Active</option>
-          <option value="banned">Banned</option>
-          <option value="unconfirmed">Unconfirmed</option>
-          <option value="admins">Admins</option>
-          <option value="online">Online now</option>
-        </select>
+      <div aria-label="Show" class="adm-filters" id="admin-user-filter" role="group">
+        <button aria-pressed="true" data-filter="all" type="button"><span>All accounts</span> <b></b></button>
+        <button aria-pressed="false" data-filter="active" type="button"><span>Active</span> <b></b></button>
+        <button aria-pressed="false" data-filter="online" type="button"><span>Online now</span> <b></b></button>
+        <button aria-pressed="false" data-filter="unconfirmed" type="button"><span>Unconfirmed</span> <b></b></button>
+        <button aria-pressed="false" data-filter="banned" type="button"><span>Banned</span> <b></b></button>
+        <button aria-pressed="false" data-filter="admins" type="button"><span>Admins</span> <b></b></button>
       </div>
-    </div>
-    <div class="adm-listhead">
-      <label class="adm-selall"><input id="admin-select-all" type="checkbox" /> <span id="admin-select-all-lbl">Select all</span></label>
-      <span class="adm-count" id="admin-result-count"></span>
-    </div>
-    <div class="adm-bulk" hidden="" id="admin-bulk">
-      <b id="admin-bulk-count"></b>
-      <button class="btn small primary" id="admin-bulk-notify" type="button"><svg data-icon="bell"></svg>Notify</button>
-      <button class="btn small quiet" id="admin-bulk-export" type="button"><svg data-icon="download"></svg>Export CSV</button>
-      <button class="btn small quiet" id="admin-bulk-clear" type="button">Clear</button>
-    </div>
-    <div class="admin-list-box" id="admin-users-list"></div>
-  </div>
-  <div class="card adm-card">
-    <div class="card-head card-head--row">
-      <div>
-        <h2>Sent notifications</h2>
-        <p>Edit a notification to fix a typo or change who sees it (it updates in everyone's inbox), or delete it to pull it back.</p>
+      <div class="adm-listhead">
+        <label class="adm-selall"><input id="admin-select-all" type="checkbox" /> <span id="admin-select-all-lbl">Select all</span></label>
+        <span class="adm-count" id="admin-result-count" role="status"></span>
       </div>
-      <button class="btn small quiet" id="admin-notif-refresh"><svg data-icon="refresh"></svg>Refresh</button>
-    </div>
-    <div class="admin-list-box" id="admin-notif-list"></div>
-  </div>
-  <div class="card adm-card">
-    <div class="card-head card-head--row">
-      <div>
-        <h2>Activity log</h2>
-        <p>Admin actions made from this browser (latest 100). Stored locally on this device, not on the server.</p>
+      <div class="adm-list" id="admin-users-list"></div>
+      <div aria-label="Selected accounts" class="adm-bulk" hidden id="admin-bulk" role="group">
+        <b id="admin-bulk-count"></b>
+        <button class="btn small" id="admin-bulk-notify" type="button"><svg data-icon="bell"></svg>Notify</button>
+        <button aria-label="Export CSV" class="btn small" id="admin-bulk-export" type="button"><svg data-icon="download"></svg>CSV</button>
+        <button aria-label="Clear" class="btn icon" id="admin-bulk-clear" type="button"><svg data-icon="close"></svg></button>
       </div>
-      <div class="btn-row">
-        <button class="btn small quiet" id="admin-log-export" type="button"><svg data-icon="download"></svg>CSV</button>
-        <button class="btn small quiet" id="admin-log-clear" type="button">Clear</button>
-      </div>
+    </section>
+    <div class="stack adm-side">
+      <section aria-labelledby="admin-growth-title" class="card" id="admin-part-growth">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="stats"></svg></span>
+          <div class="ov-head__words">
+            <h2 id="admin-growth-title">Signups</h2>
+            <p>The last 6 months</p>
+          </div>
+        </div>
+        <div id="admin-growth-chart"></div>
+      </section>
+      <section aria-labelledby="admin-notif-title" class="card" id="admin-part-messages">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="bell"></svg></span>
+          <div class="ov-head__words">
+            <h2 id="admin-notif-title">Sent notifications</h2>
+            <p>A change shows in everyone's inbox. Deleting takes it back.</p>
+          </div>
+          <button aria-label="Refresh" class="btn icon" id="admin-notif-refresh" type="button"><svg data-icon="refresh"></svg></button>
+        </div>
+        <div id="admin-notif-list"></div>
+      </section>
+      <section aria-labelledby="admin-log-title" class="card" id="admin-part-log">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="live"></svg></span>
+          <div class="ov-head__words">
+            <h2 id="admin-log-title">Activity log</h2>
+            <p>The last 100 admin actions, kept on this device only.</p>
+          </div>
+        </div>
+        <div class="adm-log" id="admin-log-list"></div>
+        <div class="btn-row adm-log-actions">
+          <button aria-label="Export CSV" class="btn small quiet" id="admin-log-export" type="button"><svg data-icon="download"></svg>CSV</button>
+          <button class="btn small quiet" id="admin-log-clear" type="button">Clear</button>
+        </div>
+      </section>
     </div>
-    <div class="admin-list-box" id="admin-log-list"></div>
   </div>
 </div>
