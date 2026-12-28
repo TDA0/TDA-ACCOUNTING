@@ -8,6 +8,7 @@ import { initDefaultRateCard } from './pages/overview/default-rate.js';
 import { initConverter, renderConverter } from './pages/overview/converter.js';
 import { initLiveRateKpi } from './pages/overview/live-rate.js';
 import { initGoldKpi } from './pages/overview/gold-price.js';
+import { initCryptoRates } from './pages/overview/crypto-rates.js';
 import { initFuelPricesCard, loadFuelPricesSetting, loadFuelSourcePref, renderFuelKpis } from './pages/overview/fuel-prices.js';
 import { initGoldFuelCalculator } from './pages/overview/gold-fuel-calculator.js';
 import { formatAmountValue } from './utils/amount-input.js';
@@ -87,6 +88,7 @@ async function init(){
   initDefaultRateCard();
   initLiveRateKpi();
   initGoldKpi();
+  initCryptoRates();
   initFuelPricesCard();
   initGoldFuelCalculator();
   renderFuelKpis();

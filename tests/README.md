@@ -16,6 +16,7 @@
 | `report-page.test.js` | The report page: periods, the parts it promises, widths, old settings, turning pages, printing what the preview shows, transfer fees |
 | `settings-page.test.js` | The Settings page: the rate and its examples, the look, language, reminders, backup counts, dropping a file |
 | `page-viewer.test.js` | A page of the PDF on the whole screen: pinching, dragging, double tap, buttons, turning pages, sharpness, Back |
+| `overview-page.test.js` | Overview: the line of 30 days, the jump bar, long lists, categories, crypto prices |
 | `overview-cards.test.js` | Overview cards that open when pressed, and the Reminders, Bills and Budgets cards, empty and filled |
 | `backup.test.js` | Full backup and restore: everything comes back, older files, nothing counted twice, failed settings, all Excel sheets |
 | `data-safety.test.js` | Saved records are never lost or mixed: failed load, change of user, two devices |

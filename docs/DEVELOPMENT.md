@@ -73,6 +73,8 @@ Movement lives in `src/components/motion.js` (pages, cards that are scrolled to,
 
 On Overview, a card that opens when pressed is a `details.ov-collapsible` with a Show / Hide button in its title row. The Reminders, Bills and Budgets cards share their title row (`.ov-head`) and what they show when empty (`src/pages/overview/card-empty.js`); their styles are in `src/styles/pages/overview-cards.css`.
 
+The cryptocurrency prices (`crypto-rates.js`) come from Coinbase in one request. To show another coin, add it to `COINS`, with an icon in `src/icons/icons.js`; keep the number of coins a multiple of six so the rows stay even.
+
 The line in the balance card (`balance-line.js`) goes back from today's balance through `src/domain/daily-balances.js`, so it always ends at the figure beside it. Below 1200px the page is one column, with a bar that jumps between its parts (`src/components/jump-bar.js`, also on Statistics and Admin). Lists that can grow long show their first rows through `showFirst` in `src/components/show-all.js`. The rows of a list marked `cascade` arrive one after the other.
 
 On Statistics, `period.js` reads the period from the fields at the top and gives the one before it; the arrows, a swipe on the green card and the fields all go through it. `summary.js` draws the green card, `breakdown.js` the two rings with one list for both currencies, and `insights.js` the facts. USD and LBP always stand beside each other as entered and are never added together. Hidden cards of an empty period have the class `stats-filled`.

@@ -86,8 +86,10 @@ test('"Log in as user" goes through without a question, and signing out there fo
   assert.match(await account(page), /stranger@example\.test/);
   assert.equal(await visible(page, 'imp-banner'), true);
   const signOut = page.waitForRequest((r) => r.url().includes('/auth/v1/logout'));
+  const reloaded = page.waitForEvent('load'); // signing out opens a fresh page
   await clickIn(page, '#btn-signout');
   assert.match((await signOut).url(), /scope=local/, 'the user stays signed in on their own devices');
+  await reloaded;
   await until(() => visible(page, 'auth-screen'), 'the sign-in page');
   await until(() => page.evaluate(() => sessionStorage.getItem('tda_impersonation') === null), 'the admin session to be gone');
   await submitLogin(page, stranger.email);

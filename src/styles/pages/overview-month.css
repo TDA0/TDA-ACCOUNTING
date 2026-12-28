@@ -306,6 +306,22 @@ button.donut-legend-row[aria-pressed='true'] {
     flex-basis: 100%;
   }
 }
+.crypto-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.crypto-head p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.crypto-head .live-refresh-btn:not(.btn) {
+  margin: 0;
+}
+.crypto-code {
+  font-size: var(--text-xs);
+}
 .ov-collapsible__name {
   flex: 1;
 }

@@ -3,6 +3,7 @@ import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { renderDefaultRateCard } from './default-rate.js';
 import { renderConverter } from './converter.js';
 import { renderFuelKpis } from './fuel-prices.js';
+import { renderCryptoRates } from './crypto-rates.js';
 import { computeStats, filterEntries } from '../../domain/statistics.js';
 import { showFigure } from '../../components/counting.js';
 import { renderFooterStats } from '../../layout/footer.js';
@@ -32,6 +33,7 @@ export function renderOverview(){
   renderConverter();
   renderDefaultRateCard();
   renderFuelKpis();
+  renderCryptoRates();
 
   // ---- top KPI row: balance, this month's income, this month's expenses ----
   const total = totalBalance(state.entries);
