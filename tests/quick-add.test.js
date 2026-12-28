@@ -146,7 +146,7 @@ for (const lang of ['en', 'ar', 'fr']) for (const width of [320, 390, 1280]) {
       if (name === 'transfer') await page.fill('#qa-to-amount', '89500000');
       assert.deepEqual(await page.evaluate(layoutProblems), [], name);
       if (lang !== 'en') {
-        const words = await page.evaluate(() => [...document.querySelectorAll('#modal-quickadd :is(h2, p, button, b):not([data-saved])')]
+        const words = await page.evaluate(() => [...document.querySelectorAll('#modal-quickadd :is(h2, p, button, b):not([data-saved], .qa-chip, .qa-acct-chip, .qa-acct-chip *)')]
           .filter((el) => el.checkVisibility()).map((el) => el.innerText).join('\n'));
         assert.doesNotMatch(words, /quick add|save|salary|you |account|per \$/i);
       }

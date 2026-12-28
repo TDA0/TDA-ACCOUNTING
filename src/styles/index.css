@@ -13,6 +13,7 @@
 @import './components/buttons.css';
 @import './components/form-fields.css';
 @import './components/cards.css';
+@import './components/money-form.css';
 @import './components/figures.css';
 @import './components/ledger.css';
 @import './components/lists.css';
@@ -30,6 +31,7 @@
 @import './pages/account.css';
 @import './pages/bell.css';
 @import './pages/about.css';
+@import './pages/categories.css';
 @import './pages/entry.css';
 @import './pages/entries-totals.css';
 @import './pages/overview.css';
@@ -45,6 +47,7 @@
 @import './pages/calendar-year.css';
 @import './pages/calendar-cards.css';
 @import './pages/calendar-windows.css';
+@import './pages/statistics.css';
 @import './pages/admin.css';
 @import './pages/report-controls.css';
 @import './components/loading.css';

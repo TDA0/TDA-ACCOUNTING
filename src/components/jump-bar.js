@@ -1,13 +1,12 @@
-// The bar that jumps between the parts of the Overview page while it is one column.
+// The bar that jumps between the parts of a long page while it is one column.
 // It stays under the top bar, and marks the part that is being read.
-import { markPlace, slideMark } from '../../components/choice-slide.js';
-import { scrollStyle } from '../../components/motion.js';
-import { $ } from '../../utils/format.js';
+import { markPlace, slideMark } from './choice-slide.js';
+import { scrollStyle } from './motion.js';
+import { $ } from '../utils/format.js';
 
 let jumping = 0; // until when a press decides what is marked, not the place on the page
 
-function mark(button) {
-  const bar = $('ov-jump');
+function mark(bar, button) {
   const old = bar.querySelector('.on');
   if (old === button) return;
   const from = old && markPlace(old, bar);
@@ -19,27 +18,27 @@ function mark(button) {
 }
 
 /* The part whose top has passed under the bar. At the very end of the page it is the last one. */
-function followPage() {
-  const bar = $('ov-jump');
+function followPage(bar) {
   if (!bar.getClientRects().length || performance.now() < jumping) return;
   const buttons = [...bar.querySelectorAll('button')];
   const line = bar.getBoundingClientRect().bottom + 40;
   const reached = buttons.filter((b) => $(b.dataset.part).getBoundingClientRect().top <= line);
-  mark(reached.at(-1) ?? buttons[0]);
+  mark(bar, reached.at(-1) ?? buttons[0]);
 }
 
-export function setupJumpBar() {
+/* bar: its buttons name the part they go to in data-part. */
+export function setupJumpBar(bar) {
   let asked = false;
   window.addEventListener('scroll', () => {
     if (asked) return;
     asked = true;
-    requestAnimationFrame(() => { asked = false; followPage(); });
+    requestAnimationFrame(() => { asked = false; followPage(bar); });
   }, { passive: true });
   window.addEventListener('scrollend', () => { jumping = 0; });
-  $('ov-jump').addEventListener('click', (event) => {
+  bar.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    mark(button);
+    mark(bar, button);
     jumping = performance.now() + 1200;
     $(button.dataset.part).scrollIntoView({ behavior: scrollStyle(), block: 'start' });
   });

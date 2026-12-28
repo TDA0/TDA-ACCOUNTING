@@ -23,6 +23,7 @@ import { renderAvatar } from '../pages/profile/profile-photo.js';
 import { populateRecAccountSelect, populateRecCategorySelect } from '../pages/recurring/recurring-form.js';
 import { renderRecurringList } from '../pages/recurring/recurring.js';
 import { renderCalendar } from '../pages/stats/calendar-overview.js';
+import { renderStats } from '../pages/stats/stats.js';
 import { state } from '../state.js';
 import { $, setButtonText } from '../utils/format.js';
 
@@ -37,7 +38,7 @@ export function scheduleSyncRender(){
     // Its form then turns into a new item, so saving it again keeps it.
     if(state.editingId && !state.entries.some(e => e.id === state.editingId)){
       state.editingId = null;
-      $('add-form-title').textContent = 'New Entry';
+      $('add-form-title').textContent = 'New entry';
       setButtonText($('btn-add'), 'Add Entry');
       $('btn-cancel-edit').style.display = 'none';
     }
@@ -63,6 +64,7 @@ export function scheduleSyncRender(){
     renderDashboardBudgets();
     renderOverviewBills();
     renderActivityTypeManager();
+    renderStats();
     renderCalendar();
     renderTracker();
     renderReminders();
