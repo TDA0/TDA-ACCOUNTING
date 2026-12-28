@@ -7,11 +7,13 @@ import { toast } from '../../components/toast.js';
 import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { renderList } from '../entries/entries.js';
 import { renderOverview } from '../overview/overview.js';
-import { renderRecurringList } from './recurring.js';
+import { renderRecurringList, showAllRules } from './recurring.js';
+import { showSchedule } from './schedule-preview.js';
 import { defaultAccountId, onlyAccountId } from '../../domain/link-entries.js';
+import { firstOccurrence, movedOccurrence } from '../../domain/recurring-dates.js';
 import { addRecord, editedIndex, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveRecurring } from '../../services/records.js';
-import { firstOccurrence, movedOccurrence, processRecurringTransactions, recurringWaitsFor } from '../../services/run-recurring.js';
+import { processRecurringTransactions, recurringWaitsFor } from '../../services/run-recurring.js';
 import { RECURRING_KEY, state } from '../../state.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
@@ -50,6 +52,28 @@ export function populateRecAccountSelect(selectedId){
   showChosenBalance('rec-account');
 }
 
+/* Editing a rule never rewinds its progress. A new frequency moves the next date to
+   the first of the new schedule that is still to come; a new start date moves its day. */
+function nextDateOf(existing, updated){
+  if(updated.frequency !== existing.frequency) return firstOccurrence(updated, todayISO());
+  if(updated.startDate !== existing.startDate || !existing.nextDate) return movedOccurrence(updated, existing.nextDate, todayISO());
+  return existing.nextDate;
+}
+function previewSchedule(){
+  const startDate = $('rec-start').value || todayISO();
+  const chosen = { startDate, endDate: $('rec-end').value || null, frequency: $('rec-frequency').value };
+  const edited = state.recurring.find(r => r.id === state.editingRecurringId);
+  showSchedule({ ...chosen, nextDate: edited ? nextDateOf(edited, chosen) : startDate });
+}
+
+/* Starts a new one from an idea in the empty list. */
+export function startRecurringWith(name, type, category){
+  resetRecurringForm();
+  setRecType(type);
+  $('rec-name').value = name;
+  if([...$('rec-category').options].some(option => option.value === category)) $('rec-category').value = category;
+}
+
 export function startRecurringEdit(rule){
   state.editingRecurringId = rule.id;
   $('rec-form-title').textContent = 'Edit recurring transaction';
@@ -65,6 +89,7 @@ export function startRecurringEdit(rule){
   $('rec-start').value = rule.startDate;
   $('rec-end').value = rule.endDate || '';
   state.expandedRecurringId = null;
+  previewSchedule();
   renderRecurringList();
   showPage('recurring');
   jumpToForm('rec-form-title', 'rec-name');
@@ -99,6 +124,7 @@ export function resetRecurringForm(){
   $('rec-currency').value = 'USD';
   populateRecAccountSelect(null);
   setRecType('expense');
+  previewSchedule();
 }
 
 function finishEdit(){
@@ -113,6 +139,10 @@ export function setupRecurringForm() {
   });
   $('btn-rec-cancel-edit').addEventListener('click', finishEdit);
   $('rec-currency').addEventListener('change', ()=> populateRecAccountSelect($('rec-account').value));
+
+  for(const id of ['rec-frequency', 'rec-start', 'rec-end']) $(id).addEventListener('input', previewSchedule);
+  // The day may have changed since the form was last filled in.
+  $('rec-form-toggle').addEventListener('click', previewSchedule);
 
   onPress('btn-rec-add', async ()=>{
     const name = $('rec-name').value.trim();
@@ -131,17 +161,13 @@ export function setupRecurringForm() {
 
     const idx = editedIndex(state.recurring, state.editingRecurringId);
     if(idx !== -1){
-      // Editing a rule never rewinds its progress or touches entries it
-      // already generated — it only changes the rule going forward. A new
-      // frequency moves the next occurrence to the first date of the new
-      // schedule that is still to come; a new start date moves its day.
+      // Entries it already made stay as they are: only the rule itself changes.
       const existing = state.recurring[idx];
       const updated = {
         ...existing, name, type: state.currentRecType, amount, currency, category,
         accountId, frequency, startDate, endDate
       };
-      if(frequency !== existing.frequency) updated.nextDate = firstOccurrence(updated, todayISO());
-      else if(startDate !== existing.startDate || !existing.nextDate) updated.nextDate = movedOccurrence(updated, existing.nextDate, todayISO());
+      updated.nextDate = nextDateOf(existing, updated);
       state.recurring[idx] = updated;
       const ok = await saveRecurring('Recurring transaction updated');
       if(ok){ finishEdit(); await addDueEntries(); }
@@ -153,6 +179,7 @@ export function setupRecurringForm() {
       }, ()=> saveRecurring('Recurring transaction added'));
       if(ok){
         resetRecurringForm();
+        showAllRules();
         await addDueEntries();
       }
     }
