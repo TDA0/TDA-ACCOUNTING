@@ -1,5 +1,4 @@
-/* ---------- Managed lists: categories, activity types ---------- */
-.cat-item,
+/* ---------- Managed lists: activity types ---------- */
 .acttype-row,
 .profile-row,
 .setting,
@@ -11,20 +10,17 @@
   padding-block: var(--s2);
   border-block-end: 1px solid var(--line);
 }
-.cat-item:last-child,
 .acttype-row:last-child,
 .profile-row:last-child,
 .setting:last-child,
 .reminder-item:last-child {
   border-block-end: 0;
 }
-.cat-item-name,
 .acttype-name {
   flex: 1 1 0;
   overflow-wrap: anywhere;
 }
 .acct-name,
-.cat-item-name,
 .budget-item-name,
 .acttype-name {
   font-weight: 500;
@@ -32,30 +28,6 @@
 .budget-item-head .budget-item-name {
   flex: 1 1 120px;
   overflow-wrap: anywhere;
-}
-.cat-edit-input {
-  flex: 1 1 220px;
-}
-.cat-item:has(input, .cat-del) {
-  flex-wrap: wrap;
-}
-/* The buttons go below the name rather than break it. */
-.cat-item:has(.cat-del) .cat-item-name {
-  flex-basis: auto;
-  overflow-wrap: break-word;
-}
-.cat-item:has(.cat-del) .cat-actions {
-  margin-inline-start: auto;
-}
-.cat-add-row {
-  display: flex;
-  gap: var(--s2);
-}
-.cat-add-row .btn {
-  flex: none;
-}
-.cat-group-count {
-  color: var(--ink-soft);
 }
 
 /* Linking entries to accounts */

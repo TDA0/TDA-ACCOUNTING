@@ -286,17 +286,20 @@ function renderFromTop(){
 }
 
 function clearFilters(){
-  $('list-search').value = '';
   $('list-sort').value = 'newest';
-  $('list-date-start').value = '';
-  $('list-date-end').value = '';
-  $('list-type-filter').value = '';
-  $('list-category-filter').value = '';
-  $('list-account-filter').value = '';
-  $('list-currency-filter').value = '';
-  $('list-amount-min').value = '';
-  $('list-amount-max').value = '';
+  ['list-search', 'list-date-start', 'list-date-end', 'list-type-filter', 'list-category-filter',
+    'list-account-filter', 'list-currency-filter', 'list-amount-min', 'list-amount-max'].forEach(id => { $(id).value = ''; });
 }
+/* Opens the page with only the entries of one category. `types` are the types they have. */
+export function showEntriesOf(category, types){
+  clearFilters();
+  populateListFilterOptions();
+  $('list-category-filter').value = category;
+  if(types.size === 1) $('list-type-filter').value = [...types][0];
+  shownCount = PART;
+  document.querySelector('#nav-tabs .tab-btn[data-tab="list"]').click(); // draws the list too
+}
+
 /* Opens the page with only the entries of one account. */
 export function openEntriesOf(accountId){
   clearFilters();
