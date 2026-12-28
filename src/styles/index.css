@@ -48,4 +48,5 @@
 @import './report/pdf-page.css';
 @import './report/on-screen.css';
 @import './report/pdf-preview.css';
+@import './report/page-viewer.css';
 @import './report/on-paper.css';

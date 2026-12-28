@@ -42,6 +42,7 @@ export const ICONS = {
   bellOff: 'M4 4l16 16M8 6.500A6 6 0 0 1 18 10.500V14M6 10.500V16l-2 2h13M10 21h4',
   refresh: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6',
   expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  zoomOut: 'M5 12h14',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.500M12 7.800h.01',
   live: 'M13 3L5 14h6l-1 7 8-11h-6z',
   copy: 'M9 9h11v11H9zM15 9V4H4v11h5',

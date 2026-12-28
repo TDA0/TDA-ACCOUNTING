@@ -1,11 +1,11 @@
 import { waitOn } from '../../components/loading.js';
-import { closeOnBack } from '../../components/back-button.js';
 import { play, scrollStyle, slideIn } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { toast } from '../../components/toast.js';
 import { lastReportName } from './report.js';
+import { openPageViewer, setViewerReport, setupPageViewer, viewerFollows } from './page-viewer.js';
 import { PDF_DL_LABEL, PDF_JPEG_QUALITY, createPdfFrame, layoutPdfReport, makePdfSheet, nextFrame, pdfCanvasScale, pdfGeometry } from './pdf.js';
 
 const isShown = () => $('pdf-preview-wrap').getClientRects().length > 0;
@@ -40,6 +40,7 @@ function showPdfPage(n, turn = 0){
   $('btn-pdf-prev').disabled = state.pdfPageNum <= 1;
   $('btn-pdf-next').disabled = state.pdfPageNum >= state.pdfTotalPages;
   markPdfThumb();
+  viewerFollows(turn);
 }
 function turnTo(n){
   const page = Math.min(Math.max(1, n), state.pdfTotalPages);
@@ -85,29 +86,6 @@ function markPdfThumb(){
   const on = box.children[state.pdfPageNum - 1]?.getBoundingClientRect(), row = box.getBoundingClientRect();
   if(!on || (on.left >= row.left && on.right <= row.right)) return;
   box.scrollBy({ left: on.left + on.width / 2 - row.left - row.width / 2, behavior: scrollStyle() });
-}
-
-// ---------- preview enlarge / minimize ----------
-const pdfZoomBtn = $('btn-pdf-zoom');
-let stopBack = null;
-function setPdfZoom(on){
-  const wrap = $('pdf-preview-wrap');
-  if(wrap.classList.contains('pdf-zoomed') === on) return;
-  wrap.classList.toggle('pdf-zoomed', on);
-  document.body.classList.toggle('pdf-zoom-lock', on);
-  pdfZoomBtn.innerHTML = icon(on ? 'close' : 'expand');
-  pdfZoomBtn.setAttribute('aria-label', on ? 'Minimize preview' : 'Enlarge preview');
-  pdfZoomBtn.title = on ? 'Minimize' : 'Enlarge';
-  $('pdf-pages-wrap').scrollTop = 0;
-  play(wrap, [{ opacity: on ? 0 : 0.4, scale: on ? 0.96 : 1.02 }, {}], { duration: 300 });
-  stopBack?.();
-  stopBack = on ? closeOnBack(() => setPdfZoom(false)) : null;
-}
-/* For the Back button of browsers without CloseWatcher. Says whether there was one to close. */
-export function closeEnlargedPreview(){
-  const open = $('pdf-preview-wrap').classList.contains('pdf-zoomed');
-  setPdfZoom(false);
-  return open;
 }
 
 // ---------- button states ----------
@@ -216,6 +194,7 @@ async function buildPdf(){
     // Fresh preview state; the pages fill in one by one as they are drawn.
     forgetPages();
     state.pdfTotalPages = ctx.pages;
+    setViewerReport(ctx);
     const wrap = $('pdf-preview-wrap'), opening = !isShown();
     wrap.style.display = 'block';
     $('pdf-pages-wrap').style.display = 'block';
@@ -307,8 +286,10 @@ export function setupPreview() {
     if(!isShown() || document.querySelector('.modal-overlay.open') || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
     turnTo(state.pdfPageNum + ((e.key === 'ArrowRight') !== isRtl() ? 1 : -1));
   });
-  pdfZoomBtn.addEventListener('click', ()=> setPdfZoom(!$('pdf-preview-wrap').classList.contains('pdf-zoomed')));
-  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') setPdfZoom(false); });
+  // The button, and a press on the page itself, open it on the whole screen.
+  setupPageViewer(turnTo);
+  $('btn-pdf-zoom').addEventListener('click', openPageViewer);
+  $('pdf-page-img').addEventListener('click', openPageViewer);
 
   // Starting a new report (or a new build) cancels one that is still running.
   $('btn-generate').addEventListener('click', ()=>{

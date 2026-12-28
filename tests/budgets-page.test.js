@@ -54,20 +54,22 @@ test('the parts unfold and fold in steps, and end in view above the phone bar', 
     const heights = () => page.evaluate(async ([b, p]) => {
       const el = document.getElementById(p), seen = [];
       document.getElementById(b).click();
+      // Until it rests: a busy machine may hold a movement back before it starts.
       const start = performance.now();
-      while (performance.now() - start < 600) { await new Promise(requestAnimationFrame); seen.push(el.getClientRects().length ? el.offsetHeight : 0); }
+      const moving = () => el.getAnimations().length > 0 && performance.now() - start < 5000;
+      do { await new Promise(requestAnimationFrame); seen.push(el.getClientRects().length ? el.offsetHeight : 0); } while (moving() || seen.length < 3);
       return seen;
     }, [button, part]);
     const opening = await heights();
     const full = opening.at(-1);
-    assert.ok(full > 100 && opening.some((h) => h > 0 && h < full), 'opens in steps: ' + opening);
+    assert.ok(full > 100 && opening.some((h) => h > 0 && h < full), `${part} opens in steps: ${opening}`);
     await until(() => page.evaluate((p) => {
       const { top, bottom } = document.getElementById(p).getBoundingClientRect();
       const bar = document.querySelector('.bottom-bar').getBoundingClientRect().top;
       return bottom <= bar || (top < 150 && top >= 0); // a form taller than the screen shows its start
     }, part), part + ' in view');
     const closing = await heights();
-    assert.ok(closing.at(-1) === 0 && closing.some((h) => h > 0 && h < full), 'closes in steps: ' + closing);
+    assert.ok(closing.at(-1) === 0 && closing.some((h) => h > 0 && h < full), `${part} closes in steps: ${closing}`);
   }
   await device.close();
 });
@@ -149,4 +151,47 @@ test('editing a bill or a recurring payment opens its form, and closes it when i
   }
   assert.deepEqual(page.problems, []);
   await device.close();
+});
+
+const paid = (id, amount, currency, rate, more = {}) => ({ id, date: '2026-12-10', type: 'expense', amount, currency, category: 'Utilities', note: '', accountId: null, rate, ...more });
+const withPayments = (budget, entries, options) => open({ ...options, storage: {
+  'accounting:entries': JSON.stringify(entries),
+  'accounting:budgets': JSON.stringify({ overallUSD: 0, overallLBP: 0, categories: [], ...budget }),
+} });
+const lines = (page, where) => page.evaluate((s) => [...document.querySelectorAll(s + ' .budget-line')].map((l) => l.innerText.replace(/\s+/g, ' ').trim()), where);
+const wifi = (usd, lbp) => ({ categories: [{ id: 'w', category: 'Utilities', usd, lbp }] });
+const PAYMENTS = [paid('p1', 10, 'USD', 89500), paid('p2', 895000, 'LBP', 89500), paid('p3', 450000, 'LBP', 90000),
+  paid('old', 895000, 'LBP', 89500, { date: '2026-11-30' }), paid('in', 895000, 'LBP', 89500, { type: 'income' }), paid('food', 5, 'USD', 89500, { category: 'Food' })];
+
+test('one limit counts payments in both currencies, each at its own rate', async () => {
+  for (const [budget, expected] of [
+    [wifi(50, 0), ['$25.00 of $50.00 50% Remaining: $25.00 Includes 1,345,000.00 LBP, counted as $15.00']],
+    [wifi(0, 4480000), ['2,240,000.00 LBP of 4,480,000.00 LBP 50% Remaining: 2,240,000.00 LBP Includes $10.00, counted as 895,000.00 LBP']],
+    [wifi(50, 4480000), ['$10.00 of $50.00 20% Remaining: $40.00', '1,345,000.00 LBP of 4,480,000.00 LBP 30% Remaining: 3,135,000.00 LBP']],
+  ]) {
+    const { device, page } = await withPayments(budget, PAYMENTS);
+    assert.deepEqual(await lines(page, '#budget-cat-list'), expected);
+    assert.deepEqual(page.problems, []);
+    await device.close();
+  }
+  const { device, page } = await withPayments({ overallUSD: 60 }, PAYMENTS);
+  await clickIn(page, '#budget-overall-toggle');
+  assert.deepEqual(await lines(page, '#budget-overall-status'), ['$30.00 of $60.00 50% Remaining: $30.00 Includes 1,345,000.00 LBP, counted as $15.00']);
+  await device.close();
+});
+
+test('a budget paid in the other currency is shown and reminded of on Overview too', async () => {
+  const { device, page } = await withPayments(wifi(20, 0), [paid('p1', 1880000, 'LBP', 89500)]);
+  await clickIn(page, '.tab-btn[data-tab="overview"]');
+  assert.match(await textOf(page, '#ov-budgets'), /105%[\s\S]*Over by: \$1\.01[\s\S]*\$21\.01 of \$20\.00/);
+  assert.match(await textOf(page, '#ov-reminders-list'), /gone over your Utilities budget \(USD\) by \$1\.01/);
+  await device.close();
+});
+
+test('a limit that is used up exactly is not over, whatever the rate', async () => {
+  for (const rate of [89500, 89700, 90123, 91337]) {
+    const { device, page } = await withPayments(wifi(0.3, 0), [0.1, 0.2].map((usd, i) => paid('p' + i, usd * rate, 'LBP', rate)));
+    assert.match((await lines(page, '#budget-cat-list'))[0], /100% Remaining: \$0\.00/);
+    await device.close();
+  }
 });

@@ -16,21 +16,6 @@ const report = async (page, period = 'this-month') => {
 const pdfReady = (page) => until(() => page.evaluate(() => /^blob:/.test(document.getElementById('btn-download-pdf').getAttribute('href') || '')), 'the PDF', 60000);
 const preview = async (page) => { await clickIn(page, '#btn-pdf'); await pdfReady(page); };
 
-test('Back closes the enlarged preview and stays on the report, which still scrolls', async () => {
-  const { device, page } = await openSample({ viewport: PHONE, touch: true });
-  await report(page);
-  await preview(page);
-  await clickIn(page, '#btn-pdf-zoom');
-  const locked = () => page.evaluate(() => getComputedStyle(document.body).overflow === 'hidden');
-  assert.equal(await locked(), true);
-  await page.goBack();
-  await until(async () => !(await locked()), 'the page to scroll again');
-  assert.equal(await page.evaluate(() => location.hash), '#report');
-  assert.equal(await page.isVisible('#pdf-preview-wrap'), true);
-  assert.deepEqual(page.problems, []);
-  await device.close();
-});
-
 test('a month is picked by a press on it, by its box and by the keyboard', async () => {
   const { device, page } = await openSample({ viewport: PHONE, touch: true });
   await clickIn(page, '.tab-btn[data-tab="report"]');

@@ -45,7 +45,7 @@ export function pdfGeometry(landscape){
 
 // The frame gets a copy of the app's stylesheets, so the report looks exactly
 // as it does on the page — but at a fixed A4 width regardless of the device.
-export function createPdfFrame(g){
+export function createPdfFrame(g, place = document.body){
   return new Promise((resolve) => {
     let head = '';
     document.querySelectorAll('link[rel="stylesheet"], style').forEach(n => { head += n.outerHTML; });
@@ -65,11 +65,11 @@ export function createPdfFrame(g){
     f.srcdoc = '<!DOCTYPE html><html data-pdf-frame="1"><head><meta charset="utf-8">' + head +
       '<style>html,body{margin:0!important;padding:0!important;height:auto!important;min-height:0!important;' +
       'background:#fff!important;}body::before,body::after{display:none!important;}</style></head><body></body></html>';
-    document.body.appendChild(f);
+    place.appendChild(f);
   });
 }
 
-async function pdfFontsReady(doc){
+export async function pdfFontsReady(doc){
   try{
     if(!doc.fonts) return;
     const wanted = [400, 500, 600, 700].flatMap(w => [`${w} 12px 'IBM Plex Sans'`, `${w} 12px 'IBM Plex Sans Arabic'`]);
@@ -295,8 +295,8 @@ export async function layoutPdfReport(frame, sourceEl, g){
 
 // One finished A4 sheet: the slice of the report that belongs on page k,
 // inside the page margins, with the page-number footer underneath.
-export function makePdfSheet(ctx, k){
-  const doc = ctx.doc, g = ctx.g;
+export function makePdfSheet(ctx, k, doc = ctx.doc){
+  const g = ctx.g;
   const sheet = doc.createElement('div');
   sheet.className = 'pdf-sheet';
   sheet.style.width = g.pageWmm + 'mm';

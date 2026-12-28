@@ -17,39 +17,13 @@
   height: auto;
   margin: 0 auto;
   background: #fff;
+  cursor: zoom-in;
   box-shadow:
     0 0 0 1px rgb(9 30 22 / 0.08),
     0 14px 34px -14px rgb(9 30 22 / 0.4);
 }
 #pdf-preview-wrap > * + * {
   margin-block-start: var(--s3);
-}
-body.pdf-zoom-lock {
-  overflow: hidden;
-}
-#pdf-preview-wrap.pdf-zoomed {
-  position: fixed;
-  inset: 0;
-  z-index: 1100;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
-  overflow-y: auto;
-  border-radius: 0;
-  background: var(--surface);
-}
-#pdf-preview-wrap.pdf-zoomed #pdf-pages-wrap {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: none;
-}
-#pdf-preview-wrap.pdf-zoomed #pdf-pages-wrap img {
-  width: clamp(760px, 100%, 1100px);
-  max-width: none;
 }
 .pdf-thumbs {
   display: flex;
