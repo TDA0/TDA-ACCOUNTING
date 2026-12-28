@@ -104,6 +104,13 @@
   #calc-fuel-row > .field:first-child {
     flex-basis: 100%;
   }
+  /* A code and a name need a whole row: the swap button stands beside the first of the two. */
+  #crypto-calc-row > .field:nth-child(2) {
+    flex-basis: 60%;
+  }
+  #crypto-calc-row > .field:last-child {
+    flex-basis: 100%;
+  }
 }
 .conv-swap-btn {
   width: var(--control);

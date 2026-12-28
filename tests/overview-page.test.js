@@ -169,3 +169,39 @@ test('crypto prices fit a phone in every language', async () => {
     await device.close();
   }
 });
+
+test('the crypto calculator goes from coins to money, back, and from coin to coin', async () => {
+  const { device, page } = await openOverview({ viewport: PHONE });
+  const result = () => textOf(page, '#crypto-calc-result');
+  await page.click('#ov-crypto-calc-card > summary');
+  await until(() => page.locator('#ov-crypto-refresh').isEnabled(), 'the refused request');
+  assert.equal(await result(), '≈ —');
+  assert.equal(await textOf(page, '#crypto-calc-status'), 'Price unavailable');
+
+  await page.route('https://api.coinbase.com/**', (route) => route.fulfill(coinbase({ BTC: '0.00002', ETH: '0.0005', EUR: '0.8', LBP: '1' })));
+  await clickIn(page, '#ov-crypto-refresh');
+  await until(async () => (await result()) === '≈ 50,000.00 USD', 'the price of one bitcoin');
+  const convert = async (amount, from, to) => {
+    await page.selectOption('#crypto-calc-from', from);
+    await page.selectOption('#crypto-calc-to', to);
+    await page.fill('#crypto-calc-amount', amount);
+    return result();
+  };
+  assert.equal(await convert('0.5', 'BTC', 'EUR'), '≈ 20,000.00 EUR');
+  assert.equal(await convert('2', 'BTC', 'LBP'), '≈ 8,950,000,000.00 LBP'); // the saved rate, not Coinbase's
+  assert.equal(await convert('100', 'USD', 'BTC'), '≈ 0.002 BTC');
+  assert.equal(await convert('1', 'BTC', 'ETH'), '≈ 25 ETH');
+  assert.equal(await textOf(page, '#crypto-calc-rate'), '1 BTC = 25 ETH');
+  assert.equal(await convert('1', 'LBP', 'BTC'), '≈ 0.0000000002235 BTC', 'a tiny amount is not zero');
+  assert.equal(await convert('', 'USD', 'EUR'), '≈ —');
+
+  // The same on both sides swaps them, and so does the button.
+  await convert('1', 'BTC', 'USD');
+  await page.selectOption('#crypto-calc-from', 'USD');
+  assert.equal(await page.inputValue('#crypto-calc-to'), 'BTC');
+  await page.click('#crypto-calc-swap');
+  assert.equal(await result(), '≈ 50,000.00 USD');
+  assert.equal(await convert('1', 'SOL', 'USD'), '≈ —', 'a coin that is not in the list');
+  assert.deepEqual([...page.problems, ...page.consoleErrors], []);
+  await device.close();
+});
