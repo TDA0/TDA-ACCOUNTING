@@ -40,21 +40,22 @@ jobs:
       - name: Set up Pages
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      # Kept as repository secrets, so the public log shows *** in their place.
       # The live site must never go out without its database. A copy of this
-      # repository has no such variables and publishes a site without accounts.
+      # repository has no such secrets and publishes a site without accounts.
       - name: Check the database settings
         if: github.repository == 'TDA0/TDA-ACCOUNTING'
         env:
-          URL: ${{ vars.SUPABASE_URL }}
-          KEY: ${{ vars.SUPABASE_KEY }}
+          URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_KEY || vars.SUPABASE_KEY }}
         run: |
-          [[ "$URL" =~ ^https://[a-z0-9]+\.supabase\.co$ ]] || { echo "::error::The repository variable SUPABASE_URL is missing or wrong. Nothing was published."; exit 1; }
-          [[ "$KEY" == sb_publishable_* ]] || { echo "::error::The repository variable SUPABASE_KEY must be the publishable key. Nothing was published."; exit 1; }
+          [[ "$URL" =~ ^https://[a-z0-9]+\.supabase\.co$ ]] || { echo "::error::The repository secret SUPABASE_URL is missing or wrong. Nothing was published."; exit 1; }
+          [[ "$KEY" == sb_publishable_* ]] || { echo "::error::The repository secret SUPABASE_KEY must be the publishable key. Nothing was published."; exit 1; }
       - name: Build
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || vars.SUPABASE_KEY }}
           VITE_SITE_HOST: ${{ steps.pages.outputs.host }}
       - name: Upload the built site
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
