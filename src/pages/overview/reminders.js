@@ -9,7 +9,7 @@ import { saveDismissedReminders } from '../../services/records.js';
 import { recurringAccountId, recurringEnded, recurringWaitsFor } from '../../services/run-recurring.js';
 import { billDueDateForPeriod, billPeriodKey, billPeriodLabel, billsActiveAsOf } from '../../domain/bill-periods.js';
 import { isMine, upcomingBirthdays } from '../../domain/birthdays.js';
-import { computeBudgetStatus, currentMonthExpenseTotals } from '../../domain/budget-status.js';
+import { categoryBudgetStatuses, overallBudgetStatuses } from '../../domain/budget-status.js';
 
 // ---------- reminders ----------
 function addDaysISO(iso, n){
@@ -22,9 +22,8 @@ function daysBetweenISO(fromIso, toIso){
   const b = new Date(toIso + 'T00:00:00Z');
   return Math.round((b - a) / 86400000);
 }
-function pushBudgetReminder(list, label, currency, cap, spentAmt, monthKey, scopeKey){
-  const st = computeBudgetStatus(cap, spentAmt);
-  if(!st) return;
+function pushBudgetReminder(list, label, st, monthKey, scopeKey){
+  const { currency } = st;
   // Only surface at 80%+ used, and only once per threshold band per
   // month — crossing from "80%" into "over" is a new, meaningful id,
   // so it still gets its own single notice.
@@ -98,13 +97,9 @@ export function computeReminders(){
 
   if(state.reminderPrefs.budgets){
     const monthKey = today.slice(0,7);
-    const spentAll = currentMonthExpenseTotals(null);
-    pushBudgetReminder(list, 'overall', 'USD', state.budgets.overallUSD, spentAll.usd, monthKey, 'overall');
-    pushBudgetReminder(list, 'overall', 'LBP', state.budgets.overallLBP, spentAll.lbp, monthKey, 'overall');
+    overallBudgetStatuses().forEach(st => pushBudgetReminder(list, 'overall', st, monthKey, 'overall'));
     state.budgets.categories.forEach(b=>{
-      const spent = currentMonthExpenseTotals(b.category);
-      pushBudgetReminder(list, b.category, 'USD', b.usd, spent.usd, monthKey, 'cat:' + b.category);
-      pushBudgetReminder(list, b.category, 'LBP', b.lbp, spent.lbp, monthKey, 'cat:' + b.category);
+      categoryBudgetStatuses(b).forEach(st => pushBudgetReminder(list, b.category, st, monthKey, 'cat:' + b.category));
     });
   }
 

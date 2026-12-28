@@ -150,3 +150,46 @@ test('editing a bill or a recurring payment opens its form, and closes it when i
   assert.deepEqual(page.problems, []);
   await device.close();
 });
+
+const paid = (id, amount, currency, rate, more = {}) => ({ id, date: '2026-12-10', type: 'expense', amount, currency, category: 'Utilities', note: '', accountId: null, rate, ...more });
+const withPayments = (budget, entries, options) => open({ ...options, storage: {
+  'accounting:entries': JSON.stringify(entries),
+  'accounting:budgets': JSON.stringify({ overallUSD: 0, overallLBP: 0, categories: [], ...budget }),
+} });
+const lines = (page, where) => page.evaluate((s) => [...document.querySelectorAll(s + ' .budget-line')].map((l) => l.innerText.replace(/\s+/g, ' ').trim()), where);
+const wifi = (usd, lbp) => ({ categories: [{ id: 'w', category: 'Utilities', usd, lbp }] });
+const PAYMENTS = [paid('p1', 10, 'USD', 89500), paid('p2', 895000, 'LBP', 89500), paid('p3', 450000, 'LBP', 90000),
+  paid('old', 895000, 'LBP', 89500, { date: '2026-11-30' }), paid('in', 895000, 'LBP', 89500, { type: 'income' }), paid('food', 5, 'USD', 89500, { category: 'Food' })];
+
+test('one limit counts payments in both currencies, each at its own rate', async () => {
+  for (const [budget, expected] of [
+    [wifi(50, 0), ['$25.00 of $50.00 50% Remaining: $25.00 Includes 1,345,000.00 LBP, counted as $15.00']],
+    [wifi(0, 4480000), ['2,240,000.00 LBP of 4,480,000.00 LBP 50% Remaining: 2,240,000.00 LBP Includes $10.00, counted as 895,000.00 LBP']],
+    [wifi(50, 4480000), ['$10.00 of $50.00 20% Remaining: $40.00', '1,345,000.00 LBP of 4,480,000.00 LBP 30% Remaining: 3,135,000.00 LBP']],
+  ]) {
+    const { device, page } = await withPayments(budget, PAYMENTS);
+    assert.deepEqual(await lines(page, '#budget-cat-list'), expected);
+    assert.deepEqual(page.problems, []);
+    await device.close();
+  }
+  const { device, page } = await withPayments({ overallUSD: 60 }, PAYMENTS);
+  await clickIn(page, '#budget-overall-toggle');
+  assert.deepEqual(await lines(page, '#budget-overall-status'), ['$30.00 of $60.00 50% Remaining: $30.00 Includes 1,345,000.00 LBP, counted as $15.00']);
+  await device.close();
+});
+
+test('a budget paid in the other currency is shown and reminded of on Overview too', async () => {
+  const { device, page } = await withPayments(wifi(20, 0), [paid('p1', 1880000, 'LBP', 89500)]);
+  await clickIn(page, '.tab-btn[data-tab="overview"]');
+  assert.match(await textOf(page, '#ov-budgets'), /105%[\s\S]*Over by: \$1\.01[\s\S]*\$21\.01 of \$20\.00/);
+  assert.match(await textOf(page, '#ov-reminders-list'), /gone over your Utilities budget \(USD\) by \$1\.01/);
+  await device.close();
+});
+
+test('a limit that is used up exactly is not over, whatever the rate', async () => {
+  for (const rate of [89500, 89700, 90123, 91337]) {
+    const { device, page } = await withPayments(wifi(0.3, 0), [0.1, 0.2].map((usd, i) => paid('p' + i, usd * rate, 'LBP', rate)));
+    assert.match((await lines(page, '#budget-cat-list'))[0], /100% Remaining: \$0\.00/);
+    await device.close();
+  }
+});
