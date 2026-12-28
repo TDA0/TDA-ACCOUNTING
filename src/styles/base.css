@@ -112,17 +112,14 @@ main:focus,
 .lr-amt,
 .acct-balance,
 .budget-amount,
-.cdd-amt,
+.cal-sum-amt,
 .cv,
-.cmv,
 .hval,
-.num,
-#cal-total-val {
+.num {
   font-variant-numeric: tabular-nums;
 }
 /* Everything else may move "LBP" to a second line before it runs out of its box. */
 .cv,
-.cmv,
 .num {
   white-space: nowrap;
 }
