@@ -1,6 +1,6 @@
 import { showNewRows } from '../../components/new-rows.js';
 import { drawMeters } from '../../components/meters.js';
-import { keepPlaces } from '../../components/moving-rows.js';
+import { glide } from '../../components/glide.js';
 import { foldAway, scrollStyle } from '../../components/motion.js';
 import { BUDGETS_KEY, state } from '../../state.js';
 import { $ } from '../../utils/format.js';
@@ -45,10 +45,10 @@ function renderBudgetCatList(){
     wrap.innerHTML = emptyCardHtml({ icon: 'budgets', title: 'No budgets yet', text: 'Choose a category below and how much to spend on it each month.' });
     return;
   }
-  keepPlaces(wrap, ()=>{
+  glide(wrap, ()=>{
     drawMeters(wrap, budgetTilesHtml());
     showNewRows(wrap, state.budgets.categories.map(b => b.id));
-  });
+  }, { always: true });
 
   wrap.querySelectorAll('.budget-item').forEach(row=>{
     const id = row.dataset.id;

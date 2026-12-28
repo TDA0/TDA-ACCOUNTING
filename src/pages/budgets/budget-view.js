@@ -38,7 +38,7 @@ export function budgetLineHtml(st){
 function budgetTileHtml(b, lines, isOpen){
   const level = lines.length ? budgetLevel(fullest(lines)) : null;
   return `
-    <div class="budget-item${level ? ` budget-item--${level}` : ''}" data-id="${escapeHtml(b.id)}">
+    <div class="budget-item${level ? ` budget-item--${level}` : ''}" data-id="${escapeHtml(b.id)}" data-glide="${escapeHtml(b.id)}">
       <div class="budget-item-head">
         <div class="budget-item-title">
           <span class="budget-item-name" data-saved>${escapeHtml(b.category)}</span>
