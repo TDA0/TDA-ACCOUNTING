@@ -1,8 +1,14 @@
 // The lists and highlights of the month on the Overview page.
+import { showFirst } from '../../components/show-all.js';
 import { relUSD } from '../../domain/entry-amounts.js';
+import { computeStats, filterEntries } from '../../domain/statistics.js';
+import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { $, fmtLBP, fmtUSD, isoLocal } from '../../utils/format.js';
+import { pctChangeHtml } from '../stats/insights.js';
+import { emptyCardHtml } from './card-empty.js';
+import { amountsHtml } from './spending-card.js';
 
 function currentStreakDays(){
   const datesWithEntries = new Set(state.entries.map(e=>e.date));
@@ -17,82 +23,97 @@ function currentStreakDays(){
   return streak;
 }
 
-// The ten largest categories, each with a bar relative to the largest.
-export function renderTopCategories(id, byCat, emptyText, fillAttr = ''){
-  const cats = Object.keys(byCat);
-  if(cats.length === 0){
-    $(id).innerHTML = `<div class="empty">${emptyText}</div>`;
+// The largest sources of income, each with a bar relative to the largest.
+export function renderIncomeSources(byCat){
+  const list = $('ov-top-income');
+  const ranked = Object.keys(byCat).map(name => ({ name, ...byCat[name] })).sort((a,b)=> b.relUSD - a.relUSD);
+  if(!ranked.length){
+    list.innerHTML = '<div class="empty">No income logged this month yet.</div>';
     return;
   }
-  const ranked = cats.map(c => ({c, usd:byCat[c].USD, lbp:byCat[c].LBP, relUSD:byCat[c].relUSD}))
-    .sort((a,b)=> b.relUSD - a.relUSD)
-    .slice(0, 10);
-  const max = Math.max(1, ...ranked.map(r=> r.relUSD));
-  $(id).innerHTML = ranked.map(r=>{
-    const pct = Math.round((r.relUSD / max) * 100);
-    return `
-        <div class="cat-bar-row">
-          <div class="cbl"><span data-saved>${escapeHtml(r.c)}</span><span class="cbl-amount">${r.usd?fmtUSD(r.usd):''} ${r.lbp?fmtLBP(r.lbp):''}</span></div>
-          <div class="track"><div class="fill" style="width:${pct}%;"${fillAttr}></div></div>
-        </div>
-      `;
-  }).join('');
+  const max = Math.max(1, ranked[0].relUSD);
+  list.innerHTML = ranked.map(r => `
+    <div class="cat-bar-row">
+      <div class="cbl"><span data-saved>${escapeHtml(r.name)}</span><span class="cbl-amount">${amountsHtml(r)}</span></div>
+      <div class="track"><div class="fill" data-kind="in" style="width:${Math.round((r.relUSD / max) * 100)}%;"></div></div>
+    </div>`).join('');
+  showFirst(list, [...list.children], 5);
 }
 
-export function renderNotableDays(thisMonthList){
-  const dayTotals = {};
-  thisMonthList.forEach(e=>{
-    dayTotals[e.date] = dayTotals[e.date] || {exp:0, inc:0};
-    const rel = relUSD(e);
-    if(e.type==='expense') dayTotals[e.date].exp += rel;
-    else if(e.type==='income' || e.type==='salary') dayTotals[e.date].inc += rel;
-  });
-  const dayKeys = Object.keys(dayTotals);
-  let worstDay = null, bestIncDay = null;
-  dayKeys.forEach(k=>{
-    if(!worstDay || dayTotals[k].exp > dayTotals[worstDay].exp) worstDay = k;
-    if(!bestIncDay || dayTotals[k].inc > dayTotals[bestIncDay].inc) bestIncDay = k;
-  });
-  const fmtDay = (iso) => iso ? new Date(iso+'T00:00:00').toLocaleDateString('en-US',{month:'short', day:'numeric'}) : '—';
-  $('ov-notable-days').innerHTML = `
-    <div class="stat-box expense"><div class="lbl">Highest spending day</div><div class="val">${worstDay && dayTotals[worstDay].exp > 0 ? fmtDay(worstDay) + '<br><span class="val-note">≈ '+fmtUSD(dayTotals[worstDay].exp)+'</span>' : '—'}</div></div>
-    <div class="stat-box income"><div class="lbl">Highest income day</div><div class="val">${bestIncDay && dayTotals[bestIncDay].inc > 0 ? fmtDay(bestIncDay) + '<br><span class="val-note">≈ '+fmtUSD(dayTotals[bestIncDay].inc)+'</span>' : '—'}</div></div>
-  `;
-}
+const fact = (label, value, kind = '') => `<div class="fact${kind && ` fact--${kind}`}"><dt>${label}</dt><dd>${value}</dd></div>`;
+const amountOf = (e) => (e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount));
+const bothAmounts = (usd, lbp) => `<span>${fmtUSD(usd)}</span> <span>${fmtLBP(lbp)}</span>`;
+const biggest = (e) => (e ? `<span>${amountOf(e)}</span> <small data-saved>${escapeHtml(e.category)}</small>` : '—');
 
-export function renderMomentum(s, thisMonthList, daysInMonth){
-  const streak = currentStreakDays();
-  const spendingDays = new Set(thisMonthList.filter(e=>e.type==='expense').map(e=>e.date)).size;
-  const bigExpHtml = s.biggestExpense
-    ? `${s.biggestExpense.currency === 'USD' ? fmtUSD(s.biggestExpense.amount) : fmtLBP(s.biggestExpense.amount)}<br><span class="val-note" data-saved>${escapeHtml(s.biggestExpense.category)}</span>`
-    : '—';
-  const bigIncHtml = s.biggestIncome
-    ? `${s.biggestIncome.currency === 'USD' ? fmtUSD(s.biggestIncome.amount) : fmtLBP(s.biggestIncome.amount)}<br><span class="val-note" data-saved>${escapeHtml(s.biggestIncome.category)}</span>`
-    : '—';
-  $('ov-momentum').innerHTML = `
-    <div class="stat-box"><div class="lbl">Logging streak</div><div class="val">${streak} day${streak===1?'':'s'}</div></div>
-    <div class="stat-box"><div class="lbl">Days with spending</div><div class="val">${spendingDays} / ${daysInMonth}</div></div>
-    <div class="stat-box expense"><div class="lbl">Biggest expense</div><div class="val">${bigExpHtml}</div></div>
-    <div class="stat-box income"><div class="lbl">Biggest income</div><div class="val">${bigIncHtml}</div></div>
-  `;
-}
-
-export function renderRecentEntries(){
-  const recent = state.entries.slice().sort((a,b)=> b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0,6);
-  if(recent.length === 0){
-    $('ov-recent').innerHTML = '<div class="empty">Nothing logged yet.</div>';
-  } else {
-    $('ov-recent').innerHTML = recent.map(e=>`
-      <div class="ledger-row">
-        <div class="lr-top">
-          <div class="lr-cat"><div class="t" data-saved>${escapeHtml(e.category)}</div></div>
-          <div class="lr-amt ${escapeHtml(e.type)}">${e.currency === 'USD' ? fmtUSD(e.amount) : fmtLBP(e.amount)}</div>
-        </div>
-        <div class="lr-sub">
-          <span class="lr-tag ${escapeHtml(e.type)}">${escapeHtml(e.type)}</span>
-          <div class="lr-date">${escapeHtml(e.date)}</div>
-        </div>
-      </div>
-    `).join('');
+// The days of the month with the most spending and the most income: [ISO date, amount in USD].
+function notableDays(list){
+  const out = new Map(), into = new Map();
+  for(const e of list){
+    const days = e.type === 'expense' ? out : e.type === 'transfer' ? null : into;
+    days?.set(e.date, (days.get(e.date) || 0) + relUSD(e));
   }
+  return [out, into].map(days => [...days].sort((a, b) => b[1] - a[1])[0]);
+}
+function dayHtml(day){
+  if(!day || day[1] <= 0) return '—';
+  const name = new Date(day[0] + 'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
+  return `<span>${name}</span> <small>≈ ${fmtUSD(day[1])}</small>`;
+}
+
+/* The two lists of facts of the month. month and before are the statistics of this month
+   and the one before it, year those of this year. */
+export function renderMonthFacts({ now, list, month, before, year }){
+  const today = isoLocal(now);
+  const weekStart = isoLocal(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
+  const todayS = computeStats(filterEntries({day: today}));
+  const weekS = computeStats(filterEntries({start: weekStart, end: today}));
+  const spent = month.expenseRelUSD;
+  const daily = spent / now.getDate();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const spendingDays = new Set(list.filter(e => e.type === 'expense').map(e => e.date)).size;
+  const streak = currentStreakDays();
+  const [dearest, richest] = notableDays(list);
+  $('ov-insights').innerHTML = [
+    fact('Spent today', bothAmounts(todayS.expenseUSD, todayS.expenseLBP), 'out'),
+    fact('Last 7 days', `≈ ${fmtUSD(weekS.expenseRelUSD)}`, 'out'),
+    fact('Avg daily spend (this month)', `≈ ${fmtUSD(daily)}`, 'out'),
+    fact('Projected month-end spend', `≈ ${fmtUSD(daily * daysInMonth)}`, 'out'),
+    fact('Spend vs last month', pctChangeHtml(spent, before.expenseRelUSD)),
+    fact('Biggest expense', biggest(month.biggestExpense), 'out'),
+    fact('Highest spending day', dayHtml(dearest), 'out'),
+  ].join('');
+  $('ov-momentum').innerHTML = [
+    fact('Savings rate (this month)', month.savingsRatePct === null ? '—' : month.savingsRatePct + '%'),
+    fact('Biggest income', biggest(month.biggestIncome), 'in'),
+    fact('Highest income day', dayHtml(richest), 'in'),
+    fact(`${now.getFullYear()} net so far`, bothAmounts(year.netUSD, year.netLBP)),
+    fact('Days with spending', `<bdi dir="ltr">${spendingDays} / ${daysInMonth}</bdi>`),
+    fact('Logging streak', `${streak} day${streak === 1 ? '' : 's'}`),
+  ].join('');
+}
+
+const ENTRY_ICON = { expense: 'out', transfer: 'move' };
+function dayName(iso, now){
+  const day = new Date(iso + 'T00:00:00');
+  if(iso === isoLocal(now)) return 'Today';
+  if(iso === isoLocal(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'Yesterday';
+  if(Number.isNaN(day.getTime())) return iso;
+  return day.toLocaleDateString('en-US', {month:'short', day:'numeric', ...(day.getFullYear() === now.getFullYear() ? {weekday:'short'} : {year:'numeric'})});
+}
+export function renderRecentEntries(now){
+  const recent = state.entries.slice().sort((a,b)=> b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0,6);
+  $('ov-recent').innerHTML = recent.length === 0
+    ? emptyCardHtml({ icon: 'entries', title: 'Nothing logged yet.', text: 'Your latest income and expenses will be listed here.', button: 'New entry', goto: 'add' })
+    : recent.map(e => {
+      const kind = e.type === 'expense' ? 'out' : e.type === 'transfer' ? 'move' : 'in';
+      return `
+      <div class="ov-entry ov-entry--${kind}">
+        <span class="ov-entry__icon">${icon(ENTRY_ICON[e.type] || 'in')}</span>
+        <div class="ov-entry__what">
+          <strong data-saved>${escapeHtml(e.category)}</strong>
+          <b class="ov-entry__amount">${kind === 'out' ? '-' : kind === 'in' ? '+' : ''}${amountOf(e)}</b>
+          <span class="ov-entry__sub"><span>${escapeHtml(e.type)}</span> · <span>${escapeHtml(dayName(e.date, now))}</span></span>
+        </div>
+      </div>`;
+    }).join('');
 }

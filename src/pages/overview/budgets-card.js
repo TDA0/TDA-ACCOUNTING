@@ -5,6 +5,7 @@ import { renderReminders } from './reminders.js';
 import { state } from '../../state.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { $, fmtByCurrency } from '../../utils/format.js';
+import { showFirst } from '../../components/show-all.js';
 import { emptyCardHtml } from './card-empty.js';
 
 // A ring that fills with what is spent, and the amounts beside it.
@@ -32,17 +33,18 @@ export function renderDashboardBudgets(){
   if(!wrap) return;
   const overall = overallBudgetStatuses();
   let over = overall.filter(st => st.over).length;
+  // The fullest budgets first, so one that is over is never behind "Show all".
   const catBlocks = state.budgets.categories.map(b=>{
     const lines = categoryBudgetStatuses(b);
-    if(!lines.length) return '';
+    if(!lines.length) return null;
     over += lines.filter(st => st.over).length;
-    return `
+    return { pct: Math.max(...lines.map(st => st.pct)), html: `
       <div class="ov-budget">
         <strong data-saved>${escapeHtml(b.category)}</strong>
         ${lines.map(budgetRingHtml).join('')}
       </div>
-    `;
-  }).join('');
+    ` };
+  }).filter(Boolean).sort((a, b) => b.pct - a.pct).map(b => b.html).join('');
 
   if(!overall.length && !catBlocks){
     $('ov-budgets-sub').textContent = 'Set a limit and watch it here';
@@ -60,4 +62,5 @@ export function renderDashboardBudgets(){
   ` : '';
 
   wrap.innerHTML = overallHtml + catBlocks;
+  showFirst(wrap, [...wrap.children], 3);
 }

@@ -10,33 +10,103 @@
       <figcaption id="ov-quote-source"></figcaption>
     </figure>
   </header>
-  <section aria-label="Balance" class="balance on-deep">
+  <section aria-label="Balance" class="balance balance--overview on-deep">
     <div class="balance__main" id="ov-kpi-balance-box">
       <div class="hlbl">Current total balance</div>
       <div class="hval" id="ov-kpi-balance-usd">$0.00</div>
-      <div class="hsub" id="ov-kpi-balance-lbp">0 LBP</div>
+      <div class="hsub hsub--second" id="ov-kpi-balance-lbp">0 LBP</div>
       <div class="hsub" id="ov-kpi-balance-unlinked" style="display: none">
         <span id="ov-kpi-balance-unlinked-text"></span>
         <button class="link-btn" data-goto="accounts" type="button">Choose an account</button>
       </div>
     </div>
+    <div class="balance__line">
+      <div class="balance__line-head">
+        <div>
+          <p><span id="ov-line-day">Now</span> <b id="ov-line-value"></b></p>
+          <p id="ov-line-change"></p>
+        </div>
+        <div aria-label="Currency of the line" class="curr-toggle" id="ov-line-toggle" role="group">
+          <button class="on" data-c="USD" type="button">USD</button>
+          <button data-c="LBP" type="button">LBP</button>
+        </div>
+      </div>
+      <div class="balance-line" id="ov-line">
+        <svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="ov-line-fade" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color="#f5b82e" stop-opacity="0.34" />
+              <stop offset="1" stop-color="#f5b82e" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="" fill="url(#ov-line-fade)" id="ov-line-area" />
+          <path d="" id="ov-line-stroke" />
+        </svg>
+        <span class="balance-line__day"></span>
+        <span class="balance-line__dot"></span>
+        <input aria-label="Balance on each of the last 30 days" id="ov-line-slider" max="29" min="0" step="1" type="range" value="29" />
+      </div>
+      <div class="balance__line-foot"><span id="ov-line-start"></span><span>Today</span></div>
+    </div>
     <dl class="balance__facts">
       <div>
-        <dt>Income this month</dt>
+        <dt><svg data-icon="in"></svg><span>Income this month</span></dt>
         <dd id="ov-kpi-income">$0.00</dd>
+        <dd aria-hidden="true" class="track"><div class="fill" data-kind="in" id="ov-share-in"></div></dd>
       </div>
       <div>
-        <dt>Expenses this month</dt>
+        <dt><svg data-icon="out"></svg><span>Expenses this month</span></dt>
         <dd id="ov-kpi-expense">$0.00</dd>
+        <dd aria-hidden="true" class="track"><div class="fill" id="ov-share-out"></div></dd>
       </div>
       <div>
-        <dt id="ov-month-label">This month</dt>
-        <dd><span id="ov-net-usd">$0.00</span><br /><span id="ov-net-lbp">0 LBP net</span></dd>
+        <dt><svg data-icon="stats"></svg><span>Net this month</span></dt>
+        <dd><span id="ov-net-usd">$0.00</span><br /><span id="ov-net-lbp">0 LBP</span></dd>
       </div>
     </dl>
   </section>
-  <div class="columns columns--main">
-    <div class="stack">
+  <nav aria-label="Parts of this page" class="ov-jump chart-presets" id="ov-jump">
+    <button aria-current="true" class="on" data-part="ov-part-next" type="button">Coming up</button>
+    <button data-part="ov-part-flow" type="button">Money flow</button>
+    <button data-part="ov-part-month" type="button">This month</button>
+    <button data-part="ov-part-rates" type="button">Prices</button>
+  </nav>
+  <div class="columns columns--main columns--filled">
+    <section aria-label="Coming up" class="stack stack--side" id="ov-part-next">
+      <div class="card" id="ov-reminders-card">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="bell"></svg></span>
+          <div class="ov-head__words">
+            <h2>Reminders</h2>
+            <p id="ov-reminders-sub"></p>
+          </div>
+        </div>
+        <div class="ov-reminders" id="ov-reminders-list"></div>
+      </div>
+      <div class="card" id="ov-bills-card">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="bills"></svg></span>
+          <div class="ov-head__words">
+            <h2>Bills</h2>
+            <p id="ov-bills-sub"></p>
+          </div>
+          <button aria-label="Open Bills" class="ov-head__go" data-goto="bills" type="button"><svg data-icon="next"></svg></button>
+        </div>
+        <div id="ov-bills-list"></div>
+      </div>
+      <div class="card" id="ov-budgets-card">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="budgets"></svg></span>
+          <div class="ov-head__words">
+            <h2>Budgets this month</h2>
+            <p id="ov-budgets-sub"></p>
+          </div>
+          <button aria-label="Open Budgets" class="ov-head__go" data-goto="budgets" type="button"><svg data-icon="next"></svg></button>
+        </div>
+        <div id="ov-budgets"></div>
+      </div>
+    </section>
+    <section aria-label="Money flow" class="stack" id="ov-part-flow">
       <div class="card chart-card">
         <div class="field-row">
           <h2 id="ov-chart-title">Last 6 months</h2>
@@ -70,77 +140,63 @@
         <div id="ov-week-bars"></div>
       </div>
       <div class="card">
-        <h2>Recent entries</h2>
-        <div class="mini-list" id="ov-recent"></div>
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="entries"></svg></span>
+          <div class="ov-head__words">
+            <h2>Recent entries</h2>
+          </div>
+          <button aria-label="Open Entries" class="ov-head__go" data-goto="list" type="button"><svg data-icon="next"></svg></button>
+        </div>
+        <div class="cascade" id="ov-recent"></div>
       </div>
-      <div class="card">
-        <h2>Income and expenses this month</h2>
-        <div id="ov-vs-bars"></div>
+    </section>
+  </div>
+  <div class="section-head" id="ov-part-month">
+    <h2 id="ov-month-title">This month</h2>
+    <p>Where it went, where it came from, and how it compares</p>
+  </div>
+  <div class="columns columns--main columns--filled">
+    <div class="card">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="spending"></svg></span>
+        <div class="ov-head__words">
+          <h2>Where the money went</h2>
+          <p>Press a category to see its share</p>
+        </div>
+        <button aria-label="Open Statistics" class="ov-head__go" data-goto="stats" type="button"><svg data-icon="next"></svg></button>
       </div>
-      <div class="card">
-        <h2>At a glance</h2>
-        <div class="stat-grid" id="ov-insights"></div>
-      </div>
-      <div class="card">
-        <h2>Largest expense categories</h2>
-        <div id="ov-top-cats"></div>
-      </div>
+      <div id="ov-donut"></div>
     </div>
-    <div class="stack">
-      <div class="card" id="ov-reminders-card">
-        <div class="ov-head">
-          <span class="ov-head__icon"><svg data-icon="bell"></svg></span>
-          <div class="ov-head__words">
-            <h2>Reminders</h2>
-            <p id="ov-reminders-sub"></p>
-          </div>
+    <div class="card">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="in"></svg></span>
+        <div class="ov-head__words">
+          <h2>Top income sources</h2>
         </div>
-        <div class="ov-reminders" id="ov-reminders-list"></div>
       </div>
-      <div class="card" id="ov-bills-card">
-        <div class="ov-head">
-          <span class="ov-head__icon"><svg data-icon="bills"></svg></span>
-          <div class="ov-head__words">
-            <h2>Bills</h2>
-            <p id="ov-bills-sub"></p>
-          </div>
-          <button aria-label="Open Bills" class="ov-head__go" data-goto="bills" type="button"><svg data-icon="next"></svg></button>
-        </div>
-        <div id="ov-bills-list"></div>
-      </div>
-      <div class="card" id="ov-budgets-card">
-        <div class="ov-head">
-          <span class="ov-head__icon"><svg data-icon="budgets"></svg></span>
-          <div class="ov-head__words">
-            <h2>Budgets this month</h2>
-            <p id="ov-budgets-sub"></p>
-          </div>
-          <button aria-label="Open Budgets" class="ov-head__go" data-goto="budgets" type="button"><svg data-icon="next"></svg></button>
-        </div>
-        <div id="ov-budgets"></div>
-      </div>
-      <div class="card">
-        <h2>Where the money went</h2>
-        <div id="ov-donut"></div>
-      </div>
-      <div class="card">
-        <h2>Top income sources</h2>
-        <div id="ov-top-income"></div>
-      </div>
-      <div class="card">
-        <h2>Momentum</h2>
-        <div class="stat-grid" id="ov-momentum"></div>
-      </div>
-      <div class="card">
-        <h2>Notable days this month</h2>
-        <div class="stat-grid" id="ov-notable-days"></div>
-      </div>
+      <div id="ov-top-income"></div>
+    </div>
+  </div>
+  <div class="columns columns--even columns--filled">
+    <div class="card">
+      <h2>Spending</h2>
+      <dl class="facts cascade" id="ov-insights"></dl>
+    </div>
+    <div class="card">
+      <h2>Income and habits</h2>
+      <dl class="facts cascade" id="ov-momentum"></dl>
     </div>
   </div>
   <div class="card" id="ov-activities-card">
-    <h2>This month's activities</h2>
-    <p class="hint">From the Calendar tab — work days, holidays, gym and anything else you've logged this month.</p>
-    <div class="stat-grid" id="ov-activities-grid"></div>
+    <div class="ov-head">
+      <span class="ov-head__icon"><svg data-icon="calendar"></svg></span>
+      <div class="ov-head__words">
+        <h2>This month's activities</h2>
+        <p>From the Calendar tab — work days, holidays, gym and anything else you've logged this month.</p>
+      </div>
+      <button aria-label="Open Calendar" class="ov-head__go" data-goto="tracker" type="button"><svg data-icon="next"></svg></button>
+    </div>
+    <div class="act-grid" id="ov-activities-grid"></div>
   </div>
   <!-- include src/pages/overview/rates.html -->
   <div class="columns columns--even">

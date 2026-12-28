@@ -1,0 +1,130 @@
+'use strict';
+// Overview: the line of the last 30 days, the jump bar, the long lists and the categories.
+
+const { test, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { openSample, shutdown, until, clickIn, textOf } = require('./support/app');
+
+after(shutdown);
+const PHONE = { width: 360, height: 740 };
+const openOverview = async (options) => {
+  const { device, page } = await openSample(options);
+  await clickIn(page, '.tab-btn[data-tab="overview"]');
+  return { device, page };
+};
+const pick = (page, day) => page.evaluate((d) => {
+  const slider = document.getElementById('ov-line-slider');
+  slider.value = d;
+  slider.dispatchEvent(new Event('input', { bubbles: true }));
+}, day);
+const entry = (id, date, amount, more) => ({ id, date, amount, type: 'expense', currency: 'USD', category: 'Food', note: '', accountId: 'a1', rate: 89500, ...more });
+
+test('the line ends at the balance and shows what it was on each day before', async () => {
+  const { device, page } = await openOverview({ storage: {
+    'accounting:entries': JSON.stringify([
+      entry('1', '2026-12-26', 10), entry('2', '2026-12-24', 50, { type: 'income' }), entry('3', '2026-10-01', 5),
+      entry('4', '2026-12-25', 7, { accountId: null }), // counts in no balance
+      entry('5', '2026-12-28', 3), // dated later: the balance has it already
+      entry('6', '2026-12-25', 20, { type: 'transfer', category: 'Transfer', toAccountId: 'a3', toCurrency: 'LBP', toAmount: 1790000 }),
+    ]),
+    'accounting:accounts': JSON.stringify({ legacyMigrated: true, list: [
+      { id: 'a1', name: 'Cash', type: 'cash', currency: 'USD', startingBalance: 200 },
+      { id: 'a3', name: 'Cash LBP', type: 'cash', currency: 'LBP', startingBalance: 0 },
+    ] }),
+  } });
+  const value = () => textOf(page, '#ov-line-value');
+  assert.equal(await textOf(page, '#ov-kpi-balance-usd'), '$212.00');
+  assert.equal(await value(), '$212.00');
+  assert.equal(await textOf(page, '#ov-line-change'), '+$17.00 in 30 days');
+  for (const [day, name, amount] of [[28, 'Fri, Dec 25', '$225.00'], [27, 'Thu, Dec 24', '$245.00'], [26, 'Wed, Dec 23', '$195.00'], [0, 'Fri, Nov 27', '$195.00'], [29, 'Now', '$212.00']]) {
+    await pick(page, day);
+    assert.equal(await textOf(page, '#ov-line-day'), name);
+    assert.equal(await value(), amount, name);
+  }
+  await page.click('#ov-line-toggle [data-c="LBP"]');
+  assert.equal(await value(), '1,790,000.00 LBP');
+  await pick(page, 27);
+  assert.equal(await value(), '0.00 LBP');
+  assert.deepEqual([...page.problems, ...page.consoleErrors], []);
+  await device.close();
+});
+
+test('the arrow keys move along the line, and it is as wide as its card in Arabic too', async () => {
+  for (const lang of ['en', 'ar']) {
+    const { device, page } = await openOverview({ lang, viewport: PHONE });
+    await page.focus('#ov-line-slider');
+    const last = await textOf(page, '#ov-line-day');
+    await page.keyboard.press(lang === 'ar' ? 'ArrowRight' : 'ArrowLeft');
+    assert.notEqual(await textOf(page, '#ov-line-day'), last);
+    // The mark stands on the side the days before are on.
+    const [mark, line] = await page.evaluate(() => ['.balance-line__dot', '.balance-line'].map((s) => { const b = document.querySelector(s).getBoundingClientRect(); return b.left + b.width / 2; }));
+    assert.equal(mark > line, lang === 'en');
+    await device.close();
+  }
+});
+
+test('the jump bar goes to a part of the page and follows the reading', async () => {
+  const { device, page } = await openOverview({ viewport: PHONE });
+  const marked = () => textOf(page, '#ov-jump .on');
+  assert.equal(await marked(), 'Coming up');
+  for (const [part, name] of [['month', 'This month'], ['flow', 'Money flow'], ['rates', 'Prices'], ['next', 'Coming up']]) {
+    await page.click(`#ov-jump [data-part="ov-part-${part}"]`);
+    assert.equal(await marked(), name);
+    await until(() => page.evaluate((id) => {
+      const top = document.getElementById(id).getBoundingClientRect().top, bar = document.getElementById('ov-jump').getBoundingClientRect().bottom;
+      return top >= bar && top < bar + 60;
+    }, `ov-part-${part}`), name);
+  }
+  await page.waitForTimeout(1300); // a press decides for a moment
+  await page.evaluate(() => window.scrollBy(0, document.getElementById('ov-part-month').getBoundingClientRect().top - 100));
+  await until(async () => (await marked()) === 'This month', 'the bar to follow');
+  await page.setViewportSize({ width: 1400, height: 900 });
+  assert.equal(await page.isVisible('#ov-jump'), false);
+  await device.close();
+});
+
+test('long lists show their first rows, and all of them when asked', async () => {
+  const { device, page } = await openOverview({ large: true, viewport: PHONE });
+  const seen = () => page.locator('#ov-reminders-list .reminder-item:visible').count();
+  assert.equal(await seen(), 4);
+  const button = page.locator('#ov-reminders-list .show-all');
+  assert.equal(await button.textContent(), 'Show all (8)');
+  await button.click();
+  assert.equal(await seen(), 8);
+  assert.equal(await button.textContent(), 'Show fewer');
+  // Putting a reminder away keeps the list open; a new visit starts short.
+  await page.locator('#ov-reminders-list .reminder-dismiss').last().click();
+  await until(async () => (await seen()) === 7, 'the reminder to leave');
+  await clickIn(page, '.tab-btn[data-tab="budgets"]');
+  await clickIn(page, '.tab-btn[data-tab="overview"]');
+  assert.equal(await seen(), 4);
+  // What is over budget comes first.
+  assert.deepEqual((await page.locator('#ov-budgets strong').allTextContents()).slice(0, 2), ['Whole month', 'Food']);
+  await device.close();
+});
+
+test('pressing a category picks out its share, pressing it again shows the whole', async () => {
+  const { device, page } = await openOverview({ viewport: PHONE });
+  const middle = () => page.evaluate(() => document.querySelector('#ov-donut .donut-hole').innerText.replace(/\s+/g, ' ').trim());
+  assert.equal(await middle(), '≈ $306.75 spent');
+  const row = page.locator('#ov-donut .donut-legend-row', { hasText: 'Transport' });
+  assert.match((await row.innerText()).replace(/\s+/g, ' '), /Transport \$60\.00 20%/);
+  await row.click();
+  assert.equal(await middle(), '20% Transport');
+  assert.equal(await page.locator('#ov-donut .slice:not(.is-faint)').count(), 1);
+  assert.equal(await row.getAttribute('aria-pressed'), 'true');
+  await row.click();
+  assert.equal(await middle(), '≈ $306.75 spent');
+  assert.equal(await page.locator('#ov-donut .slice.is-faint').count(), 0);
+  await device.close();
+});
+
+test('recent entries say their day, and the direction of the money', async () => {
+  const { device, page } = await openOverview({ large: true, viewport: PHONE });
+  const rows = (await page.locator('#ov-recent .ov-entry').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+  assert.equal(rows.length, 6);
+  assert.match(rows[0], /-\$24\.50 expense · Today/i);
+  assert.ok(rows.some((r) => /Salary \+57,600,000\.00 LBP salary · Yesterday/i.test(r)), rows.join('\n'));
+  assert.ok(rows.some((r) => /Transfer \$30\.00 transfer · Yesterday/i.test(r)), rows.join('\n'));
+  await device.close();
+});
