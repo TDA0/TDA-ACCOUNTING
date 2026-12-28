@@ -47,3 +47,32 @@ export function budgetStatuses(usdLimit, lbpLimit, category){
 }
 export const overallBudgetStatuses = () => budgetStatuses(state.budgets.overallUSD, state.budgets.overallLBP, null);
 export const categoryBudgetStatuses = (budget) => budgetStatuses(budget.usd, budget.lbp, budget.category);
+
+/* How far the month is: today's day, the days it has, and the share of it that has begun. */
+export function monthProgress(now = new Date()){
+  const day = now.getDate(), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return { day, days, share: day / days };
+}
+/* What can still be spent each day, today included, until the month ends. Rounded down,
+   so spending it every day never passes the limit. 0 on the last day, or when nothing is left. */
+export function leftPerDay(status, { day, days } = monthProgress()){
+  if(status.remaining <= 0 || day === days) return 0;
+  return Math.floor(status.remaining / (days - day + 1) * 100 + 1e-6) / 100;
+}
+/* 'over', 'close' from 80%, where the reminder starts, or 'within'. */
+export const budgetLevel = (status) => (status.over ? 'over' : status.pct >= 80 ? 'close' : 'within');
+
+/* All category budgets together: how many stand at each level, and what is left per currency.
+   A budget that is over takes nothing from what is left in the others. */
+export function categoryBudgetsSummary(){
+  const summary = { over: 0, close: 0, within: 0, left: {} };
+  for(const budget of state.budgets.categories){
+    const lines = categoryBudgetStatuses(budget);
+    if(!lines.length) continue;
+    summary[budgetLevel(fullest(lines))] += 1;
+    for(const { currency, remaining } of lines) summary.left[currency] = (summary.left[currency] ?? 0) + Math.max(0, remaining);
+  }
+  return summary;
+}
+/* The limit that is used up the most. */
+export const fullest = (lines) => lines.reduce((most, line) => (line.spentAmt / line.budgetAmt > most.spentAmt / most.budgetAmt ? line : most));

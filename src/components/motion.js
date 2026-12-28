@@ -89,7 +89,8 @@ export function foldAway(row) {
 }
 
 // ---------- charts ----------
-const CHARTS = '.chart-body, .donut, .ring, .bill-steps, .track, .budget-track, .balance-line, .cascade, .due-days';
+const CHARTS = '.chart-body, .donut, .ring, .bill-steps, .track, ' +
+  '.budget-track, .budget-today, .month-days, .balance-line, .cascade, .due-days';
 
 function draw(chart) {
   if (chart.matches('.chart-body')) {
@@ -112,6 +113,11 @@ function draw(chart) {
     }));
   } else if (chart.matches('.cascade')) {
     [...chart.children].forEach((row, i) => play(row, [{ opacity: 0, translate: '0 10px' }, {}], { duration: 380, delay: Math.min(i, 8) * 45 }));
+  } else if (chart.matches('.month-days')) {
+    // The days fill up to today, which arrives last.
+    chart.querySelectorAll('.past, .today').forEach((day, i) => play(day, [{ opacity: 0, scale: '1 0.2' }, {}], { duration: 360, delay: i * 16 }));
+  } else if (chart.matches('.budget-today')) {
+    play(chart, [{ opacity: 0, scale: '1 0' }, {}], { duration: 320, delay: 420 });
   } else if (chart.matches('.ring')) {
     play(chart, [{ '--to': '0deg' }, {}], { duration: 800, delay: 80 });
   } else if (chart.matches('.bill-steps')) {
