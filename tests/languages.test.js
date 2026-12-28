@@ -24,6 +24,7 @@ const KEPT = [
   'Calendarific', 'Nager.Date', 'IPT', 'Coinbase', 'Netflix', 'Wi-Fi', 'Bluetooth',
   'GitHub', 'WhatsApp', 'Instagram', 'Facebook', 'Twitter', 'English', 'Français', 'http', 'https', 'name@example.com', 'you@example.com',
   'Internet', 'Tax', 'Designer', // typed by the user in the sample data
+  'BTC', 'ETH', 'USDT', 'BNB', 'SOL', 'XRP', 'USDC', 'DOGE', 'ADA', 'TON', 'LTC', 'SHIB', 'EUR', 'GBP', 'SAR', 'AED', 'QAR', 'KWD', 'TRY', 'CAD', 'AUD',
   'thefuelprice.com', 'globalpetrolprices.com', 'calendarific.com/signup',
 ];
 const englishLeft = (page) => page.evaluate((kept) => {
