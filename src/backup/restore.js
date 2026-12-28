@@ -77,7 +77,7 @@ function renderImportPreview(parsed){
       ? `<p class="hint">${settingsCount} profile/setting field${settingsCount===1?'':'s'} (only the ones you haven't set yet — username, photo, job title, exchange rate, fuel prices, language, reminder preferences, or where prices and holidays come from) will be filled in too.</p>`
       : ''
     }
-    ${p.damaged ? `<p class="hint">${p.damaged} damaged item${p.damaged===1?'':'s'} in this file can't be restored, because the date or amount is missing.</p>` : ''}
+    ${p.damaged ? `<p class="hint">${p.damaged} damaged item${p.damaged===1?'':'s'} in this file can't be restored, because something in them is missing or wrong.</p>` : ''}
     <p class="hint">
       ${totalNew === 0 ? 'Nothing new to import — everything in this backup is already in your account.' : `${totalNew} item${totalNew===1?'':'s'} will be added. Nothing already in your account will be changed or removed.`}
     </p>

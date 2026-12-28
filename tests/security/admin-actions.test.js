@@ -23,7 +23,7 @@ const users = {
 };
 const admins = [{ email: 'helper@example.test' }, { email: 'second@example.test' }];
 let changed;
-let row, readError, beforeInsert;
+let row, readError, beforeInsert, rpcs, rpcError;
 
 // The entries row of one user, with the filters the function uses.
 function kvStore(){
@@ -61,11 +61,12 @@ before(async () => {
         updateUserById: async (id, change) => { changed.push([id, change]); return { error: null }; }
       }
     },
+    rpc: async (name) => { rpcs.push(name); return rpcError ? { data: null, error: rpcError } : { data: { [uid(2)]: 7 }, error: null }; },
     from: (table) => (table === 'kv_store' ? kvStore() : { select: async () => ({ data: admins, error: null }), upsert: async (r) => { changed.push(r); return { error: null }; } })
   };
   await import(pathToFileURL(path.join(__dirname, '../../supabase/functions/admin-actions/index.ts')));
 });
-beforeEach(() => { row = { value: [{ id: 'old' }], updated_at: 'v1' }; readError = null; beforeInsert = null; changed = []; });
+beforeEach(() => { row = { value: [{ id: 'old' }], updated_at: 'v1' }; readError = null; beforeInsert = null; changed = []; rpcs = []; rpcError = null; });
 
 const call = async (token, body) => {
   const res = await globalThis.adminActions(new Request('http://x', {
@@ -174,4 +175,34 @@ test('only our own site may read answers, and only POST is served', async () => 
   const broken = await globalThis.adminActions(new Request('http://x', { method: 'POST', body: '{' }));
   assert.equal(broken.status, 500);
   assert.deepEqual(await broken.json(), { error: 'Something went wrong.' });
+});
+
+test('the user list gets its entry counts from the database, without reading any ledger', async () => {
+  readError = { message: 'no ledger may be read here' };
+  const { status, body } = await call('boss', { action: 'list_users' });
+  assert.equal(status, 200);
+  assert.deepEqual(rpcs, ['admin_entry_counts']);
+  assert.deepEqual(body.users.map((u) => [u.id, u.entryCount]).sort(), [1, 2, 3, 4, 5].map((n) => [uid(n), n === 2 ? 7 : 0]));
+  rpcError = { message: 'missing' };
+  assert.equal((await call('boss', { action: 'list_users' })).body.users.length, 5, 'the list still opens without the counts');
+});
+
+test('a banned admin loses the panel at once, although the session is still valid', async () => {
+  users.helper.banned_until = '2999-01-01T00:00:00Z';
+  try {
+    assert.deepEqual((await call('helper', { action: 'whoami' })).body, { isAdmin: false });
+    assert.equal((await call('helper', { action: 'list_users' })).status, 403);
+    users.helper.banned_until = '2020-01-01T00:00:00Z';
+    assert.equal((await call('helper', { action: 'list_users' })).status, 200, 'a ban that is over');
+  } finally { delete users.helper.banned_until; }
+});
+
+test('a sign-in link only ever leads back to our own site, over https', async () => {
+  const admin = globalThis.fakeAdminClient.auth.admin;
+  const asked = [];
+  admin.generateLink = async (o) => { asked.push(o.options.redirectTo); return { data: { properties: { action_link: 'x' } }, error: null }; };
+  for(const redirectTo of ['https://tda0.github.io/TDA-ACCOUNTING/', 'http://tda0.github.io/', 'javascript://tda0.github.io/%0aalert(1)', 'https://evil.example/'])
+    await call('boss', { action: 'impersonate_user', userId: uid(2), redirectTo });
+  assert.equal(asked[0], 'https://tda0.github.io/TDA-ACCOUNTING/');
+  assert.ok(asked.slice(1).every((to) => to === 'x/'), asked.join());
 });

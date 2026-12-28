@@ -12,8 +12,21 @@ import { replaceableStartingAccounts } from '../services/starting-accounts.js';
 import { isRealDate } from '../domain/job-time.js';
 import { holidaySource, isHolidaySource } from '../pages/calendar/holidays.js';
 
-// A damaged file could hold entries that no page can show.
-const usableEntry = (e) => !!e && !!e.id && isRealDate(e.date) && Number.isFinite(e.amount)
+// A damaged or made-up file must never be saved: one name that is not text would
+// keep every page, and so the whole account, from opening again.
+const TEXT_FIELDS = new Set(['id', 'name', 'category', 'note', 'date', 'type', 'currency', 'toCurrency', 'accountId', 'toAccountId',
+  'frequency', 'startDate', 'nextDate', 'endDate', 'createdAt', 'icon', 'color', 'who', 'title', 'jobStart',
+  'recurringId', 'occurrenceDate', 'billId', 'billPeriod']);
+const isText = (v) => v == null || typeof v === 'string';
+const isSingle = (v) => v == null || typeof v !== 'object';
+const holdsSingles = (v) => v == null || (isPlainObject(v) && Object.values(v).every(isSingle));
+const isTextList = (v) => v == null || (Array.isArray(v) && v.every(x => typeof x === 'string'));
+const NESTED_FIELDS = { receipt: holdsSingles, paidPeriods: holdsSingles, paidMonths: holdsSingles, activities: isTextList, holidays: isTextList };
+const isSound = (record) => isPlainObject(record) && Object.entries(record).every(([field, v]) =>
+  TEXT_FIELDS.has(field) ? isText(v) : (Object.hasOwn(NESTED_FIELDS, field) ? NESTED_FIELDS[field] : isSingle)(v));
+const namesIn = (list) => (Array.isArray(list) ? list : []).filter(c => c && typeof c === 'string');
+
+const usableEntry = (e) => isSound(e) && !!e.id && isRealDate(e.date) && Number.isFinite(e.amount)
   && ['expense', 'income', 'salary', 'transfer'].includes(e.type) && ['USD', 'LBP'].includes(e.currency);
 
 // The list as the site keeps it: each record once. Items that aren't records stay,
@@ -41,17 +54,20 @@ function recordedAgain(incoming){
 
 export function planRestore(data){
   const incomingEntries = recordsIn(data.entries, fixEntryType);
-  const incomingAccounts = recordsIn(data.accounts);
+  // Lists whose records need no more than to be sound; the others are checked further below.
+  let unsound = 0;
+  const soundIn = (list, fix) => recordsIn(list, fix).filter(x => (isSound(x) && !!x.id) || (unsound++, false));
+  const incomingAccounts = soundIn(data.accounts);
   const incomingRecurring = recordsIn(data.recurring);
-  const incomingBills = recordsIn(data.bills, fillBillDefaults);
-  const incomingActivityTypes = recordsIn(data.activityTypes);
+  const incomingBills = soundIn(data.bills, fillBillDefaults);
+  const incomingActivityTypes = soundIn(data.activityTypes);
   const incomingActivityRecords = (data.activityRecords && typeof data.activityRecords === 'object') ? data.activityRecords : {};
-  const incomingExpenseCats = (data.categories && Array.isArray(data.categories.expense)) ? data.categories.expense : [];
-  const incomingIncomeCats = (data.categories && Array.isArray(data.categories.income)) ? data.categories.income : [];
-  const incomingBudgetCats = (data.budgets && Array.isArray(data.budgets.categories)) ? data.budgets.categories : [];
+  const incomingExpenseCats = namesIn(data.categories?.expense);
+  const incomingIncomeCats = namesIn(data.categories?.income);
+  const incomingBudgetCats = soundIn(data.budgets?.categories);
   const incomingOverall = data.budgets ? { usd: Number(data.budgets.overallUSD) || 0, lbp: Number(data.budgets.overallLBP) || 0 } : null;
   const incomingProfile = data.profile || null;
-  const incomingJobHistory = (incomingProfile && Array.isArray(incomingProfile.jobTitleHistory)) ? incomingProfile.jobTitleHistory.filter(h=>h && h.date && h.title) : [];
+  const incomingJobHistory = (incomingProfile && Array.isArray(incomingProfile.jobTitleHistory)) ? incomingProfile.jobTitleHistory.filter(h => isSound(h) && h.date && h.title) : [];
   const incomingSettings = data.settings || null;
 
   // Matching by id (every record here already carries one) is what makes
@@ -79,13 +95,13 @@ export function planRestore(data){
   const alreadyHere = (e) => existingEntryIds.has(e.id) || isRecordedAgain(e);
   const newEntries = incomingEntries.filter(e => usableEntry(e) && !alreadyHere(e));
   const newAccounts = incomingAccounts.filter(a => a && a.id && !existingAccountIds.has(a.id));
-  const newRecurring = incomingRecurring.filter(r => r && r.id && isRealDate(r.startDate) && isRealDate(r.nextDate) && !existingRecurringIds.has(r.id));
+  const newRecurring = incomingRecurring.filter(r => isSound(r) && r.id && isRealDate(r.startDate) && isRealDate(r.nextDate) && !existingRecurringIds.has(r.id));
   const newBills = incomingBills.filter(b => b && b.id && !existingBillIds.has(b.id));
   const newActivityTypes = incomingActivityTypes.filter(t => t && t.id && !existingActivityTypeIds.has(t.id));
-  const newActivityDates = Object.keys(incomingActivityRecords).filter(d => isRealDate(d) && !existingActivityDates.has(d) && Array.isArray(incomingActivityRecords[d]?.activities));
+  const newActivityDates = Object.keys(incomingActivityRecords).filter(d => isRealDate(d) && !existingActivityDates.has(d) && incomingActivityRecords[d]?.activities && isSound(incomingActivityRecords[d]));
   const incomingDismissed = Array.isArray(data.dismissedReminders) ? data.dismissedReminders.filter(id => typeof id === 'string') : [];
   const newDismissed = incomingDismissed.filter(id => !state.dismissedReminders.includes(id));
-  const incomingBirthdays = recordsIn(data.birthdays).filter(b => b && b.id && isRealBirthday(b));
+  const incomingBirthdays = soundIn(data.birthdays).filter(isRealBirthday);
   const newBirthdays = incomingBirthdays.filter(b => !state.birthdays.some(own => own.id === b.id));
   const seenBudgetCatNames = new Set();
   const newBudgetCats = incomingBudgetCats.filter(b => {
@@ -95,8 +111,8 @@ export function planRestore(data){
     seenBudgetCatNames.add(nameLower);
     return true;
   });
-  const newExpenseCats = [...new Set(incomingExpenseCats.filter(Boolean))].filter(c => !existingExpenseCatsLower.has(String(c).toLowerCase()));
-  const newIncomeCats = [...new Set(incomingIncomeCats.filter(Boolean))].filter(c => !existingIncomeCatsLower.has(String(c).toLowerCase()));
+  const newExpenseCats = [...new Set(incomingExpenseCats)].filter(c => !existingExpenseCatsLower.has(c.toLowerCase()));
+  const newIncomeCats = [...new Set(incomingIncomeCats)].filter(c => !existingIncomeCatsLower.has(c.toLowerCase()));
   // A title already in effect on that day here is not new: its job's start
   // date was probably corrected after the backup was made.
   const alreadyHeld = (h) => {
@@ -114,9 +130,10 @@ export function planRestore(data){
   // untouched default locally — never overwriting something already set.
   const profileFill = {};
   if(incomingProfile){
-    if(!myProfile.username && incomingProfile.username) profileFill.username = incomingProfile.username;
-    if(!myProfile.avatar && incomingProfile.avatar) profileFill.avatar = incomingProfile.avatar;
-    if(!myProfile.jobTitle && incomingProfile.jobTitle) profileFill.jobTitle = incomingProfile.jobTitle;
+    const text = (field) => typeof incomingProfile[field] === 'string' && incomingProfile[field];
+    if(!myProfile.username && text('username')) profileFill.username = incomingProfile.username;
+    if(!myProfile.avatar && text('avatar')) profileFill.avatar = incomingProfile.avatar;
+    if(!myProfile.jobTitle && text('jobTitle')) profileFill.jobTitle = incomingProfile.jobTitle;
     if(!myProfile.jobStartDate && isRealDate(incomingProfile.jobStartDate)) profileFill.jobStartDate = incomingProfile.jobStartDate;
   }
   const settingsFill = {};
@@ -132,7 +149,7 @@ export function planRestore(data){
       });
       if(Object.keys(fill).length){
         settingsFill.fuelPrices = fill;
-        if(fp.asOf) fill.asOf = fp.asOf;
+        if(fp.asOf && isText(fp.asOf)) fill.asOf = fp.asOf;
         if(!fuelPrices.source && ['auto', 'manual'].includes(fp.source)) fill.source = fp.source;
       }
     }
@@ -173,7 +190,7 @@ export function planRestore(data){
     }
   };
   const { dupEntries, dupRecurring, dupActivityDates } = plan.counts;
-  plan.damaged = incomingEntries.length - newEntries.length - dupEntries + incomingRecurring.length - newRecurring.length - dupRecurring
+  plan.damaged = unsound + incomingEntries.length - newEntries.length - dupEntries + incomingRecurring.length - newRecurring.length - dupRecurring
     + Object.keys(incomingActivityRecords).length - newActivityDates.length - dupActivityDates;
   return plan;
 }

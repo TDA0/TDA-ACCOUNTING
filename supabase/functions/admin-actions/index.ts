@@ -87,8 +87,8 @@ function pickRedirect(redirectTo: unknown): string | null {
   if (typeof redirectTo !== "string" || !redirectTo) return null;
   try {
     const url = new URL(redirectTo);
-    if (ALLOWED_REDIRECT_HOSTS.includes(url.host)) return redirectTo;
-    console.log(`[admin-actions] ignored redirectTo with disallowed host: ${url.host}`);
+    if (url.protocol === "https:" && ALLOWED_REDIRECT_HOSTS.includes(url.host)) return redirectTo;
+    console.log(`[admin-actions] ignored redirectTo with disallowed address: ${url.protocol}//${url.host}`);
   } catch (_e) { /* not a valid URL */ }
   return null;
 }
@@ -133,7 +133,9 @@ Deno.serve(async (req) => {
     const adminSet = await loadAdminSet();
     // An address counts only once its owner has confirmed it.
     const callerEmail = caller.email_confirmed_at ? (caller.email || "").toLowerCase() : "";
-    isAdmin = !!callerEmail && adminSet.has(callerEmail);
+    // A session opened before a ban stays valid for a while, but not for this.
+    const isBanned = !!caller.banned_until && new Date(caller.banned_until) > new Date();
+    isAdmin = !!callerEmail && !isBanned && adminSet.has(callerEmail);
     const isPermanent = isAdmin && BOOTSTRAP_ADMINS.includes(callerEmail);
 
     // whoami is safe to answer for anyone — it just says yes/no, and is
@@ -171,16 +173,12 @@ Deno.serve(async (req) => {
         }
         if (query) users = users.filter(u => (u.email || "").toLowerCase().includes(query));
 
-        // Attach a quick entry count per user from kv_store, best-effort.
-        const results = await Promise.all(users.map(async (u) => {
-          let entryCount = 0;
-          try {
-            const { data: row } = await admin
-              .from("kv_store").select("value")
-              .eq("user_id", u.id).eq("key", "entries")
-              .maybeSingle();
-            if (row?.value && Array.isArray(row.value)) entryCount = row.value.length;
-          } catch (_e) { /* ignore, default 0 */ }
+        // Counted inside the database. Reading every ledger here to count it let a
+        // few very large accounts use up this function's memory, for all admins.
+        const { data: counts, error: countError } = await admin.rpc("admin_entry_counts");
+        if (countError) console.error("[admin-actions] entry counts:", countError.message);
+
+        const results = users.map((u) => {
           const meta = u.app_metadata || {};
           const isBanned = !!(u.banned_until && new Date(u.banned_until) > new Date());
           return {
@@ -192,10 +190,10 @@ Deno.serve(async (req) => {
             banned: isBanned,
             ban_reason: isBanned ? (meta.ban_reason ?? null) : null,
             ban_until: isBanned ? (meta.ban_forever ? null : (meta.ban_until ?? null)) : null,
-            entryCount,
+            entryCount: counts?.[u.id] ?? 0,
             isAdmin: adminSet.has((u.email || "").toLowerCase()),
           };
-        }));
+        });
         return json({ users: results });
       }
 

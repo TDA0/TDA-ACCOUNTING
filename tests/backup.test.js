@@ -6,7 +6,7 @@ const { test, after, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const zlib = require('node:zlib');
-const { openDevice, openSample, shutdown, login, clickIn, textOf, until, visible } = require('./support/app');
+const { openDevice, openSample, shutdown, login, ready, clickIn, textOf, until, visible } = require('./support/app');
 const { FakeSupabase } = require('./support/fake-supabase');
 
 let devices = [];
@@ -215,4 +215,32 @@ for (const lang of ['ar', 'fr']) test(`the preview is translated and fits a phon
   assert.doesNotMatch(text, /[a-z]+ (?:the|you|be|will) |Dismissed/);
   assert.ok(await page.evaluate(() => { const b = document.querySelector('#modal-import-preview .modal-box'); return b.scrollWidth <= b.clientWidth; }));
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${lang}.png` });
+});
+
+test('a made-up or damaged file never stops the account from opening', async () => {
+  const day = '2026-12-01';
+  const bad = {
+    categories: { expense: [{ a: 1 }, 5, 'Kept'], income: [null, []] },
+    accounts: [{ id: { a: 1 }, name: 'x' }, { id: 'a2', name: { a: 1 }, currency: 'USD' }],
+    bills: [{ id: 'b1', name: 'x', createdAt: 5 }, { id: 'b2', name: 'y', paidPeriods: 'x' }],
+    recurring: [{ id: 'r1', name: {}, startDate: day, nextDate: '2090-01-01' }],
+    activityTypes: [{ id: 't1', name: [] }],
+    activityRecords: { [day]: { activities: [{}, null], note: {} } },
+    birthdays: [{ id: 'p', day: 1, month: 1, name: { a: 1 } }],
+    budgets: { categories: [{ id: 'g', category: {}, usd: 1 }] },
+    profile: { username: { a: 1 }, avatar: {}, jobTitle: [], jobTitleHistory: [{ date: day, title: {} }] },
+    entries: [entry('bad1', { category: { a: 1 } }), entry('bad2', { note: {} }), entry('bad3', { receipt: 'x' }), entry(7, {}), entry('good', {})],
+  };
+  const server = new FakeSupabase();
+  const { user, page } = await open(server, { profile: { ...PROFILE, username: '' } });
+  await page.setInputFiles('#backup-import-input', { name: 'b.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ schema: 'tda-accounting-backup', version: 2, data: bad })) });
+  await until(() => visible(page, 'modal-import-preview'), 'the preview');
+  assert.match(await textOf(page, '#import-preview-body'), /13 damaged items in this file can't be restored/);
+  await clickIn(page, '#import-preview-confirm');
+  await until(() => server.value(user.id, 'categories')?.expense.includes('Kept'), 'what was sound');
+  assert.deepEqual(server.value(user.id, 'entries').map((e) => e.id), ['good']);
+  await page.reload();
+  await ready(page);
+  assert.deepEqual(page.problems, []);
 });

@@ -23,7 +23,7 @@ import { loadProfile } from './pages/profile/profile-data.js';
 import { showOnboardingModal } from './pages/onboarding/onboarding.js';
 import { renderReceiptField } from './pages/entry/receipts.js';
 import { startPresenceTracking } from './services/presence.js';
-import { admImpBanner, switchingAccount } from './pages/admin/view-as-banner.js';
+import { admImpBanner, endViewAs, switchingAccount } from './pages/admin/view-as-banner.js';
 import { renderNotifyBell } from './notifications/bell.js';
 import { renderNotifications, startNotifPoll } from './notifications/inbox.js';
 import { populateAccountsSelect, populateCategories } from './pages/entry/entry-form.js';
@@ -38,6 +38,7 @@ import { renderOpenPage } from './layout/navigation.js';
 import { startNewDayWatch } from './layout/new-day.js';
 import { refreshGreeting } from './layout/greeting.js';
 import { initAppSettings } from './layout/display-settings.js';
+import { useSignInLink } from './services/sign-in-link.js';
 import { checkIfIAmBanned, isLockedOut, startSelfBanWatch } from './services/ban-watch.js';
 import { renderProfile } from './pages/profile/profile.js';
 import { openChangePasswordModal, setAuthTab } from './pages/auth/auth.js';
@@ -147,11 +148,6 @@ async function bootstrap(){
         location.reload();
         return;
       }
-      if(event === 'PASSWORD_RECOVERY' && session && session.user){
-        state.currentUser = session.user;
-        if($('main-app').style.display !== 'block') enterApp();
-        openChangePasswordModal(true);
-      }
       // Fires when this tab's session becomes invalid — either because
       // someone here clicked "Sign out", or because an admin force-
       // signed-out / banned this account and Supabase's client detected
@@ -179,6 +175,7 @@ async function bootstrap(){
         toast('You were signed out');
       }
     });
+    const choosePassword = await useSignInLink();
     const { data } = await supabaseClient.auth.getSession();
     if(data && data.session && data.session.user){
       state.currentUser = data.session.user;
@@ -187,9 +184,14 @@ async function bootstrap(){
       // still look valid here. Force one real check before letting a
       // restored session into the app.
       const banned = await checkIfIAmBanned();
-      if(!banned && state.currentUser) enterApp(); // signed out during the check: stay on the login screen
+      if(!banned && state.currentUser){ // signed out during the check: stay on the login screen
+        enterApp();
+        if(choosePassword) openChangePasswordModal(true);
+      }
       return;
     }
+    // Nobody is signed in, so an admin's session must not wait in this tab for the next person.
+    endViewAs();
     if(sessionStorage.getItem(SIGNED_OUT_FLAG)) toast('You were signed out');
     sessionStorage.removeItem(SIGNED_OUT_FLAG);
   } else {
