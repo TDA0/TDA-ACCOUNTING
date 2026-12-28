@@ -97,14 +97,15 @@
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(auto, 1fr));
 }
-.bars--months {
-  --col: 17px;
-}
 .bars--3 {
   --col: 34px;
 }
 .bars--wide {
   --col: 2.5rem;
+}
+/* Arabic months have long names: كانون الأول. */
+[dir='rtl'] .bars--months {
+  --col: 4.25rem;
 }
 .chart-grid {
   position: absolute;
@@ -179,14 +180,6 @@
   container-type: inline-size;
   margin-block-start: 6px;
 }
-/* A month's name where it fits, else its first letter, or its number in Arabic. */
-.bl--short::before {
-  content: attr(data-letter);
-  display: none;
-}
-[dir='rtl'] .bl--short::before {
-  content: attr(data-digit);
-}
 .bl > span {
   display: block;
 }
@@ -198,25 +191,6 @@
 }
 .bar-col:first-of-type .bl-sub {
   justify-self: safe center;
-}
-.bars--months .bar-col:last-of-type .bl-sub {
-  justify-self: end;
-}
-@container (max-width: 27px) {
-  .bl--short > span {
-    display: none;
-  }
-  .bl--short::before {
-    display: block;
-  }
-}
-@container (max-width: 40px) {
-  [dir='rtl'] .bl--short > span {
-    display: none;
-  }
-  [dir='rtl'] .bl--short::before {
-    display: block;
-  }
 }
 @container (max-width: 32px) {
   [dir='rtl'] .bl > span {

@@ -22,10 +22,9 @@ const readChart = (page, id) => page.evaluate((chartId) => {
   return [...chart.querySelectorAll('.bar-col')].map((col) => {
     col.click();
     const label = col.querySelector('.bl');
-    const letter = getComputedStyle(label, '::before');
     return {
       name: col.getAttribute('aria-label'),
-      label: label.innerText.trim() || (letter.display === 'none' ? '' : letter.content.replaceAll('"', '')),
+      label: label.innerText.trim(),
       fits: label.scrollWidth <= label.clientWidth + 1,
       heights: [...col.querySelectorAll('.bar')].map((bar) => bar.getBoundingClientRect().height / plot.height),
       amounts: [...chart.querySelectorAll('.chart-value b')].map((b) => b.textContent),
@@ -136,6 +135,49 @@ for (const lang of ['en', 'ar', 'fr']) {
       }
       await device.close();
     }
+  });
+}
+
+for (const [lang, names] of [
+  ['en', ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']],
+  ['fr', ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']],
+  ['ar', ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول']],
+]) {
+  test(`a month is always called by its name (${lang})`, async () => {
+    for (const width of [320, 360, 1280]) {
+      const { device, page } = await openSample({ lang, viewport: { width, height: 800 } });
+      await clickIn(page, '.tab-btn[data-tab="overview"]');
+      await clickIn(page, '#ov-chart-presets button:last-child');
+      for (const count of [3, 6, 12, 36]) {
+        await setRange(page, 'ov-chart-count', String(count));
+        const months = await readChart(page, 'ov-bars');
+        assert.deepEqual(months.map((m) => m.label), Array.from({ length: count }, (_, i) => names[i % 12 + (count < 12 ? 12 - count : 0)]));
+        for (const m of months) assert.ok(m.fits, `${count} months at ${width}px: ${m.label} fits under its bars`);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'only the chart scrolls, not the page');
+      }
+      await device.close();
+    }
+  });
+
+  test(`the report of a year names its months on a phone (${lang})`, async () => {
+    const { device, page } = await openSample({ lang, viewport: phone });
+    await clickIn(page, '.tab-btn[data-tab="report"]');
+    await clickIn(page, '[data-quick="this-year"]');
+    await clickIn(page, '#btn-generate');
+    const chart = await page.evaluate(() => {
+      const scroller = document.querySelector('.report-doc .rpt-scroll');
+      const spans = [...scroller.querySelectorAll('.rpt-labels span')];
+      const scale = scroller.querySelector('.rpt-grid span');
+      const at = () => Math.round(scale.getBoundingClientRect().left);
+      const before = at();
+      spans.at(-1).scrollIntoView({ inline: 'end', block: 'nearest' });
+      return {
+        names: spans.map((el) => el.innerText), wide: spans.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.clientHeight > 20).length,
+        moved: Math.abs(scroller.scrollLeft) > 10, stays: at() === before, page: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    assert.deepEqual(chart, { names, wide: 0, moved: true, stays: true, page: 0 });
+    await device.close();
   });
 }
 
