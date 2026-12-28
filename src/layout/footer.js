@@ -1,6 +1,7 @@
 import { state } from '../state.js';
 import { isSupabaseConfigured } from '../config.js';
 import { $, fmtLBP, fmtUSD } from '../utils/format.js';
+import { scrollStyle } from '../components/motion.js';
 import { totalBalance } from '../domain/balances.js';
 
 // ---------- footer live stats strip ----------
@@ -17,7 +18,15 @@ export function renderFooterStats(){
   if(badge && label){
     const cloudActive = isSupabaseConfigured && !!state.currentUser;
     badge.classList.toggle('live', cloudActive);
-    badge.classList.toggle('local', !cloudActive);
     label.textContent = cloudActive ? 'Synced to cloud' : 'This device only';
   }
+}
+
+export function setupFooter(){
+  $('footer-year').textContent = new Date().getFullYear();
+  $('btn-footer-top').addEventListener('click', ()=>{
+    window.scrollTo({ top: 0, behavior: scrollStyle() });
+    // The keyboard goes up with the page.
+    $('main').focus({ preventScroll: true });
+  });
 }

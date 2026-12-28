@@ -2,6 +2,7 @@
 // that could not be saved was taken back.
 import { renderFooterStats } from '../layout/footer.js';
 import { refreshGreeting } from './greeting.js';
+import { renderNotifyBell } from '../notifications/bell.js';
 import { renderNotifications } from '../notifications/inbox.js';
 import { renderAccountList } from '../pages/accounts/accounts.js';
 import { populateBillAccountSelect, populateBillCategories } from '../pages/bills/bill-form.js';
@@ -67,6 +68,7 @@ export function scheduleSyncRender(){
     renderReminders();
     renderNotifications();
     renderFooterStats();
+    renderNotifyBell();
     refreshGreeting();
     renderJobs();
     renderAvatar();
