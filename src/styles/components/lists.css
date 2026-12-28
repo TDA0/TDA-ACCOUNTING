@@ -1,6 +1,5 @@
 /* ---------- Managed lists: activity types ---------- */
 .acttype-row,
-.profile-row,
 .setting,
 .reminder-item {
   display: flex;
@@ -11,7 +10,6 @@
   border-block-end: 1px solid var(--line);
 }
 .acttype-row:last-child,
-.profile-row:last-child,
 .setting:last-child,
 .reminder-item:last-child {
   border-block-end: 0;
