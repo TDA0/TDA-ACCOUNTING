@@ -143,7 +143,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 32px;
+  gap: var(--s3);
   font-size: var(--text-lg);
   font-weight: 600;
   cursor: pointer;
@@ -152,18 +152,16 @@
 .ov-collapsible > summary::-webkit-details-marker {
   display: none;
 }
-.ov-collapsible > summary::after {
-  content: '';
-  width: 9px;
-  height: 9px;
-  margin-block-end: 4px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  rotate: 45deg;
+.ov-collapsible > summary .disclosure {
+  flex: none;
 }
-.ov-collapsible[open] > summary::after {
+.ov-collapsible[open] > summary .disclosure::after {
   margin-block: 4px 0;
   rotate: 225deg;
+}
+.ov-collapsible:not([open]) > summary .disclosure > :last-child,
+.ov-collapsible[open] > summary .disclosure > :first-child {
+  display: none;
 }
 .ov-collapsible-body {
   display: grid;

@@ -50,7 +50,7 @@
     border-color var(--speed),
     background-color var(--speed);
 }
-:is(.disclosure, .ov-collapsible > summary, .totals-year > summary, .rule > summary)::after {
+:is(.disclosure, .totals-year > summary, .rule > summary)::after {
   transition: rotate var(--speed-move) var(--ease);
 }
 .bar-btn .icon {

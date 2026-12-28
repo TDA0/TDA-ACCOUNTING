@@ -46,20 +46,23 @@
           <input class="scope-input" id="rep-year" placeholder="2026" type="number" />
         </div>
       </div>
-      <div id="rep-multi-wrap" style="display: none">
+      <div class="rep-months folds" id="rep-multi-wrap" style="display: none">
         <div class="field">
           <label for="rep-multi-year">Year</label>
           <input class="scope-input" id="rep-multi-year" placeholder="2026" type="number" />
         </div>
-        <p class="field-label">Select months</p>
-        <div class="month-grid" id="rep-month-grid"></div>
+        <p class="field-label" id="rep-months-label">Select months</p>
+        <div aria-labelledby="rep-months-label" class="month-grid" id="rep-month-grid" role="group"></div>
       </div>
     </div>
     <div aria-live="polite" class="rep-summary" id="rep-summary" role="status">
       <span class="rs-label">Report to generate</span>
       <span class="rs-text" id="rep-summary-text"></span>
     </div>
-    <div class="rep-actions">
+    <p class="rep-stale folds" hidden id="rep-stale" role="status">
+      <svg data-icon="info"></svg><span>You changed the settings. Press Generate Report to update the report below.</span>
+    </p>
+    <div class="rep-actions" id="rep-actions">
       <button class="btn primary" id="btn-generate"><svg data-icon="report"></svg>Generate Report</button>
       <button class="btn quiet" id="btn-pdf" style="display: none"><svg data-icon="download"></svg>Preview &amp; Download PDF</button>
       <button class="btn quiet" id="btn-print" style="display: none"><svg data-icon="report"></svg>Print (choose any printer)</button>
@@ -76,7 +79,7 @@
     <div class="pdf-pager-toolbar">
       <div class="pdf-pager-nav">
         <button aria-label="Previous page" class="pdf-nav-btn" id="btn-pdf-prev" type="button"><svg data-icon="previous"></svg></button>
-        <span class="pdf-page-label" id="pdf-page-label">Page 1 / 1</span>
+        <span aria-live="polite" class="pdf-page-label" id="pdf-page-label">Page 1 / 1</span>
         <button aria-label="Next page" class="pdf-nav-btn" id="btn-pdf-next" type="button"><svg data-icon="next"></svg></button>
       </div>
       <button aria-label="Enlarge preview" class="pdf-zoom-btn" id="btn-pdf-zoom" title="Enlarge" type="button">
@@ -90,7 +93,7 @@
         <p>Rendering page…</p>
       </div>
     </div>
-    <div aria-label="Report pages" class="pdf-thumbs" id="pdf-thumbs" role="tablist"></div>
+    <div aria-label="Report pages" class="pdf-thumbs" id="pdf-thumbs" role="group"></div>
     <p class="pdf-meta" id="pdf-meta"></p>
     <p class="pdf-fallback-note" id="pdf-fallback-note" style="display: none">
       The preview couldn't be built in this browser — use Print below, or try Preview &amp; Download PDF again.

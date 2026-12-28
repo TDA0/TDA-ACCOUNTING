@@ -1,10 +1,18 @@
 /* The controls around the report. The A4 sheet itself is in ../report/ */
 .rep-scope-panel {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--s4);
 }
-.rep-quick,
+.rep-months > * + * {
+  margin-block-start: var(--s3);
+}
 .month-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--s2);
+}
+.rep-quick {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s2);
@@ -27,6 +35,21 @@
 .month-chip:hover {
   background: var(--surface-hover);
 }
+.month-chip {
+  justify-content: center;
+  padding-inline: var(--s2);
+}
+/* The whole chip is the check box. */
+.month-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.month-chip:has(:focus-visible) {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.month-chip.on,
 .rep-chip.on {
   border-color: var(--brand);
   background: var(--brand);
@@ -47,6 +70,22 @@
   padding: var(--s3) var(--s4);
   border-radius: var(--radius);
   background: var(--surface-sunken);
+}
+.rep-stale {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.rep-stale .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 .rs-label {
   color: var(--ink-soft);

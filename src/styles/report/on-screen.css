@@ -64,7 +64,7 @@
     tbody {
       display: block;
     }
-    thead,
+    thead:not(.cat-table > *),
     .rpt-share-bar {
       display: none;
     }
@@ -91,6 +91,23 @@
       background: none !important;
     }
     td:empty {
+      display: none;
+    }
+  }
+  /* Spending or income: the only heading that says what the rows are. */
+  .report-doc:not(.pdf-export) .cat-table thead {
+    display: block;
+    tr {
+      display: block;
+      padding: 0;
+      border-color: var(--brand);
+    }
+    th {
+      border: 0;
+      padding-inline: 0;
+      font-size: 12px;
+    }
+    th:not(:first-child) {
       display: none;
     }
   }
@@ -179,6 +196,9 @@
     [dir='rtl'] &::before {
       content: attr(data-digit);
     }
+  }
+  .report-doc:not(.pdf-export) .rpt-plot {
+    height: 150px;
   }
   /* The days of a month: the first and every fifth. */
   .report-doc:not(.pdf-export)

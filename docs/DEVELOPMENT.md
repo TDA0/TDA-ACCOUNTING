@@ -67,6 +67,10 @@ Holidays (`src/domain/holidays.js`) are names in a day's own `holidays` list, se
 
 Movement lives in `src/components/motion.js` (pages, cards that are scrolled to, charts, deleted rows), beside it `counting.js` (figures that count to their amount), `new-rows.js` (a row just added glows) and `swipe.js` (turning months), and in `src/styles/components/movement.css` (opening, closing, pressing). It must end where the page looks right without it, stay off when the device asks for less motion, and never touch the report, because the PDF is a picture of the page. `src/layout/page-history.js` keeps the open page in the address, for Back and refresh.
 
+On Overview, a card that opens when pressed is a `details.ov-collapsible` with a Show / Hide button in its title row. The Reminders, Bills and Budgets cards share their title row (`.ov-head`) and what they show when empty (`src/pages/overview/card-empty.js`); their styles are in `src/styles/pages/overview-cards.css`.
+
+On the report page, "Print this PDF" prints the finished pages of the preview, and the plain Print button lets the browser lay out the report. A transfer's fee is listed right under its transfer (`feesAfterTransfers`), and still counts as an expense.
+
 Loading is always shown by the same gold coin (`src/components/loading.js`, `src/styles/components/loading.css`). A button that waits uses `waitOn(button, words)`, a line of text gets `data-tone="busy"`, and an empty part of the page gets `loadingHtml()`. While a signed-in account's data loads, the coin covers the whole screen; `index.html` opens it before the first paint and `finishOpening` always takes it away, also when loading fails.
 
 `src/styles/index.css` lists the style files in the order they apply.

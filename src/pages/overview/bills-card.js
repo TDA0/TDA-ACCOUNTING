@@ -2,6 +2,8 @@
 import { billDueLabel, billPeriodKey, billPeriodLabel, billsActiveAsOf } from '../../domain/bill-periods.js';
 import { toggleBillPaid } from '../bills/bills.js';
 import { escapeHtml } from '../../utils/amount-input.js';
+import { icon } from '../../icons/icons.js';
+import { emptyCardHtml } from './card-empty.js';
 import { $, fmtByCurrency, todayISO } from '../../utils/format.js';
 
 // Compact, actionable bills summary shown on the Overview dashboard —
@@ -13,22 +15,29 @@ export function renderOverviewBills(){
   const wrap = $('ov-bills-list');
   if(!wrap) return;
   const list = billsActiveAsOf(todayISO());
+  const isPaid = (b) => !!(b.paidPeriods && b.paidPeriods[billPeriodKey(b)]);
+  const paidCount = list.filter(isPaid).length;
+  $('ov-bills-sub').textContent = !list.length ? 'Know what is due, and what is paid'
+    : paidCount === list.length ? 'Everything is paid' : `${paidCount} of ${list.length} paid`;
   if(list.length === 0){
-    wrap.innerHTML = '<div class="budget-empty">No bills yet. Add one on the Bills page.</div>';
+    wrap.innerHTML = emptyCardHtml({ icon: 'bills', title: 'No bills yet', text: 'Add rent, internet or any bill, and see here when it is due.', button: 'Add a bill', goto: 'bills' });
     return;
   }
-  wrap.innerHTML = list.map(b=>{
-    const key = billPeriodKey(b);
-    const paid = !!(b.paidPeriods && b.paidPeriods[key]);
+  // One piece of the bar for every bill, filled when it is paid.
+  const steps = `<div aria-hidden="true" class="bill-steps">${list.map(b => `<i${isPaid(b) ? ' class="paid"' : ''}></i>`).join('')}</div>`;
+  wrap.innerHTML = steps + list.map(b=>{
+    const paid = isPaid(b);
     const amtHtml = fmtByCurrency(b.amount, b.currency);
     return `
-      <div class="budget-item" data-billid="${escapeHtml(b.id)}">
-        <div class="budget-item-head">
-          <span class="budget-item-name" translate="no">${escapeHtml(b.name)}</span>
-          <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
+      <div class="ov-bill${paid ? ' is-paid' : ''}" data-billid="${escapeHtml(b.id)}">
+        <span class="ov-bill__icon">${icon(paid ? 'check' : 'bills')}</span>
+        <div class="ov-bill__main">
+          <strong translate="no">${escapeHtml(b.name)}</strong>
+          <span class="ov-bill__amount">${amtHtml}</span>
+          <span class="ov-bill__due">${billDueLabel(b)}</span>
         </div>
-        <div class="budget-item-foot">
-          <span>${amtHtml} · ${billDueLabel(b)}</span>
+        <div class="ov-bill__foot">
+          <span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>
           <button class="btn small ${paid?'quiet':'primary'} ov-bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? 'Mark unpaid' : 'Mark paid'}</button>
         </div>
       </div>

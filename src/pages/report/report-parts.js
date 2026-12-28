@@ -6,6 +6,7 @@ import { myJobs } from '../profile/jobs.js';
 import { jobTitleAsOf } from '../profile/profile-data.js';
 import { logoMark } from '../../icons/logo.js';
 import { relUSD } from '../../domain/entry-amounts.js';
+import { isFee } from '../../domain/transfer-fee.js';
 import { openingBalances, totalBalance, unlinkedBalance } from '../../domain/balances.js';
 
 // The building blocks of the report. Their styles are in styles/report/.
@@ -149,8 +150,11 @@ export function balanceTableHtml(periods, title){
     </table>`;
 }
 
-export function transfersHtml(s){
+// Fees are expenses, so they are shown below the net effect and not taken off twice.
+export function transfersHtml(s, list){
   if(!s.transferCount) return '';
+  const fees = { USD: 0, LBP: 0 };
+  list.filter(isFee).forEach(e => { fees[e.currency === 'USD' ? 'USD' : 'LBP'] += e.amount; });
   const exchanges = s.exchangeCount, plain = s.transferCount - s.exchangeCount;
   return `
     <h4>Transfers &amp; exchanges <small>${plain} transfer${plain === 1 ? '' : 's'} · ${exchanges} exchange${exchanges === 1 ? '' : 's'}</small></h4>
@@ -160,6 +164,7 @@ export function transfersHtml(s){
         ${moneyRow('', 'Total sent', balance, s.transferOutUSD, s.transferOutLBP)}
         ${moneyRow('', 'Total received', balance, s.transferInUSD, s.transferInLBP)}
         ${moneyRow('total-row', 'Net effect', change, s.transferNetUSD, s.transferNetLBP)}
+        ${fees.USD || fees.LBP ? moneyRow('sub-row', 'Fees paid · counted in expenses', change, -fees.USD, -fees.LBP) : ''}
       </tbody>
     </table>`;
 }
@@ -256,12 +261,14 @@ export function comparisonTableHtml(rows, totalLabel){
   // Five amounts side by side: the unit is said once above the table.
   const cell = (cur, v) => `<span class="${tone(v) === 'pos' ? '' : tone(v)}">${fmtBy(cur, v).replace(/ LBP$/, '')}</span>`;
   const two = (usd, lbp) => `<td class="num">${stacked(cell, usd, lbp)}</td>`;
+  // A month without anything in a column takes one quiet line, not two of zeros.
+  const twoOrNone = (usd, lbp) => usd || lbp ? two(usd, lbp) : '<td class="num"><span class="zero">—</span></td>';
   return `
     <p class="rpt-note">Each cell shows USD first, then LBP.</p>
     <table class="report-table rpt-stats-table">
       <thead><tr><th>${totalLabel === 'Grand total' ? 'Year' : 'Month'}</th>${fields.map(f => `<th class="num">${f[0]}</th>`).join('')}</tr></thead>
       <tbody>
-        ${rows.map(r => `<tr><td>${r.label}</td>${fields.map(f => two(r.s[f[1]], r.s[f[2]])).join('')}</tr>`).join('')}
+        ${rows.map(r => `<tr><td>${r.label}</td>${fields.map(f => twoOrNone(r.s[f[1]], r.s[f[2]])).join('')}</tr>`).join('')}
         <tr class="total-row"><td>${totalLabel}</td>${fields.map(f => two(sum(f[1]), sum(f[2]))).join('')}</tr>
       </tbody>
     </table>
@@ -289,7 +296,7 @@ function transactionCells(e){
   const named = t => escapeHtml(t.charAt(0).toUpperCase() + t.slice(1));
   if(e.type !== 'transfer'){
     cells[e.currency === 'USD' ? 'USD' : 'LBP'] = change(e.currency, e.type === 'expense' ? -e.amount : +e.amount);
-    return { type: named(String(e.type)), what: `<span data-saved>${escapeHtml(e.category)}</span>`, ...cells };
+    return { type: isFee(e) ? 'Fee' : named(String(e.type)), what: `<span data-saved>${escapeHtml(e.category)}</span>`, ...cells };
   }
   const toCur = e.toCurrency || e.currency;
   const toAmt = e.toAmount != null ? e.toAmount : e.amount;

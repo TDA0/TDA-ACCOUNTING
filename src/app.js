@@ -47,6 +47,7 @@ import { resetBillForm } from './pages/bills/bill-form.js';
 import { renderTracker } from './pages/calendar/tracker.js';
 import { populateRecAccountSelect, populateRecCategorySelect } from './pages/recurring/recurring-form.js';
 import { addStartingAccounts } from './services/starting-accounts.js';
+import { showReportSettings } from './pages/report/report-controls.js';
 import { processRecurringTransactions } from './services/run-recurring.js';
 
 // ---------- init ----------
@@ -56,6 +57,7 @@ async function init(){
   $('rep-month').value = todayISO().slice(0,7);
   $('rep-year').value = now.getFullYear();
   $('rep-multi-year').value = now.getFullYear();
+  showReportSettings();
   $('stats-day').value = todayISO();
   $('stats-month').value = todayISO().slice(0,7);
   $('stats-year').value = now.getFullYear();

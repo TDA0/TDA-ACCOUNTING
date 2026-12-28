@@ -6,6 +6,14 @@ import { state } from '../state.js';
 export const FEE_CATEGORY = 'Fees';
 export const feeIdOf = (transferId) => transferId + '-fee';
 export const feeOf = (transfer) => state.entries.find(e => e.id === feeIdOf(transfer.id) && e.type === 'expense');
+export const isFee = (entry) => entry.type === 'expense' && String(entry.id).endsWith('-fee');
+/* The same entries, with each fee right after the transfer it was paid for. */
+export function feesAfterTransfers(list){
+  const fees = new Map(list.filter(isFee).map(e => [e.id, e]));
+  const paid = new Set(list.filter(e => e.type === 'transfer').map(e => feeIdOf(e.id)));
+  return list.filter(e => !fees.has(e.id) || !paid.has(e.id))
+    .flatMap(e => e.type === 'transfer' && fees.has(feeIdOf(e.id)) ? [e, fees.get(feeIdOf(e.id))] : [e]);
+}
 /* An entry and, for a transfer, its fee. */
 export const withItsFee = (entry) => [entry, feeOf(entry)].filter(Boolean);
 

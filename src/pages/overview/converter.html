@@ -1,44 +1,49 @@
-<div class="card" id="ov-converter-card">
-  <h2>Currency converter</h2>
-  <p class="hint">Converts automatically using the current exchange rate. Fetch a live rate or type your own.</p>
-  <div class="conv-row">
-    <div class="field">
-      <label for="conv-amount">Amount</label>
-      <input autocomplete="off" id="conv-amount" inputmode="decimal" placeholder="100" type="text" />
+<details class="card ov-collapsible" id="ov-converter-card">
+  <summary>
+    <span>Currency converter</span>
+    <span aria-hidden="true" class="btn small quiet disclosure"><span>Show</span><span>Hide</span></span>
+  </summary>
+  <div class="ov-collapsible-body">
+    <p class="hint">Converts automatically using the current exchange rate. Fetch a live rate or type your own.</p>
+    <div class="conv-row">
+      <div class="field">
+        <label for="conv-amount">Amount</label>
+        <input autocomplete="off" id="conv-amount" inputmode="decimal" placeholder="100" type="text" />
+      </div>
+      <div class="field">
+        <label for="conv-from">From</label>
+        <select id="conv-from">
+          <option value="USD">USD</option>
+          <option value="LBP">LBP</option>
+        </select>
+      </div>
+      <button aria-label="Swap currencies" class="conv-swap-btn" id="conv-swap" title="Swap currencies" type="button">
+        <svg data-icon="move"></svg>
+      </button>
+      <div class="field">
+        <label for="conv-to">To</label>
+        <select id="conv-to">
+          <option value="LBP">LBP</option>
+          <option value="USD">USD</option>
+        </select>
+      </div>
     </div>
-    <div class="field">
-      <label for="conv-from">From</label>
-      <select id="conv-from">
-        <option value="USD">USD</option>
-        <option value="LBP">LBP</option>
-      </select>
+    <div class="conv-result" id="conv-result">≈ 0 LBP</div>
+    <div class="conv-rate-row">
+      <span id="conv-rate-label">Using rate: 1 USD = 90,000 LBP</span>
+      <button class="btn small quiet" id="conv-live-btn" type="button"><svg data-icon="live"></svg>Get live rate</button>
     </div>
-    <button aria-label="Swap currencies" class="conv-swap-btn" id="conv-swap" title="Swap currencies" type="button">
-      <svg data-icon="move"></svg>
-    </button>
-    <div class="field">
-      <label for="conv-to">To</label>
-      <select id="conv-to">
-        <option value="LBP">LBP</option>
-        <option value="USD">USD</option>
-      </select>
+    <div class="conv-manual-row folds" id="conv-manual-row" style="display: none">
+      <div class="field">
+        <label for="conv-manual-rate">Set exchange rate manually (LBP per $1)</label>
+        <input autocomplete="off" id="conv-manual-rate" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
+      </div>
+      <button class="btn small primary" id="conv-manual-apply" type="button">Use this rate</button>
+      <button class="btn small quiet" id="conv-manual-cancel" type="button">Cancel</button>
     </div>
-  </div>
-  <div class="conv-result" id="conv-result">≈ 0 LBP</div>
-  <div class="conv-rate-row">
-    <span id="conv-rate-label">Using rate: 1 USD = 90,000 LBP</span>
-    <button class="btn small quiet" id="conv-live-btn" type="button"><svg data-icon="live"></svg>Get live rate</button>
-  </div>
-  <div class="conv-manual-row" id="conv-manual-row" style="display: none">
-    <div class="field">
-      <label for="conv-manual-rate">Set exchange rate manually (LBP per $1)</label>
-      <input autocomplete="off" id="conv-manual-rate" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
+    <div class="btn-row">
+      <button class="btn small quiet" id="conv-manual-toggle" type="button">Enter rate manually</button>
     </div>
-    <button class="btn small primary" id="conv-manual-apply" type="button">Use this rate</button>
-    <button class="btn small quiet" id="conv-manual-cancel" type="button">Cancel</button>
+    <div class="status-line" id="conv-live-status" role="status"></div>
   </div>
-  <div class="btn-row">
-    <button class="btn small quiet" id="conv-manual-toggle" type="button">Enter rate manually</button>
-  </div>
-  <div class="status-line" id="conv-live-status" role="status"></div>
-</div>
+</details>

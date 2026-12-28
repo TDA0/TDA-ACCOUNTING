@@ -86,7 +86,7 @@ export function foldAway(row) {
 }
 
 // ---------- charts ----------
-const CHARTS = '.chart-body, .donut, .track, .budget-track, .vs-track';
+const CHARTS = '.chart-body, .donut, .ring, .bill-steps, .track, .budget-track, .vs-track';
 
 function draw(chart) {
   if (chart.matches('.chart-body')) {
@@ -96,6 +96,10 @@ function draw(chart) {
   } else if (chart.matches('.donut')) {
     const mask = 'conic-gradient(#000 var(--drawn), transparent 0)';
     play(chart, [{ '--drawn': '0deg', maskImage: mask }, { '--drawn': '360deg', maskImage: mask }], { duration: 700 });
+  } else if (chart.matches('.ring')) {
+    play(chart, [{ '--to': '0deg' }, {}], { duration: 800, delay: 80 });
+  } else if (chart.matches('.bill-steps')) {
+    chart.querySelectorAll('.paid').forEach((step, i) => play(step, [{ '--fill': 0 }, {}], { duration: 420, delay: 80 + i * 70 }));
   } else {
     for (const fill of chart.children) play(fill, [{ width: 0 }, {}], { duration: 620 });
   }
