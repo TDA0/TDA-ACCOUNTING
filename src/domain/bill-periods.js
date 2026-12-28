@@ -68,8 +68,12 @@ export function billDueLabel(b){
 // due on, used to drive reminders. Clamps the configured due day to
 // however many days the relevant month actually has (e.g. a "due day 31"
 // bill is due on the 30th in a 30-day month).
-export function billDueDateForPeriod(b, now){
-  now = now || new Date();
+// null when it has none, or when the bill only started after that day.
+export function billDueDateForPeriod(b, now = new Date()){
+  const due = dueDateIn(b, now);
+  return due && b.createdAt && due < b.createdAt.slice(0,10) ? null : due;
+}
+function dueDateIn(b, now){
   const y = now.getFullYear();
   if(b.frequency === 'daily') return todayISO();
   if(b.frequency === 'yearly'){

@@ -14,6 +14,7 @@
 .actstat-box,
 .highlight-box {
   flex: 1 1 10rem; /* the last row fills its width, so no box is left empty */
+  min-width: min-content;
   max-width: 100%;
   padding: var(--s3) var(--s4);
   box-shadow: 0 0 0 1px var(--line);
@@ -27,7 +28,6 @@
   .actstat-box,
   .highlight-box {
     flex-basis: 40%;
-    min-width: min-content;
     padding-inline: var(--s3);
   }
   :is(.stat-box, .actstat-box, .highlight-box) .val {
@@ -58,6 +58,10 @@
 .actstat-box .val,
 .highlight-box .val {
   font-size: 1.125rem;
+}
+/* The box grows to its longest amount: a number is never broken in two. */
+.highlight-box .val:not([data-saved]) {
+  overflow-wrap: break-word;
 }
 .val-note {
   color: var(--ink-soft);

@@ -1,4 +1,5 @@
 import { foldAway } from '../../components/motion.js';
+import { toast } from '../../components/toast.js';
 import { icon } from '../../icons/icons.js';
 import { FREQ_LABEL, state } from '../../state.js';
 import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
@@ -6,7 +7,7 @@ import { escapeHtml } from '../../utils/amount-input.js';
 import { saveRecurring } from '../../services/records.js';
 import { renderReminders } from '../overview/reminders.js';
 import { addDueEntries, resetRecurringForm, startRecurringEdit } from './recurring-form.js';
-import { firstOccurrence, recurringAccountId, recurringWaitsFor } from '../../services/run-recurring.js';
+import { firstOccurrence, recurringAccountId, recurringEnded, recurringWaitsFor } from '../../services/run-recurring.js';
 
 // ---------- recurring transactions ----------
 
@@ -25,7 +26,7 @@ export function renderRecurringList(){
     const isOpen = state.expandedRecurringId === r.id;
     const acct = acctName(recurringAccountId(r));
     const amtHtml = r.currency === 'USD' ? fmtUSD(r.amount) : fmtLBP(r.amount);
-    const statusHtml = r.active
+    const statusHtml = recurringEnded(r) ? '<span class="lr-tag paused">finished</span>' : r.active
       ? `<span class="lr-tag income">active</span>`
       : `<span class="lr-tag paused">paused</span>`;
     return `
@@ -46,7 +47,7 @@ export function renderRecurringList(){
           ${!acct ? `<span class="rec-mismatch">Waiting for an account. Edit to choose one, then what is due is added.</span>`
     : recurringWaitsFor(r) === 'money' ? `<span class="rec-mismatch">Waiting until there is enough money in the account.</span>` : ''}
           <span class="dot">·</span>
-          <span class="next">${r.active ? 'Next ' + escapeHtml(r.nextDate) : 'Paused'}${r.endDate ? ' · Ends ' + escapeHtml(r.endDate) : ''}</span>
+          <span class="next">${recurringEnded(r) ? 'Finished' : r.active ? 'Next ' + escapeHtml(r.nextDate) : 'Paused'}${r.endDate ? ' · Ends ' + escapeHtml(r.endDate) : ''}</span>
         </div>
       </div>
       <div class="rec-item-actions">
@@ -95,8 +96,10 @@ async function toggleRecurringActive(id){
   const idx = state.recurring.findIndex(r=>r.id===id);
   if(idx === -1) return;
   const rule = state.recurring[idx], active = !rule.active, today = todayISO();
+  const nextDate = active && (!rule.nextDate || rule.nextDate < today) ? firstOccurrence(rule, today) : rule.nextDate;
+  if(active && recurringEnded({ ...rule, nextDate })){ toast('This one has ended. Edit it and choose a later end date first', true); return; }
   rule.active = active;
-  if(active && (!rule.nextDate || rule.nextDate < today)) rule.nextDate = firstOccurrence(rule, today);
+  rule.nextDate = nextDate;
   state.expandedRecurringId = null;
   if(await saveRecurring(active ? 'Recurring transaction resumed' : 'Recurring transaction paused')) await addDueEntries();
 }

@@ -1,13 +1,15 @@
 import { foldAway, play } from '../../components/motion.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
-import { $, fmtLBP, fmtUSD } from '../../utils/format.js';
+import { $, fmtByCurrency, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { entryRate } from '../../domain/exchange-rate.js';
 import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
 import { saveEntries } from '../../services/records.js';
 import { openReceiptViewer } from '../entry/receipts.js';
 import { loadEntryIntoForm, resetForm } from '../entry/entry-form.js';
+import { addWaitingPayments } from '../recurring/recurring-form.js';
 import { accountNameOf } from '../../domain/balances.js';
+import { feeOf, withoutEntry } from '../../domain/transfer-fee.js';
 import { fmtConverted, relUSD } from '../../domain/entry-amounts.js';
 import { monthTitle, renderSearchTotals } from './search-totals.js';
 
@@ -122,20 +124,21 @@ export function renderList(){
   // without storing anything new. Editing an entry doesn't change its id.
   const addedMs = e => {
     const id = String(e.id || '');
-    if(!/^[0-9a-z]{13}$/.test(id)) return 0;
+    if(!/^[0-9a-z]{13}(-fee)?$/.test(id)) return 0;
     const n = parseInt(id.slice(0,8), 36);
     return isNaN(n) ? 0 : n;
   };
   if(sortMode === 'recent'){
     list.sort((a,b)=> (addedMs(b) - addedMs(a)) || String(b.id).localeCompare(String(a.id)));
   } else if(sortMode === 'oldest'){
-    list.sort((a,b)=> a.date.localeCompare(b.date));
+    list.sort((a,b)=> a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
   } else if(sortMode === 'amount-high'){
     list.sort((a,b)=> relUSD(b) - relUSD(a));
   } else if(sortMode === 'amount-low'){
     list.sort((a,b)=> relUSD(a) - relUSD(b));
   } else {
-    list.sort((a,b)=> b.date.localeCompare(a.date));
+    // Of one day, the last one added comes first, as on the Overview.
+    list.sort((a,b)=> b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
   }
 
   updateListFilterBadge();
@@ -178,6 +181,7 @@ export function renderList(){
     const convertedHtml = !isTransfer
       ? `<div class="lr-converted">≈ ${fmtConverted(e)} @ ${entryRate(e).toLocaleString('en-US')} LBP/$</div>`
       : '';
+    const fee = isTransfer && feeOf(e);
     return `${heading}
     <div class="ledger-row" data-id="${escapeHtml(e.id)}">
       <div class="lr-top">
@@ -191,6 +195,7 @@ export function renderList(){
         <span class="lr-tag ${escapeHtml(e.type)}">${isTransfer ? 'transfer' : escapeHtml(e.type)}</span>
         <div class="lr-date num">${escapeHtml(e.date)}</div>
         ${convertedHtml}
+        ${fee ? `<div class="lr-converted">Fee ${fmtByCurrency(fee.amount, fee.currency)}</div>` : ''}
       </div>
       <div class="lr-actions">
         ${e.receipt ? `<button aria-label="View receipt" class="btn icon quiet view-receipt-btn" data-id="${escapeHtml(e.id)}" title="View receipt">${icon('bills')}</button>` : ''}
@@ -249,13 +254,14 @@ export function renderList(){
         btn.classList.add('confirming');
         setTimeout(()=>{ if(btn){ btn.dataset.confirm='0'; btn.textContent = 'Delete'; btn.classList.remove('confirming'); } }, 2500);
       } else {
-        state.entries = state.entries.filter(e => e.id !== btn.dataset.id);
+        state.entries = withoutEntry(state.entries, btn.dataset.id);
         state.expandedEntryId = null;
         const ok = await saveEntries('Entry deleted');
         if(ok){
           if(state.editingId === btn.dataset.id) resetForm(true);
           await foldAway(btn.closest('.ledger-row'));
           renderList();
+          await addWaitingPayments();
         }
       }
     });

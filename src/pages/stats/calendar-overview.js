@@ -16,7 +16,8 @@ function calFmt(n, currency){
   // calendar cell (e.g. 1,500,000 LBP -> 1.5M LBP).
   const abs = Math.abs(n);
   for(const [size, unit] of [[1e9,'B'],[1e6,'M'],[1e3,'K']]){
-    if(abs < size) continue;
+    // What would be written as 1000 of a unit is 1 of the next.
+    if(abs < (unit === 'K' ? size : size*0.9995)) continue;
     const digits = abs >= size*100 ? 0 : (abs >= size*10 || unit === 'K') ? 1 : 2;
     return (n/size).toFixed(digits).replace(/\.0+$/,'') + unit;
   }

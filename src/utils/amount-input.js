@@ -58,6 +58,8 @@ export function setupAmountInput() {
   attachAmountFormatter('qa-amount');
   attachAmountFormatter('qa-to-amount');
   attachAmountFormatter('f-to-amount');
+  attachAmountFormatter('qa-fee');
+  attachAmountFormatter('f-fee');
   attachAmountFormatter('default-rate-input');
   if($('footer-year')) $('footer-year').textContent = new Date().getFullYear();
 }

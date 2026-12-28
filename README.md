@@ -17,7 +17,7 @@ TDA Accounting keeps your daily money in one place, for people who earn and spen
 
 ## What you can do
 
-- **Record money in and out:** expenses, income, salary, transfers and exchanges
+- **Record money in and out:** expenses, income, salary, transfers and exchanges with their fees
 - **Keep each day's rate:** every entry stores its own exchange rate, so changing today's rate never changes the past
 - **Stay on budget:** monthly limits by category, with a reminder when one runs high
 - **Never miss a bill:** due dates, recurring payments and reminders

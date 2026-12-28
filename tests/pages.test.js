@@ -50,7 +50,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 for (const [name, width, lang, text] of [
   ['a phone', 360, 'en', 1], ['a phone', 360, 'ar', 1], ['a phone', 360, 'fr', 1], ['a small phone', 320, 'fr', 1],
   ['a phone with larger text', 393, 'en', 1.3], ['a phone with larger text', 393, 'ar', 1.25],
-  ['a tablet', 820, 'fr', 1], ['a computer', 1280, 'en', 1],
+  ['a small tablet', 768, 'ar', 1], ['a tablet', 820, 'fr', 1], ['a computer', 1280, 'en', 1],
 ]) {
   test(`large amounts and long names stay in place on ${name} (${width}px, ${lang})`, async () => {
     const { device, page } = await openSample({ lang, viewport: { width, height: 800 }, large: true });

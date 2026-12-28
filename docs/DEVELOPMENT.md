@@ -86,6 +86,8 @@ The logo is drawn once, in `src/icons/logo.js`. The faces of the loading coin co
 
 ## Languages
 
+The fee of a transfer is an expense entry of its own, with the transfer's id and `-fee` at the end. Save and remove the two together, through `src/services/save-transfer.js` and `withoutEntry` in `src/domain/transfer-fee.js`. Category lists in forms go through `src/components/category-options.js`, so an item keeps a category that was deleted.
+
 Pages are written in English. `src/i18n/ar.js` and `fr.js` map each English phrase to its translation, with `{}` for a changing part. When you change or add text, add it to both files; `tests/languages.test.js` lists anything left in English. Text the user typed is never translated: mark it `translate="no"`, or `data-saved` for names that may be one of the defaults, such as a category.
 
 ## Database

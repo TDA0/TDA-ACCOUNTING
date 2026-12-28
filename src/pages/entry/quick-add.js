@@ -9,6 +9,7 @@ import { notEnoughMoney } from '../../domain/enough-money.js';
 import { addWaitingPayments } from '../recurring/recurring-form.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
 import { otherCurrency } from '../../domain/entry-amounts.js';
+import { addTransfer } from '../../services/save-transfer.js';
 import { exchangeRateText, transferFields } from '../../domain/transfer.js';
 import { showAccountBalance } from '../../components/account-balance.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
@@ -117,6 +118,7 @@ function quickAddOpen(type){
   FROM.accountId = defaultAccountId('USD');
   qaRenderAccounts(FROM);
   $('qa-to-amount').value = '';
+  $('qa-fee').value = '';
   $('qa-to-currency').value = 'LBP';
   TO.accountId = defaultAccountId('LBP');
   TO.byHand = false;
@@ -151,11 +153,12 @@ export function setupQuickAdd() {
     if(qaType === 'transfer' && !received.readOnly && !received.value) received.focus();
     else $('qa-save').click();
   });
-  $('qa-to-amount').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter'){ ev.preventDefault(); $('qa-save').click(); } });
+  for(const id of ['qa-to-amount', 'qa-fee']) $(id).addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter'){ ev.preventDefault(); $('qa-save').click(); } });
 
   onPress('qa-save', async ()=>{
     const { problem: missing, fields } = qaFields();
-    const problem = missing || notEnoughMoney(fields);
+    const fee = qaType === 'transfer' && rawAmountNumber($('qa-fee').value) || 0;
+    const problem = missing || notEnoughMoney(fields, [], fee);
     if(problem){
       toast(problem, true);
       const empty = [$('qa-amount'), $('qa-to-amount')].find(el => el.offsetParent && !(rawAmountNumber(el.value) > 0));
@@ -164,9 +167,9 @@ export function setupQuickAdd() {
     }
     const words = $('qa-save').textContent;
     $('qa-save').textContent = 'Saving…';
-    const ok = await addRecord('quickadd', ENTRIES_KEY, v => v,
-      { date: todayISO(), ...fields, note: $('qa-note').value.trim(), receipt: null },
-      ()=> saveEntries(fields.type === 'transfer' ? 'Transfer saved' : 'Entry saved'));
+    const entry = { date: todayISO(), ...fields, note: $('qa-note').value.trim(), receipt: null };
+    const ok = fields.type === 'transfer' ? await addTransfer('quickadd', entry, fee)
+      : await addRecord('quickadd', ENTRIES_KEY, v => v, entry, ()=> saveEntries('Entry saved'));
     $('qa-save').textContent = words;
     if(!ok) return; // the window stays open, so nothing has to be typed again
     closeModal('modal-quickadd');

@@ -115,6 +115,15 @@
           <p class="hint account-balance" id="f-to-account-balance" role="status"></p>
         </div>
       </div>
+      <div class="field-row" id="f-fee-row" style="display: none">
+        <div class="field">
+          <div class="field-label-row">
+            <label for="f-fee">Fee (optional)</label>
+          </div>
+          <input aria-describedby="f-fee-hint" autocomplete="off" id="f-fee" inputmode="decimal" placeholder="0.00" type="text" />
+          <p class="hint" id="f-fee-hint">Taken from the sending account on top of the amount, and counted as an expense.</p>
+        </div>
+      </div>
       <div class="entry-section">
         <span class="entry-eyebrow">Details</span>
         <div class="field-row entry-grid-2">

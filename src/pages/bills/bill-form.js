@@ -1,5 +1,6 @@
 // The form that adds or edits a bill.
 import { showChosenBalance, watchChosenBalance } from '../../components/account-balance.js';
+import { fillCategories } from '../../components/category-options.js';
 import { toast } from '../../components/toast.js';
 import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { renderBills } from './bills.js';
@@ -11,13 +12,12 @@ import { BILLS_KEY, state } from '../../state.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
 
-export function populateBillCategories(){
+export function populateBillCategories(chosen = $('bill-category')?.value){
   const sel = $('bill-category');
   if(!sel) return;
-  const prev = sel.value;
-  sel.innerHTML = '<option value="">No category</option>' +
-    state.EXPENSE_CATS.map(c=>`<option value="${escapeHtml(c)}" data-saved>${escapeHtml(c)}</option>`).join('');
-  if(state.EXPENSE_CATS.includes(prev)) sel.value = prev;
+  fillCategories(sel, state.EXPENSE_CATS, { chosen, kept: state.bills.find(b => b.id === state.editingBillId)?.category });
+  sel.prepend(new Option('No category', ''));
+  if(sel.value !== chosen) sel.value = '';
 }
 
 // Only accounts in the bill's own currency are offered: a payment is
@@ -57,8 +57,7 @@ export function resetBillForm(){
   if($('bill-due-month')) $('bill-due-month').value = '';
   if($('bill-currency')) $('bill-currency').value = 'USD';
   if($('bill-amount')) $('bill-amount').value = '';
-  populateBillCategories();
-  if($('bill-category')) $('bill-category').value = '';
+  populateBillCategories('');
   if($('bill-start')) $('bill-start').value = todayISO();
   populateBillAccountSelect(null);
   updateBillFormFieldsVisibility();
@@ -77,8 +76,7 @@ export function loadBillIntoForm(id){
   if($('bill-due-month')) $('bill-due-month').value = b.dueMonth || '';
   $('bill-currency').value = b.currency;
   $('bill-amount').value = formatAmountValue(String(b.amount));
-  populateBillCategories();
-  $('bill-category').value = b.category || '';
+  populateBillCategories(b.category || '');
   $('bill-start').value = (b.createdAt || '').slice(0,10);
   populateBillAccountSelect(b.accountId);
   updateBillFormFieldsVisibility();
