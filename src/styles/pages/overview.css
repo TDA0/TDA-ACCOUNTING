@@ -37,12 +37,12 @@
 }
 .chart-controls {
   display: grid;
-  gap: var(--s2);
+  gap: var(--s4);
 }
 .range-set {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--s2);
+  gap: var(--s3);
 }
 #ov-week-bars .chart-body {
   --plot: 120px;
