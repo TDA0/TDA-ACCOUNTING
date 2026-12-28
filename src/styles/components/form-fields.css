@@ -32,10 +32,6 @@ select {
 [dir='rtl'] select {
   background-position-x: left var(--s3);
 }
-.stats-toolbar {
-  display: grid;
-  gap: var(--s4);
-}
 textarea {
   resize: vertical;
 }

@@ -230,7 +230,6 @@
   #panel-stats table.report-table th,
   #panel-stats table.report-table td {
     padding: 6px 5px;
-    overflow-wrap: anywhere;
   }
 }
 @media (max-width: 560px) {
