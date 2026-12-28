@@ -186,15 +186,22 @@
       text-align: end;
     }
   }
-  /* Twelve month names are too wide for a phone: the first letter, or the number in Arabic. */
-  .report-doc:not(.pdf-export) .rpt-labels:has(span:nth-child(8)) [data-letter] {
-    font-size: 0;
-    &::before {
-      content: attr(data-letter);
-      font-size: 11px;
+  /* The names of many months need more room than a phone has: the chart scrolls and its scale stays. */
+  .report-doc:not(.pdf-export) .rpt-scroll[data-months] {
+    overflow: auto hidden;
+    padding-block-start: 8px;
+    > div {
+      min-width: 540px;
     }
-    [dir='rtl'] &::before {
-      content: attr(data-digit);
+    [dir='rtl'] & > div {
+      min-width: 870px;
+    }
+    .rpt-grid span {
+      position: sticky;
+      z-index: 1;
+      display: block;
+      width: 56px;
+      margin-block-start: -8px;
     }
   }
   .report-doc:not(.pdf-export) .rpt-plot {
