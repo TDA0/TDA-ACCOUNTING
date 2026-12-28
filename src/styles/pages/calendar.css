@@ -202,8 +202,7 @@
   color: var(--ink-soft);
   font-size: var(--text-xs);
 }
-.cv,
-.cmv {
+.cv {
   font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
@@ -242,16 +241,14 @@
   color: var(--ink-soft);
   font-size: var(--text-sm);
 }
-.cal-day-detail,
-.cal-total-row {
+.cal-day-detail {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s3);
+  gap: var(--s1) var(--s4);
   min-height: var(--control);
-}
-.cal-day-detail {
-  padding-inline: var(--s4);
+  padding: var(--s2) var(--s4);
   border-radius: var(--radius);
   background: var(--surface-sunken);
 }
@@ -263,9 +260,39 @@
 .cdd-date {
   font-weight: 500;
 }
-.cdd-amt,
-.cal-total-row {
+.cdd-note {
+  flex-basis: 100%;
+}
+/* Income and expenses under each other, names on one side and amounts on the other. */
+.cal-sums {
+  flex: 0 1 20rem;
+  display: grid;
+  gap: var(--s1);
+}
+.cal-sum {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.cal-sum-amts {
+  display: grid;
+  justify-items: end;
+}
+.cal-sum-amt {
   font-weight: 600;
+}
+.cal-totals {
+  display: grid;
+  gap: var(--s2);
+  font-weight: 600;
+}
+.cal-unit-note {
+  display: none;
+  margin: var(--s2) 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  text-align: center;
 }
 
 /* Birthdays. The user's own day is gold, on the calendar and in the lists. */
