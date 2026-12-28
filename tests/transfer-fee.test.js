@@ -49,7 +49,7 @@ test('a fee leaves the sending account on top of the amount and counts as an exp
   const transfer = value('entries').find((e) => e.type === 'transfer');
   assert.equal(transfer.toAmount, 50);
   assert.deepEqual(fees().map((e) => [e.id, e.amount, e.currency, e.accountId, e.category, e.date]), [[transfer.id + '-fee', 1.5, 'USD', 'Cash', 'Fees', transfer.date]]);
-  assert.equal(await page.inputValue('#f-fee'), '');
+  await until(async () => (await page.inputValue('#f-fee')) === '', 'the form to empty after the answer');
   assert.deepEqual(await balances(page), [48.5, 50, 0]);
   await clickIn(page, '.tab-btn[data-tab="list"]');
   assert.match(await textOf(page, `.ledger-row[data-id="${transfer.id}"]`), /Fee \$1\.50/);
