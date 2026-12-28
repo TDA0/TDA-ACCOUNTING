@@ -61,6 +61,8 @@ Every bar chart in the app is drawn by `renderBarChart` in `src/components/bar-c
 
 Birthdays (`src/domain/birthdays.js`) are one record per person. The calendar works out the date for each year, so nothing is written to the days. The user's own birthday always has the id `me`.
 
+On Categories, `src/domain/category-use.js` counts what each category holds, and the colours follow this month's totals, as on Overview. `category-view.js` draws the page and `category-icons.js` picks each picture from words in the category's name; a name it does not know shows its first letter.
+
 A bill payment is one expense entry per currency it was paid in, all with the same `billId` and `billPeriod`. Marking the bill unpaid removes them all. A bill can be paid ahead, for a period still to come; the entry is then dated the day it was paid. The sums are in `src/domain/bill-payment.js`. A bill's `createdAt` is the date it starts on, chosen in the form; it can be in the future.
 
 Holidays (`src/domain/holidays.js`) are names in a day's own `holidays` list, separate from its note. Days saved before 2026-12-27 kept the names in the note, joined with " & "; always read a day through `holidayNames` and `dayNote`, and build it with `makeDay`, so both kinds work.
@@ -72,6 +74,8 @@ On Overview, a card that opens when pressed is a `details.ov-collapsible` with a
 The line in the balance card (`balance-line.js`) goes back from today's balance through `src/domain/daily-balances.js`, so it always ends at the figure beside it. Below 1200px the page is one column, with a bar that jumps between its parts (`src/components/jump-bar.js`). Lists that can grow long show their first rows through `showFirst` in `src/components/show-all.js`. The rows of a list marked `cascade` arrive one after the other.
 
 The look on Settings is `light`, `dark` or `auto` (follows the device), kept per device under `tda_theme`. `index.html` reads it before the first paint and `src/layout/display-settings.js` afterwards, so change both together. A backup file can be chosen or dropped on the Restore box; both go through the same reading and preview (`src/backup/restore.js`).
+
+New entry and Quick Add share their green card, amount and account buttons (`src/styles/components/money-form.css`, `src/components/amount-box.js`, `choice-buttons.js`). The buttons stand in the place of a `<select>`, which is out of sight but still holds the value: change the select, then call `showEntry()` (`src/pages/entry/entry-summary.js`), which draws the buttons, the balance after the entry and the summary from the form. Only accounts in the chosen currency are shown.
 
 The Recurring page takes its dates from `src/domain/recurring-dates.js` and its sums from `recurring-plan.js`, which never convert one currency into the other. What is overdue but waits, for money or an account, counts as today. The list is drawn again after every change; rows that only change place glide there through `src/components/glide.js`.
 

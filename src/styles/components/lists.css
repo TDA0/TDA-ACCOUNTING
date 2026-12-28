@@ -1,6 +1,5 @@
-/* ---------- Managed lists: accounts, categories, activity types ---------- */
+/* ---------- Managed lists: accounts, activity types ---------- */
 .acct-item,
-.cat-item,
 .acttype-row,
 .profile-row,
 .setting,
@@ -13,7 +12,6 @@
   border-block-end: 1px solid var(--line);
 }
 .acct-item:last-child,
-.cat-item:last-child,
 .acttype-row:last-child,
 .profile-row:last-child,
 .setting:last-child,
@@ -31,13 +29,11 @@
   color: var(--ink-soft);
 }
 .acct-info,
-.cat-item-name,
 .acttype-name {
   flex: 1 1 0;
   overflow-wrap: anywhere;
 }
 .acct-name,
-.cat-item-name,
 .budget-item-name,
 .acttype-name {
   font-weight: 500;
@@ -77,7 +73,6 @@
 .acct-type-badge {
   padding-block: 0;
 }
-.cat-edit-input,
 .acct-edit-form {
   flex: 1 1 220px;
 }
@@ -88,17 +83,8 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
 }
 .acct-item:has(.acct-edit-form),
-.cat-item:has(input, .cat-del),
 .acct-item:has(.acct-del) {
   flex-wrap: wrap;
-}
-/* The buttons go below the name rather than break it. */
-.cat-item:has(.cat-del) .cat-item-name {
-  flex-basis: auto;
-  overflow-wrap: break-word;
-}
-.cat-item:has(.cat-del) .cat-actions {
-  margin-inline-start: auto;
 }
 @media (max-width: 599px) {
   .acct-item:has(.acct-del) .acct-body {
@@ -107,16 +93,6 @@
   .acct-item:has(.acct-del) .acct-actions {
     flex-basis: 100%;
   }
-}
-.cat-add-row {
-  display: flex;
-  gap: var(--s2);
-}
-.cat-add-row .btn {
-  flex: none;
-}
-.cat-group-count {
-  color: var(--ink-soft);
 }
 
 /* Linking entries to accounts */

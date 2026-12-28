@@ -1,16 +1,18 @@
 // The transfer and currency exchange part of the entry form.
-import { showChosenBalance, watchChosenBalance } from '../../components/account-balance.js';
 import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
+import { listenToButtons } from '../../components/choice-buttons.js';
+import { play } from '../../components/motion.js';
 import { toast } from '../../components/toast.js';
-import { resetForm } from './entry-form.js';
+import { askFor, chooseAccount, startOver } from './entry-form.js';
+import { showEntry } from './entry-summary.js';
 import { editedIndex } from '../../services/add-record.js';
 import { addTransfer, updateTransfer } from '../../services/save-transfer.js';
 import { withItsFee } from '../../domain/transfer-fee.js';
 import { state } from '../../state.js';
 import { notEnoughMoney } from '../../domain/enough-money.js';
-import { addWaitingPayments } from '../recurring/recurring-form.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
 import { exchangeRateText, transferFields } from '../../domain/transfer.js';
+import { otherCurrency } from '../../domain/entry-amounts.js';
 import { rawAmountNumber } from '../../utils/amount-input.js';
 import { $, todayISO } from '../../utils/format.js';
 
@@ -37,8 +39,8 @@ function populateToAccountSelect(selectedId){
     sel.appendChild(opt);
   });
   sel.value = (selectedId && state.accounts.some(a=>a.id===selectedId)) ? selectedId : '';
-  applyToAccountCurrencyLock();
-  showChosenBalance('f-to-account');
+  takeToAccountCurrency();
+  showEntry();
 }
 
 /* For when the accounts may have changed: what is chosen and typed stays. */
@@ -48,20 +50,10 @@ export function refreshToAccounts(){
   updateTransferAmountFields();
 }
 
-// Mirrors applyAccountCurrencyLock, but for the "To" side of a transfer.
-// Choosing a to-account locks the "To currency" select to that account's
-// currency; until one is chosen the currency select stays free.
-export function applyToAccountCurrencyLock(){
-  const sel = $('f-to-account');
-  const curSel = $('f-to-currency');
-  if(!sel || !curSel) return;
-  const acct = state.accounts.find(a=>a.id===sel.value);
-  if(acct){
-    curSel.value = acct.currency;
-    curSel.disabled = !autoAccount;
-  } else {
-    curSel.disabled = false;
-  }
+// The "To" side of a transfer takes the currency of its account too.
+function takeToAccountCurrency(){
+  const acct = state.accounts.find(a=>a.id===$('f-to-account').value);
+  if(acct) $('f-to-currency').value = acct.currency;
 }
 
 // The "received amount" field only appears when the two accounts don't
@@ -69,63 +61,42 @@ export function applyToAccountCurrencyLock(){
 // Shows the effective rate implied by what was actually sent vs. received,
 // e.g. "≈ 89,750 LBP per $1" — computed fresh from the two typed amounts,
 // never stored separately, so it can't drift from what's really entered.
-// The currency on each side of a transfer/exchange comes from the linked
-// account when one is chosen (locked, see applyAccountCurrencyLock /
-// applyToAccountCurrencyLock above), and until then from the
-// "From currency" / "To currency" selects.
-function effectiveFromCurrency(){
-  const fromAcct = state.accounts.find(a=>a.id===($('f-account')?$('f-account').value:''));
-  return fromAcct ? fromAcct.currency : ($('f-currency') ? $('f-currency').value : 'USD');
-}
-
-function effectiveToCurrency(){
-  const toAcct = state.accounts.find(a=>a.id===($('f-to-account')?$('f-to-account').value:''));
-  return toAcct ? toAcct.currency : ($('f-to-currency') ? $('f-to-currency').value : 'LBP');
-}
-
 function updateExchangeRateReadout(){
-  const hintRow = $('f-exchange-hint-row');
   const hintEl = $('f-exchange-hint');
-  if(!hintRow || !hintEl) return;
-  const fromCur = effectiveFromCurrency();
-  const toCur = effectiveToCurrency();
-  hintRow.style.display = '';
+  const fromCur = $('f-currency').value;
+  const toCur = $('f-to-currency').value;
   if(fromCur === toCur){
     hintEl.textContent = 'Pick two different currencies above to record an exchange — or, for a same-currency transfer, pick two different accounts below.';
     return;
   }
-  const sent = rawAmountNumber($('f-amount') ? $('f-amount').value : '');
-  const received = rawAmountNumber($('f-to-amount') ? $('f-to-amount').value : '');
+  const sent = rawAmountNumber($('f-amount').value);
+  const received = rawAmountNumber($('f-to-amount').value);
   hintEl.textContent = exchangeRateText(fromCur, sent, received)
     || 'Enter the amount you sent and the amount you actually received to see your effective exchange rate.';
 }
 
 export function updateTransferAmountFields(){
-  const fromCur = effectiveFromCurrency();
-  const toCur = effectiveToCurrency();
-  if(fromCur !== toCur){
+  if($('f-currency').value !== $('f-to-currency').value){
     $('f-to-amount-wrap').style.display = '';
   } else {
     $('f-to-amount-wrap').style.display = 'none';
     $('f-to-amount').value = '';
   }
   updateExchangeRateReadout();
+  showEntry();
 }
 
 export function applyTransferUI(){
   const isTransfer = state.currentType === 'transfer';
-  $('f-to-currency-row').style.display = isTransfer ? '' : 'none';
-  $('f-to-account-row').style.display = isTransfer ? '' : 'none';
-  $('f-exchange-hint-row').style.display = isTransfer ? '' : 'none';
-  $('f-fee-row').style.display = isTransfer ? '' : 'none';
+  for(const id of ['f-to-currency-row', 'f-to-account-row', 'f-fee-row']) $(id).style.display = isTransfer ? '' : 'none';
+  $('f-amount-label-text').textContent = isTransfer ? 'You send' : 'Amount';
   $('f-account-label-text').textContent = isTransfer ? 'From account' : 'Account';
-  if($('f-currency-label-text')) $('f-currency-label-text').textContent = isTransfer ? 'From currency' : 'Currency';
   if(isTransfer){
     // Default "To currency" to whatever isn't picked as "From currency",
     // so a fresh transfer always opens as a ready-to-go currency exchange
     // rather than two identical currencies.
     if((autoAccount || !$('f-to-account').value) && $('f-to-currency').value === $('f-currency').value){
-      $('f-to-currency').value = $('f-currency').value === 'USD' ? 'LBP' : 'USD';
+      $('f-to-currency').value = otherCurrency($('f-currency').value);
     }
     populateToAccountSelect($('f-to-account').value);
     updateTransferAmountFields();
@@ -142,6 +113,8 @@ export async function saveTransfer(){
     { account: accountIn('f-to-account'), amount: rawAmountNumber($('f-to-amount').value) });
   if(problem){
     toast(problem, true);
+    const empty = ['f-amount', 'f-to-amount'].find(id => $(id).offsetParent && !(rawAmountNumber($(id).value) > 0));
+    if(empty) askFor(empty);
     return;
   }
   const payload = { date: $('f-date').value || todayISO(), ...fields, note: $('f-note').value.trim(), receipt: state.currentReceipt };
@@ -153,19 +126,39 @@ export async function saveTransfer(){
   if(short){ toast(short, true); return; }
   if(idx !== -1){
     const ok = await updateTransfer({...state.entries[idx], ...payload}, fee, rate);
-    if(ok){ resetForm(true); await addWaitingPayments(); }
+    if(ok) await startOver(true);
   } else {
     const ok = await addTransfer('entry', payload, fee, rate);
-    if(ok){ resetForm(false); await addWaitingPayments(); }
+    if(ok) await startOver(false);
   }
 }
 
+// Turns the transfer around: what came in goes out, and the other way.
+function swapSides(){
+  const [from, to, sent, received] = ['f-account', 'f-to-account', 'f-amount', 'f-to-amount'].map(id => $(id).value);
+  const [currency, toCurrency] = [$('f-currency').value, $('f-to-currency').value];
+  $('f-currency').value = toCurrency;
+  $('f-to-currency').value = currency;
+  chooseAccount(to);
+  chooseToAccount(from === defaultAccountId(currency) ? null : from);
+  if(currency !== toCurrency) [$('f-amount').value, $('f-to-amount').value] = [received, sent];
+  updateTransferAmountFields();
+}
+
 export function setupTransferFields() {
-  watchChosenBalance('f-to-account');
-  if($('f-account')) $('f-account').addEventListener('change', ()=>{ if(state.currentType === 'transfer') applyTransferUI(); });
-  if($('f-to-account')) $('f-to-account').addEventListener('change', ()=>{ autoAccount = false; applyToAccountCurrencyLock(); if(state.currentType === 'transfer') updateTransferAmountFields(); });
-  if($('f-currency')) $('f-currency').addEventListener('change', ()=>{ if(state.currentType === 'transfer') applyTransferUI(); });
-  if($('f-to-currency')) $('f-to-currency').addEventListener('change', ()=>{ if(autoAccount) populateToAccountSelect(); if(state.currentType === 'transfer') updateTransferAmountFields(); });
-  if($('f-amount')) $('f-amount').addEventListener('input', ()=>{ if(state.currentType === 'transfer') updateExchangeRateReadout(); });
-  if($('f-to-amount')) $('f-to-amount').addEventListener('input', ()=>{ if(state.currentType === 'transfer') updateExchangeRateReadout(); });
+  ['f-to-currency', 'f-to-account'].forEach(listenToButtons);
+  const inTransfer = (action) => ()=>{ if(state.currentType === 'transfer') action(); };
+  for(const id of ['f-account', 'f-currency']) $(id).addEventListener('change', inTransfer(applyTransferUI));
+  $('f-to-account').addEventListener('change', ()=>{ autoAccount = false; takeToAccountCurrency(); updateTransferAmountFields(); });
+  $('f-to-currency').addEventListener('change', ()=>{
+    // As on the "From" side, the chosen account stays when it holds this currency already.
+    if(state.accounts.find(a=>a.id===$('f-to-account').value)?.currency !== $('f-to-currency').value) chooseToAccount(null);
+    updateTransferAmountFields();
+  });
+  for(const id of ['f-amount', 'f-to-amount']) $(id).addEventListener('input', inTransfer(updateExchangeRateReadout));
+  $('btn-swap-sides').addEventListener('click', ()=>{
+    swapSides();
+    play($('btn-swap-sides').firstElementChild, [{ rotate: '-180deg' }, {}], { duration: 420 });
+    for(const id of ['f-amount', 'f-to-amount']) play($(id).parentElement, [{ opacity: 0, translate: `0 ${id === 'f-amount' ? 24 : -24}px` }, {}]);
+  });
 }

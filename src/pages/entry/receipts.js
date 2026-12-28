@@ -3,6 +3,9 @@ import { $, setButtonText } from '../../utils/format.js';
 import { escapeHtml, safeDataUrl } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
+import { play } from '../../components/motion.js';
+import { icon } from '../../icons/icons.js';
+import { showEntry } from './entry-summary.js';
 import { photoCanvas } from '../../utils/photo-canvas.js';
 
 // ---------- receipt attachments (add/edit entry form) ----------
@@ -40,24 +43,19 @@ function readReceiptFile(file){
   });
 }
 export function renderReceiptField(){
-  const label = $('f-receipt-attach-label');
-  const nameEl = $('f-receipt-name');
-  const viewBtn = $('btn-receipt-view');
-  const removeBtn = $('btn-receipt-remove');
-  if(state.currentReceipt){
-    setButtonText(label, 'Replace receipt');
-    nameEl.textContent = state.currentReceipt.name || 'Receipt';
-    nameEl.style.display = 'inline-block';
-    viewBtn.style.display = 'inline-block';
-    removeBtn.style.display = 'inline-block';
-  } else {
-    setButtonText(label, 'Attach receipt');
-    nameEl.textContent = '';
-    nameEl.style.display = 'none';
-    viewBtn.style.display = 'none';
-    removeBtn.style.display = 'none';
-  }
+  const receipt = state.currentReceipt;
+  setButtonText($('f-receipt-attach-label'), receipt ? 'Replace receipt' : 'Attach receipt');
+  $('f-receipt-name').textContent = receipt ? receipt.name || 'receipt' : '';
+  $('f-receipt-name').hidden = !receipt;
+  $('f-receipt-hint').hidden = !!receipt;
+  $('btn-receipt-view').hidden = !receipt;
+  $('btn-receipt-remove').hidden = !receipt;
+  const photo = receipt && !isPdfReceipt(receipt) ? safeDataUrl(receipt.dataUrl) : '';
+  $('f-receipt-picture').innerHTML = photo ? `<img alt="" src="${escapeHtml(photo)}">` : icon(receipt ? 'note' : 'camera');
+  $('f-receipt-drop').classList.toggle('is-filled', !!receipt);
+  showEntry();
 }
+const isPdfReceipt = (receipt) => (receipt.type || '').includes('pdf') || /\.pdf$/i.test(receipt.name || '');
 let pdfUrl = '';
 function closePdf(){
   if(pdfUrl) URL.revokeObjectURL(pdfUrl);
@@ -69,7 +67,7 @@ function pdfBlob(dataUrl){
 }
 export function openReceiptViewer(receipt){
   $('receipt-view-name').textContent = receipt.name || 'Receipt';
-  const isPdf = (receipt.type || '').includes('pdf') || /\.pdf$/i.test(receipt.name || '');
+  const isPdf = isPdfReceipt(receipt);
   const body = $('receipt-view-body');
   const src = safeDataUrl(receipt.dataUrl);
   // Always handed over as a PDF, whatever the saved file says it is, so a
@@ -86,24 +84,39 @@ export function openReceiptViewer(receipt){
   openModal('modal-receipt-view');
 }
 
+async function attachReceipt(file){
+  const isImageType = file.type.startsWith('image/');
+  const isImageExt = /\.(png|jpe?g|gif|webp|bmp|heic|heif|avif|tiff?)$/i.test(file.name || '');
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+  if(!isImageType && !isImageExt && !isPdf){ toast('Attach a photo, image, or PDF', true); return; }
+  const limit = isPdf ? MAX_RECEIPT_PDF_BYTES : MAX_RECEIPT_IMAGE_SOURCE_BYTES;
+  if(file.size > limit){ toast(isPdf ? 'That PDF is too large — max 3MB' : 'That image is too large — max 8MB', true); return; }
+  try{
+    state.currentReceipt = await readReceiptFile(file);
+    renderReceiptField();
+    play($('f-receipt-picture'), [{ opacity: 0, scale: 0.5 }, {}]);
+    toast('Receipt attached — save the entry to keep it');
+  }catch(e){
+    toast('Could not read that file — try a different one', true);
+  }
+}
+
 export function setupReceipts() {
-  $('f-receipt-input').addEventListener('change', async (ev)=>{
-    const file = ev.target.files && ev.target.files[0];
+  renderReceiptField();
+  $('f-receipt-input').addEventListener('change', (ev)=>{
+    const file = ev.target.files[0];
+    if(file) attachReceipt(file);
     ev.target.value = '';
-    if(!file) return;
-    const isImageType = file.type.startsWith('image/');
-    const isImageExt = /\.(png|jpe?g|gif|webp|bmp|heic|heif|avif|tiff?)$/i.test(file.name || '');
-    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
-    if(!isImageType && !isImageExt && !isPdf){ toast('Attach a photo, image, or PDF', true); return; }
-    const limit = isPdf ? MAX_RECEIPT_PDF_BYTES : MAX_RECEIPT_IMAGE_SOURCE_BYTES;
-    if(file.size > limit){ toast(isPdf ? 'That PDF is too large — max 3MB' : 'That image is too large — max 8MB', true); return; }
-    try{
-      state.currentReceipt = await readReceiptFile(file);
-      renderReceiptField();
-      toast('Receipt attached — save the entry to keep it');
-    }catch(e){
-      toast('Could not read that file — try a different one', true);
-    }
+  });
+  // On a computer, a file can also be dropped here.
+  const drop = $('f-receipt-drop');
+  const over = (isOver) => drop.classList.toggle('is-over', isOver);
+  drop.addEventListener('dragover', (ev)=>{ if(ev.dataTransfer.types.includes('Files')){ ev.preventDefault(); over(true); } });
+  drop.addEventListener('dragleave', (ev)=>{ if(!drop.contains(ev.relatedTarget)) over(false); });
+  drop.addEventListener('drop', (ev)=>{
+    ev.preventDefault();
+    over(false);
+    if(ev.dataTransfer.files[0]) attachReceipt(ev.dataTransfer.files[0]);
   });
   $('btn-receipt-remove').addEventListener('click', ()=>{
     state.currentReceipt = null;

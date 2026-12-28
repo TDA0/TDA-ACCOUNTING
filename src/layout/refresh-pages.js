@@ -37,7 +37,7 @@ export function scheduleSyncRender(){
     // Its form then turns into a new item, so saving it again keeps it.
     if(state.editingId && !state.entries.some(e => e.id === state.editingId)){
       state.editingId = null;
-      $('add-form-title').textContent = 'New Entry';
+      $('add-form-title').textContent = 'New entry';
       setButtonText($('btn-add'), 'Add Entry');
       $('btn-cancel-edit').style.display = 'none';
     }

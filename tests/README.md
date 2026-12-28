@@ -8,6 +8,7 @@
 | `pages.test.js` | Every page on phone, tablet and computer in three languages: opens, fits, labels, clean console |
 | `languages.test.js` | Nothing stays in English in Arabic, and languages never change saved data |
 | `greeting.test.js` | The Overview greeting suits the time and language, and shows the username as plain text |
+| `categories-page.test.js` | The Categories page: the month's shares, details, renaming while other data arrives, adding a deleted name back, its entries, movement |
 | `daily-quote.test.js` | One quote a day on Overview, the same all day, changing overnight, in three languages |
 | `charts.test.js` | Bar charts: a name under every group, bars to scale, no bar without money, even period buttons |
 | `statistics-currencies.test.js` | Statistics in USD and LBP together: every figure as entered, nothing converted, one currency empty |
@@ -24,6 +25,7 @@
 | `starting-accounts.test.js` | Everyone has a USD and an LBP cash account, once, every new money form starts with them, and none records money without an account |
 | `enough-money.test.js` | An account never pays more than it holds: every form, bills, recurring payments that wait, correcting old entries, credit cards |
 | `quick-add.test.js` | Quick Add: salary, transfers and exchanges are saved like in the full form, and every type fits a phone |
+| `entry-page.test.js` | New entry: buttons for account, currency and category, the live summary, swapping a transfer, receipts, what stays filled in, large amounts |
 | `search-totals.test.js` | Totals of a search on Entries: by month, by year and overall, both currencies, transfers apart, every match counted |
 | `calendar-totals.test.js` | Calendar totals on Statistics: income and expenses apart by day, month and year, small amounts, transfers, fit on a phone |
 | `bills.test.js` | Paying a bill in USD, LBP or both, paying ahead, undoing it, a failed save, and bills that start on a chosen date |
