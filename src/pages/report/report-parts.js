@@ -209,7 +209,7 @@ export function highlightsHtml(s, list){
 // column, also the empty ones, so the spacing always shows real time.
 export const daysAxis = (y, m0) => Array.from({ length: new Date(y, m0 + 1, 0).getDate() },
   (_, i) => ({ key: `${y}-${pad2(m0+1)}-${pad2(i+1)}`, label: String(i + 1) }));
-export const monthsAxis = (y, months) => months.map(m => ({ key: `${y}-${pad2(m+1)}`, label: MONTH_NAMES[m].slice(0,3), short: ` data-digit="${m+1}" data-letter="${MONTH_NAMES[m][0]}"` }));
+export const monthsAxis = (y, months) => months.map(m => ({ key: `${y}-${pad2(m+1)}`, label: MONTH_NAMES[m].slice(0,3)}));
 export const yearsAxis = years => years.map(y => ({ key: String(y), label: String(y) }));
 
 export function trendChartHtml(list, axis){
@@ -245,8 +245,10 @@ export function trendChartHtml(list, axis){
     <div class="rpt-chart">
       <h4>Income, expenses &amp; net over time <small>in USD</small></h4>
       <div class="rpt-legend"><span><i class="inc"></i>Income</span><span><i class="exp"></i>Expenses</span><span><i class="net"></i>Net</span></div>
-      <div class="rpt-plot">${grid}<div class="rpt-cols">${bars}</div></div>
-      <div class="rpt-labels">${all.map(c => `<span${c.short || ''}>${c.label}</span>`).join('')}</div>
+      <div class="rpt-scroll"${all.length > 7 && all.length <= 12 ? ' data-months' : ''}><div>
+        <div class="rpt-plot">${grid}<div class="rpt-cols">${bars}</div></div>
+        <div class="rpt-labels">${all.map(c => `<span>${c.label}</span>`).join('')}</div>
+      </div></div>
       <p class="rpt-note">Shown in USD, converted at each entry's own rate. Transfers and exchanges are not included in the bars.</p>
     </div>`;
 }
