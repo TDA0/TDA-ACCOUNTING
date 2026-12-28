@@ -96,7 +96,6 @@
   color: var(--move);
 }
 .lr-actions,
-.acct-actions,
 .cat-actions,
 .budget-item-actions,
 .au-actions {
@@ -156,7 +155,6 @@
 }
 .lr-tag,
 .sync-badge,
-.acct-type-badge,
 .list-count-chip,
 .adm-you {
   display: inline-flex;

@@ -4,7 +4,8 @@ import { dayRecord, enabledActivityTypes, saveActivityRecords } from '../../doma
 import { dayNote, makeDay } from '../../domain/holidays.js';
 import { icon } from '../../icons/icons.js';
 import { renderDayBirthdays } from './birthdays.js';
-import { renderActivityCalendar, renderActivityStats } from './calendar.js';
+import { renderActivityStats } from './activity-figures.js';
+import { renderActivityCalendar } from './calendar.js';
 import { openDayHolidays, renderDayHolidays, setupDayHolidays } from './day-holidays.js';
 import { state } from '../../state.js';
 import { escapeHtml, safeColor } from '../../utils/amount-input.js';
@@ -28,7 +29,7 @@ export function openDayActivityModal(dateStr){
 
 function renderDayActivityOptions(){
   $('day-activity-list').innerHTML = enabledActivityTypes().map(t => `
-    <label class="day-activity-opt${state.dayModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}">
+    <label class="day-activity-opt${state.dayModalSelected.includes(t.id) ? ' checked' : ''}" data-id="${escapeHtml(t.id)}" style="--c:${safeColor(t.color)}">
       <input type="checkbox" ${state.dayModalSelected.includes(t.id) ? 'checked' : ''}>
       <span class="ic-badge" style="--c:${safeColor(t.color)}" data-saved>${escapeHtml(t.icon)}</span>
       <span class="nm" data-saved>${escapeHtml(t.name)}</span>

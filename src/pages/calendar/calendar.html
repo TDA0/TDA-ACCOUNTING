@@ -5,58 +5,102 @@
       <p class="page-sub">Tap a day to mark work, gym, days off and more.</p>
     </div>
   </header>
-  <div class="card">
-    <div class="entry-body">
-      <div class="actcal-controls">
+  <div class="columns columns--calendar">
+    <section aria-labelledby="actcal-title" class="card actcal" id="actcal-card">
+      <div class="actcal-band on-deep">
+        <div class="actcal-band__words">
+          <h2 aria-live="polite" id="actcal-title"></h2>
+          <p id="actcal-sub"></p>
+        </div>
         <div class="actcal-nav">
           <button aria-label="Previous month" class="cal-nav-btn" id="actcal-prev" type="button"><svg data-icon="previous"></svg></button>
-          <span class="cal-title" id="actcal-title"></span>
           <button aria-label="Next month" class="cal-nav-btn" id="actcal-next" type="button"><svg data-icon="next"></svg></button>
         </div>
-        <div class="btn-row">
-          <button class="btn small quiet" id="actcal-bulk-toggle" type="button">Select multiple days</button>
-          <button class="btn small quiet" id="actcal-today" type="button">Today</button>
+        <div class="actcal-tools">
+          <div aria-label="Show one month or the whole year" class="curr-toggle" id="actcal-view" role="group">
+            <button aria-pressed="true" class="on" data-view="month" type="button">Month</button>
+            <button aria-pressed="false" data-view="year" type="button">Year</button>
+          </div>
+          <button class="btn small" id="actcal-today" type="button">Today</button>
+          <button aria-pressed="false" class="btn small" id="actcal-bulk-toggle" type="button"><svg data-icon="check"></svg><span class="wide-words">Select multiple days</span><span class="short-words">Select</span></button>
         </div>
       </div>
-      <div class="actcal-bulk-bar" id="actcal-bulk-bar" style="display: none">
-        <span id="actcal-bulk-count">0 days selected</span>
-        <div class="btn-row">
+      <div class="entry-body actcal-body">
+        <div class="folds actcal-bulk-bar" id="actcal-bulk-bar" style="display: none">
+          <strong aria-live="polite" id="actcal-bulk-count">0 days selected</strong>
           <button class="btn small quiet" id="actcal-bulk-selectall" type="button">Select all this month</button>
           <button class="btn small quiet" id="actcal-bulk-clear" type="button">Clear</button>
           <button class="btn small primary" id="actcal-bulk-apply" type="button">Apply activity to selected</button>
           <button class="btn small quiet" id="actcal-bulk-cancel" type="button">Done</button>
         </div>
+        <div class="actcal-grid" id="actcal-grid-wrap"></div>
+        <div aria-label="Show only one kind of day" class="actcal-legend" id="actcal-legend" role="group"></div>
       </div>
-      <div class="actcal-grid" id="actcal-grid-wrap"></div>
+    </section>
+    <div class="stack actcal-side">
+      <section aria-labelledby="coming-title" class="card">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="calendar"></svg></span>
+          <div class="ov-head__words">
+            <h2 id="coming-title">Coming up</h2>
+            <p>Holidays and birthdays, next 60 days</p>
+          </div>
+        </div>
+        <div class="coming cascade" id="coming-list"></div>
+      </section>
+      <section aria-labelledby="gym-title" class="card">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="gym"></svg></span>
+          <div class="ov-head__words">
+            <h2 id="gym-title">Gym</h2>
+            <p>From the days you marked as gym.</p>
+          </div>
+        </div>
+        <div class="streak">
+          <span class="streak__flame" id="gym-flame"><svg data-icon="flame"></svg></span>
+          <b class="streak__days" id="gym-current">0</b>
+          <span>Current streak</span>
+        </div>
+        <ol aria-label="Last 7 days" class="gym-week cascade" id="gym-week"></ol>
+        <dl>
+          <div class="fact"><dt>Longest streak</dt><dd id="gym-longest"></dd></div>
+          <div class="fact"><dt>Days without gym</dt><dd id="gym-without"></dd></div>
+        </dl>
+      </section>
     </div>
   </div>
-  <div class="card">
-    <div class="card-head">
-      <h2>This month and year</h2>
-      <p>Totals from the days you marked.</p>
+  <section aria-labelledby="actstat-title" class="card">
+    <div class="ov-head">
+      <span class="ov-head__icon"><svg data-icon="stats"></svg></span>
+      <div class="ov-head__words">
+        <h2 id="actstat-title">This month and year</h2>
+        <p>Totals from the days you marked.</p>
+      </div>
     </div>
-    <div class="entry-body">
-      <div class="actstat-grid" id="actstat-grid"></div>
-    </div>
-  </div>
-  <div class="card">
-    <div class="card-head">
-      <h2>Gym</h2>
-      <p>From the days you marked as gym.</p>
-    </div>
-    <div class="entry-body">
-      <div class="actstat-grid" id="gymstat-grid"></div>
-    </div>
-  </div>
-  <div class="btn-row">
-    <button aria-controls="acttype-card" aria-expanded="false" class="btn quiet disclosure" id="acttype-toggle" type="button">
-      Activity types
+    <table class="actstat">
+      <thead>
+        <tr>
+          <th scope="col">Activity</th>
+          <td></td>
+          <th id="actstat-month" scope="col"></th>
+          <th id="actstat-year" scope="col"></th>
+        </tr>
+      </thead>
+      <tbody id="actstat-rows"></tbody>
+    </table>
+  </section>
+  <div class="cal-sections">
+    <button aria-controls="acttype-card" aria-expanded="false" class="cal-section disclosure" id="acttype-toggle" type="button">
+      <span class="cal-section__icon"><svg data-icon="categories"></svg></span>
+      <span class="cal-section__words"><b>Activity types</b><span id="acttype-count"></span></span>
     </button>
-    <button aria-controls="holiday-card" aria-expanded="false" class="btn quiet disclosure" id="holiday-toggle" type="button">
-      Public holidays
+    <button aria-controls="holiday-card" aria-expanded="false" class="cal-section disclosure" id="holiday-toggle" type="button">
+      <span class="cal-section__icon"><svg data-icon="dayOff"></svg></span>
+      <span class="cal-section__words"><b>Public holidays</b><span id="holiday-count"></span></span>
     </button>
-    <button aria-controls="birthday-card" aria-expanded="false" class="btn quiet disclosure" id="birthday-toggle" type="button">
-      Birthdays
+    <button aria-controls="birthday-card" aria-expanded="false" class="cal-section disclosure" id="birthday-toggle" type="button">
+      <span class="cal-section__icon"><svg data-icon="cake"></svg></span>
+      <span class="cal-section__words"><b>Birthdays</b><span id="birthday-count"></span></span>
     </button>
   </div>
   <div class="folds card" id="acttype-card" style="display: none">

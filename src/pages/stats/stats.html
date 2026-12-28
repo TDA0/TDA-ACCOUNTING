@@ -5,87 +5,184 @@
       <p class="page-sub">Totals, trends and patterns for any period.</p>
     </div>
   </header>
-  <div class="card">
-    <div class="stats-toolbar">
-      <div class="scope-toggle" id="stats-scope-toggle">
-        <button class="on" data-scope="day">Day</button>
-        <button data-scope="month">Month</button>
-        <button data-scope="year">Year</button>
-        <button data-scope="range">Date Range</button>
-      </div>
-      <div class="field-row">
-        <div class="field" id="stats-day-wrap">
-          <label for="stats-day">Date</label>
+  <div class="card stats-period">
+    <div class="scope-toggle" id="stats-scope-toggle">
+      <button data-scope="day" type="button">Day</button>
+      <button class="on" data-scope="month" type="button">Month</button>
+      <button data-scope="year" type="button">Year</button>
+      <button data-scope="range" type="button">Date Range</button>
+    </div>
+    <div class="stats-period__row">
+      <button aria-label="Previous period" class="cal-nav-btn" id="stats-prev" type="button"><svg data-icon="previous"></svg></button>
+      <div class="stats-period__fields">
+        <div id="stats-day-wrap" style="display: none">
+          <label class="visually-hidden" for="stats-day">Date</label>
           <input id="stats-day" type="date" />
         </div>
-        <div class="field" id="stats-month-wrap" style="display: none">
-          <label for="stats-month">Month</label>
+        <div id="stats-month-wrap">
+          <label class="visually-hidden" for="stats-month">Month</label>
           <input id="stats-month" type="month" />
         </div>
-        <div class="field" id="stats-year-wrap" style="display: none">
-          <label for="stats-year">Year</label>
+        <div id="stats-year-wrap" style="display: none">
+          <label class="visually-hidden" for="stats-year">Year</label>
           <input id="stats-year" placeholder="2026" type="number" />
         </div>
-        <div class="field" id="stats-range-start-wrap" style="display: none">
+        <div class="stats-period__end" id="stats-range-start-wrap" style="display: none">
           <label for="stats-range-start">From</label>
           <input id="stats-range-start" type="date" />
         </div>
-        <div class="field" id="stats-range-end-wrap" style="display: none">
+        <div class="stats-period__end" id="stats-range-end-wrap" style="display: none">
           <label for="stats-range-end">To</label>
           <input id="stats-range-end" type="date" />
         </div>
       </div>
+      <button aria-label="Next period" class="cal-nav-btn" id="stats-next" type="button"><svg data-icon="next"></svg></button>
     </div>
-    <div id="stats-output"></div>
   </div>
-  <div class="card" id="stats-mom-card">
-    <h2>This month and last month</h2>
-    <div id="stats-mom-output"></div>
-  </div>
-  <div class="card" id="stats-trend-card">
-    <h2>Spending over time</h2>
-    <div class="scope-toggle" id="stats-trend-toggle">
-      <button class="on" data-gran="daily">Daily</button>
-      <button data-gran="weekly">Weekly</button>
-      <button data-gran="monthly">Monthly</button>
-      <button data-gran="yearly">Yearly</button>
-    </div>
-    <h3 class="currency-name">USD</h3>
-    <div id="stats-trend-usd"></div>
-    <h3 class="currency-name">LBP</h3>
-    <div id="stats-trend-lbp"></div>
-  </div>
-  <div class="card" id="stats-weekday-card">
-    <h2>Spending by weekday</h2>
-    <div class="donut-row">
-      <div class="donut-col">
-        <h3 class="currency-name">USD</h3>
-        <div id="stats-weekday-usd"></div>
+  <section aria-labelledby="stats-label" class="balance stats-sum on-deep" id="stats-sum">
+    <div class="stats-sum__head">
+      <div>
+        <h2 id="stats-label"></h2>
+        <p id="stats-count"></p>
       </div>
-      <div class="donut-col">
-        <h3 class="currency-name">LBP</h3>
-        <div id="stats-weekday-lbp"></div>
+      <div class="stats-rate">
+        <span>Savings rate</span>
+        <div class="ring" id="stats-rate"></div>
       </div>
     </div>
-  </div>
-  <div class="card">
-    <h2>Calendar totals</h2>
-    <div class="cal-toolbar">
-      <button aria-label="Previous" class="cal-nav-btn" id="cal-prev" type="button"><svg data-icon="previous"></svg></button>
-      <div class="cal-title" id="cal-title">—</div>
-      <button aria-label="Next" class="cal-nav-btn" id="cal-next" type="button"><svg data-icon="next"></svg></button>
+    <div class="stats-sum__money" id="stats-sum-usd"></div>
+    <div class="stats-sum__money" id="stats-sum-lbp"></div>
+    <div class="stats-sum__foot">
+      <p id="stats-before"></p>
+      <button class="stats-now" hidden id="stats-now" type="button">Today</button>
     </div>
-    <div class="cal-controls">
+  </section>
+  <nav aria-label="Parts of this page" class="ov-jump chart-presets" id="stats-jump">
+    <button aria-current="true" class="on" data-part="stats-part-flow" type="button">Money flow</button>
+    <button data-part="stats-part-categories" type="button">Categories</button>
+    <button data-part="stats-part-details" type="button">Details</button>
+    <button data-part="stats-part-calendar" type="button">Calendar</button>
+  </nav>
+  <div class="card" hidden id="stats-empty"></div>
+  <div class="columns columns--main columns--level stats-filled" id="stats-part-flow">
+    <div class="card" id="stats-trend-card">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="stats"></svg></span>
+        <div class="ov-head__words"><h2>Money flow</h2></div>
+      </div>
+      <div class="scope-toggle" id="stats-trend-toggle">
+        <button class="on" data-gran="daily" type="button">Daily</button>
+        <button data-gran="weekly" type="button">Weekly</button>
+        <button data-gran="monthly" type="button">Monthly</button>
+        <button data-gran="yearly" type="button">Yearly</button>
+      </div>
+      <div class="stats-charts">
+        <div>
+          <h3 class="currency-name">USD</h3>
+          <div id="stats-trend-usd"></div>
+        </div>
+        <div>
+          <h3 class="currency-name">LBP</h3>
+          <div id="stats-trend-lbp"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="stats-weekday-card">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="calendar"></svg></span>
+        <div class="ov-head__words"><h2>Spending by weekday</h2></div>
+      </div>
+      <div class="stats-charts">
+        <div>
+          <h3 class="currency-name">USD</h3>
+          <div id="stats-weekday-usd"></div>
+        </div>
+        <div>
+          <h3 class="currency-name">LBP</h3>
+          <div id="stats-weekday-lbp"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="stack stats-filled" id="stats-part-categories">
+    <div class="card">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="spending"></svg></span>
+        <div class="ov-head__words">
+          <h2>Expenses by category</h2>
+          <p>Press a category to see its share</p>
+        </div>
+      </div>
+      <div id="stats-expenses"></div>
+    </div>
+    <div class="columns columns--even columns--level">
+      <div class="card">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="in"></svg></span>
+          <div class="ov-head__words"><h2>Income by category</h2></div>
+        </div>
+        <div id="stats-income"></div>
+      </div>
+      <div class="card">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="accounts"></svg></span>
+          <div class="ov-head__words"><h2>Spending by account</h2></div>
+        </div>
+        <div id="stats-accounts"></div>
+      </div>
+    </div>
+  </div>
+  <div class="stack" id="stats-part-details">
+    <div class="columns columns--even columns--level stats-filled">
+      <div class="card">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="search"></svg></span>
+          <div class="ov-head__words"><h2>Spending habits</h2></div>
+        </div>
+        <div class="fact-list" id="stats-habits"></div>
+      </div>
+      <div class="card">
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="exchange"></svg></span>
+          <div class="ov-head__words"><h2>Income and transfers</h2></div>
+        </div>
+        <div class="fact-list" id="stats-moved"></div>
+      </div>
+    </div>
+    <div class="card" hidden id="stats-months-card"></div>
+    <div class="card" id="stats-mom-card">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="recurring"></svg></span>
+        <div class="ov-head__words"><h2>This month and last month</h2></div>
+      </div>
+      <div class="versus" id="stats-mom-output"></div>
+    </div>
+  </div>
+  <div class="card" id="stats-part-calendar">
+    <div class="stats-cal-head">
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="calendar"></svg></span>
+        <div class="ov-head__words"><h2>Calendar totals</h2></div>
+      </div>
       <div class="scope-toggle" id="cal-scope-toggle">
-        <button class="on" data-calscope="day">By Day</button>
-        <button data-calscope="month">By Month</button>
-        <button data-calscope="year">By Year</button>
+        <button class="on" data-calscope="day" type="button">By Day</button>
+        <button data-calscope="month" type="button">By Month</button>
+        <button data-calscope="year" type="button">By Year</button>
       </div>
     </div>
-    <div id="cal-grid-wrap"></div>
-    <div class="cal-day-detail" id="cal-day-detail">
-      <span class="cdd-label">Tap any day to see its income and expenses</span>
+    <div class="stats-cal">
+      <div class="cal-toolbar">
+        <button aria-label="Previous" class="cal-nav-btn" id="cal-prev" type="button"><svg data-icon="previous"></svg></button>
+        <div class="cal-title" id="cal-title">—</div>
+        <button aria-label="Next" class="cal-nav-btn" id="cal-next" type="button"><svg data-icon="next"></svg></button>
+      </div>
+      <div id="cal-grid-wrap"></div>
+      <div class="stats-cal__side">
+        <div class="cal-day-detail" id="cal-day-detail">
+          <span class="cdd-label">Tap any day to see its income and expenses</span>
+        </div>
+        <div class="cal-totals" id="cal-totals"></div>
+      </div>
     </div>
-    <div class="cal-totals" id="cal-totals"></div>
   </div>
 </div>

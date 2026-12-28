@@ -153,15 +153,19 @@ function renderFromTop(){
   settle();
 }
 
-/* Opens the page with only the entries of one category. `types` are the types they have. */
-export function showEntriesOf(category, types){
+/* Opens the page with only what one filter lets through. */
+function openWith(field, value, type = ''){
   clearFilters();
   fillFilterOptions();
-  $('list-category-filter').value = category;
-  if(types.size === 1) chooseType([...types][0]);
+  $(field).value = value;
+  chooseType(type);
   shownCount = PART;
   document.querySelector('#nav-tabs .tab-btn[data-tab="list"]').click(); // draws the list too
 }
+/* The entries of one category. `types` are the types they have. */
+export const showEntriesOf = (category, types) => openWith('list-category-filter', category, types.size === 1 ? [...types][0] : '');
+/* The entries of one account. */
+export const openEntriesOf = (accountId) => openWith('list-account-filter', accountId);
 
 export function setupEntries() {
   setupListFilters(renderFromTop);
