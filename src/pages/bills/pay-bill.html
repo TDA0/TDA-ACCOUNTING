@@ -2,7 +2,12 @@
   <div aria-labelledby="pay-bill-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
     <button aria-label="Close" class="modal-close" id="modal-pay-bill-close" type="button"><svg data-icon="close"></svg></button>
     <h2 id="pay-bill-title">Pay bill</h2>
-    <p class="modal-sub"><b id="pay-bill-name" translate="no"></b> <span id="pay-bill-amount"></span></p>
+    <div class="pay-head">
+      <b id="pay-bill-name" translate="no"></b>
+      <span id="pay-bill-amount"></span>
+      <div aria-hidden="true" class="track"><div class="fill" data-kind="in" id="pay-cover"></div></div>
+      <p id="pay-bill-status" role="status"></p>
+    </div>
     <div class="field">
       <label for="pay-period">Paying for</label>
       <select id="pay-period"></select>
@@ -38,7 +43,6 @@
       <label for="pay-rate">Exchange rate (LBP per $1)</label>
       <input autocomplete="off" id="pay-rate" inputmode="decimal" type="text" />
     </div>
-    <p class="hint" id="pay-bill-status" role="status"></p>
     <div class="btn-row btn-row--wide">
       <button class="btn primary" id="btn-pay-bill" type="button">Mark paid</button>
     </div>
