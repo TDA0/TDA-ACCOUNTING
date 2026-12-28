@@ -27,6 +27,7 @@
 | `calendar-totals.test.js` | Calendar totals on Statistics: income and expenses apart by day, month and year, small amounts, transfers, fit on a phone |
 | `bills.test.js` | Paying a bill in USD, LBP or both, paying ahead, undoing it, a failed save, and bills that start on a chosen date |
 | `recurring-page.test.js` | Recurring page: the next 30 days, parts of the list, rows that open, average month, dates under the form, empty page |
+| `admin-page.test.js` | Admin page: figures, list, who is online, menus, chosen accounts, the window of one account and its actions, layout in all languages |
 | `holidays.test.js` | Holidays by name on top of a day, days saved the old way, several on one day, adding, editing, clearing, print |
 | `birthdays.test.js` | Birthdays: on the calendar every year, turned off, deleted, the user's own day, reminders, two devices, backup, the count on reports |
 | `job-time.test.js` | Jobs on Profile: time in each job, title changes, data saved before, two devices, backup, the time in the job on reports |
