@@ -139,6 +139,10 @@
   color: var(--accent);
 }
 @media (max-width: 479px) {
+  /* Room for ten digits and cents in half the card. */
+  .balance--overview .balance__facts {
+    column-gap: var(--s3);
+  }
   .balance--overview dt .icon {
     display: none;
   }
