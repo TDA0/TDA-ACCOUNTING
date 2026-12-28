@@ -1,117 +1,31 @@
-import { showNewRows } from '../../components/new-rows.js';
-import { notEnoughMoney } from '../../domain/enough-money.js';
-import { foldAway } from '../../components/motion.js';
+// The Bills page: its list, and marking bills paid and unpaid.
 import { askConfirm } from '../../components/confirm.js';
-import { icon } from '../../icons/icons.js';
+import { glide } from '../../components/glide.js';
+import { foldAway, play } from '../../components/motion.js';
+import { showNewRows } from '../../components/new-rows.js';
 import { toast } from '../../components/toast.js';
-import { ENTRIES_KEY, state } from '../../state.js';
+import { billPeriodKey } from '../../domain/bill-periods.js';
+import { billSchedule } from '../../domain/bill-schedule.js';
+import { notEnoughMoney } from '../../domain/enough-money.js';
+import { jumpToForm } from '../../layout/navigation.js';
 import { newId } from '../../services/add-record.js';
-import { lastSynced } from '../../services/storage.js';
-import { $, fmtByCurrency, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
-import { escapeHtml } from '../../utils/amount-input.js';
 import { saveBills, saveEntries } from '../../services/records.js';
-import { renderReminders } from '../overview/reminders.js';
+import { lastSynced } from '../../services/storage.js';
+import { ENTRIES_KEY, state } from '../../state.js';
+import { $ } from '../../utils/format.js';
 import { renderList } from '../entries/entries.js';
-import { renderOverview } from '../overview/overview.js';
-import { billDueLabel, billPeriodKey, billPeriodLabel, billsActiveAsOf, billsStartingLater, dailyBillReportStats, periodName, periodsPaidAhead, monthKeyFor } from '../../domain/bill-periods.js';
-import { loadBillIntoForm, resetBillForm } from './bill-form.js';
-import { addWaitingPayments } from '../recurring/recurring-form.js';
-import { openPayBill } from './pay-bill.js';
 import { renderOverviewBills } from '../overview/bills-card.js';
+import { emptyCardHtml } from '../overview/card-empty.js';
+import { renderOverview } from '../overview/overview.js';
+import { renderReminders } from '../overview/reminders.js';
+import { addWaitingPayments } from '../recurring/recurring-form.js';
+import { loadBillIntoForm, resetBillForm } from './bill-form.js';
+import { billRow } from './bill-row.js';
+import { renderBillsSummary } from './bills-summary.js';
+import { renderDueCalendar, setupDueCalendar } from './due-calendar.js';
+import { openPayBill } from './pay-bill.js';
 
-// ---------- bills ----------
-// The account a bill is paid from, or null if it has none or the account
-// has since been deleted.
-function billAccount(b){
-  return state.accounts.find(a => a.id === b.accountId && a.currency === b.currency) || null;
-}
-const startLabel = (b) => new Date(b.createdAt.slice(0,10) + 'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
-// The periods paid before their time, each with its own way back.
-function paidAheadList(b){
-  const keys = periodsPaidAhead(b);
-  if(!keys.length) return '';
-  return `<ul class="bill-ahead">${keys.map(key => `
-    <li><span>Paid ahead for ${escapeHtml(periodName(key))}</span>
-      <button class="btn small quiet bill-ahead-undo" data-id="${escapeHtml(b.id)}" data-period="${escapeHtml(key)}">Mark unpaid</button></li>`).join('')}</ul>`;
-}
-// How a paid bill was paid, when that differs from the bill's own amount:
-// in the other currency, in both, or not exactly the full amount.
-function paidWith(b, periodKey){
-  const parts = state.entries.filter(e => e.billId === b.id && e.billPeriod === periodKey);
-  if(!parts.length || (parts.length === 1 && parts[0].currency === b.currency && parts[0].amount === b.amount)) return '';
-  return parts.map(e => fmtByCurrency(e.amount, e.currency)).join(' + ');
-}
-// Shared by the live Bills tab (editable, with action buttons) and the
-// printable report (a plain status table) — one row shape, two renderings,
-// so paid/unpaid can never disagree between what you see day-to-day and
-// what shows up on a report. periodKey is whichever period (day/month/
-// year) is being asked about — the caller decides that based on context
-// (today's period for the live tab, the reported month/year for reports).
-function billStatusRow(b, periodKey, editable){
-  const paid = !!(b.paidPeriods && b.paidPeriods[periodKey]);
-  const amtHtml = b.currency === 'USD' ? fmtUSD(b.amount) : fmtLBP(b.amount);
-  const dueHtml = billDueLabel(b);
-  const acct = billAccount(b);
-  const waiting = !!b.createdAt && b.createdAt.slice(0,10) > todayISO();
-  const how = paid ? paidWith(b, periodKey) : '';
-  if(!editable){
-    return `
-      <tr>
-        <td translate="no">${escapeHtml(b.name)}</td>
-        <td data-saved>${escapeHtml(b.category || '—')}</td>
-        <td>${dueHtml}</td>
-        <td class="num">${amtHtml}</td>
-        <td class="center"><span class="rpt-tag ${paid ? 'paid' : 'unpaid'}">${paid ? 'Paid' : 'Unpaid'}</span></td>
-      </tr>
-    `;
-  }
-  return `
-    <div class="ledger-row" data-billid="${escapeHtml(b.id)}">
-      <div class="lr-top">
-        <div class="lr-cat">
-          <div class="t" translate="no">${escapeHtml(b.name)}</div>
-          ${b.category ? `<div class="n" data-saved>${escapeHtml(b.category)}</div>` : ''}
-          ${acct ? `<div class="n bill-row-account">Paid from ${escapeHtml(acct.name)}</div>` : ''}
-          ${how ? `<div class="n bill-row-paid">Paid with ${how}</div>` : ''}
-        </div>
-        <div class="lr-amt expense">${amtHtml}</div>
-      </div>
-      <div class="lr-sub">
-        ${waiting ? `<span class="lr-tag">Starts ${startLabel(b)}</span>`
-    : `<span class="lr-tag ${paid ? 'income' : 'expense'}">${paid ? 'paid' : 'unpaid'} (${billPeriodLabel(b)})</span>`}
-        <div class="lr-date">${dueHtml}</div>
-      </div>
-      <div class="lr-actions">
-        ${waiting ? '' : `<button class="btn small ${paid?'quiet':'primary'} bill-toggle-btn" data-id="${escapeHtml(b.id)}">${paid ? 'Mark unpaid' : 'Mark paid'}</button>`}
-        ${waiting || paid ? `<button class="btn small quiet bill-ahead-btn" data-id="${escapeHtml(b.id)}">Pay ahead</button>` : ''}
-        <button aria-label="Edit" class="btn icon quiet bill-edit-btn" data-id="${escapeHtml(b.id)}" title="Edit">${icon('edit')}</button>
-        <button aria-label="Delete" class="btn icon quiet bill-del-btn" data-id="${escapeHtml(b.id)}" title="Delete">${icon('delete')}</button>
-      </div>
-      ${paidAheadList(b)}
-    </div>
-  `;
-}
-// Report-table row for one bill in a given reported month. Daily bills
-// don't collapse into a single paid/unpaid for a whole month, so they get
-// an "X/Y days paid" status instead of delegating to billStatusRow.
-export function billReportRow(b, y, mZeroIndexed){
-  if(b.frequency !== 'daily'){
-    const key = b.frequency === 'yearly' ? String(y) : monthKeyFor(y, mZeroIndexed);
-    return billStatusRow(b, key, false);
-  }
-  const amtHtml = b.currency === 'USD' ? fmtUSD(b.amount) : fmtLBP(b.amount);
-  const stats = dailyBillReportStats(b, y, mZeroIndexed);
-  const statusHtml = stats.totalDays === 0 ? '—' : `${stats.paidDays}/${stats.totalDays} days`;
-  return `
-    <tr>
-      <td translate="no">${escapeHtml(b.name)}</td>
-      <td data-saved>${escapeHtml(b.category || '—')}</td>
-      <td>${billDueLabel(b)}</td>
-      <td class="num">${amtHtml}/day</td>
-      <td class="center">${statusHtml}</td>
-    </tr>
-  `;
-}
+// ---------- paying ----------
 // Marking a bill paid drops matching expense entries into the ledger, one
 // per currency it was paid in, stamped with billId + billPeriod, the same way a recurring rule stamps
 // recurringId + occurrenceDate — so paying a bill actually moves the
@@ -217,57 +131,79 @@ export async function billPaymentDeleted({ billId, billPeriod }){
   renderOverviewBills();
   renderReminders();
 }
-function renderBillSummary(list){
-  const totals = {USD:{paid:0,unpaid:0}, LBP:{paid:0,unpaid:0}};
-  list.forEach(b=>{
-    const cur = b.currency === 'LBP' ? 'LBP' : 'USD';
-    const key = billPeriodKey(b);
-    const bucket = (b.paidPeriods && b.paidPeriods[key]) ? 'paid' : 'unpaid';
-    totals[cur][bucket] += Number(b.amount) || 0;
-  });
-  $('bill-month-summary').innerHTML = `
-    <div class="highlight-grid">
-      <div class="highlight-box"><div class="lbl">Paid (USD)</div><div class="val">${fmtUSD(totals.USD.paid)}</div></div>
-      <div class="highlight-box"><div class="lbl">Unpaid (USD)</div><div class="val">${fmtUSD(totals.USD.unpaid)}</div></div>
-      <div class="highlight-box"><div class="lbl">Paid (LBP)</div><div class="val">${fmtLBP(totals.LBP.paid)}</div></div>
-      <div class="highlight-box"><div class="lbl">Unpaid (LBP)</div><div class="val">${fmtLBP(totals.LBP.unpaid)}</div></div>
-    </div>
-  `;
+
+// ---------- the page ----------
+const GROUPS = [
+  ['overdue', 'Overdue'],
+  ['soon', 'Next 7 days'],
+  ['open', 'Still to pay'],
+  ['paid', 'Paid'],
+  ['waiting', 'Starting later'],
+];
+const listHtml = (items) => GROUPS.map(([status, title]) => {
+  const group = items.filter(item => item.status === status);
+  return !group.length ? '' : `
+    <section class="bill-group cascade">
+      <h3 class="bill-group__title is-${status}">${title} <span class="bill-group__count">${group.length}</span></h3>
+      ${group.map(billRow).join('')}
+    </section>`;
+}).join('');
+
+// The check mark of a bill that was just paid jumps in, once its row can be seen.
+function celebratePaid(row, delay){
+  const day = row.querySelector('.bill-row__day');
+  play(day, [{ scale: 0.4, opacity: 0 }, { scale: 1.18, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 520, delay });
+  play(day, [{ boxShadow: '0 0 0 0 var(--chart-in)' }, { boxShadow: '0 0 0 14px transparent' }], { duration: 800, delay: delay + 200 });
 }
+
 export function renderBills(){
   const wrap = $('bill-list');
   if(!wrap) return;
-  const today = todayISO();
-  if($('bill-month-label')) $('bill-month-label').textContent = 'as of ' + new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
-  const list = billsActiveAsOf(today), later = billsStartingLater(today);
-  if(list.length + later.length === 0){
-    wrap.innerHTML = '<div class="empty">No bills yet. Add one below — daily, monthly, or yearly: rent, utilities, subscriptions, anything that repeats.</div>';
-    $('bill-month-summary').innerHTML = '';
+  const items = billSchedule();
+  renderBillsSummary(items.filter(item => item.status !== 'waiting'));
+  renderDueCalendar();
+  if(!items.length){
+    wrap.innerHTML = emptyCardHtml({ icon: 'bills', title: 'No bills yet', text: 'Add rent, internet or any bill, and see here when it is due.', button: 'Add a bill' });
+    wrap.querySelector('.btn').addEventListener('click', ()=> jumpToForm('bill-form-title', 'bill-name'));
     return;
   }
-  const rows = (bills) => bills.map(b => billStatusRow(b, billPeriodKey(b), true)).join('');
-  wrap.innerHTML = rows(list) + (later.length ? `<h3 class="ledger-month">Starting later</h3>${rows(later)}` : '');
+  const unpaidBefore = new Set([...wrap.querySelectorAll('.bill-row:not(.is-paid)')].map(row => row.dataset.billid));
+  const focused = wrap.contains(document.activeElement) ? document.activeElement : null;
+  const delay = document.querySelector('.modal-overlay.open') ? 220 : 0;
+  glide(wrap, ()=>{ wrap.innerHTML = listHtml(items); }, delay);
   showNewRows(wrap, state.bills.map(b => b.id));
-  wrap.querySelectorAll('.bill-toggle-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=> toggleBillPaid(btn.dataset.id));
-  });
-  wrap.querySelectorAll('.bill-ahead-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=> openPayBill(state.bills.find(b => b.id === btn.dataset.id)));
-  });
-  wrap.querySelectorAll('.bill-ahead-undo').forEach(btn=>{
-    btn.addEventListener('click', ()=> onceAtATime(btn.dataset.id, ()=> changeBillPaid(btn.dataset.id, btn.dataset.period, null)));
-  });
-  wrap.querySelectorAll('.bill-edit-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=> loadBillIntoForm(btn.dataset.id));
-  });
-  wrap.querySelectorAll('.bill-del-btn').forEach(btn=>{
-    btn.addEventListener('click', async ()=>{
-      if(!(await askConfirm('Delete this bill?', 'Past transactions stay as they are.', 'Delete'))) return;
-      state.bills = state.bills.filter(x=>x.id!==btn.dataset.id);
-      const ok = await saveBills('Bill deleted');
-      if(ok){ if(state.editingBillId === btn.dataset.id) resetBillForm(); await foldAway(btn.closest('.ledger-row')); renderBills(); renderOverviewBills(); renderReminders(); }
-    });
-  });
-  if(list.length) renderBillSummary(list); else $('bill-month-summary').innerHTML = '';
+  wrap.querySelectorAll('.bill-row.is-paid').forEach(row => { if(unpaidBefore.has(row.dataset.billid)) celebratePaid(row, delay); });
+  // The keyboard stays on the bill that was changed.
+  if(focused?.dataset.id) focusBill(focused.dataset.id, focused.classList[focused.classList.length - 1]);
+}
+/* Puts the keyboard on a button of a bill, after the list was drawn again. */
+export function focusBill(id, button = 'bill-toggle-btn'){
+  const row = $('bill-list').querySelector(`[data-billid="${CSS.escape(id)}"]`);
+  (row?.querySelector('.' + button) ?? row?.querySelector('.btn'))?.focus({preventScroll:true});
 }
 
+async function deleteBill(id, row){
+  if(!(await askConfirm('Delete this bill?', 'Past transactions stay as they are.', 'Delete'))) return;
+  state.bills = state.bills.filter(b => b.id !== id);
+  if(!(await saveBills('Bill deleted'))) return;
+  if(state.editingBillId === id) resetBillForm();
+  await foldAway(row);
+  renderBills();
+  renderOverviewBills();
+  renderReminders();
+}
+const ACTIONS = {
+  'bill-toggle-btn': ({ id })=> toggleBillPaid(id),
+  'bill-ahead-btn': ({ id })=> openPayBill(state.bills.find(b => b.id === id)),
+  'bill-ahead-undo': ({ id, period })=> onceAtATime(id, ()=> changeBillPaid(id, period, null)),
+  'bill-edit-btn': ({ id })=> loadBillIntoForm(id),
+  'bill-del-btn': ({ id }, button)=> deleteBill(id, button.closest('.bill-row')),
+};
+export function setupBills(){
+  $('bill-list').addEventListener('click', ({ target })=>{
+    const button = target.closest('button[data-id]');
+    const action = button && Object.keys(ACTIONS).find(name => button.classList.contains(name));
+    if(action) ACTIONS[action](button.dataset, button);
+  });
+  setupDueCalendar();
+}

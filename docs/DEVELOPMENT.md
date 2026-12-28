@@ -73,6 +73,8 @@ The line in the balance card (`balance-line.js`) goes back from today's balance 
 
 On Categories, `src/domain/category-use.js` counts what each category holds, and the colours follow this month's totals, as on Overview. `category-view.js` draws the page and `category-icons.js` picks each picture from words in the category's name; a name it does not know shows its first letter.
 
+The Bills page is drawn from one list, `billSchedule` in `src/domain/bill-schedule.js`: each bill with its status (overdue, soon, open, paid, waiting) and the days until it is due. The green card (`bills-summary.js`), the groups (`bills.js`, one row in `bill-row.js`) and the month beside them (`due-calendar.js`) all read it. USD and LBP are added up apart. When a list is drawn again, `glide` in `src/components/glide.js` moves its rows (`data-glide`) from their old places to the new ones.
+
 On the report page, "Print this PDF" prints the finished pages of the preview, and the plain Print button lets the browser lay out the report. The full-screen view (`page-viewer.js`, with its sums in `zoom.js`) shows the A4 sheet the PDF is drawn from, not its picture, so text stays sharp at any zoom. A transfer's fee is listed right under its transfer (`feesAfterTransfers`), and still counts as an expense.
 
 Loading is always shown by the same gold coin (`src/components/loading.js`, `src/styles/components/loading.css`). A button that waits uses `waitOn(button, words)`, a line of text gets `data-tone="busy"`, and an empty part of the page gets `loadingHtml()`. While a signed-in account's data loads, the coin covers the whole screen; `index.html` opens it before the first paint and `finishOpening` always takes it away, also when loading fails.
