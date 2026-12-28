@@ -92,19 +92,20 @@
 }
 .bars {
   position: relative;
-  flex: 1 0 calc(var(--n) * var(--col, 26px));
-  min-width: 0;
+  --col: 26px;
+  flex: 1 0 min-content; /* only the columns with long names grow, not all of them */
   display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-}
-.bars--months {
-  --col: 17px;
+  grid-template-columns: repeat(var(--n), minmax(auto, 1fr));
 }
 .bars--3 {
   --col: 34px;
 }
 .bars--wide {
   --col: 2.5rem;
+}
+/* Arabic months have long names: كانون الأول. */
+[dir='rtl'] .bars--months {
+  --col: 4.25rem;
 }
 .chart-grid {
   position: absolute;
@@ -117,7 +118,7 @@
 }
 .bar-col {
   position: relative;
-  min-width: 0;
+  min-width: var(--col);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -128,6 +129,17 @@
   color: var(--ink-soft);
   font-size: 0.75rem;
   line-height: 1.25;
+}
+/* As wide as the name on its second line. */
+.bar-col--grows {
+  min-width: min-content;
+  grid-template-columns: minmax(min-content, 1fr);
+}
+.bar-col--grows .bar-pair {
+  min-width: var(--col);
+}
+.bar-col--grows .bl-sub {
+  padding-inline: 6px;
 }
 /* With a single group there is nothing to tell apart. */
 .bar-col[aria-pressed='true']:not(:only-of-type) {
@@ -168,14 +180,6 @@
   container-type: inline-size;
   margin-block-start: 6px;
 }
-/* A month's name where it fits, else its first letter, or its number in Arabic. */
-.bl--short::before {
-  content: attr(data-letter);
-  display: none;
-}
-[dir='rtl'] .bl--short::before {
-  content: attr(data-digit);
-}
 .bl > span {
   display: block;
 }
@@ -187,25 +191,6 @@
 }
 .bar-col:first-of-type .bl-sub {
   justify-self: safe center;
-}
-.bars--months .bar-col:last-of-type .bl-sub {
-  justify-self: end;
-}
-@container (max-width: 27px) {
-  .bl--short > span {
-    display: none;
-  }
-  .bl--short::before {
-    display: block;
-  }
-}
-@container (max-width: 40px) {
-  [dir='rtl'] .bl--short > span {
-    display: none;
-  }
-  [dir='rtl'] .bl--short::before {
-    display: block;
-  }
 }
 @container (max-width: 32px) {
   [dir='rtl'] .bl > span {
