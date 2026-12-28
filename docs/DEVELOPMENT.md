@@ -65,6 +65,8 @@ On Categories, `src/domain/category-use.js` counts what each category holds, and
 
 A bill payment is one expense entry per currency it was paid in, all with the same `billId` and `billPeriod`. Marking the bill unpaid removes them all. A bill can be paid ahead, for a period still to come; the entry is then dated the day it was paid. The sums are in `src/domain/bill-payment.js`. A bill's `createdAt` is the date it starts on, chosen in the form; it can be in the future.
 
+On Budgets, `budget-view.js` draws what is shown and `budgets.js` holds the forms and buttons. The figures of the top card and the amount left per day come from `src/domain/budget-status.js`. The tiles are sorted by how much of their limit is used; a tile whose place changes glides there.
+
 Holidays (`src/domain/holidays.js`) are names in a day's own `holidays` list, separate from its note. Days saved before 2026-12-27 kept the names in the note, joined with " & "; always read a day through `holidayNames` and `dayNote`, and build it with `makeDay`, so both kinds work.
 
 Movement lives in `src/components/motion.js` (pages, cards that are scrolled to, charts, deleted rows), beside it `counting.js` (figures that count to their amount), `new-rows.js` (a row just added glows), `glide.js` (a row that changes place glides) and `swipe.js` (turning months), and in `src/styles/components/movement.css` (opening, closing, pressing). It must end where the page looks right without it, stay off when the device asks for less motion, and never touch the report, because the PDF is a picture of the page. `src/layout/page-history.js` keeps the open page in the address, for Back and refresh.
@@ -73,7 +75,7 @@ On Overview, a card that opens when pressed is a `details.ov-collapsible` with a
 
 The line in the balance card (`balance-line.js`) goes back from today's balance through `src/domain/daily-balances.js`, so it always ends at the figure beside it. Below 1200px the page is one column, with a bar that jumps between its parts (`jump-bar.js`). Lists that can grow long show their first rows through `showFirst` in `src/components/show-all.js`. The rows of a list marked `cascade` arrive one after the other.
 
-On Budgets, `budget-view.js` draws what is shown and `budgets.js` holds the forms and buttons. The figures of the top card and the amount left per day come from `src/domain/budget-status.js`. The tiles are sorted by how much of their limit is used; a tile whose place changes glides there.
+New entry and Quick Add share their green card, amount and account buttons (`src/styles/components/money-form.css`, `src/components/amount-box.js`, `choice-buttons.js`). The buttons stand in the place of a `<select>`, which is out of sight but still holds the value: change the select, then call `showEntry()` (`src/pages/entry/entry-summary.js`), which draws the buttons, the balance after the entry and the summary from the form. Only accounts in the chosen currency are shown.
 
 The Recurring page takes its dates from `src/domain/recurring-dates.js` and its sums from `recurring-plan.js`, which never convert one currency into the other. What is overdue but waits, for money or an account, counts as today. The list is drawn again after every change; rows that only change place glide there through `src/components/glide.js`.
 
