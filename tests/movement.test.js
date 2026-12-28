@@ -83,17 +83,17 @@ test('a long ledger opens in parts, under its months', async () => {
 });
 
 test('with movement on, every page comes to rest as it looks without it', async () => {
-  const look = (page) => page.evaluate(() => [...document.querySelectorAll('.panel.active :is(.card, .bar, .budget-fill, .fill, .donut, .stat-box, h1)')]
+  const look = (page) => page.evaluate(() => [...document.querySelectorAll('.panel.active :is(.card, .ticket, .bar, .budget-fill, .fill, .donut, .stat-box, h1)')]
     .map((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map(Math.round).join() + getComputedStyle(el).opacity; }));
   const [moving, calm] = [await openSample({ viewport: PHONE, motion: true }), await openSample({ viewport: PHONE })];
-  for (const tab of ['overview', 'budgets', 'stats', 'tracker', 'settings']) {
+  for (const tab of ['overview', 'add', 'budgets', 'stats', 'tracker', 'settings']) {
     await go(moving.page, tab);
     assert.ok(await moving.page.evaluate(() => document.getAnimations().length) > 0, `${tab} moves`);
     await still(moving.page);
     await go(calm.page, tab);
     assert.equal(await calm.page.evaluate(() => document.getAnimations().length), 0, `${tab} stands still`);
     // The greeting is chosen at random and may take one line or two.
-    for (const { page } of [moving, calm]) await page.evaluate(() => { document.getElementById('ov-greeting').textContent = document.getElementById('ov-greeting-message').textContent = 'Hello'; });
+    for (const { page } of [moving, calm]) await page.evaluate(() => { document.querySelectorAll('[data-greeting], #ov-greeting-message').forEach((el) => { el.textContent = 'Hello'; }); });
     assert.deepEqual(await look(moving.page), await look(calm.page), tab);
   }
   assert.deepEqual([...moving.page.problems, ...moving.page.consoleErrors], []);

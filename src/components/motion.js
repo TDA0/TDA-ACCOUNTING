@@ -49,6 +49,9 @@ export function slideIn(el, side, height = el.offsetHeight) {
   play(el, [{ opacity: 0.3, ...aside(side * 36) }, { opacity: 1, ...aside(0) }], { duration: 300 });
 }
 
+/* Shakes a little: this still needs an answer. */
+export const nudge = (el) => play(el, [0, -6, 6, -4, 4, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 360 });
+
 /* A part of the page opens and moves what is below it down. space is what lies between it and the part before. */
 export function unfold(el, space = 'var(--s4)') {
   // Its height may still change on the way, when a scroll bar comes or goes.

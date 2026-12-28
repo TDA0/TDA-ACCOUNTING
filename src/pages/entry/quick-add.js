@@ -2,16 +2,18 @@ import { addRecord, forgetUnsaved, onPress } from '../../services/add-record.js'
 import { saveEntries } from '../../services/records.js';
 import { scheduleSyncRender } from '../../layout/refresh-pages.js';
 import { ENTRIES_KEY, state } from '../../state.js';
-import { $, todayISO } from '../../utils/format.js';
-import { escapeHtml, rawAmountNumber } from '../../utils/amount-input.js';
+import { $, fmtByCurrency, todayISO } from '../../utils/format.js';
+import { rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
-import { notEnoughMoney } from '../../domain/enough-money.js';
+import { balanceAfter, notEnoughMoney } from '../../domain/enough-money.js';
 import { addWaitingPayments } from '../recurring/recurring-form.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
 import { otherCurrency } from '../../domain/entry-amounts.js';
 import { addTransfer } from '../../services/save-transfer.js';
 import { exchangeRateText, transferFields } from '../../domain/transfer.js';
-import { showAccountBalance } from '../../components/account-balance.js';
+import { fitAmount } from '../../components/amount-box.js';
+import { accountChoices, categoryChoices, currencyChoices, drawButtons, listenToButtons } from '../../components/choice-buttons.js';
+import { nudge } from '../../components/motion.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 
 // ---------- Quick Add (fast-entry FAB + modal) ----------
@@ -39,32 +41,37 @@ function qaCategoryList(){
 function qaRenderCategories(){
   const list = qaCategoryList();
   if(!qaCategory || !list.includes(qaCategory)) qaCategory = list[0] || null;
-  $('qa-category-grid').innerHTML = list.map(c =>
-    `<button type="button" class="qa-chip${c===qaCategory?' on':''}" data-cat="${escapeHtml(c)}" data-saved>${escapeHtml(c)}</button>`
-  ).join('');
-  $('qa-category-grid').querySelectorAll('.qa-chip').forEach(chip=>{
-    chip.addEventListener('click', ()=>{
-      qaCategory = chip.dataset.cat;
-      $('qa-category-grid').querySelectorAll('.qa-chip').forEach(b=>b.classList.toggle('on', b===chip));
-    });
-  });
+  drawButtons($('qa-category-grid'), categoryChoices(list), qaCategory, 'data-cat');
 }
 
 function qaRenderAccounts(side){
   if(!accountOf(side)) side.accountId = '';
-  $(side.row).innerHTML = state.accounts.map(a => `<button type="button" class="qa-acct-chip${a.id===side.accountId?' on':''}" data-acct="${escapeHtml(a.id)}" data-saved>${escapeHtml(a.name)}</button>`).join('');
-  showAccountBalance(side.row + '-balance', side.accountId);
-  $(side.row).querySelectorAll('.qa-acct-chip').forEach(chip=>{
-    chip.addEventListener('click', ()=>{
-      side.accountId = chip.dataset.acct;
-      showAccountBalance(side.row + '-balance', side.accountId);
-      $(side.row).querySelectorAll('.qa-acct-chip').forEach(b=>b.classList.toggle('on', b===chip));
-      $(side.currency).value = accountOf(side).currency;
-      if(side === TO) TO.byHand = true;
-      qaUpdateTransfer(side);
-    });
-  });
+  drawButtons($(side.row), accountChoices($(side.currency).value), side.accountId, 'data-acct');
+  qaShowAmounts();
 }
+function qaChooseAccount(side, id){
+  side.accountId = id;
+  $(side.currency).value = accountOf(side).currency;
+  if(side === TO) TO.byHand = true;
+  qaRenderAccounts(side);
+  qaUpdateTransfer(side);
+}
+
+// The chosen currencies, the size of the figures, and what stays in the account.
+function qaShowAmounts(){
+  for(const id of ['qa-currency', 'qa-to-currency']) drawButtons($(id + '-choices'), currencyChoices(), $(id).value);
+  fitAmount('qa-amount', $('qa-currency').value);
+  fitAmount('qa-to-amount', $('qa-to-currency').value);
+  const account = accountOf(FROM), amount = rawAmountNumber($('qa-amount').value);
+  const line = $('qa-account-row-after');
+  if(!account || !(amount > 0)){ line.textContent = ''; return; }
+  const fee = qaFee();
+  const entry = { type: qaType, amount, accountId: account.id };
+  const problem = notEnoughMoney(entry, [], fee);
+  line.dataset.tone = problem ? 'bad' : '';
+  line.textContent = problem || `After this entry: ${fmtByCurrency(balanceAfter(account, [], [entry, { type: 'expense', accountId: account.id, amount: fee }]), account.currency)}`;
+}
+const qaFee = () => qaType === 'transfer' && rawAmountNumber($('qa-fee').value) || 0;
 
 // The amount is saved in the account's currency, so the two must agree.
 function qaCurrencyChanged(side){
@@ -80,7 +87,7 @@ function qaCurrencyChanged(side){
 // Keeps the receiving side in step. As in the full form, changing what is sent
 // makes it an exchange, unless the receiving account was chosen by hand.
 function qaUpdateTransfer(changed){
-  if(qaType !== 'transfer') return;
+  if(qaType !== 'transfer'){ qaShowAmounts(); return; }
   const currency = $('qa-currency').value;
   if(changed === FROM && !TO.byHand && $('qa-to-currency').value === currency){
     $('qa-to-currency').value = otherCurrency(currency);
@@ -95,13 +102,16 @@ function qaUpdateTransfer(changed){
   received.readOnly = !isExchange;
   $('qa-rate').textContent = isExchange
     ? exchangeRateText(currency, rawAmountNumber($('qa-amount').value), rawAmountNumber(received.value)) : '';
+  qaShowAmounts();
 }
 
 function qaSetType(type){
   qaType = type;
   $('qa-type-toggle').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.qatype===type));
+  $('modal-quickadd').dataset.kind = type;
   document.querySelectorAll('#modal-quickadd [data-qa-for]').forEach(el=>{ el.hidden = !el.dataset.qaFor.split(' ').includes(type); });
   [$('qa-title').textContent, $('qa-save').textContent] = WORDS[type];
+  $('qa-amount-label').textContent = type === 'transfer' ? 'You send' : 'Amount';
   $('qa-account-label').textContent = type === 'transfer' ? 'From account' : 'Account';
   qaCategory = null;
   if(type === 'expense' || type === 'income') qaRenderCategories();
@@ -135,8 +145,17 @@ export function setupQuickAdd() {
     btn.addEventListener('click', ()=> qaSetType(btn.dataset.qatype));
   });
 
-  for(const side of [FROM, TO]) $(side.currency).addEventListener('change', ()=> qaCurrencyChanged(side));
+  for(const side of [FROM, TO]){
+    listenToButtons(side.currency);
+    $(side.currency).addEventListener('change', ()=> qaCurrencyChanged(side));
+    $(side.row).addEventListener('click', (ev)=>{ const chip = ev.target.closest('button'); if(chip) qaChooseAccount(side, chip.dataset.acct); });
+  }
+  $('qa-category-grid').addEventListener('click', (ev)=>{
+    const chip = ev.target.closest('button');
+    if(chip){ qaCategory = chip.dataset.cat; qaRenderCategories(); }
+  });
   for(const id of ['qa-amount', 'qa-to-amount']) $(id).addEventListener('input', ()=> qaUpdateTransfer());
+  $('qa-fee').addEventListener('input', qaShowAmounts);
 
   $('modal-quickadd-close').addEventListener('click', ()=> closeModal('modal-quickadd'));
   $('btn-fab-quickadd').addEventListener('click', ()=> quickAddOpen('expense'));
@@ -159,12 +178,13 @@ export function setupQuickAdd() {
 
   onPress('qa-save', async ()=>{
     const { problem: missing, fields } = qaFields();
-    const fee = qaType === 'transfer' && rawAmountNumber($('qa-fee').value) || 0;
+    const fee = qaFee();
     const problem = missing || notEnoughMoney(fields, [], fee);
     if(problem){
       toast(problem, true);
       const empty = [$('qa-amount'), $('qa-to-amount')].find(el => el.offsetParent && !(rawAmountNumber(el.value) > 0));
-      if(empty) empty.focus();
+      if(empty){ empty.focus(); nudge(empty.parentElement); }
+      else nudge($('qa-account-row-after'));
       return;
     }
     const words = $('qa-save').textContent;
