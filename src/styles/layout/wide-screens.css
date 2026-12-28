@@ -3,9 +3,6 @@
   main {
     padding-inline: var(--s5);
   }
-  .site-footer {
-    padding-inline: var(--s5);
-  }
   .columns--even {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -67,10 +64,6 @@
   }
   main {
     padding: var(--s6);
-  }
-  .site-footer {
-    padding-inline: max(var(--s6), (100% - var(--page-max)) / 2 + var(--s6));
-    padding-block-end: var(--s6);
   }
   .columns--main {
     grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);

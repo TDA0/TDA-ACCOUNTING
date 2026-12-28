@@ -1,76 +1,99 @@
-/* ---------- Footer ---------- */
+/* ---------- Footer ----------
+   Three parts: the figures, about and help, and a closing line. */
 .site-footer {
-  padding: var(--s5) max(var(--s4), (100% - var(--page-max)) / 2 + var(--s6))
-    calc(var(--bottombar) + var(--s5) + env(safe-area-inset-bottom, 0px));
+  /* On a page shorter than the screen it still sits at the bottom. */
+  position: sticky;
+  inset-block-start: 100vh;
+  padding: var(--s5) var(--s4) calc(var(--bottombar) + var(--s3) + env(safe-area-inset-bottom, 0px));
   display: grid;
-  gap: var(--s4);
+  gap: var(--s5);
   background: var(--deep);
   color: var(--on-deep);
 }
 .site-footer :focus-visible {
   outline-color: var(--accent);
 }
-.site-footer .hint,
-.site-footer .link-btn {
-  color: var(--on-deep-soft);
-}
+
+/* Figures: on a phone the balances are ledger lines, so any amount fits */
 .footer-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2) var(--s5);
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: var(--s3) var(--s4);
 }
 .footer-stats dt {
   color: var(--on-deep-soft);
   font-size: var(--text-xs);
 }
 .footer-stats dd {
-  font-weight: 500;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   unicode-bidi: plaintext;
 }
-.footer-row {
+[dir='rtl'] .footer-stats dd {
+  text-align: right;
+}
+.footer-balance {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: var(--s2) var(--s5);
+  gap: 0 var(--s4);
+  padding-block-end: var(--s3);
+  border-block-end: 1px solid var(--deep-raised);
+}
+.footer-balance dd {
+  font-size: var(--text-lg);
+}
+
+/* About and help */
+.footer-main {
+  display: grid;
+  gap: var(--s5);
+  padding-block-start: var(--s5);
+  border-block-start: 1px solid var(--deep-raised);
+}
+.footer-brand {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--s3);
+}
+.footer-brand p {
+  max-width: 40ch;
+  color: var(--on-deep-soft);
+  font-size: var(--text-sm);
+  text-wrap: pretty;
 }
 .footer-links {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0 var(--s4);
+  align-content: start;
 }
-.footer-links button {
+.footer-links button,
+.footer-end button {
   min-height: var(--control);
   padding: 0;
   border: 0;
   background: none;
   color: var(--on-deep);
+  text-align: start;
+  text-underline-offset: 4px;
+  transition: color var(--speed);
 }
-.footer-links button:hover {
+.footer-links button {
+  width: 100%;
+  font-weight: 500;
+}
+:is(.footer-links, .footer-end) button:hover {
+  color: var(--accent);
   text-decoration: underline;
-}
-@media (max-width: 599px) {
-  .footer-links {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  /* Two in a row; a long balance takes more room, or a row of its own */
-  .footer-stats > div {
-    flex: 1 1 40%;
-    min-width: min-content;
-  }
-  .footer-links button {
-    text-align: start;
-  }
-}
-.site-footer .sync-badge {
-  background: var(--deep-raised);
-  color: var(--on-deep);
 }
 .social-links {
   display: flex;
-  margin-inline: calc(-1 * var(--s3));
+  gap: var(--s2);
 }
 .social-btn {
   width: var(--control);
@@ -78,26 +101,146 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius);
-  color: var(--on-deep-soft);
-}
-.social-btn:hover {
   background: var(--deep-raised);
   color: var(--on-deep);
+}
+.social-btn:hover {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .social-btn svg {
   width: 18px;
   fill: currentColor;
 }
+
+/* Email updates */
 .notify-optin {
+  align-self: start;
   display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-radius: var(--radius-l);
+  background: var(--deep-raised);
+  cursor: pointer;
+}
+.notify-optin > span:first-child {
+  display: grid;
+  color: var(--accent);
+}
+.notify-optin__text {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.notify-optin strong {
+  font-weight: 600;
+}
+.notify-optin__text > span {
+  color: var(--on-deep-soft);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.notify-optin .switch {
+  border-color: var(--on-deep-soft);
+  background: var(--deep);
+}
+.notify-optin .switch::before {
+  background: var(--on-deep-soft);
+}
+.notify-optin .switch:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.notify-optin .switch:checked::before {
+  background: var(--on-accent);
+}
+
+/* Closing line */
+.footer-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding-block-start: var(--s2);
+  border-block-start: 1px solid var(--deep-raised);
+  color: var(--on-deep-soft);
+  font-size: var(--text-xs);
+}
+.footer-end > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s4);
+}
+.footer-sync {
+  display: inline-flex;
   align-items: center;
   gap: var(--s2);
 }
-.notify-optin .btn {
-  margin-inline-start: calc(-1 * var(--s3));
+.footer-sync.live .dot {
+  background: #57c99d;
 }
-.notify-optin strong {
-  display: block;
-  font-size: var(--text-sm);
-  font-weight: 500;
+.footer-end button {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--s1);
+}
+.footer-end .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* The phone's top bar, always in view, already carries the name. */
+@media (max-width: 699px) {
+  .footer-brand > :not(.social-links) {
+    display: none;
+  }
+  .footer-brand {
+    order: 1;
+  }
+}
+@media (min-width: 700px) {
+  .site-footer {
+    padding-inline: var(--s5);
+  }
+  .footer-stats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s4) var(--s5);
+  }
+  .footer-stats dd {
+    font-size: var(--text-lg);
+  }
+  .footer-balance {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .footer-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: var(--s5) var(--s6);
+  }
+  .notify-optin {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1000px) {
+  /* No phone bar to clear here. The figures line up with the page above. */
+  .site-footer {
+    padding: var(--s6) max(var(--s6), (100% - var(--page-max)) / 2 + var(--s6)) var(--s4);
+    gap: var(--s6);
+  }
+  .footer-main {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(0, 1.25fr);
+    padding-block-start: var(--s6);
+  }
+  .notify-optin {
+    grid-column: auto;
+  }
+  .footer-links button {
+    min-height: 40px;
+  }
 }
