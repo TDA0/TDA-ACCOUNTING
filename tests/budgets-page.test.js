@@ -54,20 +54,22 @@ test('the parts unfold and fold in steps, and end in view above the phone bar', 
     const heights = () => page.evaluate(async ([b, p]) => {
       const el = document.getElementById(p), seen = [];
       document.getElementById(b).click();
+      // Until it rests: a busy machine may hold a movement back before it starts.
       const start = performance.now();
-      while (performance.now() - start < 600) { await new Promise(requestAnimationFrame); seen.push(el.getClientRects().length ? el.offsetHeight : 0); }
+      const moving = () => el.getAnimations().length > 0 && performance.now() - start < 5000;
+      do { await new Promise(requestAnimationFrame); seen.push(el.getClientRects().length ? el.offsetHeight : 0); } while (moving() || seen.length < 3);
       return seen;
     }, [button, part]);
     const opening = await heights();
     const full = opening.at(-1);
-    assert.ok(full > 100 && opening.some((h) => h > 0 && h < full), 'opens in steps: ' + opening);
+    assert.ok(full > 100 && opening.some((h) => h > 0 && h < full), `${part} opens in steps: ${opening}`);
     await until(() => page.evaluate((p) => {
       const { top, bottom } = document.getElementById(p).getBoundingClientRect();
       const bar = document.querySelector('.bottom-bar').getBoundingClientRect().top;
       return bottom <= bar || (top < 150 && top >= 0); // a form taller than the screen shows its start
     }, part), part + ' in view');
     const closing = await heights();
-    assert.ok(closing.at(-1) === 0 && closing.some((h) => h > 0 && h < full), 'closes in steps: ' + closing);
+    assert.ok(closing.at(-1) === 0 && closing.some((h) => h > 0 && h < full), `${part} closes in steps: ${closing}`);
   }
   await device.close();
 });
