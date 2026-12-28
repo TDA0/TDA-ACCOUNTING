@@ -77,7 +77,7 @@ test('a budget ring is filled as far as the money is spent, and turns red when i
   })));
   assert.ok(rings.length > 3);
   for (const r of rings) {
-    const percent = parseFloat(r.percent.replace('>', ''));
+    const percent = parseFloat(r.percent.match(/\d+/)[0]);
     assert.ok(Math.abs(r.filled - Math.min(percent, 100) * 3.6) < 0.01, JSON.stringify(r));
     if (r.over) assert.equal(r.filled, 360);
   }
