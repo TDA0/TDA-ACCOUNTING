@@ -118,19 +118,21 @@ function qaSetType(type){
   qaUpdateTransfer(FROM);
 }
 
-function quickAddOpen(type){
+/* Opens the window, for one account if it is given. */
+export function quickAddOpen(type, account){
+  const currency = account?.currency || 'USD';
   forgetUnsaved('quickadd');
   $('qa-amount').value = '';
   $('qa-note').value = '';
   $('qa-note-wrap').style.display = 'none';
   $('qa-note-toggle').textContent = '+ Add a note';
-  $('qa-currency').value = 'USD';
-  FROM.accountId = defaultAccountId('USD');
+  $('qa-currency').value = currency;
+  FROM.accountId = account?.id || defaultAccountId(currency);
   qaRenderAccounts(FROM);
   $('qa-to-amount').value = '';
   $('qa-fee').value = '';
-  $('qa-to-currency').value = 'LBP';
-  TO.accountId = defaultAccountId('LBP');
+  $('qa-to-currency').value = otherCurrency(currency);
+  TO.accountId = defaultAccountId(otherCurrency(currency));
   TO.byHand = false;
   qaRenderAccounts(TO);
   qaSetType(type || 'expense');

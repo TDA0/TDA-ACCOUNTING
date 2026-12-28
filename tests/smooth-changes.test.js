@@ -49,7 +49,9 @@ test('a page never shows for a moment before it moves in, and is never blank', a
   const seen = await watch(page, '.tab-btn[data-tab="budgets"]', () => Number(getComputedStyle(document.querySelector('#panel-budgets .card')).opacity));
   assert.ok(seen[0] < 0.5 && seen[0] > 0, 'faint at first: ' + seen[0]);
   assert.ok(seen.every((opacity, i) => i === 0 || opacity >= seen[i - 1]), 'and only ever clearer: ' + seen);
-  assert.equal(seen.at(-1), 1);
+  // A slow machine can still be at 0.999 when the watching ends.
+  await atRest(page);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#panel-budgets .card')).opacity), '1');
   await device.close();
 });
 

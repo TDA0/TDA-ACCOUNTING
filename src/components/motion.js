@@ -52,14 +52,21 @@ export function slideIn(el, side, height = el.offsetHeight) {
 /* Shakes a little: this still needs an answer. */
 export const nudge = (el) => play(el, [0, -6, 6, -4, 4, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 360 });
 
-/* A part of the page opens and moves what is below it down. */
-export function unfold(el) {
+/* A part of the page opens and moves what is below it down. space is what lies between it and the part before. */
+export function unfold(el, space = 'var(--s4)') {
   // Its height may still change on the way, when a scroll bar comes or goes.
   const full = CSS.supports('interpolate-size: allow-keywords') ? 'auto' : `${el.offsetHeight}px`;
   play(el, [
-    { height: 0, minHeight: 0, paddingBlock: 0, marginBlockEnd: 'calc(-1 * var(--s4))', opacity: 0, overflow: 'clip' },
+    { height: 0, minHeight: 0, paddingBlock: 0, marginBlockEnd: `calc(-1 * ${space})`, opacity: 0, overflow: 'clip' },
     { height: full, overflow: 'clip' },
   ], { duration: 340, easing: EASE_FAR });
+}
+
+/* Other content in the same part: it grows or shrinks to its new height. */
+export function reshape(el, change) {
+  const before = el.offsetHeight;
+  change();
+  play(el, [{ height: `${before}px`, overflow: 'clip' }, { height: `${el.offsetHeight}px`, overflow: 'clip' }], { duration: 300, easing: EASE_FAR });
 }
 
 /* The new look of the whole screen spreads from what was pressed. A fade would pass
@@ -80,9 +87,10 @@ export function spreadFrom(el, change) {
 /* Folds a deleted row away. Resolves when the list can be drawn without it. */
 export function foldAway(row) {
   if (!row?.getClientRects().length) return Promise.resolve();
+  const space = parseFloat(getComputedStyle(row.parentElement).rowGap) || 0;
   const folding = play(row, [
     { height: `${row.offsetHeight}px`, opacity: 1, overflow: 'hidden' },
-    { height: 0, minHeight: 0, paddingBlock: 0, opacity: 0, overflow: 'hidden' },
+    { height: 0, minHeight: 0, paddingBlock: 0, marginBlockEnd: `${-space}px`, opacity: 0, overflow: 'hidden' },
   ], { duration: 220, fill: 'both' });
   // The timer covers a tab that goes to the background, where animations stop.
   return folding ? Promise.race([folding.finished, new Promise((done) => { setTimeout(done, 300); })]) : Promise.resolve();
@@ -90,7 +98,7 @@ export function foldAway(row) {
 
 // ---------- charts ----------
 const CHARTS = '.chart-body, .donut, .ring, .bill-steps, .track, ' +
-  '.budget-track, .budget-today, .month-days, .balance-line, .cascade, .due-days';
+  '.budget-track, .budget-today, .month-days, .balance-line, .account-line, .cascade, .due-days';
 
 function draw(chart) {
   if (chart.matches('.chart-body')) {
@@ -106,6 +114,9 @@ function draw(chart) {
     play(line, [{ clipPath: 'inset(-20% 100% -20% 0)' }, { clipPath: 'inset(-20% 0 -20% 0)' }], { duration: 1000, delay: 120, easing: EASE_FAR });
     play(dot, [{ opacity: 0, scale: 0 }, { opacity: 1, scale: 1 }], { duration: 420, delay: 960 });
     play(dot, [{ boxShadow: '0 0 0 0 rgb(245 184 46 / 0.7)' }, { boxShadow: '0 0 0 18px rgb(245 184 46 / 0)' }], { duration: 1100, delay: 1200 });
+  } else if (chart.matches('.account-line')) {
+    play(chart.querySelector('svg'), [{ clipPath: 'inset(-20% 100% -20% 0)' }, { clipPath: 'inset(-20% 0 -20% 0)' }], { duration: 800, delay: 160, easing: EASE_FAR });
+    play(chart.querySelector('i'), [{ opacity: 0, scale: 0 }, { opacity: 1, scale: 1 }], { duration: 380, delay: 860 });
   } else if (chart.matches('.due-days')) {
     // The marks drop onto their days, from today on.
     chart.querySelectorAll('.rec-day-col').forEach((day, i) => [...day.children].forEach((mark, up) => {
