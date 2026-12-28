@@ -1,0 +1,400 @@
+/* The Bills page: the green card, the list and the window that pays a bill. */
+
+/* ---------- what is left to pay ---------- */
+.bills-left {
+  display: flex;
+  flex-direction: column;
+}
+.bills-left .hval {
+  order: 1; /* the currency with something to pay stands first */
+  font-variant-numeric: tabular-nums;
+}
+.bills-left .hsub {
+  order: 2;
+}
+#bills-left-lbp.hval {
+  font-size: clamp(1.5rem, 1rem + 2.2vw, 2.5rem); /* pounds have many more digits */
+}
+.bills-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.bills-progress__ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+}
+.bills-progress__ring b {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* Cut out of the card, so the colours behind it show through. */
+.bills-progress .ring {
+  --track: rgb(255 255 255 / 0.13);
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  background: conic-gradient(var(--accent) var(--to), var(--track) 0);
+  mask: radial-gradient(closest-side, transparent calc(100% - 9.5px), #000 calc(100% - 8.5px));
+  transition: --to 900ms var(--ease-far);
+}
+[dir='rtl'] .bills-progress .ring {
+  background: conic-gradient(var(--track) calc(360deg - var(--to)), var(--accent) 0);
+}
+.is-full .ring {
+  --accent: #57c99d;
+}
+.bills-progress__ring.is-full::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid #57c99d;
+  border-radius: 50%;
+  opacity: 0;
+  animation: empty-ring 1000ms 800ms ease-out;
+}
+.bills-progress__count {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.bills-progress__date {
+  color: var(--on-deep-soft);
+  font-size: var(--text-sm);
+}
+.bills-progress__date::first-letter {
+  text-transform: uppercase;
+}
+.bills-facts dd > span {
+  display: block;
+}
+.bills-facts .is-late {
+  color: #ffc4ab;
+}
+.bills-facts .bills-next__when {
+  color: var(--on-deep-soft);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+@media (min-width: 600px) {
+  .balance.balance--bills {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .balance--bills .balance__facts {
+    grid-column: 1 / -1;
+  }
+  .bills-progress {
+    justify-content: flex-end;
+  }
+  .bills-progress__ring {
+    width: 104px;
+    height: 104px;
+  }
+}
+
+/* ---------- columns ---------- */
+.bills-columns {
+  display: grid;
+  align-items: start;
+  gap: var(--s5);
+}
+@media (min-width: 1200px) {
+  .bills-columns {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .bills-list-card {
+    grid-area: 1 / 1 / span 2;
+  }
+  .due-calendar {
+    position: sticky;
+    inset-block-start: calc(var(--topbar) + var(--s4));
+  }
+}
+.bills-form-card:has(#bill-form:not([hidden])) .ov-head {
+  margin-block-end: var(--s4);
+}
+
+/* What belongs together stands side by side, also on a phone. */
+.field-row.bill-pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+.bill-pair .field {
+  align-content: start;
+}
+
+/* ---------- list ---------- */
+#bill-list {
+  container: bills / inline-size;
+}
+#bill-list > .ov-empty {
+  margin-block-start: var(--s4);
+}
+.bill-group {
+  margin-block-start: var(--s5);
+}
+.bill-group__title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding-block-end: var(--s2);
+  border-block-end: 1px solid var(--line);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.bill-group__title::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.bill-group__title.is-overdue::before {
+  background: var(--danger);
+}
+.bill-group__title.is-soon::before {
+  background: var(--accent);
+}
+.bill-group__title.is-paid::before {
+  background: var(--chart-in);
+}
+.bill-group__count {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.bill-row {
+  position: relative;
+  display: grid;
+  grid-template:
+    'day head head' auto
+    'day facts more' auto
+    'pay pay pay' auto
+    'ahead ahead ahead' auto / 48px minmax(0, 1fr) auto;
+  gap: var(--s1) var(--s3);
+  padding-block: var(--s4);
+  border-block-end: 1px solid var(--line);
+  background: var(--surface); /* it passes over other rows on its way to a new place */
+}
+.bill-row:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+.bill-row__day {
+  grid-area: day;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 48px;
+  height: 52px;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+  line-height: 1.15;
+}
+.bill-row__day small {
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+.bill-row__day b {
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.is-overdue .bill-row__day {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.is-soon .bill-row__day {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.is-paid .bill-row__day {
+  background: var(--in-soft);
+  color: var(--in);
+}
+.bill-row__head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--s3);
+}
+.bill-row__head h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.bill-row__amount {
+  margin-inline-start: auto;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.is-paid .bill-row__amount {
+  color: var(--ink-soft);
+}
+.bill-row__facts {
+  grid-area: facts;
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s3);
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+.bill-row__facts > * {
+  overflow-wrap: anywhere;
+}
+.bill-row__status {
+  white-space: normal;
+}
+.is-overdue .bill-row__status {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.is-soon .bill-row__status {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.is-paid .bill-row__status {
+  background: var(--in-soft);
+  color: var(--in);
+}
+.bill-row__pay {
+  grid-area: pay;
+  display: flex;
+  gap: var(--s2);
+  margin-block-start: var(--s2);
+}
+.bill-row__pay .btn {
+  flex: 1 1 auto;
+}
+.bill-row__more {
+  grid-area: more;
+  align-self: start;
+  display: flex;
+  margin-inline-end: calc(-1 * var(--s3)); /* the icons, not their buttons, end where the amount ends */
+  color: var(--ink-soft);
+}
+.bill-row__more .btn.icon {
+  transition:
+    background-color var(--speed),
+    color var(--speed),
+    scale var(--speed) var(--ease);
+}
+.bill-row__more .btn.icon:hover {
+  color: var(--ink);
+}
+.bill-row__more .bill-del-btn:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.bill-ahead {
+  grid-area: ahead;
+  margin-block-start: var(--s2);
+  padding: var(--s1) var(--s1) var(--s1) var(--s3);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  font-size: var(--text-sm);
+}
+[dir='rtl'] .bill-ahead {
+  padding: var(--s1) var(--s3) var(--s1) var(--s1);
+}
+.bill-ahead li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.bill-ahead li + li {
+  margin-block-start: var(--s1);
+}
+.bill-ahead .btn {
+  flex: none;
+  border-color: transparent;
+  color: var(--link);
+}
+/* A single button stands beside the icons. Two need the whole width. */
+@container bills (max-width: 559px) {
+  .bill-row:not(.is-paid) {
+    grid-template-areas:
+      'day head head'
+      'day facts facts'
+      '. pay more'
+      'ahead ahead ahead';
+  }
+  .bill-row:not(.is-paid) .bill-row__more {
+    align-self: end;
+  }
+}
+@container bills (min-width: 560px) {
+  .bill-row {
+    grid-template:
+      'day head head head' auto
+      'day facts pay more' auto
+      'day ahead ahead ahead' auto / 48px minmax(0, 1fr) auto auto;
+    column-gap: var(--s4);
+  }
+  .bill-row__pay {
+    align-self: center;
+    margin-block-start: 0;
+  }
+  .bill-row__pay .btn {
+    white-space: nowrap;
+  }
+  .bill-row__more {
+    align-self: center;
+    margin-inline-start: calc(-1 * var(--s2));
+  }
+}
+
+/* ---------- paying ---------- */
+.pay-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--s3);
+  padding: var(--s4);
+  border-radius: var(--radius);
+  background: radial-gradient(120% 160% at 100% 0, var(--deep-raised), var(--deep) 70%);
+  color: var(--on-deep);
+}
+[dir='rtl'] .pay-head {
+  background: radial-gradient(120% 160% at 0 0, var(--deep-raised), var(--deep) 70%);
+}
+.pay-head b {
+  overflow-wrap: anywhere;
+}
+.pay-head > span {
+  margin-inline-start: auto;
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pay-head .track {
+  flex: 0 0 100%;
+  height: 6px;
+  margin-block: var(--s3) var(--s2);
+  background: rgb(255 255 255 / 0.13);
+}
+.pay-head .fill[data-kind='in'] {
+  background: var(--accent);
+  transition:
+    width 480ms var(--ease),
+    background-color 480ms;
+}
+.pay-head .is-covered .fill {
+  background: #57c99d;
+}
+.pay-head p {
+  color: var(--on-deep-soft);
+  font-size: var(--text-sm);
+}

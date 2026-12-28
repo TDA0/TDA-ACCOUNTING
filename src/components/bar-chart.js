@@ -5,8 +5,7 @@ import { fmtByCurrency } from '../utils/format.js';
 import { drawCharts } from './motion.js';
 
 // ---- groups: what stands under the bars ----
-// `label` is the text; `letter` and `digit` replace it where the column is narrow
-// (Arabic has no one-letter months). `sub` is a second line, shown where it changes.
+// `label` is the text. `sub` is a second line, shown where it changes.
 // `wide` keeps a column as wide as its text needs; the chart scrolls when they do not all fit.
 // Made once, because a chart of a year names 365 days.
 const DAY_MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
@@ -32,11 +31,10 @@ export const weekGroup = (start) => {
 export const monthGroup = (d) => ({
   name: MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear(),
   label: shortMonth(d),
-  letter: MONTH_NAMES[d.getMonth()][0],
-  digit: d.getMonth() + 1,
   sub: String(d.getFullYear()),
+  wide: 'months',
 });
-export const yearGroup = (year) => ({ name: String(year), label: String(year), wide: true });
+export const yearGroup = (year) => ({ name: String(year), label: String(year), wide: 'years' });
 
 // ---- scale ----
 // Three to six round steps that hold every value; `whole` is for counting people, not money.
@@ -99,7 +97,7 @@ function listen(el) {
   });
 }
 
-// groups: [{ name, label, letter?, digit?, sub?, wide?, values }], one value per series.
+// groups: [{ name, label, sub?, wide?, values }], one value per series.
 // startAt: the group selected at first, the 'latest' with an amount or the 'largest'.
 // series: [{ kind: 'inc' | 'exp' | 'net', name }]. currency: 'USD', 'LBP' or none for counts.
 export function renderBarChart(el, { groups, series, currency, everySub = false, startAt = 'latest', empty = 'No entries for this period yet.' }) {
@@ -116,11 +114,14 @@ export function renderBarChart(el, { groups, series, currency, everySub = false,
   const bar = (v, kind) => `<i class="bar ${some(v) ? kind : 'none'}${v < 0 ? ' neg' : ''}"${!some(v) ? '' : ` style="--t:${share(top - Math.max(v, 0))};--h:${share(Math.abs(v))}"`}></i>`;
   // A second line that changes at once would run into the first one, so that one is left out.
   const subOf = (g, i) => everySub || g.sub !== groups[i - 1]?.sub && !(i === 0 && groups.length > 2 && groups[1].sub !== g.sub) ? g.sub || '' : '';
+  const subs = groups.map(subOf);
+  // Month names one or two columns apart may be longer than that (كانون الأول), so their columns grow with them.
+  const crowded = (i) => subs[i] && [-2, -1, 1, 2].some((step) => subs[i + step]);
   const column = (g, i) => `
-    <button aria-label="${g.name}" class="bar-col" type="button">
+    <button aria-label="${g.name}" class="bar-col${crowded(i) ? ' bar-col--grows' : ''}" type="button">
       <span class="bar-pair">${series.map((s, k) => bar(g.values[k], s.kind)).join('')}</span>
-      <span class="bl${g.letter ? ' bl--short' : ''}"${g.letter ? ` data-digit="${g.digit}" data-letter="${g.letter}"` : ''}><span>${g.label}</span></span>
-      ${groups[0].sub ? `<span class="bl-sub">${subOf(g, i)}</span>` : ''}
+      <span class="bl"><span>${g.label}</span></span>
+      ${groups[0].sub ? `<span class="bl-sub">${subs[i]}</span>` : ''}
     </button>`;
   const oldScroll = el.querySelector('.chart-scroll')?.scrollLeft;
   el.innerHTML = `
@@ -128,7 +129,7 @@ export function renderBarChart(el, { groups, series, currency, everySub = false,
     <div class="chart-body" style="--z:${share(top)}">
       <div class="chart-axis" translate="no">${ticks.map((v) => `<span style="--t:${share(top - v)}">${tickText(v, currency)}</span>`).join('')}</div>
       <div class="chart-scroll">
-        <div class="bars bars--${series.length}${groups[0].letter ? ' bars--months' : ''}${groups[0].wide ? ' bars--wide' : ''}" style="--n:${groups.length}">
+        <div class="bars bars--${series.length}${groups[0].wide ? ` bars--wide bars--${groups[0].wide}` : ''}" style="--n:${groups.length}">
           ${ticks.map((v) => `<i class="chart-grid${v === 0 ? ' zero' : ''}" style="--t:${share(top - v)}"></i>`).join('')}
           ${groups.map(column).join('')}
         </div>
