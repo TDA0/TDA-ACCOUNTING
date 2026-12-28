@@ -7,6 +7,7 @@ import { toast } from '../../components/toast.js';
 import { storedList } from '../../services/add-record.js';
 import { saveBills, saveBudgets, saveCategories, saveEntries, saveRecurring } from '../../services/records.js';
 import { populateCategories } from '../entry/entry-form.js';
+import { populateBillCategories } from '../bills/bill-form.js';
 import { populateRecCategorySelect } from '../recurring/recurring-form.js';
 
 // ---------- category manager ----------
@@ -109,8 +110,16 @@ async function renameCategory(kind, oldName, newName){
     if(!(await saveCategories('Category updated'))) return;
     expandedCat = null;
     renderCategoryLists();
-    populateRecCategorySelect($('rec-category').value === oldName ? newName : $('rec-category').value);
+    refreshCategoryForms(kind, oldName, newName);
   } finally { renaming = false; }
+}
+
+// The lists in the forms, with what was chosen there. A renamed one follows its new name.
+function refreshCategoryForms(kind, oldName, newName){
+  const chosenIn = (id, type) => type === kind && $(id).value === oldName ? newName : $(id).value;
+  populateCategories(chosenIn('f-category', state.currentType));
+  populateRecCategorySelect(chosenIn('rec-category', state.currentRecType));
+  populateBillCategories(chosenIn('bill-category', 'expense'));
 }
 
 // Entries, budgets, recurring rules and bills store the category by name.
@@ -148,8 +157,7 @@ async function addCategory(kind){
   if(ok){
     inputEl.value = '';
     renderCategoryLists();
-    populateCategories();
-    if($('rec-category')) populateRecCategorySelect($('rec-category').value);
+    refreshCategoryForms();
   }
 }
 
@@ -163,8 +171,7 @@ async function deleteCategory(kind, name, row){
   if(ok){
     await foldAway(row);
     renderCategoryLists();
-    populateCategories();
-    if($('rec-category')) populateRecCategorySelect($('rec-category').value);
+    refreshCategoryForms();
   }
 }
 

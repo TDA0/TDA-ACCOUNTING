@@ -71,7 +71,7 @@ export async function processRecurringTransactions(){
     let guard = 0; // safety valve against any pathological infinite loop
     while(rule.nextDate <= today && guard < 2000){
       guard++;
-      if(rule.endDate && rule.nextDate > rule.endDate){
+      if(recurringEnded(rule)){
         rule.active = false;
         rulesChanged = true;
         break;
@@ -116,9 +116,12 @@ export function recurringAccountId(rule){
   return own ? rule.accountId : onlyAccountId(rule.currency);
 }
 
+// A rule with nothing left to add: its next date is past its end date.
+export const recurringEnded = (rule) => !!rule.endDate && !!rule.nextDate && rule.nextDate > rule.endDate;
+
 // Why an occurrence that is due has not been added: 'account', 'money', or ''.
 export function recurringWaitsFor(rule){
-  if(!rule.active || !rule.nextDate || rule.nextDate > todayISO() || (rule.endDate && rule.nextDate > rule.endDate)) return '';
+  if(!rule.active || !rule.nextDate || rule.nextDate > todayISO() || recurringEnded(rule)) return '';
   const accountId = recurringAccountId(rule);
   if(!accountId) return 'account';
   return notEnoughMoney({ type: rule.type, amount: rule.amount, accountId }) ? 'money' : '';

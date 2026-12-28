@@ -1,5 +1,6 @@
 // The form that adds or edits a recurring transaction.
 import { showChosenBalance, watchChosenBalance } from '../../components/account-balance.js';
+import { fillCategories } from '../../components/category-options.js';
 import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { toast } from '../../components/toast.js';
 import { jumpToForm, showPage } from '../../layout/navigation.js';
@@ -23,14 +24,9 @@ function setRecType(type){
 export function populateRecCategorySelect(selectedCat){
   const sel = $('rec-category');
   if(!sel) return;
-  sel.innerHTML = '';
   const list = state.currentRecType === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
-  list.forEach(c=>{
-    const opt = document.createElement('option');
-    opt.value = c; opt.textContent = c;
-    sel.appendChild(opt);
-  });
-  if(selectedCat && list.includes(selectedCat)) sel.value = selectedCat;
+  const edited = state.recurring.find(r => r.id === state.editingRecurringId && r.type === state.currentRecType);
+  fillCategories(sel, list, { chosen: selectedCat, kept: edited?.category });
 }
 
 // Only accounts in the rule's own currency are offered: an entry changes
@@ -81,9 +77,11 @@ export async function addDueEntries(){
   renderOverview();
 }
 
-// After money came in: a payment that was waiting for it can go through now.
+// After the money in an account changed: a payment that was waiting for it can go
+// through now, and what the reminders and the recurring list say may be different.
 export async function addWaitingPayments(){
   if(state.recurring.some(rule => rule.active && rule.nextDate <= todayISO() && !recurringWaitsFor(rule))) await addDueEntries();
+  else renderRecurringList();
 }
 
 export function resetRecurringForm(){
@@ -105,7 +103,7 @@ export function resetRecurringForm(){
 export function setupRecurringForm() {
   watchChosenBalance('rec-account');
   document.querySelectorAll('#rec-type-toggle button').forEach(btn=>{
-    btn.addEventListener('click', ()=> setRecType(btn.dataset.rtype));
+    btn.addEventListener('click', ()=>{ if(btn.dataset.rtype !== state.currentRecType) setRecType(btn.dataset.rtype); });
   });
   $('btn-rec-cancel-edit').addEventListener('click', resetRecurringForm);
   $('rec-currency').addEventListener('change', ()=> populateRecAccountSelect($('rec-account').value));

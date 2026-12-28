@@ -1,11 +1,13 @@
 import { scrollStyle } from '../../components/motion.js';
 import { showChosenBalance, watchChosenBalance } from '../../components/account-balance.js';
+import { fillCategories } from '../../components/category-options.js';
 import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { showPage } from '../../layout/navigation.js';
 import { ENTRIES_KEY, state } from '../../state.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
 import { notEnoughMoney } from '../../domain/enough-money.js';
 import { addWaitingPayments } from '../recurring/recurring-form.js';
+import { feeOf, withFee, withItsFee } from '../../domain/transfer-fee.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
 import { entryRate, saveExchangeRateSetting } from '../../domain/exchange-rate.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
@@ -18,19 +20,15 @@ import { applyToAccountCurrencyLock, applyTransferUI, chooseToAccount, saveTrans
 // ---------- add / edit entry form ----------
 export function populateCategories(selectedCat){
   const sel = $('f-category');
-  sel.innerHTML = '';
   if(state.currentType === 'salary' || state.currentType === 'transfer'){
+    sel.innerHTML = '';
     $('f-category-wrap').style.display = 'none';
     return;
   }
   $('f-category-wrap').style.display = '';
   const list = state.currentType === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
-  list.forEach(c=>{
-    const opt = document.createElement('option');
-    opt.value = c; opt.textContent = c;
-    sel.appendChild(opt);
-  });
-  if(selectedCat && list.includes(selectedCat)) sel.value = selectedCat;
+  const edited = state.entries.find(e => e.id === state.editingId && e.type === state.currentType);
+  fillCategories(sel, list, { chosen: selectedCat, kept: edited?.category });
 }
 
 // ---------- add-form: account picker ----------
@@ -116,6 +114,7 @@ export function resetForm(forceFullReset){
   // have no keep checkbox of their own — always start a fresh transfer
   // clean.
   $('f-to-amount').value = '';
+  $('f-fee').value = '';
   chooseToAccount(null);
 
   if(!keep('type')){
@@ -143,6 +142,8 @@ export function loadEntryIntoForm(entry){
   state.currentReceipt = entry.receipt ? {...entry.receipt} : null;
   renderReceiptField();
   setType(entry.type);
+  const fee = feeOf(entry);
+  $('f-fee').value = fee ? formatAmountValue(String(fee.amount)) : '';
   if(entry.type === 'transfer'){
     chooseToAccount(entry.toAccountId || '');
     if(!$('f-to-account').value && entry.toCurrency) $('f-to-currency').value = entry.toCurrency;
@@ -164,7 +165,7 @@ export function setupEntryForm() {
   $('f-currency').addEventListener('change', ()=>{ if(autoAccount) populateAccountsSelect(); });
 
   document.querySelectorAll('.type-toggle button').forEach(btn=>{
-    btn.addEventListener('click', ()=> setType(btn.dataset.type));
+    btn.addEventListener('click', ()=>{ if(btn.dataset.type !== state.currentType) setType(btn.dataset.type); });
   });
 
   $('btn-cancel-edit').addEventListener('click', ()=> resetForm(true));
@@ -204,10 +205,13 @@ export function setupEntryForm() {
     }
 
     const idx = editedIndex(state.entries, state.editingId);
-    const problem = notEnoughMoney({ type: state.currentType, amount, accountId }, idx === -1 ? [] : [state.entries[idx]]);
+    const problem = notEnoughMoney({ type: state.currentType, amount, accountId }, idx === -1 ? [] : withItsFee(state.entries[idx]));
     if(problem){ toast(problem, true); return; }
     if(idx !== -1){
       state.entries[idx] = {...state.entries[idx], date, type:state.currentType, currency, amount, category, note, accountId, rate, receipt: state.currentReceipt};
+      // Only a transfer has a second side and a fee.
+      ['toAccountId', 'toCurrency', 'toAmount'].forEach(field => delete state.entries[idx][field]);
+      state.entries = withFee(state.entries, state.entries[idx], 0);
       const ok = await saveEntries('Entry updated');
       // An edit only changes this entry's own rate, never the default for
       // new ones: correcting a 2019 entry must not bring back a 2019 rate.

@@ -5,6 +5,7 @@ import { $, fmtLBP, fmtUSD, setButtonText, todayISO } from '../../utils/format.j
 import { entryRate } from '../../domain/exchange-rate.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
+import { withoutEntry } from '../../domain/transfer-fee.js';
 import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
 import { adminCall } from './admin-api.js';
 import { resetAdminEntryForm } from './user-window.js';
@@ -63,7 +64,7 @@ export function renderAdminUserEntries(){
         return;
       }
       if(saving) return;
-      state.adminTargetEntries = state.adminTargetEntries.filter(e => e.id !== b.dataset.id);
+      state.adminTargetEntries = withoutEntry(state.adminTargetEntries, b.dataset.id);
       await saveAdminUserEntries();
     });
   });

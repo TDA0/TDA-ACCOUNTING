@@ -46,7 +46,7 @@ export async function addRecord(form, key, listOf, fields, save){
     list().splice(at === -1 ? list().length : at, at === -1 ? 0 : 1, ...(value ? [value] : []));
   };
   put(record);
-  if(!(await save())){
+  if(!(await save(record))){
     // A save can also fail because of some other record after this one did
     // get stored, so go by what is actually stored.
     const stored = (storedList(key, listOf)).find(x => x.id === record.id);

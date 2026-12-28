@@ -14,6 +14,7 @@ import { renderList } from '../entries/entries.js';
 import { renderOverview } from '../overview/overview.js';
 import { billDueLabel, billPeriodKey, billPeriodLabel, billsActiveAsOf, billsStartingLater, dailyBillReportStats, periodName, periodsPaidAhead, monthKeyFor } from '../../domain/bill-periods.js';
 import { loadBillIntoForm, resetBillForm } from './bill-form.js';
+import { addWaitingPayments } from '../recurring/recurring-form.js';
 import { openPayBill } from './pay-bill.js';
 import { renderOverviewBills } from '../overview/bills-card.js';
 
@@ -198,6 +199,7 @@ async function changeBillPaid(id, key, payment){
     renderReminders();
     renderList();
     renderOverview();
+    if(!nowPaid) await addWaitingPayments();
   }
   return ok;
 }

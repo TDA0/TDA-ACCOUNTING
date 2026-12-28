@@ -34,6 +34,11 @@
     <p class="qa-section-label" data-qa-for="transfer"><b id="qa-to-account-label">To account</b></p>
     <div aria-labelledby="qa-to-account-label" class="qa-acct-row" data-qa-for="transfer" id="qa-to-account-row" role="group"></div>
     <p class="hint account-balance" data-qa-for="transfer" id="qa-to-account-row-balance" role="status"></p>
+    <div class="field" data-qa-for="transfer">
+      <label for="qa-fee">Fee (optional)</label>
+      <input aria-describedby="qa-fee-hint" autocomplete="off" id="qa-fee" inputmode="decimal" placeholder="0.00" type="text" />
+      <p class="hint" id="qa-fee-hint">Taken from the sending account on top of the amount, and counted as an expense.</p>
+    </div>
     <button class="qa-note-toggle" id="qa-note-toggle" type="button">+ Add a note</button>
     <div class="field" id="qa-note-wrap" style="display: none">
       <input aria-label="Note" id="qa-note" placeholder="e.g. groceries at Spinneys" type="text" />

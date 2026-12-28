@@ -12,6 +12,7 @@ import { renderTracker } from '../pages/calendar/tracker.js';
 import { renderCategoryLists } from '../pages/categories/categories.js';
 import { renderList } from '../pages/entries/entries.js';
 import { populateAccountsSelect, populateCategories } from '../pages/entry/entry-form.js';
+import { refreshToAccounts } from '../pages/entry/transfer-fields.js';
 import { renderOverviewBills } from '../pages/overview/bills-card.js';
 import { renderDashboardBudgets } from '../pages/overview/budgets-card.js';
 import { renderOverview } from '../pages/overview/overview.js';
@@ -75,5 +76,6 @@ export function scheduleSyncRender(){
     [['f-account', populateAccountsSelect], ['rec-account', populateRecAccountSelect], ['bill-account', populateBillAccountSelect]].forEach(([id, populate])=>{
       if(document.activeElement !== $(id)) populate($(id).value);
     });
+    if(document.activeElement !== $('f-to-account')) refreshToAccounts();
   }, 0);
 }

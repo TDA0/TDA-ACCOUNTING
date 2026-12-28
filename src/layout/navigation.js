@@ -6,6 +6,9 @@ import { admRenderLog } from '../pages/admin/activity-log.js';
 import { renderAdminUsers } from '../pages/admin/user-list.js';
 import { renderAdminNotifList } from '../pages/admin/sent-notifications.js';
 import { populateAccountsSelect, populateCategories } from '../pages/entry/entry-form.js';
+import { refreshToAccounts } from '../pages/entry/transfer-fields.js';
+import { populateRecAccountSelect, populateRecCategorySelect } from '../pages/recurring/recurring-form.js';
+import { renderRecurringList } from '../pages/recurring/recurring.js';
 import { renderList } from '../pages/entries/entries.js';
 import { renderCategoryLists } from '../pages/categories/categories.js';
 import { renderAccountList } from '../pages/accounts/accounts.js';
@@ -78,7 +81,8 @@ function renderPage(tab){
   if(tab === 'accounts') renderAccountList();
   if(tab === 'budgets') renderBudgets();
   if(tab === 'bills'){ populateBillCategories(); populateBillAccountSelect($('bill-account').value); renderBills(); }
-  if(tab === 'add'){ populateCategories(); populateAccountsSelect($('f-account') ? $('f-account').value : null); }
+  if(tab === 'recurring'){ populateRecCategorySelect($('rec-category').value); populateRecAccountSelect($('rec-account').value); renderRecurringList(); }
+  if(tab === 'add'){ populateCategories($('f-category').value); populateAccountsSelect($('f-account').value); refreshToAccounts(); }
   if(tab === 'profile'){ showJobs(false); renderProfile(); }
   if(tab === 'settings') renderSettings();
   if(tab === 'admin'){

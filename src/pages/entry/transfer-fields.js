@@ -3,9 +3,10 @@ import { showChosenBalance, watchChosenBalance } from '../../components/account-
 import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { toast } from '../../components/toast.js';
 import { resetForm } from './entry-form.js';
-import { addRecord, editedIndex } from '../../services/add-record.js';
-import { saveEntries } from '../../services/records.js';
-import { ENTRIES_KEY, state } from '../../state.js';
+import { editedIndex } from '../../services/add-record.js';
+import { addTransfer, updateTransfer } from '../../services/save-transfer.js';
+import { withItsFee } from '../../domain/transfer-fee.js';
+import { state } from '../../state.js';
 import { notEnoughMoney } from '../../domain/enough-money.js';
 import { addWaitingPayments } from '../recurring/recurring-form.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
@@ -38,6 +39,13 @@ function populateToAccountSelect(selectedId){
   sel.value = (selectedId && state.accounts.some(a=>a.id===selectedId)) ? selectedId : '';
   applyToAccountCurrencyLock();
   showChosenBalance('f-to-account');
+}
+
+/* For when the accounts may have changed: what is chosen and typed stays. */
+export function refreshToAccounts(){
+  if(state.currentType !== 'transfer') return;
+  populateToAccountSelect($('f-to-account').value);
+  updateTransferAmountFields();
 }
 
 // Mirrors applyAccountCurrencyLock, but for the "To" side of a transfer.
@@ -109,6 +117,7 @@ export function applyTransferUI(){
   $('f-to-currency-row').style.display = isTransfer ? '' : 'none';
   $('f-to-account-row').style.display = isTransfer ? '' : 'none';
   $('f-exchange-hint-row').style.display = isTransfer ? '' : 'none';
+  $('f-fee-row').style.display = isTransfer ? '' : 'none';
   $('f-account-label-text').textContent = isTransfer ? 'From account' : 'Account';
   if($('f-currency-label-text')) $('f-currency-label-text').textContent = isTransfer ? 'From currency' : 'Currency';
   if(isTransfer){
@@ -138,14 +147,14 @@ export async function saveTransfer(){
   const payload = { date: $('f-date').value || todayISO(), ...fields, note: $('f-note').value.trim(), receipt: state.currentReceipt };
 
   const idx = editedIndex(state.entries, state.editingId);
-  const short = notEnoughMoney(fields, idx === -1 ? [] : [state.entries[idx]]);
+  const fee = rawAmountNumber($('f-fee').value) || 0;
+  const short = notEnoughMoney(fields, idx === -1 ? [] : withItsFee(state.entries[idx]), fee);
   if(short){ toast(short, true); return; }
   if(idx !== -1){
-    state.entries[idx] = {...state.entries[idx], ...payload};
-    const ok = await saveEntries('Transfer updated');
+    const ok = await updateTransfer({...state.entries[idx], ...payload}, fee);
     if(ok){ resetForm(true); await addWaitingPayments(); }
   } else {
-    const ok = await addRecord('entry', ENTRIES_KEY, v => v, payload, ()=> saveEntries('Transfer saved'));
+    const ok = await addTransfer('entry', payload, fee);
     if(ok){ resetForm(false); await addWaitingPayments(); }
   }
 }
