@@ -218,6 +218,7 @@ export function initFuelPricesCard(){
       toast('Enter at least a 95/98 Octane or Diesel price', true);
       return;
     }
+    const before = fuelPrices;
     fuelPrices = {
       octane95: (n95 && n95 > 0) ? n95 : null,
       octane98: (n98 && n98 > 0) ? n98 : null,
@@ -227,12 +228,13 @@ export function initFuelPricesCard(){
       source: 'manual',
       lastAutoFetchAttempt: fuelPrices.lastAutoFetchAttempt
     };
-    await saveFuelPricesSetting();
+    const ok = await saveFuelPricesSetting();
+    if(!ok) fuelPrices = before; // what was typed stays in the form for the next try
     renderFuelKpis();
     const statusEl = $('fuel-save-status');
-    statusEl.dataset.tone = 'good';
-    statusEl.textContent = 'Saved';
-    toast('Fuel prices saved');
+    statusEl.dataset.tone = ok ? 'good' : 'bad';
+    statusEl.textContent = ok ? 'Saved' : 'Could not save';
+    toast(ok ? 'Fuel prices saved' : 'Could not save', !ok);
   });
 
   // One quiet, best-effort background check per day — never shown as an

@@ -14,8 +14,8 @@ import { adminCall } from '../pages/admin/admin-api.js';
 // ---------- admin notifications (the "Notifications" tab) ----------
 function notificationApplies(n){
   if(!n || !n.targets || !n.targets.length || n.targets.includes('all')) return true;
-  const myEmail = (state.currentUser && state.currentUser.email) || '';
-  return !!myEmail && n.targets.includes(myEmail);
+  const myEmail = ((state.currentUser && state.currentUser.email) || '').toLowerCase();
+  return !!myEmail && n.targets.some(t => String(t).toLowerCase() === myEmail);
 }
 // Updates & errors board: admin posts that are stored in the same shared
 // feed but tagged in the subject ("[update] ...", "[error] ...",

@@ -10,7 +10,7 @@ import { renderRecurringList } from './recurring.js';
 import { defaultAccountId, onlyAccountId } from '../../domain/link-entries.js';
 import { addRecord, editedIndex, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveRecurring } from '../../services/records.js';
-import { firstOccurrence, processRecurringTransactions, recurringWaitsFor } from '../../services/run-recurring.js';
+import { firstOccurrence, movedOccurrence, processRecurringTransactions, recurringWaitsFor } from '../../services/run-recurring.js';
 import { RECURRING_KEY, state } from '../../state.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
@@ -127,15 +127,15 @@ export function setupRecurringForm() {
     if(idx !== -1){
       // Editing a rule never rewinds its progress or touches entries it
       // already generated — it only changes the rule going forward. A new
-      // start date or frequency moves the next occurrence to the first
-      // date of the new schedule that is still to come.
+      // frequency moves the next occurrence to the first date of the new
+      // schedule that is still to come; a new start date moves its day.
       const existing = state.recurring[idx];
       const updated = {
         ...existing, name, type: state.currentRecType, amount, currency, category,
         accountId, frequency, startDate, endDate
       };
       if(frequency !== existing.frequency) updated.nextDate = firstOccurrence(updated, todayISO());
-      else if(startDate !== existing.startDate || !existing.nextDate) updated.nextDate = firstOccurrence(updated, existing.nextDate || todayISO());
+      else if(startDate !== existing.startDate || !existing.nextDate) updated.nextDate = movedOccurrence(updated, existing.nextDate, todayISO());
       state.recurring[idx] = updated;
       const ok = await saveRecurring('Recurring transaction updated');
       if(ok){ resetRecurringForm(); await addDueEntries(); }

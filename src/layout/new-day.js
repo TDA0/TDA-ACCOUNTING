@@ -10,9 +10,10 @@ let shownDay = '';
 async function checkDay(){
   const today = todayISO();
   if(document.visibilityState !== 'visible' || today === shownDay) return;
-  // A date the user picked stays; only yesterday's "today" moves along.
-  ['f-date', 'rec-start'].forEach(id => { if($(id).value === shownDay) $(id).value = today; });
-  if(!state.editingBillId && $('bill-start').value === shownDay) $('bill-start').value = today;
+  // A date the user picked stays, and so does the date of something being
+  // edited; only yesterday's "today" moves along.
+  [['f-date', state.editingId], ['rec-start', state.editingRecurringId], ['bill-start', state.editingBillId]]
+    .forEach(([id, editing]) => { if(!editing && $(id).value === shownDay) $(id).value = today; });
   shownDay = today;
   await processRecurringTransactions();
   scheduleSyncRender();

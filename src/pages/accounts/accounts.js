@@ -154,6 +154,7 @@ async function deleteAccount(id, row){
     renderFooterStats();
     populateAccountsSelect($('f-account') ? $('f-account').value : null);
     if($('rec-account')) populateRecAccountSelect($('rec-account').value);
+    await addWaitingPayments();
   }
 }
 
@@ -174,6 +175,7 @@ export function setupAccounts() {
       renderFooterStats();
       populateAccountsSelect($('f-account') ? $('f-account').value : null);
       if($('rec-account')) populateRecAccountSelect($('rec-account').value);
+      await addWaitingPayments();
     }
   });
   $('acct-new-name').addEventListener('keydown', (ev)=>{ if(ev.key==='Enter') $('acct-add-btn').click(); });

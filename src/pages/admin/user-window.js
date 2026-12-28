@@ -75,6 +75,7 @@ export async function openAdminUserModal(u){
     $('admin-user-summary').innerHTML = statBoxesHtml(s);
     renderAdminUserEntries();
   } catch(e){
+    if(myReq !== admModalReq) return;
     $('admin-user-summary').innerHTML = `<div class="empty">Couldn't load this account: ${escapeHtml(e.message || String(e))}</div>`;
   }
 }

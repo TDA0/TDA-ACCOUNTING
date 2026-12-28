@@ -26,6 +26,7 @@
 | `job-time.test.js` | Jobs on Profile: time in each job, title changes, data saved before, two devices, backup, the time in the job on reports |
 | `failed-changes.test.js` | A change that could not be saved is taken back on the page, and the form keeps what was typed |
 | `everyday-use.test.js` | Recurring rules, a page left open overnight, damaged backups, receipts, bill counts |
+| `typing-and-dates.test.js` | Amounts typed on any keypad, recurring dates that move, midnight while editing, pictures with see-through parts, more failed saves |
 | `movement.test.js` | Back, refresh and the address, long lists, pulling a dialog closed, and movement that ends where it should or stays off |
 | `effects.test.js` | Figures that count to the exact amount, the saved check mark, the glow of a new row, swiping months, and save buttons that stay in reach |
 | `money-saving.test.js` | The same records reach the database correctly, also with a failed save |

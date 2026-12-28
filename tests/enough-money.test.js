@@ -48,6 +48,7 @@ test('the entry form refuses more than the account holds, and takes all of it', 
   assert.equal(await page.inputValue('#f-amount'), '50.01', 'what was typed is still there');
   await submitForm(page, { 'f-amount': '50' }, 'btn-add');
   await until(() => value('entries').length === 1, 'the expense');
+  await until(async () => (await page.inputValue('#f-amount')) === '', 'the form to be ready again'); // until then a press is ignored
   await refused(page, () => submitForm(page, { 'f-amount': '1' }, 'btn-add'), 'Wallet has $0.00');
   // Money coming in is never refused.
   await type(page, 'income');
