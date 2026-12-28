@@ -6,9 +6,8 @@ import { toast } from '../../components/toast.js';
 import { askConfirm } from '../../components/confirm.js';
 import { admSel } from './bulk-actions.js';
 import { admPaint, renderAdminUsers } from './user-list.js';
-import { renderAdminUserEntries, setAdminUserEntries } from './user-entries.js';
+import { setAdminUserEntries, showAdminUserEntries } from './user-entries.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
-import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
 import { adminCall } from './admin-api.js';
 import { openAdminUserModal } from './user-window.js';
 
@@ -94,8 +93,7 @@ export async function wipeUserData(u, btnEl){
     toast('Cleared all data for ' + (u.email || u.id));
     if(state.adminTargetUser === u){ // another account may have been opened meanwhile
       setAdminUserEntries([], null);
-      renderAdminUserEntries();
-      $('admin-user-summary').innerHTML = statBoxesHtml(computeStats([]));
+      showAdminUserEntries({ first: true });
     }
     renderAdminUsers();
   } catch(e){ toast(e.message || 'Could not clear this user\'s data', true); }

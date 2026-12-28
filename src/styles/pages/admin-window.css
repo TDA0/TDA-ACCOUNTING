@@ -1,0 +1,214 @@
+/* The Admin page's windows: one account, and sending a notification. */
+.adm-window {
+  --edge: var(--s4);
+  height: 92dvh; /* the parts differ in length: the window stays as it is */
+}
+@media (min-width: 600px) {
+  .adm-window {
+    --edge: var(--s5);
+    height: min(100%, 780px);
+  }
+}
+
+/* ---------- whose account it is ---------- */
+.adm-who {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s4);
+  margin: calc(-1 * var(--s5)) calc(-1 * var(--edge)) 0;
+  padding: var(--s5) var(--edge);
+  background: radial-gradient(120% 160% at 100% 0, var(--deep-raised), var(--deep) 70%);
+  color: var(--on-deep);
+}
+[dir='rtl'] .adm-who {
+  background: radial-gradient(120% 160% at 0 0, var(--deep-raised), var(--deep) 70%);
+}
+.adm-window > .modal-close {
+  z-index: 1;
+  color: var(--on-deep);
+}
+.adm-window > .modal-close:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+.adm-window > .modal-close:focus-visible,
+.adm-who :focus-visible {
+  outline-color: var(--accent);
+}
+.adm-who .au-avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 1.375rem;
+}
+.adm-who .adm-on {
+  width: 16px;
+  height: 16px;
+  border-color: var(--deep);
+}
+.adm-who__words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--s2);
+}
+.adm-who h2 {
+  padding-inline-end: var(--s6);
+  font-size: var(--text-lg);
+}
+.adm-who__dates {
+  color: var(--on-deep-soft);
+  font-size: var(--text-sm);
+}
+.adm-who__id {
+  display: flex;
+  align-items: center;
+  gap: 0 var(--s2);
+  margin-block: calc(-1 * var(--s2));
+  color: var(--on-deep-soft);
+  font-size: var(--text-xs);
+}
+.adm-who__id span {
+  flex: none;
+}
+.adm-who__id code {
+  font: inherit;
+  direction: ltr;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- its parts ---------- */
+.adm-tabs {
+  position: sticky;
+  inset-block-start: calc(-1 * var(--s5)); /* up into the window's own padding */
+  z-index: 2;
+  margin: calc(-1 * var(--s2)) calc(-1 * var(--edge));
+  padding: var(--s2) var(--edge);
+  background: var(--surface);
+}
+.adm-part:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.adm-figures {
+  display: grid;
+  gap: var(--s3);
+}
+.adm-figures:not(.is-all) > .stat-grid:nth-child(n + 2) {
+  display: none;
+}
+.adm-figures .val {
+  font-size: 1rem;
+}
+.adm-figures .val:not(:has(.val-note)) {
+  white-space: nowrap;
+}
+.adm-entries-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.adm-entries-head h3 {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.adm-form {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.adm-form[hidden] {
+  display: none;
+}
+.adm-form .field-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+}
+#admin-user-entries .lr-actions {
+  flex-wrap: nowrap;
+  gap: 0;
+  margin-inline-end: calc(-1 * var(--s3));
+  color: var(--ink-soft);
+}
+#admin-user-entries .confirming {
+  width: auto;
+  padding-inline: var(--s3);
+  color: var(--on-danger);
+  font-size: var(--text-sm);
+}
+.adm-acts li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding-block: var(--s3);
+  border-block-end: 1px solid var(--line);
+}
+.adm-acts li[hidden] {
+  display: none;
+}
+.adm-acts li:last-child {
+  border-block-end: 0;
+}
+.adm-act__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  color: var(--brand);
+}
+.adm-acts--danger li:not(#admin-row-unban) .adm-act__icon {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.adm-act__words {
+  flex: 1;
+  min-width: 0;
+}
+.adm-act__words p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.adm-acts .btn {
+  flex: none;
+  min-width: 84px;
+}
+
+/* ---------- who gets a notification ---------- */
+.notify-bunch-list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.notify-bunch-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--control);
+  padding-inline: var(--s3);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  transition: background-color var(--speed);
+}
+.notify-bunch-row:is(:hover, :has(:checked)) {
+  background: var(--surface-sunken);
+}
+.notify-bunch-toolbar {
+  display: flex;
+  gap: var(--s4);
+}
+.notify-bunch-toolbar button {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+}
+.nb-email {
+  overflow-wrap: anywhere;
+}

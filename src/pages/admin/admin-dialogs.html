@@ -1,71 +1,140 @@
 <div class="modal-overlay" id="modal-admin-user">
-  <div aria-labelledby="admin-user-modal-title" aria-modal="true" class="modal-box modal-box-wide" role="dialog" tabindex="-1">
+  <div aria-labelledby="admin-user-modal-title" aria-modal="true" class="modal-box modal-box-wide adm-window" role="dialog" tabindex="-1">
     <button aria-label="Close" class="modal-close" id="modal-admin-user-close" type="button"><svg data-icon="close"></svg></button>
-    <h2 id="admin-user-modal-title">Account</h2>
-    <p class="modal-sub" id="admin-user-modal-sub"></p>
-    <div class="stat-grid" id="admin-user-meta"></div>
-    <div id="admin-user-ban-box" style="display: none"></div>
-    <p class="field-label">Account access</p>
-    <div class="btn-row">
-      <button class="btn small primary" id="admin-btn-login-as">Log in as user</button>
-      <button class="btn small quiet" id="admin-btn-reset-link">Send reset link</button>
-      <button class="btn small quiet" id="admin-btn-set-password">Set new password</button>
-      <button class="btn small quiet" id="admin-btn-signout"><svg data-icon="signout"></svg>Sign out user</button>
-      <button class="btn small quiet" id="admin-btn-export-entries"><svg data-icon="download"></svg>Export entries (CSV)</button>
-      <button class="btn small quiet" id="admin-btn-copy-id">Copy user ID</button>
-    </div>
-    <p class="field-label">Moderation &amp; danger zone</p>
-    <div class="btn-row">
-      <button class="btn small danger-quiet" id="admin-btn-ban">Ban user</button>
-      <button class="btn small quiet" id="admin-btn-unban" style="display: none">Unban user</button>
-      <button class="btn small danger-quiet" id="admin-btn-wipe">Clear all their data</button>
-      <button class="btn small quiet" id="admin-btn-resend-confirm">Resend confirmation email</button>
-      <button class="btn small quiet" id="admin-btn-toggle-admin">Make admin</button>
-      <button class="btn small danger-quiet" id="admin-btn-delete-user">Delete account</button>
-    </div>
-    <div id="admin-user-summary"></div>
-    <h3>Add / fix an entry for this user</h3>
-    <div class="field-row">
-      <div class="field"><label for="admin-e-date">Date</label><input id="admin-e-date" type="date" /></div>
-      <div class="field">
-        <label for="admin-e-type">Type</label>
-        <select id="admin-e-type">
-          <option value="expense">Expense</option>
-          <option value="income">Income</option>
-          <option value="salary">Salary</option>
-          <option value="transfer">Transfer</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="admin-e-currency">Currency</label>
-        <select id="admin-e-currency">
-          <option value="USD">USD</option>
-          <option value="LBP">LBP</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="admin-e-amount">Amount</label
-        ><input autocomplete="off" id="admin-e-amount" inputmode="decimal" placeholder="0.00" type="text" />
+    <div class="adm-who on-deep">
+      <span id="admin-user-avatar"></span>
+      <div class="adm-who__words">
+        <h2 id="admin-user-modal-title" translate="no"></h2>
+        <p id="admin-user-badges"></p>
+        <p class="adm-who__dates" id="admin-user-modal-sub"></p>
+        <p class="adm-who__id">
+          <span>User ID</span> <code id="admin-user-id" translate="no"></code>
+          <button aria-label="Copy user ID" class="btn icon" id="admin-btn-copy-id" type="button"><svg data-icon="copy"></svg></button>
+        </p>
       </div>
     </div>
-    <div class="field-row">
-      <div class="field">
-        <label for="admin-e-rate">Exchange rate (LBP per $1)</label
-        ><input autocomplete="off" id="admin-e-rate" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
+    <div class="folds" hidden id="admin-user-ban-box"></div>
+    <div class="adm-tabs">
+      <div aria-label="Parts of this account" class="scope-toggle" id="admin-user-tabs" role="group">
+        <button aria-pressed="true" class="on" data-part="admin-user-part-entries" type="button">Entries</button>
+        <button aria-pressed="false" data-part="admin-user-part-access" type="button">Access</button>
+        <button aria-pressed="false" data-part="admin-user-part-moderation" type="button">Moderation</button>
       </div>
     </div>
-    <div class="field-row">
-      <div class="field">
-        <label for="admin-e-category">Category</label><input id="admin-e-category" placeholder="e.g. Food" type="text" />
+    <div class="adm-part" id="admin-user-part-entries">
+      <div id="admin-user-summary"></div>
+      <div class="adm-entries-head">
+        <h3>This user's entries</h3>
+        <button aria-label="Export entries (CSV)" class="btn small quiet" id="admin-btn-export-entries" type="button"><svg data-icon="download"></svg>CSV</button>
+        <button aria-controls="admin-e-form" aria-expanded="false" class="btn small primary disclosure" data-hide="Hide form" data-show="Add entry" id="admin-e-toggle" type="button">Add entry</button>
       </div>
-      <div class="field"><label for="admin-e-note">Note</label><input id="admin-e-note" placeholder="optional" type="text" /></div>
+      <div class="folds page-part adm-form" hidden id="admin-e-form">
+        <div class="field-row">
+          <div class="field"><label for="admin-e-date">Date</label><input id="admin-e-date" type="date" /></div>
+          <div class="field">
+            <label for="admin-e-type">Type</label>
+            <select id="admin-e-type">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+              <option value="salary">Salary</option>
+              <option value="transfer">Transfer</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="admin-e-currency">Currency</label>
+            <select id="admin-e-currency">
+              <option value="USD">USD</option>
+              <option value="LBP">LBP</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="admin-e-amount">Amount</label
+            ><input autocomplete="off" id="admin-e-amount" inputmode="decimal" placeholder="0.00" type="text" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="admin-e-rate">Exchange rate (LBP per $1)</label
+            ><input autocomplete="off" id="admin-e-rate" inputmode="decimal" placeholder="e.g. 89,500" type="text" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="admin-e-category">Category</label><input id="admin-e-category" placeholder="e.g. Food" type="text" />
+          </div>
+          <div class="field"><label for="admin-e-note">Note</label><input id="admin-e-note" placeholder="optional" type="text" /></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="admin-e-save"><svg data-icon="add"></svg>Add entry</button>
+          <button class="btn quiet" id="admin-e-cancel-edit" style="display: none">Cancel edit</button>
+        </div>
+      </div>
+      <div class="adm-search" hidden id="admin-entry-search-box">
+        <svg data-icon="search"></svg>
+        <input aria-label="Search their entries" autocomplete="off" id="admin-entry-search" placeholder="Category, amount, currency, note, or date" type="search" />
+      </div>
+      <div id="admin-user-entries"></div>
     </div>
-    <div class="btn-row">
-      <button class="btn primary" id="admin-e-save"><svg data-icon="add"></svg>Add entry</button>
-      <button class="btn quiet" id="admin-e-cancel-edit" style="display: none">Cancel edit</button>
+    <div class="adm-part" hidden id="admin-user-part-access">
+      <p class="keep-hint" data-own-account hidden>Some actions are off, because this is your own account.</p>
+      <ul class="adm-acts">
+        <li>
+          <span class="adm-act__icon"><svg data-icon="profile"></svg></span>
+          <div class="adm-act__words"><strong>Log in as user</strong><p>Opens their account in this tab. A banner brings you back.</p></div>
+          <button class="btn small primary" id="admin-btn-login-as" type="button">Log in</button>
+        </li>
+        <li>
+          <span class="adm-act__icon"><svg data-icon="message"></svg></span>
+          <div class="adm-act__words"><strong>Send reset link</strong><p>Emails them a link to choose a new password.</p></div>
+          <button class="btn small quiet" id="admin-btn-reset-link" type="button">Send</button>
+        </li>
+        <li>
+          <span class="adm-act__icon"><svg data-icon="lock"></svg></span>
+          <div class="adm-act__words"><strong>Set new password</strong><p>Replaces the old one. Nobody can read a password back, not even Supabase.</p></div>
+          <button class="btn small quiet" id="admin-btn-set-password" type="button">Set</button>
+        </li>
+        <li>
+          <span class="adm-act__icon"><svg data-icon="signout"></svg></span>
+          <div class="adm-act__words"><strong>Sign out everywhere</strong><p>Ends every session on every device.</p></div>
+          <button class="btn small quiet" id="admin-btn-signout" type="button">Sign out</button>
+        </li>
+        <li>
+          <span class="adm-act__icon"><svg data-icon="check"></svg></span>
+          <div class="adm-act__words"><strong>Resend confirmation email</strong><p>For an account whose email is not confirmed yet.</p></div>
+          <button class="btn small quiet" id="admin-btn-resend-confirm" type="button">Resend</button>
+        </li>
+        <li>
+          <span class="adm-act__icon"><svg data-icon="shield"></svg></span>
+          <div class="adm-act__words"><strong>Admin rights</strong><p>Admins can open this page and manage accounts.</p></div>
+          <button class="btn small quiet" id="admin-btn-toggle-admin" type="button">Make admin</button>
+        </li>
+      </ul>
     </div>
-    <h3>This user's entries</h3>
-    <div id="admin-user-entries"></div>
+    <div class="adm-part" hidden id="admin-user-part-moderation">
+      <p class="keep-hint" data-own-account hidden>Some actions are off, because this is your own account.</p>
+      <ul class="adm-acts adm-acts--danger">
+        <li id="admin-row-ban">
+          <span class="adm-act__icon"><svg data-icon="ban"></svg></span>
+          <div class="adm-act__words"><strong>Ban user</strong><p>They cannot sign in, for a time or forever, and see your reason.</p></div>
+          <button class="btn small danger-quiet" id="admin-btn-ban" type="button">Ban</button>
+        </li>
+        <li id="admin-row-unban" hidden>
+          <span class="adm-act__icon"><svg data-icon="check"></svg></span>
+          <div class="adm-act__words"><strong>Unban user</strong><p>They can sign in again at once.</p></div>
+          <button class="btn small quiet" id="admin-btn-unban" type="button">Unban</button>
+        </li>
+        <li>
+          <span class="adm-act__icon"><svg data-icon="entries"></svg></span>
+          <div class="adm-act__words"><strong>Clear all their data</strong><p>Deletes every entry. Their login stays active.</p></div>
+          <button class="btn small danger-quiet" id="admin-btn-wipe" type="button">Clear</button>
+        </li>
+        <li>
+          <span class="adm-act__icon"><svg data-icon="delete"></svg></span>
+          <div class="adm-act__words"><strong>Delete account</strong><p>Removes the login and all of its data. This cannot be undone.</p></div>
+          <button class="btn small danger-quiet" id="admin-btn-delete-user" type="button">Delete</button>
+        </li>
+      </ul>
+    </div>
   </div>
 </div>
 <div class="modal-overlay" id="modal-admin-setpw">

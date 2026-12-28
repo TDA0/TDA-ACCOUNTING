@@ -1,35 +1,58 @@
-// The figures and sign-up chart above the user list.
+// The green card with the figures of all accounts, and the chart of new accounts.
 import { isSupabaseConfigured } from '../../config.js';
+import { showFigure } from '../../components/counting.js';
 import { getOnlineUserIds } from '../../services/presence.js';
 import { monthGroup, renderBarChart } from '../../components/bar-chart.js';
 import { escapeHtml } from '../../utils/amount-input.js';
+import { $ } from '../../utils/format.js';
+import { avatarHtml, countEntries, entriesWords, isUnconfirmed } from './user-row.js';
 
-export function adminSummaryHtml(list){
+const FACES = 6; // how many people who are online are shown
+const number = (n) => n.toLocaleString('en-US');
+
+export function renderAdminSummary(list){
   const total = list.length;
-  const banned = list.filter(u=>u.banned).length;
-  const unconfirmed = list.filter(u=> u.email_confirmed_at === false || u.email_confirmed_at === null).length;
-  const totalEntries = list.reduce((n,u)=> n + (Number(u.entryCount)||0), 0);
-  const onlineIds = new Set(getOnlineUserIds());
-  const onlineCount = list.filter(u=>onlineIds.has(u.id)).length;
-  const now = new Date();
-  const weekAgo = new Date(now); weekAgo.setDate(weekAgo.getDate()-7);
-  const monthAgo = new Date(now); monthAgo.setMonth(monthAgo.getMonth()-1);
-  const newWeek = list.filter(u=> u.created_at && new Date(u.created_at) >= weekAgo).length;
-  const newMonth = list.filter(u=> u.created_at && new Date(u.created_at) >= monthAgo).length;
-  const avgEntries = total ? Math.round(totalEntries / total) : 0;
-  const mostActive = list.slice().sort((a,b)=>(b.entryCount||0)-(a.entryCount||0))[0];
-  return `
-    <div class="stat-box"><div class="lbl">Total accounts</div><div class="val">${total}</div></div>
-    <div class="stat-box income"><div class="lbl">Online now</div><div class="val">${onlineCount}${isSupabaseConfigured ? '' : '<br><span class="val-note">needs cloud sync</span>'}</div></div>
-    <div class="stat-box"><div class="lbl">Active accounts</div><div class="val">${total - banned}</div></div>
-    <div class="stat-box expense"><div class="lbl">Banned</div><div class="val">${banned}</div></div>
-    <div class="stat-box"><div class="lbl">Unconfirmed email</div><div class="val">${unconfirmed}</div></div>
-    <div class="stat-box income"><div class="lbl">New this week</div><div class="val">${newWeek}</div></div>
-    <div class="stat-box income"><div class="lbl">New this month</div><div class="val">${newMonth}</div></div>
-    <div class="stat-box"><div class="lbl">Total entries (all users)</div><div class="val">${totalEntries}</div></div>
-    <div class="stat-box"><div class="lbl">Avg entries / user</div><div class="val">${avgEntries}</div></div>
-    <div class="stat-box"><div class="lbl">Most active user</div><div class="val">${mostActive && mostActive.entryCount ? '<span class="val-id" translate="no">' + escapeHtml(mostActive.email||mostActive.id) + '</span><br><span class="val-note">'+(Number(mostActive.entryCount)||0)+' entries</span>' : '—'}</div></div>
-  `;
+  const banned = list.filter(u => u.banned).length;
+  const unconfirmed = list.filter(u => !u.banned && isUnconfirmed(u)).length;
+  const entries = list.reduce((n, u) => n + countEntries(u), 0);
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
+  const monthAgo = new Date(); monthAgo.setMonth(monthAgo.getMonth() - 1);
+  const since = (day) => list.filter(u => u.created_at && new Date(u.created_at) >= day).length;
+
+  $('admin-summary').hidden = false;
+  $('admin-summary').classList.remove('is-loading');
+  showFigure($('admin-total'), number(total));
+  // Every account is in one of the three, so the parts add up to the total.
+  const mix = [['confirmed', 'Confirmed', total - banned - unconfirmed], ['unconfirmed', 'Unconfirmed', unconfirmed], ['banned', 'Banned', banned]];
+  mix.forEach(([kind, , n]) => $('admin-mix').querySelector(`[data-kind="${kind}"]`).style.setProperty('--n', n));
+  $('admin-mix-names').innerHTML = mix.map(([kind, name, n]) => `<li data-kind="${kind}"><span>${name}</span> <b>${number(n)}</b></li>`).join('');
+
+  showFigure($('admin-new-month'), number(since(monthAgo)));
+  $('admin-new-week').textContent = `${number(since(weekAgo))} this week`;
+  showFigure($('admin-active'), number(total - banned));
+  $('admin-active-share').style.width = `${total ? (total - banned) / total * 100 : 0}%`;
+  showFigure($('admin-entries'), number(entries));
+  $('admin-entries-each').textContent = `${number(total ? Math.round(entries / total) : 0)} per account`;
+  const top = list.reduce((best, u) => (countEntries(u) > (best ? countEntries(best) : 0) ? u : best), null);
+  $('admin-top').textContent = top ? top.email || top.id : '—';
+  $('admin-top-entries').textContent = top ? entriesWords(countEntries(top)) : '';
+  renderWhoIsOnline(list);
+}
+
+/* Drawn again each time someone comes or goes. */
+export function renderWhoIsOnline(list){
+  const ids = new Set(getOnlineUserIds());
+  const online = list.filter(u => ids.has(u.id));
+  const people = $('admin-online-people');
+  showFigure($('admin-online'), number(online.length));
+  $('admin-summary').classList.toggle('has-online', online.length > 0);
+  const key = online.map(u => u.id).join();
+  if(isSupabaseConfigured && people.dataset.shown === key) return; // nobody moves when nothing changed
+  people.dataset.shown = key;
+  people.innerHTML = !isSupabaseConfigured ? '<p>needs cloud sync</p>' : online.length
+    ? online.slice(0, FACES).map(u => `<button type="button" class="adm-face" data-id="${escapeHtml(u.id)}" title="${escapeHtml(u.email || u.id)}" aria-label="${escapeHtml(u.email || u.id)}" translate="no">${avatarHtml(u)}</button>`).join('')
+      + (online.length > FACES ? `<span class="adm-face-more">+${online.length - FACES}</span>` : '')
+    : '<p>Nobody at the moment</p>';
 }
 
 export function renderSignupsChart(el, list){

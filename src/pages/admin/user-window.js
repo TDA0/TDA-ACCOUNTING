@@ -1,13 +1,17 @@
-// The window with one user's account and entries.
+// The window with one user's account: their entries, how they get in, and moderation.
 import { loadingHtml, waitOn } from '../../components/loading.js';
 import { entriesToCsv } from '../../backup/csv.js';
 import { downloadTextFile } from '../../backup/full-backup.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { toast } from '../../components/toast.js';
-import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
+import { closeParts, showPartWith } from '../../components/show-hide.js';
+import { play } from '../../components/motion.js';
+import { getOnlineUserIds } from '../../services/presence.js';
 import { adminCall } from './admin-api.js';
 import { deleteUserAccount, loginAsUser, openAdminBanModal, resendConfirmationEmail, signOutUser, toggleUserAdmin, wipeUserData } from './user-actions.js';
-import { clearAdminUserEntries, renderAdminUserEntries, setAdminUserEntries } from './user-entries.js';
+import { admAgo, admDate } from './dates.js';
+import { avatarHtml, badgesHtml } from './user-row.js';
+import { clearAdminUserEntries, setAdminUserEntries, showAdminUserEntries } from './user-entries.js';
 import { renderAdminUsers, sendAdminResetLink } from './user-list.js';
 import { state } from '../../state.js';
 import { escapeHtml, formatAmountValue } from '../../utils/amount-input.js';
@@ -15,7 +19,9 @@ import { $, setButtonText, todayISO } from '../../utils/format.js';
 
 let admModalReq = 0;
 
-export function resetAdminEntryForm(){
+/* Empties the form. `close` also folds it away: an edit is done, a new entry may be followed by another. */
+export function resetAdminEntryForm({ close = false } = {}){
+  if(close) showPartWith($('admin-e-amount'), false);
   state.adminEditingId = null;
   setButtonText($('admin-e-save'), 'Add entry');
   $('admin-e-cancel-edit').style.display = 'none';
@@ -28,42 +34,63 @@ export function resetAdminEntryForm(){
   $('admin-e-note').value = '';
 }
 
-export async function openAdminUserModal(u){
-  const myReq = ++admModalReq;
-  state.adminTargetUser = u;
-  $('admin-user-modal-title').textContent = '' + (u.email || u.id);
-  $('admin-user-modal-sub').textContent = `Joined ${u.created_at ? new Date(u.created_at).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}) : '—'} · ${u.banned ? 'Banned' : 'Active'}`;
-  $('admin-user-meta').innerHTML = `
-    <div class="stat-box"><div class="lbl">Email</div><div class="val val-id" translate="no">${escapeHtml(u.email || '—')}</div></div>
-    <div class="stat-box"><div class="lbl">User ID</div><div class="val val-id" translate="no">${escapeHtml(u.id)}</div></div>
-    <div class="stat-box"><div class="lbl">Email confirmed</div><div class="val">${u.email_confirmed_at ? 'Yes' : 'No'}</div></div>
-    <div class="stat-box"><div class="lbl">Last active</div><div class="val">${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}) : 'Never'}</div></div>
-  `;
+/* Shows one of the three parts of the window. */
+function showUserPart(id, moving = false){
+  const buttons = [...$('admin-user-tabs').children];
+  const at = (partId) => buttons.findIndex(b => b.dataset.part === partId);
+  const from = buttons.findIndex(b => b.classList.contains('on'));
+  buttons.forEach(b => {
+    const on = b.dataset.part === id;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    $(b.dataset.part).hidden = !on;
+  });
+  if(!moving || at(id) === from) return;
+  const box = $('modal-admin-user').querySelector('.modal-box');
+  const top = $('admin-user-tabs').parentElement.offsetTop;
+  if(box.scrollTop > top) box.scrollTop = top; // the new part starts at its beginning
+  const side = (at(id) > from ? 1 : -1) * (document.documentElement.dir === 'rtl' ? -1 : 1);
+  play($(id), [{ opacity: 0, translate: `${side * 24}px 0` }, {}]);
+}
+
+function showAccount(u){
+  $('admin-user-modal-title').textContent = u.email || u.id;
+  $('admin-user-avatar').innerHTML = avatarHtml(u, getOnlineUserIds().includes(u.id));
+  $('admin-user-badges').innerHTML = badgesHtml(u);
+  $('admin-user-modal-sub').textContent = `Joined ${admDate(u.created_at)} · Active ${admAgo(u.last_sign_in_at)} · ${u.email_confirmed_at ? 'Email confirmed' : 'Email not confirmed'}`;
+  $('admin-user-id').textContent = u.id;
   const banBox = $('admin-user-ban-box');
-  if(u.banned){
-    banBox.style.display = 'block';
-    banBox.innerHTML = `<div class="ban-reason-box"><b>Banned</b>${u.ban_reason ? ' — "' + escapeHtml(u.ban_reason) + '"' : ''}${u.ban_until ? ' · until ' + new Date(u.ban_until).toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ' · forever'}</div>`;
-  } else {
-    banBox.style.display = 'none';
-    banBox.innerHTML = '';
-  }
-  $('admin-btn-ban').style.display = u.banned ? 'none' : '';
-  $('admin-btn-unban').style.display = u.banned ? '' : 'none';
-  $('admin-btn-login-as').dataset.confirm = '0';
-  $('admin-btn-wipe').dataset.confirm = '0';
-  $('admin-btn-wipe').textContent = 'Clear all their data';
-  $('admin-btn-delete-user').dataset.confirm = '0';
-  $('admin-btn-delete-user').textContent = 'Delete account';
-  $('admin-btn-toggle-admin').textContent = u.isAdmin ? 'Remove admin' : 'Make admin';
-  $('admin-btn-toggle-admin').classList.toggle('danger-quiet', !!u.isAdmin);
-  $('admin-btn-toggle-admin').classList.toggle('quiet', !u.isAdmin);
+  if(u.banned) banBox.innerHTML = `<div class="ban-reason-box"><b>Banned</b>${u.ban_reason ? ` — <span translate="no">“${escapeHtml(u.ban_reason)}”</span>` : ''}${u.ban_until ? ' · until ' + new Date(u.ban_until).toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ' · forever'}</div>`;
+  banBox.hidden = !u.banned; // its words stay while it folds away
+  $('admin-row-ban').hidden = !!u.banned;
+  $('admin-row-unban').hidden = !u.banned;
+  const toggle = $('admin-btn-toggle-admin');
+  toggle.textContent = u.isAdmin ? 'Remove admin' : 'Make admin';
+  toggle.classList.toggle('danger-quiet', !!u.isAdmin);
+  toggle.classList.toggle('quiet', !u.isAdmin);
   const admSelf = !!(state.currentUser && u.id === state.currentUser.id);
   ['ban','unban','signout','login-as','delete-user','toggle-admin','wipe'].forEach(k=>{
     const el = $('admin-btn-'+k); el.disabled = admSelf;
     el.title = admSelf ? "You can't do this to your own account" : '';
   });
+  document.querySelectorAll('[data-own-account]').forEach(note => { note.hidden = !admSelf; });
+}
+
+export async function openAdminUserModal(u){
+  const myReq = ++admModalReq;
+  const dialog = $('modal-admin-user');
+  // After a ban or another change the same account is shown again, where the admin was.
+  const again = dialog.classList.contains('open') && state.adminTargetUser && state.adminTargetUser.id === u.id;
+  state.adminTargetUser = u;
+  showAccount(u);
+  if(!again){
+    showUserPart('admin-user-part-entries');
+    closeParts(dialog);
+    dialog.querySelector('.modal-box').scrollTop = 0;
+  }
   $('admin-user-summary').innerHTML = loadingHtml();
   $('admin-user-entries').innerHTML = '';
+  $('admin-entry-search-box').hidden = true;
   clearAdminUserEntries();
   resetAdminEntryForm();
   openModal('modal-admin-user');
@@ -71,9 +98,7 @@ export async function openAdminUserModal(u){
     const res = await adminCall('get_user_data', { userId: u.id });
     if(myReq !== admModalReq) return;   // a different account was opened meanwhile
     setAdminUserEntries((res && res.entries) || [], res && res.entriesUpdatedAt);
-    const s = computeStats(state.adminTargetEntries);
-    $('admin-user-summary').innerHTML = statBoxesHtml(s);
-    renderAdminUserEntries();
+    showAdminUserEntries({ first: true });
   } catch(e){
     if(myReq !== admModalReq) return;
     $('admin-user-summary').innerHTML = `<div class="empty">Couldn't load this account: ${escapeHtml(e.message || String(e))}</div>`;
@@ -81,6 +106,10 @@ export async function openAdminUserModal(u){
 }
 
 export function setupUserWindow() {
+  $('admin-user-tabs').addEventListener('click', (ev)=>{
+    const tab = ev.target.closest('button');
+    if(tab) showUserPart(tab.dataset.part, true);
+  });
   $('modal-admin-user-close').addEventListener('click', ()=> closeModal('modal-admin-user'));
   $('admin-btn-login-as').addEventListener('click', (ev)=>{
     if(state.adminTargetUser) loginAsUser(state.adminTargetUser, ev.currentTarget);
