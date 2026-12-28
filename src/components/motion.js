@@ -98,7 +98,7 @@ export function foldAway(row) {
 
 // ---------- charts ----------
 const CHARTS = '.chart-body, .donut, .ring, .bill-steps, .track, ' +
-  '.budget-track, .budget-today, .month-days, .balance-line, .account-line, .cascade, .due-days';
+  '.budget-track, .budget-today, .month-days, .balance-line, .account-line, .cascade, .actcal-grid, .due-days';
 
 function draw(chart) {
   if (chart.matches('.chart-body')) {
@@ -124,6 +124,11 @@ function draw(chart) {
     }));
   } else if (chart.matches('.cascade')) {
     [...chart.children].forEach((row, i) => play(row, [{ opacity: 0, translate: '0 10px' }, {}], { duration: 380, delay: Math.min(i, 8) * 45 }));
+  } else if (chart.matches('.actcal-grid')) {
+    // The marks of a month, or the small months of a year, come up from the first to the last.
+    chart.querySelectorAll('.acdots:not(:empty), .mini__days').forEach((marks, i) => {
+      play(marks, [{ opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1 }], { duration: 360, delay: 60 + i * 14, easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)' });
+    });
   } else if (chart.matches('.month-days')) {
     // The days fill up to today, which arrives last.
     chart.querySelectorAll('.past, .today').forEach((day, i) => play(day, [{ opacity: 0, scale: '1 0.2' }, {}], { duration: 360, delay: i * 16 }));
