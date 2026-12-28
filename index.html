@@ -26,7 +26,8 @@
       if (window.top !== window.self) document.documentElement.style.display = "none";
       // Runs before the first paint, so the page never flashes the wrong theme.
       try {
-        if (localStorage.getItem("tda_theme") === "dark") document.documentElement.dataset.theme = "dark";
+        const look = localStorage.getItem("tda_theme");
+        if (look === "dark" || (look === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.dataset.theme = "dark";
         // Someone is signed in here: show the loading coin until their data is ready, not the sign-in page.
         if (Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key))) document.documentElement.dataset.opening = "start";
         if (localStorage.getItem("tda_quickadd_visible") === "hidden") document.documentElement.classList.add("quick-add-hidden");

@@ -116,7 +116,7 @@ test('dark mode comes at once without movement, and with it when pressed twice',
     await clickIn(page, '#setting-darkmode-toggle');
     if (!motion) assert.equal(await theme(), 'dark');
     await until(async () => (await theme()) === 'dark', 'the dark page');
-    await clickIn(page, '#setting-darkmode-toggle');
+    await clickIn(page, '#setting-lightmode-toggle');
     await clickIn(page, '#setting-darkmode-toggle');
     await until(async () => (await theme()) === 'dark', 'the last choice');
     await page.waitForTimeout(150);

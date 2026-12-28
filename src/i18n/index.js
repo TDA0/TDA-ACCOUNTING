@@ -125,12 +125,21 @@ export async function loadLanguageSetting(){
 export async function saveLanguageSetting(){
   try{ return !!(await store.set(LANG_KEY, JSON.stringify({lang: state.currentLang}))); }catch{ return false; }
 }
+/* Marks the chosen language on Settings. */
+export function showLanguageChoice(){
+  for(const button of $('setting-language').children){
+    const chosen = button.dataset.lang === state.currentLang;
+    button.classList.toggle('on', chosen);
+    button.setAttribute('aria-pressed', String(chosen));
+  }
+}
 export function initLanguageSetting(){
-  const sel = $('setting-language');
-  if(!sel) return;
-  sel.value = state.currentLang;
-  sel.addEventListener('change', async ()=>{
-    state.currentLang = sel.value;
+  showLanguageChoice();
+  $('setting-language').addEventListener('click', async (event)=>{
+    const lang = event.target.closest('button')?.dataset.lang;
+    if(!lang || lang === state.currentLang) return;
+    state.currentLang = lang;
+    showLanguageChoice();
     await saveLanguageSetting();
     await applyTranslations();
     document.dispatchEvent(new Event('tda:language'));
