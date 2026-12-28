@@ -1,5 +1,5 @@
 // The budgets card on the Overview page.
-import { computeBudgetStatus, currentMonthExpenseTotals } from '../../domain/budget-status.js';
+import { categoryBudgetStatuses, overallBudgetStatuses } from '../../domain/budget-status.js';
 import { renderOverviewBills } from './bills-card.js';
 import { renderReminders } from './reminders.js';
 import { state } from '../../state.js';
@@ -8,7 +8,8 @@ import { $, fmtByCurrency } from '../../utils/format.js';
 import { emptyCardHtml } from './card-empty.js';
 
 // A ring that fills with what is spent, and the amounts beside it.
-function budgetRingHtml(currency, st){
+function budgetRingHtml(st){
+  const { currency } = st;
   const tone = st.over ? 'over' : (st.pct >= 80 ? 'warn' : 'ok');
   const filled = Math.min(Math.max(st.pct, 0), 100) * 3.6;
   return `
@@ -22,33 +23,28 @@ function budgetRingHtml(currency, st){
 }
 
 // Compact read-only budget summary shown on the Overview dashboard —
-// same underlying computeBudgetStatus/currentMonthExpenseTotals as the
-// full Budgets tab, just rendered without the edit controls.
+// same figures (domain/budget-status.js) as the full
+// Budgets tab, just rendered without the edit controls.
 export function renderDashboardBudgets(){
   renderReminders();
   renderOverviewBills();
   const wrap = $('ov-budgets');
   if(!wrap) return;
-  const spentAll = currentMonthExpenseTotals(null);
-  const overallUsd = computeBudgetStatus(state.budgets.overallUSD, spentAll.usd);
-  const overallLbp = computeBudgetStatus(state.budgets.overallLBP, spentAll.lbp);
-  let over = [overallUsd, overallLbp].filter(st => st?.over).length;
+  const overall = overallBudgetStatuses();
+  let over = overall.filter(st => st.over).length;
   const catBlocks = state.budgets.categories.map(b=>{
-    const spent = currentMonthExpenseTotals(b.category);
-    const stUsd = computeBudgetStatus(b.usd, spent.usd);
-    const stLbp = computeBudgetStatus(b.lbp, spent.lbp);
-    if(!stUsd && !stLbp) return '';
-    over += [stUsd, stLbp].filter(st => st?.over).length;
+    const lines = categoryBudgetStatuses(b);
+    if(!lines.length) return '';
+    over += lines.filter(st => st.over).length;
     return `
       <div class="ov-budget">
         <strong data-saved>${escapeHtml(b.category)}</strong>
-        ${stUsd ? budgetRingHtml('USD', stUsd) : ''}
-        ${stLbp ? budgetRingHtml('LBP', stLbp) : ''}
+        ${lines.map(budgetRingHtml).join('')}
       </div>
     `;
   }).join('');
 
-  if(!overallUsd && !overallLbp && !catBlocks){
+  if(!overall.length && !catBlocks){
     $('ov-budgets-sub').textContent = 'Set a limit and watch it here';
     wrap.innerHTML = emptyCardHtml({ icon: 'budgets', title: 'No budgets yet', text: 'Choose how much to spend this month, in all or for one category.', button: 'Set a budget', goto: 'budgets' });
     return;
@@ -56,11 +52,10 @@ export function renderDashboardBudgets(){
 
   $('ov-budgets-sub').textContent = !over ? 'All within budget' : over === 1 ? '1 budget is over' : `${over} budgets are over`;
 
-  const overallHtml = (overallUsd || overallLbp) ? `
+  const overallHtml = overall.length ? `
     <div class="ov-budget">
       <strong>Whole month</strong>
-      ${overallUsd ? budgetRingHtml('USD', overallUsd) : ''}
-      ${overallLbp ? budgetRingHtml('LBP', overallLbp) : ''}
+      ${overall.map(budgetRingHtml).join('')}
     </div>
   ` : '';
 

@@ -25,7 +25,7 @@ export const accountTypeIcon = (v) => icon(ACCOUNT_ICONS[v] || ACCOUNT_ICONS.oth
 // Budgets: one optional overall monthly cap (USD/LBP) plus any number of
 // per-category monthly caps. Both are pure numbers per currency — actual
 // spend against them is always computed fresh from real entries at
-// render time (see currentMonthExpenseTotals), never stored, so it can
+// render time (see domain/budget-status.js), never stored, so it can
 // never drift out of sync with the ledger.
 state.budgets = { overallUSD: 0, overallLBP: 0, categories: [] };
 state.expandedBudgetId = null; // id of the budget row currently showing Edit/Delete/Close

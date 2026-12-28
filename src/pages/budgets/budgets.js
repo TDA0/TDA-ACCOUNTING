@@ -8,12 +8,13 @@ import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amou
 import { toast } from '../../components/toast.js';
 import { addRecord, onPress } from '../../services/add-record.js';
 import { saveBudgets } from '../../services/records.js';
-import { computeBudgetStatus, currentMonthExpenseTotals } from '../../domain/budget-status.js';
+import { categoryBudgetStatuses, overallBudgetStatuses } from '../../domain/budget-status.js';
 import { renderDashboardBudgets } from '../overview/budgets-card.js';
 
 // ---------- budgeting ----------
 // Gold from 80%, where the reminder on Overview starts too.
-export function budgetLineHtml(currency, st){
+function budgetLineHtml(st){
+  const { currency, other } = st;
   const barClass = st.over ? 'over' : (st.pct >= 80 ? 'warn' : '');
   return `
     <div class="budget-line" data-currency="${currency}">
@@ -23,6 +24,7 @@ export function budgetLineHtml(currency, st){
       </div>
       <div class="budget-track"><div class="budget-fill ${barClass}" style="width:${Math.min(Math.max(st.pct,0),100)}%;"></div></div>
       <div class="budget-foot">${st.remaining >= 0 ? 'Remaining' : 'Over by'}: ${fmtByCurrency(Math.abs(st.remaining), currency)}</div>
+      ${other ? `<div class="budget-foot">Includes ${fmtByCurrency(other.amount, other.currency)}, counted as ${fmtByCurrency(other.counted, currency)}</div>` : ''}
     </div>
   `;
 }
@@ -30,14 +32,12 @@ export function budgetLineHtml(currency, st){
 function renderOverallBudgetStatus(){
   const wrap = $('budget-overall-status');
   if(!wrap) return;
-  const spent = currentMonthExpenseTotals(null);
-  const stUsd = computeBudgetStatus(state.budgets.overallUSD, spent.usd);
-  const stLbp = computeBudgetStatus(state.budgets.overallLBP, spent.lbp);
-  if(!stUsd && !stLbp){
+  const lines = overallBudgetStatuses();
+  if(!lines.length){
     wrap.innerHTML = '<div class="budget-empty">No overall budget set yet.</div>';
     return;
   }
-  drawMeters(wrap, (stUsd ? budgetLineHtml('USD', stUsd) : '') + (stLbp ? budgetLineHtml('LBP', stLbp) : ''));
+  drawMeters(wrap, lines.map(budgetLineHtml).join(''));
 }
 
 function populateBudgetCategorySelect(){
@@ -60,9 +60,7 @@ function renderBudgetCatList(){
     return;
   }
   drawMeters(wrap, state.budgets.categories.map(b => {
-    const spent = currentMonthExpenseTotals(b.category);
-    const stUsd = computeBudgetStatus(b.usd, spent.usd);
-    const stLbp = computeBudgetStatus(b.lbp, spent.lbp);
+    const lines = categoryBudgetStatuses(b);
     const isOpen = state.expandedBudgetId === b.id;
     return `
       <div class="budget-item" data-id="${escapeHtml(b.id)}">
@@ -78,9 +76,7 @@ function renderBudgetCatList(){
             `}
           </div>
         </div>
-        ${stUsd ? budgetLineHtml('USD', stUsd) : ''}
-        ${stLbp ? budgetLineHtml('LBP', stLbp) : ''}
-        ${(!stUsd && !stLbp) ? '<div class="budget-empty">No amount set.</div>' : ''}
+        ${lines.map(budgetLineHtml).join('') || '<div class="budget-empty">No amount set.</div>'}
       </div>
     `;
   }).join(''));
@@ -126,6 +122,7 @@ function startBudgetEdit(row, b){
         <input type="text" inputmode="decimal" autocomplete="off" value="${b.usd ? formatAmountValue(String(b.usd)) : ''}" class="budget-edit-usd" placeholder="0.00"></label>
       <label class="field"><span>Monthly budget (LBP)</span>
         <input type="text" inputmode="decimal" autocomplete="off" value="${b.lbp ? formatAmountValue(String(b.lbp)) : ''}" class="budget-edit-lbp" placeholder="0"></label>
+      <p class="hint">Fill in one currency and payments in USD and LBP both count toward it, at the rate saved with each payment. Fill in both to keep a separate limit for each.</p>
       <div class="budget-item-actions">
         <button class="btn small primary budget-save" type="button">Save</button>
         <button class="btn small quiet budget-cancel" type="button">Cancel</button>
