@@ -198,7 +198,8 @@
     font-size: var(--text-xs);
   }
 }
-#panel-overview [id^='ov-part-'] {
+[id^='ov-part-'],
+[id^='stats-part-'] {
   scroll-margin-block-start: 62px; /* the jump bar, below the space base.css keeps for the top bar */
 }
 @media (min-width: 1200px) {

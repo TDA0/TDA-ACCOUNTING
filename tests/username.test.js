@@ -96,7 +96,7 @@ for (const [lang, width] of [['en', 320], ['en', 360], ['fr', 360], ['ar', 360],
     });
     const device = await openDevice(server, { motion: false, viewport: { width, height: 800 } });
     const page = await login(device, ALICE);
-    await page.evaluate((l) => { const s = document.getElementById('setting-language'); s.value = l; s.dispatchEvent(new Event('change', { bubbles: true })); }, lang);
+    await clickIn(page, `#setting-language [data-lang="${lang}"]`);
     await until(() => page.evaluate((l) => document.documentElement.lang === l, lang), lang);
     await openProfile(page);
     const [photo, name, pen, id] = await Promise.all(['#avatar-circle', '#profile-username-shown', '#btn-username-edit', '#profile-user-id'].map((s) => box(page, s)));

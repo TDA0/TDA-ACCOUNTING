@@ -23,7 +23,8 @@
     .live-refresh-btn,
     .ov-head__go,
     .conv-swap-btn,
-    .social-btn
+    .social-btn,
+    .file-tile
   ) {
   transition:
     background-color var(--speed),
@@ -47,7 +48,8 @@
     .live-refresh-btn,
     .ov-head__go,
     .conv-swap-btn,
-    .social-btn
+    .social-btn,
+    .file-tile
   ):active:not(:disabled) {
   scale: 0.95;
 }

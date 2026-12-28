@@ -25,37 +25,54 @@ const openStats = async (list, options = {}) => {
   await clickIn(opened.page, '#stats-scope-toggle [data-scope="month"]');
   return opened;
 };
-const boxes = (page, where) => page.evaluate((selector) => Object.fromEntries(
-  [...document.querySelectorAll(`${selector} .stat-box`)].map((b) => [b.querySelector('.lbl').textContent, b.querySelector('.val').innerText.replace(/\s+/g, ' ').trim()]),
-), where);
+const words = (el) => el.innerText.replace(/\s+/g, ' ').trim();
+// Every fact by its name, also those behind "Show all".
+const facts = async (page) => {
+  await page.evaluate(() => document.querySelectorAll('#panel-stats .show-all[aria-expanded="false"]').forEach((button) => button.click()));
+  return page.evaluate((read) => {
+    const text = new Function('el', `return (${read})(el)`);
+    return Object.fromEntries([...document.querySelectorAll('.pair')].map((p) => [text(p.querySelector('dt')), [...p.querySelectorAll('dd:not(.track)')].map(text).join(' | ')]));
+  }, words.toString());
+};
+const texts = (page, selector) => page.locator(selector).allInnerTexts().then((all) => all.map((t) => t.replace(/\s+/g, ' ').trim()));
 
 test('every figure on Statistics is in USD and in LBP, as entered', async () => {
   const { device, page } = await openStats(entries);
   assert.equal(await page.locator('#stats-curr-toggle').count(), 0);
-  const figures = await boxes(page, '#stats-output');
+  const figures = await facts(page);
   const expected = {
-    'Avg expense': '$60.00 1,750,000.00 LBP',
-    'Biggest expense': '$100.00 Rent 3,000,000.00 LBP Food',
-    'Biggest income': '$800.00 Freelance 9,000,000.00 LBP Salary',
-    'Spending vs previous period': 'USD ▲ 140% LBP ▲ 250%',
-    'Top spending category': 'USD Rent $100.00 LBP Food 3,000,000.00 LBP',
-    'Average daily spending': '$4.62 134,615.38 LBP',
-    'Biggest category change': 'USD Rent ▲ $100.00 LBP Food ▲ 2,000,000.00 LBP',
-    'Highest spending day': 'USD Dec 7 $120.00 LBP Dec 9 3,000,000.00 LBP',
+    'Average expense': '$60.00 | 1,750,000.00 LBP',
+    'Biggest expense': '$100.00 Rent | 3,000,000.00 LBP Food',
+    'Biggest income': '$800.00 Freelance | 9,000,000.00 LBP Salary',
+    'Income': '$800.00 | 0.00 LBP',
+    'Salary': '$0.00 | 9,000,000.00 LBP',
+    'Top spending category': 'Rent $100.00 | Food 3,000,000.00 LBP',
+    'Average daily spending': '$4.62 | 134,615.38 LBP',
+    'Average monthly spending': '$120.00 | 3,500,000.00 LBP',
+    'Biggest category change': 'Rent ▲ $100.00 | Food ▲ 2,000,000.00 LBP',
+    'Highest spending day': 'Dec 7 $120.00 | Dec 9 3,000,000.00 LBP',
     'No-spend days': '23 of 26',
-    'Median expense': '$60.00 1,750,000.00 LBP',
+    'Median expense': '$60.00 | 1,750,000.00 LBP',
+    'Currency split (expenses)': '77% USD · 23% LBP',
+    'Transactions': '6 (4 exp · 1 inc · 1 sal)',
   };
   for (const [name, value] of Object.entries(expected)) assert.equal(figures[name], value, name);
-  const months = await boxes(page, '#stats-mom-output');
-  assert.equal(months['December expenses'], '$120.00 vs $50.00 in November 3,500,000.00 LBP vs 1,000,000.00 LBP in November');
-  assert.equal(months['Change in spending'], 'USD ▲ 140% LBP ▲ 250%');
+  assert.deepEqual(await texts(page, '#stats-sum .hval'), ['$680.00', '5,500,000.00 LBP']);
+  assert.deepEqual(await texts(page, '#stats-sum .stats-flow'), ['$800.00', '$120.00', '9,000,000.00 LBP', '3,500,000.00 LBP']);
+  assert.deepEqual(await texts(page, '#stats-sum .stats-change'), ['▲ +$800.00', '▲ 140%', '▲ +9,000,000.00 LBP', '▲ 250%']);
+  assert.deepEqual(await texts(page, '#stats-mom-output section:first-child .versus__one'), [
+    'USD ▲ 140% December $120.00 November $50.00', 'LBP ▲ 250% December 3,500,000.00 LBP November 1,000,000.00 LBP',
+  ]);
 
-  const rings = await page.evaluate(() => [...document.querySelectorAll('#stats-output .dh-total')].map((d) => d.textContent));
-  assert.deepEqual(rings, ['$120.00', '3,500,000.00 LBP', '$800.00', '9,000,000.00 LBP', '$120.00', '3,500,000.00 LBP']);
-  // Food is second in USD and first in LBP, and has one color in both.
-  const food = await page.evaluate(() => [...document.querySelectorAll('#stats-output .donut-legend-row')]
-    .filter((row) => row.querySelector('.dl-cat').textContent === 'Food').map((row) => row.querySelector('.sw').style.background));
-  assert.equal(food.length, 2);
+  assert.deepEqual(await texts(page, '.rings__total b'), ['$120.00', '3,500,000.00 LBP', '$800.00', '9,000,000.00 LBP', '$120.00', '3,500,000.00 LBP']);
+  assert.deepEqual(await texts(page, '#stats-expenses .bd-row'), ['Rent $100.00 83% —', 'Food $20.00 17% 3,000,000.00 LBP 86%', 'Transport — 500,000.00 LBP 14%']);
+  // Food is second in USD and first in LBP, and has one color in both rings and in the list.
+  const food = await page.evaluate(() => {
+    const row = [...document.querySelectorAll('#stats-expenses .bd-row')].findIndex((r) => r.textContent.includes('Food'));
+    return [...document.querySelectorAll(`#stats-expenses .slice[data-i="${row}"]`)].map((slice) => slice.getAttribute('stroke'))
+      .concat(document.querySelectorAll('#stats-expenses .sw')[row].style.background);
+  });
+  assert.equal(food.length, 3);
   assert.equal(new Set(food).size, 1);
   const chart = (id) => page.evaluate((chartId) => [...document.querySelectorAll(`#${chartId} .bar-col`)].map((col) => {
     col.click();
@@ -74,7 +91,7 @@ test('a currency without entries says so and leaves the other one alone', async 
   assert.equal(await page.locator('#stats-trend-lbp .empty').isVisible(), true);
   assert.equal(await page.locator('#stats-weekday-lbp .empty').isVisible(), true);
   assert.equal(await page.locator('#stats-trend-usd .bar-col').count() > 0, true);
-  assert.equal((await boxes(page, '#stats-output'))['Top spending category'], 'USD Rent $100.00 LBP —');
+  assert.equal((await facts(page))['Top spending category'], 'Rent $100.00 | —');
   assert.deepEqual([...page.problems, ...page.consoleErrors], []);
   await device.close();
 });

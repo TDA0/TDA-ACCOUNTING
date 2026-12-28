@@ -170,7 +170,7 @@ export function renderBills(){
   const unpaidBefore = new Set([...wrap.querySelectorAll('.bill-row:not(.is-paid)')].map(row => row.dataset.billid));
   const focused = wrap.contains(document.activeElement) ? document.activeElement : null;
   const delay = document.querySelector('.modal-overlay.open') ? 220 : 0;
-  glide(wrap, ()=>{ wrap.innerHTML = listHtml(items); }, delay);
+  glide(wrap, ()=>{ wrap.innerHTML = listHtml(items); }, { delay });
   showNewRows(wrap, state.bills.map(b => b.id));
   wrap.querySelectorAll('.bill-row.is-paid').forEach(row => { if(unpaidBefore.has(row.dataset.billid)) celebratePaid(row, delay); });
   // The keyboard stays on the bill that was changed.
