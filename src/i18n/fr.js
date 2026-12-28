@@ -176,7 +176,6 @@ export const phrases = {
   'Add an activity type': 'Ajouter un type d’activité',
   'Add bill': 'Ajouter la facture',
   'Add budget': 'Ajouter le budget',
-  'Add recurring': 'Ajouter',
   'Add recurring transaction': 'Ajouter la transaction récurrente',
   'Add to calendar': 'Ajouter au calendrier',
   'Add to whatever\'s already on each day': 'Ajouter à ce qui figure déjà chaque jour',

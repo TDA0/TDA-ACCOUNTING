@@ -176,7 +176,6 @@ export const phrases = {
   'Add an activity type': 'إضافة نوع نشاط',
   'Add bill': 'إضافة فاتورة',
   'Add budget': 'إضافة ميزانية',
-  'Add recurring': 'إضافة متكررة',
   'Add recurring transaction': 'إضافة معاملة متكررة',
   'Add to calendar': 'إضافة إلى التقويم',
   'Add to whatever\'s already on each day': 'الإضافة إلى ما هو مسجل في كل يوم',

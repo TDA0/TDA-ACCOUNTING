@@ -144,8 +144,6 @@ export function setupNavigation() {
 
   // Delegated on document, so buttons added later work without their own wiring.
   document.addEventListener('click', (ev)=>{
-    const jump = ev.target.closest('[data-jump]');
-    if(jump){ jumpToForm(jump.dataset.jump, jump.dataset.field); return; }
     const link = ev.target.closest('[data-goto]');
     if(link){ document.querySelector(`#nav-tabs .tab-btn[data-tab="${link.dataset.goto}"]`).click(); return; }
     const btn = ev.target.closest('.tab-btn');

@@ -133,16 +133,6 @@ test('a budget is gold from 80%, where its reminder starts', async () => {
   await device.close();
 });
 
-test('Add account at the top of the Accounts page opens the form and goes to its first field', async () => {
-  const { device, page } = await open();
-  await go(page, 'accounts');
-  await page.click('#panel-accounts [data-jump]');
-  assert.equal(await shown(page, 'acct-add-form'), true);
-  assert.equal(await page.getAttribute('#acct-add-toggle', 'aria-expanded'), 'true');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'acct-new-name');
-  await device.close();
-});
-
 test('editing a bill or a recurring payment opens its form, and closes it when it is done or cancelled', async () => {
   const { device, page } = await open();
   for (const [tab, start, form, done] of [
