@@ -71,7 +71,7 @@ for (const [name, width, lang, text] of [
         for (const button of ['.budget-edit', '#budget-add-toggle', '#budget-overall-toggle']) await clickIn(page, button);
         await check('budgets, everything open');
       }
-      if (tab === 'stats') { await clickIn(page, '#cal-curr-toggle [data-c="LBP"]'); await check('stats, LBP'); }
+      if (tab === 'stats') { await clickIn(page, '#cal-grid-wrap .cal-cell.has-data'); await check('stats, a day of the calendar'); }
       if (tab === 'tracker') {
         await clickIn(page, '#birthday-toggle');
         await check('calendar, birthdays');
