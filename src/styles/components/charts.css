@@ -206,12 +206,6 @@
     flex-basis: 100%;
   }
 }
-.donut-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s4) var(--s5);
-}
 .donut {
   width: 10.5rem;
   height: 10.5rem;
@@ -244,11 +238,6 @@
   color: var(--ink-soft);
   font-size: var(--text-xs);
 }
-.donut-legend {
-  flex: 1 1 170px;
-  display: grid;
-  gap: var(--s1);
-}
 .donut-legend-row {
   display: flex;
   align-items: center;
@@ -275,12 +264,4 @@
   color: var(--ink-soft);
   font-size: var(--text-sm);
   font-weight: 600;
-}
-.card > .currency-name {
-  margin-block-end: 0; /* the card already leaves room */
-}
-.donut-row {
-  display: grid;
-  gap: var(--s5);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
 }
