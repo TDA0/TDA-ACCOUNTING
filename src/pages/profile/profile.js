@@ -6,6 +6,7 @@ import { escapeHtml } from '../../utils/amount-input.js';
 import { totalBalance } from '../../domain/balances.js';
 import { renderGreeting } from '../../layout/greeting.js';
 import { openChangePasswordModal, setAuthTab } from '../auth/auth.js';
+import { viewAsTarget } from '../admin/view-as-banner.js';
 import { renderJobs } from './jobs.js';
 import { renderAvatar } from './profile-photo.js';
 import { renderUsername } from './username.js';
@@ -42,7 +43,8 @@ export function renderProfile(){
       </div>`;
     $('btn-signout').addEventListener('click', async ()=>{
       await finishPendingSaves();
-      await supabaseClient.auth.signOut();
+      // An admin viewing this account must not sign its owner out everywhere.
+      await supabaseClient.auth.signOut({ scope: viewAsTarget() === state.currentUser?.id ? 'local' : 'global' });
       state.currentUser = null;
       location.reload();
     });

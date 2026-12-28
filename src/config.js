@@ -12,7 +12,9 @@ const SITE_HOST = import.meta.env.VITE_SITE_HOST || '';
 const onOwnSite = !SITE_HOST || location.host === SITE_HOST.toLowerCase();
 
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY && onOwnSite);
-export const supabaseClient = isSupabaseConfigured ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+export const supabaseClient = isSupabaseConfigured ? createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { detectSessionInUrl: false }, // sign-in links go through services/sign-in-link.js, which asks first
+}) : null;
 state.currentUser = null;
 state.localOnlyMode = false;
 

@@ -117,14 +117,15 @@ test('no screen of an account runs code hidden in its saved data', async () => {
       entry({ id: 's1', type: 'expense', category: 'Food', amount: e('entry.amountLBP'), currency: 'LBP' }),
       entry({ id: 's2', type: 'expense', category: 'Food', amount: e('entry.amountUSD'), currency: 'USD' }),
       entry({ id: 't1', type: 'transfer', accountId: 'acc2', toAccountId: e('entry.toAccountId'), currency: 'LBP', toCurrency: e('entry.toCurrency'), toAmount: e('entry.toAmount') }),
+      entry({ id: 't1-fee', category: 'Fees', amount: e('fee.amount'), currency: e('fee.currency') }),
       entry({ id: 'x1', type: e('entry.type') }),
       entry({ id: 'x2', date: TODAY.slice(0, 8) + e('entry.date') })
     ],
     budgets: { overallUSD: 100, overallLBP: 100, categories: [{ id: e('budget.id'), category: e('entry.category'), usd: e('budget.usd'), lbp: 50 }, { id: 'b2', category: 'Food', usd: 10, lbp: e('budget.lbp') }] },
     recurring: [{ id: e('rec.id'), name: e('rec.name'), type: e('rec.type'), category: e('rec.category'), amount: e('rec.amount'), currency: 'LBP', frequency: e('rec.frequency'), accountId: 'acc2', startDate: '2999-01-01', nextDate: '2999' + e('rec.nextDate'), endDate: '2999' + e('rec.endDate'), active: true }],
-    bills: ['daily', 'monthly', 'yearly'].map(f => ({ id: e('bill.id.' + f), name: e('bill.name'), category: e('bill.category'), amount: e('bill.amount'), currency: 'LBP', frequency: f, dueDay: e('bill.dueDay.' + f), dueMonth: 3, paidPeriods: {} })),
+    bills: ['daily', 'monthly', 'yearly'].map(f => ({ id: e('bill.id.' + f), name: e('bill.name'), category: e('bill.category'), amount: e('bill.amount'), currency: 'LBP', frequency: f, dueDay: e('bill.dueDay.' + f), dueMonth: 3, paidPeriods: { [e('bill.period.' + f)]: true, '2999-01': true }, createdAt: '2020-01-01' + e('bill.createdAt') })),
     activityTypes: [{ id: e('act.id'), icon: e('act.icon'), name: e('act.name'), color: e('act.color'), enabled: true }, { id: 'holiday', icon: e('act.icon2'), name: 'Holiday', color: '#9C4438', enabled: true }],
-    activityRecords: { [TODAY]: { activities: [e('act.id'), 'holiday'], note: e('act.note') } },
+    activityRecords: { [TODAY]: { activities: [e('act.id'), 'holiday'], note: e('act.note'), holidays: [e('holiday.name'), e('holiday.name2')] } },
     birthdays: [{ id: e('bday.id'), name: e('bday.name'), who: e('bday.who'), day: +TODAY.slice(8), month: +TODAY.slice(5, 7), year: null, enabled: true },
       { id: 'bad', name: e('bday.name2'), who: 'family', day: e('bday.day'), month: e('bday.month'), year: e('bday.year'), enabled: true }]
   };

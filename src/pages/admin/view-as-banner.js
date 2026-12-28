@@ -8,6 +8,10 @@ import { admLogRead, admLogWrite } from './activity-log.js';
 // ---------- admin: "viewing as user" banner + one-press return ----------
 const IMP_KEY = 'tda_impersonation';
 function admImpRead(){ try{ return JSON.parse(sessionStorage.getItem(IMP_KEY) || 'null'); }catch(e){ return null; } }
+/* The account an admin has just chosen to log in as, if any. */
+export const viewAsTarget = () => admImpRead()?.targetId;
+/* Forgets the admin's own session once the user's account is closed. */
+export const endViewAs = () => { try{ sessionStorage.removeItem(IMP_KEY); }catch{ /* storage is blocked: nothing was kept */ } };
 export function admImpBanner(){
   const b = $('imp-banner'); if(!b) return;
   const s = admImpRead();
