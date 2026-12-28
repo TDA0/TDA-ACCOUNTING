@@ -193,7 +193,8 @@ test('details open and close in steps, and rest where they look the same without
   assert.equal(closing.at(-1), opening[0]);
   await page.click('#cat-kind [data-kind="income"]');
   await atRest(page);
-  assert.equal(await textOf(page, '#cat-month-usd'), '$850.00');
+  // The figure is written in full one frame after its count ends.
+  await until(async () => (await textOf(page, '#cat-month-usd')) === '$850.00', 'the income of the month');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), PHONE.width);
   assert.deepEqual(page.problems, []);
   await device.close();

@@ -10,6 +10,18 @@ export function setButtonText(button, text){
 // so every "today"/local-date calculation goes through these instead.
 export const isoLocal = (d) => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 export const todayISO = () => isoLocal(new Date());
+// Made once, like twoDecimals below: a list asks for dozens of names on every key press of a search.
+const shortDate = (parts) => new Intl.DateTimeFormat('en-US', {month:'short', day:'numeric', ...parts});
+const withWeekday = shortDate({weekday:'short'}), withYear = shortDate({year:'numeric'});
+/* A date as people say it: "Today", "Yesterday", "Wed, Dec 23". Days of another year say
+   which one, unless underMonth: the list then has the month and year above it. */
+export function dayName(iso, now, {underMonth = false} = {}){
+  const day = new Date(iso + 'T00:00:00');
+  if(iso === isoLocal(now)) return 'Today';
+  if(iso === isoLocal(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'Yesterday';
+  if(Number.isNaN(day.getTime())) return String(iso);
+  return (underMonth || day.getFullYear() === now.getFullYear() ? withWeekday : withYear).format(day);
+}
 // Fallback LBP-per-USD rate, used ONLY for entries saved before per-entry
 // exchange rates existed (see entryRate() in domain/exchange-rate.js). It never affects any
 // entry that carries its own .rate, and it is never written back onto

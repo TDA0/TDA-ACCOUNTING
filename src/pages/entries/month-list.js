@@ -1,8 +1,7 @@
 // The entries under their months and days.
 import { moneyTotals } from '../../domain/period-totals.js';
-import { dayName } from '../../utils/day-name.js';
 import { escapeHtml } from '../../utils/amount-input.js';
-import { fmtLBP, fmtUSD } from '../../utils/format.js';
+import { dayName, fmtLBP, fmtUSD } from '../../utils/format.js';
 import { rowHtml } from './entry-row.js';
 import { monthTitle } from './search-totals.js';
 

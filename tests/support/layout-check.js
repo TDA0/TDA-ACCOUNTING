@@ -7,6 +7,9 @@ module.exports = () => {
   // A window's buttons stay on the screen while the rest scrolls behind them. At its end nothing may be covered.
   const box = root.querySelector(':scope > .modal-box');
   if (box) box.scrollTop = box.scrollHeight;
+  // The same goes for the bar with the Add button on New entry: it comes to rest below the form.
+  const bar = root.querySelector('.ticket');
+  if (bar) scrollTo(0, bar.parentElement.getBoundingClientRect().bottom + scrollY - innerHeight / 2);
   const label = (el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} "${el.textContent.trim().slice(0, 40)}"`;
   const visible = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
     && !el.closest('.visually-hidden, .table-scroll, .report-doc, .chart-scroll, .pdf-thumbs, option');
@@ -60,5 +63,6 @@ module.exports = () => {
     }
   }
   if (box) box.scrollTop = 0;
+  if (bar) scrollTo(0, 0);
   return [...found].slice(0, 12);
 };

@@ -17,3 +17,8 @@ export function notEnoughMoney(entry, replaced = [], fee = 0){
   if(extra < 0.005 || extra <= held + 0.004) return '';
   return `${fee ? 'Not enough money for the amount and the fee' : 'Not enough money'}. ${account.name} has ${fmtByCurrency(held + freed, account.currency)}. If that is wrong, correct it in Accounts.`;
 }
+
+// What an account holds once `added` is saved in the place of `replaced`.
+export const balanceAfter = (account, replaced, added) => computeAccountBalance(account)
+  - computeAccountBalance({ ...account, startingBalance: 0 }, replaced)
+  + computeAccountBalance({ ...account, startingBalance: 0 }, added);

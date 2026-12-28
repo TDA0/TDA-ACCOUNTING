@@ -5,9 +5,8 @@ import { accountNameOf } from '../../domain/balances.js';
 import { fmtConverted } from '../../domain/entry-amounts.js';
 import { entryRate } from '../../domain/exchange-rate.js';
 import { feeOf } from '../../domain/transfer-fee.js';
-import { dayName } from '../../utils/day-name.js';
 import { escapeHtml } from '../../utils/amount-input.js';
-import { fmtByCurrency } from '../../utils/format.js';
+import { dayName, fmtByCurrency } from '../../utils/format.js';
 
 const KIND = { expense: 'out', transfer: 'move' };
 const SIGN = { out: '-', in: '+', move: '' };
