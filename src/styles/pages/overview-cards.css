@@ -1,0 +1,252 @@
+/* The Reminders, Bills and Budgets cards on Overview. */
+@property --to {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --fill {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+.ov-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-block-end: var(--s4);
+}
+.ov-head__icon,
+.ov-bill__icon,
+.ov-reminders .reminder-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--radius);
+}
+.ov-head__icon {
+  background: var(--deep);
+  color: var(--accent);
+}
+.ov-head__words {
+  flex: 1;
+  min-width: 0;
+}
+.ov-head__words p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.ov-head__go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  margin-inline-end: -8px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--ink-soft);
+}
+.ov-head__go:hover {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+.ov-head__go .icon {
+  transition: translate var(--speed-move) var(--ease);
+}
+.ov-head__go:hover .icon {
+  translate: 3px 0;
+}
+[dir='rtl'] .ov-head__go:hover .icon {
+  translate: -3px 0;
+}
+
+/* ---------- nothing to list ---------- */
+.ov-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.ov-empty__icon {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--brand);
+  animation: empty-arrives 520ms 160ms var(--ease) backwards;
+}
+.ov-empty--good .ov-empty__icon {
+  background: var(--chart-in);
+  color: var(--surface);
+}
+.ov-empty--good .ov-empty__icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--chart-in);
+  border-radius: 50%;
+  opacity: 0;
+  animation: empty-ring 900ms 420ms ease-out;
+}
+.ov-empty__words {
+  flex: 1 1 180px;
+}
+.ov-empty__words p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+@keyframes empty-arrives {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+@keyframes empty-ring {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+
+/* ---------- reminders ---------- */
+.ov-reminders .reminder-item {
+  align-items: center;
+}
+.ov-reminders .reminder-icon {
+  background: var(--surface-sunken);
+}
+.ov-reminders .urgent .reminder-icon {
+  background: var(--out-soft);
+}
+
+/* ---------- bills ---------- */
+.bill-steps {
+  display: flex;
+  gap: 4px;
+  margin-block-end: var(--s2);
+}
+.bill-steps i {
+  --fill: 1;
+  flex: 1;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--chart-track);
+}
+.bill-steps .paid {
+  background: linear-gradient(var(--chart-in) 0 0) 0 / calc(var(--fill) * 100%) 100% no-repeat var(--chart-track);
+}
+[dir='rtl'] .bill-steps .paid {
+  background-position: 100%;
+}
+.ov-bill {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s2) var(--s3);
+  padding-block: var(--s3);
+  border-block-end: 1px solid var(--line);
+}
+.ov-bill:last-child,
+.ov-budget:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+.ov-bill__icon {
+  background: var(--out-soft);
+  color: var(--out);
+}
+.is-paid .ov-bill__icon {
+  background: var(--in-soft);
+  color: var(--in);
+}
+.ov-bill__main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s3);
+}
+.ov-bill__main strong {
+  overflow-wrap: anywhere;
+}
+.ov-bill__amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ov-bill__due {
+  flex-basis: 100%;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.ov-bill__foot {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+/* ---------- budgets ---------- */
+.ov-budget {
+  display: grid;
+  gap: var(--s3);
+  padding-block: var(--s3);
+  border-block-end: 1px solid var(--line);
+}
+.ov-budget:first-child {
+  padding-block-start: 0;
+}
+.ov-budget strong {
+  overflow-wrap: anywhere;
+}
+.ov-budget__line {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-variant-numeric: tabular-nums;
+}
+.ov-budget__left {
+  font-weight: 600;
+}
+.ov-budget__of {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.ring {
+  --ring: var(--chart-in);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--surface) calc(100% - 7.5px), transparent calc(100% - 6.5px)),
+    conic-gradient(var(--ring) var(--to), var(--chart-track) 0);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+[dir='rtl'] .ring {
+  background:
+    radial-gradient(closest-side, var(--surface) calc(100% - 7.5px), transparent calc(100% - 6.5px)),
+    conic-gradient(var(--chart-track) calc(360deg - var(--to)), var(--ring) 0);
+}
+.ring--warn {
+  --ring: var(--accent);
+}
+.ring--over {
+  --ring: var(--danger);
+}

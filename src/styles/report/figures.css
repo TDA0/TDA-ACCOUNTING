@@ -37,7 +37,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  margin-top: 18px;
+  margin-top: 14px;
 }
 .rpt-chart > * {
   grid-column: 1 / -1;
@@ -73,9 +73,10 @@
   height: 3px;
   vertical-align: 3px;
 }
+/* This height lets the statement, the key figures and the chart share the first page. */
 .rpt-plot {
   position: relative;
-  height: 142px;
+  height: 118px;
 }
 .rpt-grid {
   position: absolute;

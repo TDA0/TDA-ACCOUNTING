@@ -2,6 +2,8 @@ import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $, fmtByCurrency, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
+import { foldAway } from '../../components/motion.js';
+import { emptyCardHtml } from './card-empty.js';
 import { toast } from '../../components/toast.js';
 import { saveDismissedReminders } from '../../services/records.js';
 import { recurringAccountId, recurringEnded, recurringWaitsFor } from '../../services/run-recurring.js';
@@ -163,12 +165,13 @@ export function renderReminders(){
 
   const wrap = $('ov-reminders-list');
   if(!wrap) return;
+  $('ov-reminders-sub').textContent = list.length ? (list.length === 1 ? '1 thing to look at' : `${list.length} things to look at`) : 'Bills, budgets and birthdays';
   if(!state.reminderPrefs.enabled){
-    wrap.innerHTML = '<div class="budget-empty">Reminders are turned off.</div>';
+    wrap.innerHTML = emptyCardHtml({ icon: 'bell', title: 'Reminders are turned off.', text: 'Turn them on to hear about bills, budgets and birthdays in time.', button: 'Open settings', goto: 'settings' });
     return;
   }
   if(list.length === 0){
-    wrap.innerHTML = '<div class="budget-empty">Nothing needs your attention right now.</div>';
+    wrap.innerHTML = emptyCardHtml({ icon: 'check', title: 'All clear', text: 'Nothing needs your attention right now.', good: true });
     return;
   }
   wrap.innerHTML = list.map(r => `
@@ -181,6 +184,10 @@ export function renderReminders(){
   wrap.querySelectorAll('.reminder-item').forEach(row=>{
     const id = row.dataset.id;
     const btn = row.querySelector('.reminder-dismiss');
-    if(btn) btn.addEventListener('click', ()=> dismissReminder(id));
+    btn.addEventListener('click', async ()=>{
+      btn.disabled = true;
+      await foldAway(row);
+      dismissReminder(id);
+    });
   });
 }

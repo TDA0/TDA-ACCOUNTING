@@ -1,14 +1,15 @@
-import { scrollStyle } from '../../components/motion.js';
+import { play, scrollStyle } from '../../components/motion.js';
 import { MONTH_NAMES, state } from '../../state.js';
 import { $, todayISO } from '../../utils/format.js';
 import { isRealDate } from '../../domain/job-time.js';
+import { feesAfterTransfers } from '../../domain/transfer-fee.js';
 import { computeStats, filterEntries } from '../../domain/statistics.js';
 import { categoryTableHtml } from '../stats/insights.js';
 import { activityReportHtml, activityYearReportHtml } from './activity-report.js';
 import { ALL_TIME, balanceTableHtml, comparisonTableHtml, coverHtml, daysAxis, highlightsHtml, monthPeriod, monthsAxis, periodBalance, statementHtml, transactionsHtml, transfersHtml, trendChartHtml, yearPeriod, yearsAxis } from './report-parts.js';
 import { accountsHtml, birthdaysHtml } from './report-extras.js';
 import { billsCurrentStatusHtml, billsReportSectionHtml, billsYearSummaryHtml } from './report-bills.js';
-import { monthGrid, reportType } from './report-controls.js';
+import { monthGrid, reportShown, reportType, setPrintPage } from './report-controls.js';
 
 // ---------- report tab ----------
 
@@ -34,7 +35,7 @@ function categoriesHtml(s, onlyIfAny){
 // figures, the chart, and the balance per month or year.
 function summaryHtml(s, list, bal, axis, periods, periodsTitle){
   return statementHtml(s, bal) + highlightsHtml(s, list) + trendChartHtml(list, axis)
-    + balanceTableHtml(periods, periodsTitle) + transfersHtml(s);
+    + balanceTableHtml(periods, periodsTitle) + transfersHtml(s, list);
 }
 
 // Turns a stats object's rate range into a display string for report
@@ -75,6 +76,23 @@ function alertInline(msg){
   $('btn-print').style.display = 'none';
   $('btn-pdf').style.display = 'none';
   $('pdf-preview-wrap').style.display = 'none';
+  reportShown(false);
+}
+// Puts the finished report on the page. The sheet arrives as a whole: nothing on
+// it moves, because the PDF is a picture of it.
+function showReport(html){
+  const out = $('reportOutput'), buttons = ['btn-pdf', 'btn-print'].map($);
+  out.innerHTML = html;
+  tagShortReportTables();
+  out.style.display = 'block';
+  buttons.filter(b => b.style.display === 'none').forEach((b, i) => {
+    b.style.display = 'inline-flex';
+    play(b, [{ opacity: 0, scale: 0.9 }, {}], { delay: 80 + i * 60 });
+  });
+  play(out, [{ opacity: 0, translate: '0 36px' }, {}], { duration: 520 });
+  reportShown(true);
+  // The buttons stay in sight above the sheet, for what comes next.
+  $('rep-actions').scrollIntoView({behavior:scrollStyle(), block:'start'});
 }
 
 export let lastReportName = 'accounting-report';
@@ -131,12 +149,7 @@ export function setupReport() {
     if(reportType === 'activity'){
       html = generateActivityOnlyReport(scope, genDate);
       if(!html) return;
-      $('reportOutput').innerHTML = html;
-      tagShortReportTables();
-      $('reportOutput').style.display = 'block';
-      $('btn-print').style.display = 'inline-flex';
-      $('btn-pdf').style.display = 'inline-flex';
-      $('reportOutput').scrollIntoView({behavior:scrollStyle(), block:'start'});
+      showReport(html);
       return;
     }
 
@@ -144,12 +157,12 @@ export function setupReport() {
       const val = $('rep-month').value;
       if(!val){ alertInline('Pick a month first.'); return; }
       const [y,m] = val.split('-').map(Number);
-      const list = filterEntries({year:y, month:m-1}).sort((a,b)=>a.date.localeCompare(b.date));
+      const list = feesAfterTransfers(filterEntries({year:y, month:m-1}).sort((a,b)=>a.date.localeCompare(b.date)));
       const s = computeStats(list);
       const bal = periodBalance(monthPeriod(y, m-1));
       const lastSix = Array.from({length:6}, (_,i)=>{ const d = new Date(y, m-6+i, 1); return monthPeriod(d.getFullYear(), d.getMonth()); });
       lastReportName = reportBaseName(y, m, reportType);
-      html = documentHtml({ title: 'Monthly Financial Report', period: `${MONTH_NAMES[m-1]} ${y}`, count: s.count, genDate, asOfDate: monthPeriod(y, m-1).end, rateLabel: periodRateLabel(s), bal },
+      html = documentHtml({ title: reportType === 'combined' ? 'Monthly Financial &amp; Activity Report' : 'Monthly Financial Report', period: `${MONTH_NAMES[m-1]} ${y}`, count: s.count, genDate, asOfDate: monthPeriod(y, m-1).end, rateLabel: periodRateLabel(s), bal },
         section('Financial summary', (list.length ? '' : '<p class="rpt-note">No entries recorded this month.</p>')
           + summaryHtml(s, list, bal, daysAxis(y, m-1), lastSix, 'Last 6 months'))
         + accountsHtml(monthPeriod(y, m-1))
@@ -189,7 +202,7 @@ export function setupReport() {
       const soFar = months.slice(0, y === now.getFullYear() ? now.getMonth() + 1 : 12);
       const bal = periodBalance(yearPeriod(y));
       lastReportName = reportBaseName(y, null, reportType);
-      html = documentHtml({ title: 'Annual Financial Report', period: `Year ${y}`, count: yearStats.count, genDate, asOfDate: yearPeriod(y).end, rateLabel: periodRateLabel(yearStats), bal },
+      html = documentHtml({ title: reportType === 'combined' ? 'Annual Financial &amp; Activity Report' : 'Annual Financial Report', period: `Year ${y}`, count: yearStats.count, genDate, asOfDate: yearPeriod(y).end, rateLabel: periodRateLabel(yearStats), bal },
         section('Year summary', summaryHtml(yearStats, list, bal, monthsAxis(y, months), soFar.map(m => monthPeriod(y, m)), 'Month by month'))
         + accountsHtml(yearPeriod(y))
         + section('Statistics by month', comparisonTableHtml(rows, 'Year total'))
@@ -215,14 +228,8 @@ export function setupReport() {
         + birthdaysHtml(recorded));
     }
 
-    $('reportOutput').innerHTML = html;
-    tagShortReportTables();
-    $('reportOutput').style.display = 'block';
-    $('btn-print').style.display = 'inline-flex';
-    $('btn-pdf').style.display = 'inline-flex';
-    $('reportOutput').scrollIntoView({behavior:scrollStyle(), block:'start'});
+    showReport(html);
   });
 
-  $('btn-print').addEventListener('click', ()=>{ window.print(); });
-  $('btn-print-from-preview').addEventListener('click', ()=>{ window.print(); });
+  $('btn-print').addEventListener('click', ()=>{ setPrintPage(); window.print(); });
 }

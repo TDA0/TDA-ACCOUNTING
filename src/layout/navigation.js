@@ -26,6 +26,7 @@ import { changeGreeting } from './greeting.js';
 import { showJobs } from '../pages/profile/jobs.js';
 import { renderProfile } from '../pages/profile/profile.js';
 import { populateBillAccountSelect, populateBillCategories } from '../pages/bills/bill-form.js';
+import { closeEnlargedPreview } from '../pages/report/preview.js';
 import { renderTracker } from '../pages/calendar/tracker.js';
 
 // ---------- responsive menu ----------
@@ -133,7 +134,7 @@ export function jumpToForm(titleId, fieldId){
 export function setupNavigation() {
   markPage(startPage());
   setupPageHistory(openPage, ()=>{
-    if(closeTopDialog()) return true;
+    if(closeTopDialog() || closeEnlargedPreview()) return true;
     if(!$('nav-tabs').classList.contains('open')) return false;
     closeNavMenu();
     return true;

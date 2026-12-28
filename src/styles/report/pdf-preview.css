@@ -53,8 +53,8 @@ body.pdf-zoom-lock {
 }
 .pdf-thumbs {
   display: flex;
-  gap: var(--s2);
-  padding: 4px 2px;
+  gap: var(--s3);
+  padding: 4px 3px;
   overflow-x: auto;
   scrollbar-width: thin;
 }
@@ -75,14 +75,62 @@ body.pdf-zoom-lock {
   width: 88px;
   aspect-ratio: 297 / 210;
 }
-.pdf-thumb img {
+.pdf-thumb,
+.pdf-thumb .tn {
+  transition:
+    outline-color var(--speed),
+    background-color var(--speed),
+    color var(--speed),
+    translate var(--speed-move) var(--ease);
+}
+.pdf-thumb:active {
+  translate: 0 1px;
+}
+.pdf-thumb canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
+/* Light passes over the pages that are still to be drawn. */
+.pdf-thumb.pending {
+  background: linear-gradient(100deg, transparent 35%, rgb(245 184 46 / 0.45) 50%, transparent 65%) 0 0 / 250% 100%
+    var(--surface-sunken);
+  animation: glint 1.5s linear infinite;
+}
 .pdf-thumb.on,
 .pdf-thumb:focus-visible {
   outline: 3px solid var(--brand);
+}
+.pdf-thumb.on .tn {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+/* The line under the words fills as the pages are drawn. */
+#btn-download-pdf {
+  position: relative;
+  overflow: hidden;
+}
+#btn-download-pdf[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--accent);
+  transform-origin: left;
+  scale: var(--done, 0) 1;
+  transition: scale 320ms var(--ease);
+}
+[dir='rtl'] #btn-download-pdf[aria-busy='true']::after {
+  transform-origin: right;
+}
+.pdf-nav-btn .icon {
+  transition: translate var(--speed-move) var(--ease);
+}
+.pdf-nav-btn:hover:not(:disabled) .icon {
+  translate: 3px 0;
+}
+:is([dir='ltr'] #btn-pdf-prev, [dir='rtl'] #btn-pdf-next):hover:not(:disabled) .icon {
+  translate: -3px 0;
 }
 .pdf-thumb .tn {
   position: absolute;

@@ -4,7 +4,12 @@
 .report-footer {
   break-inside: avoid;
 }
-.report-doc :is(h3, h4, h5) {
+/* The closing line is never alone on a page. */
+.report-footer {
+  break-before: avoid;
+}
+.report-doc :is(h3, h4, h5),
+.report-doc :is(h3, h4, h5) + .rpt-note {
   break-after: avoid;
 }
 @media print {
@@ -54,8 +59,32 @@
   margin: 14mm 14mm 18mm;
   @bottom-center {
     content: "Page " counter(page) " of " counter(pages);
+    font-family: 'IBM Plex Sans', 'IBM Plex Sans Arabic', sans-serif;
     font-size: 8.5pt;
     color: #4b5e55;
+  }
+}
+
+/* The pages of the PDF, printed as they are (preview.js). */
+.print-pages {
+  display: none;
+}
+@media print {
+  .prints-pdf body > :not(.print-pages) {
+    display: none !important;
+  }
+  .print-pages {
+    display: block;
+  }
+  .print-pages img {
+    display: block;
+    width: 99.9%;
+    height: auto;
+    margin: 0 auto;
+    break-inside: avoid;
+  }
+  .print-pages img + img {
+    break-before: page;
   }
 }
 

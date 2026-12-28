@@ -183,12 +183,19 @@ function paginateReportClone(container, pageH){
     const tag = el.tagName;
     if(el.classList.contains('report-footer')){
       // The closing footer must appear in every report: try a tighter gap first,
-      // and if it still doesn't fit, move it to the top of the next page.
+      // and if it still doesn't fit, move it to the next page. A short last
+      // section goes with it, so a page never holds this one line alone.
       let fb = box(el);
       if(crosses(fb.top, fb.bottom)){
         el.style.marginTop = '4px';
         fb = box(el);
-        if(crosses(fb.top, fb.bottom)){ el.style.marginTop = ''; breakBefore(el); }
+        if(crosses(fb.top, fb.bottom)){
+          el.style.marginTop = '';
+          const last = el.previousElementSibling;
+          const goesAlong = last && box(last).h <= pageH * 0.4 && !crosses(box(last).top, box(last).bottom)
+            && !last.previousElementSibling?.classList.contains('pdf-pgbreak');
+          breakBefore(goesAlong ? last : el);
+        }
       }
       return;
     }

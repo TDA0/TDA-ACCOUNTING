@@ -11,6 +11,8 @@
 | `daily-quote.test.js` | One quote a day on Overview, the same all day, changing overnight, in three languages |
 | `charts.test.js` | Bar charts: a name under every group, bars to scale, no bar without money, even period buttons |
 | `files.test.js` | PDF report, Excel, CSV and full backup downloads |
+| `report-page.test.js` | The report page: months, old settings, turning pages, Back in the enlarged preview, printing what the preview shows, transfer fees |
+| `overview-cards.test.js` | Overview cards that open when pressed, and the Reminders, Bills and Budgets cards, empty and filled |
 | `backup.test.js` | Full backup and restore: everything comes back, older files, nothing counted twice, failed settings, all Excel sheets |
 | `data-safety.test.js` | Saved records are never lost or mixed: failed load, change of user, two devices |
 | `adding-records.test.js` | Every Add form stores a record exactly once: failed save and retry, lost reply, double press |

@@ -88,20 +88,35 @@
     </div>
     <div class="stack">
       <div class="card" id="ov-reminders-card">
-        <h2>Reminders</h2>
-        <p class="hint">
-          Heads-up on bills and subscriptions coming due, and budgets running high. Dismiss one you've handled — it won't come back for that
-          same bill or threshold.
-        </p>
-        <div id="ov-reminders-list"></div>
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="bell"></svg></span>
+          <div class="ov-head__words">
+            <h2>Reminders</h2>
+            <p id="ov-reminders-sub"></p>
+          </div>
+        </div>
+        <div class="ov-reminders" id="ov-reminders-list"></div>
       </div>
       <div class="card" id="ov-bills-card">
-        <h2>Bills</h2>
-        <p class="hint">Daily, monthly, and yearly bills, with whether each has been paid for its current period.</p>
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="bills"></svg></span>
+          <div class="ov-head__words">
+            <h2>Bills</h2>
+            <p id="ov-bills-sub"></p>
+          </div>
+          <button aria-label="Open Bills" class="ov-head__go" data-goto="bills" type="button"><svg data-icon="next"></svg></button>
+        </div>
         <div id="ov-bills-list"></div>
       </div>
       <div class="card" id="ov-budgets-card">
-        <h2>Budgets this month</h2>
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="budgets"></svg></span>
+          <div class="ov-head__words">
+            <h2>Budgets this month</h2>
+            <p id="ov-budgets-sub"></p>
+          </div>
+          <button aria-label="Open Budgets" class="ov-head__go" data-goto="budgets" type="button"><svg data-icon="next"></svg></button>
+        </div>
         <div id="ov-budgets"></div>
       </div>
       <div class="card">

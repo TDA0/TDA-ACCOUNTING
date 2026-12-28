@@ -24,7 +24,7 @@ for (const lang of ['en', 'ar']) {
     await clickIn(page, '#btn-generate');
     await clickIn(page, '#btn-pdf');
     await until(() => page.evaluate(() => /^blob:/.test(document.getElementById('btn-download-pdf').getAttribute('href') || '')), 'the PDF', 60000);
-    const pages = await page.locator('#pdf-thumbs img').count();
+    const pages = await page.locator('#pdf-thumbs .pdf-thumb').count();
     const { name, data } = await download(page, '#btn-download-pdf');
     assert.match(name, /2026.*\.pdf$/);
     assert.equal(data.subarray(0, 5).toString(), '%PDF-');
