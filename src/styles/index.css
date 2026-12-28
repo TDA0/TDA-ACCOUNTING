@@ -38,6 +38,9 @@
 @import './pages/overview-month.css';
 @import './pages/budgets.css';
 @import './pages/calendar.css';
+@import './pages/calendar-month.css';
+@import './pages/calendar-year.css';
+@import './pages/calendar-cards.css';
 @import './pages/calendar-windows.css';
 @import './pages/admin.css';
 @import './pages/report-controls.css';

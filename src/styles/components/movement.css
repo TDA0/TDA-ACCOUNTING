@@ -149,7 +149,6 @@
 .day-activity-opt.checked .ck {
   scale: 1;
 }
-.actcal-cell:not(.empty),
 .has-data:is(.cal-cell, .cal-month-cell) {
   transition: background-color var(--speed);
 }

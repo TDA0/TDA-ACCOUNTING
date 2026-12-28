@@ -1,4 +1,5 @@
-/* Activity calendar, and the calendar of totals on the Statistics page */
+/* The calendar of totals on the Statistics page, and what the lists of birthdays and holidays share.
+   The activity calendar is in calendar-month.css and calendar-cards.css. */
 .cal-nav-btn,
 .pdf-nav-btn,
 .pdf-zoom-btn {
@@ -25,8 +26,6 @@
   font-weight: 600;
   text-align: center;
 }
-.actcal-controls,
-.actcal-bulk-bar,
 .cal-controls {
   display: flex;
   flex-wrap: wrap;
@@ -34,7 +33,6 @@
   justify-content: space-between;
   gap: var(--s3);
 }
-.actcal-nav,
 .cal-toolbar {
   display: flex;
   align-items: center;
@@ -44,18 +42,9 @@
     flex: 1 1 100%;
   }
 }
-.actcal-nav {
-  margin-inline-start: calc(-1 * var(--s3));
-}
 .cal-toolbar {
   justify-content: center;
 }
-.actcal-bulk-bar {
-  padding: var(--s3);
-  border-radius: var(--radius);
-  background: var(--surface-sunken);
-}
-.actcal-grid,
 .cal-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -65,11 +54,9 @@
   border-radius: var(--radius);
   background: var(--line);
 }
-.actcal-cell,
 .cal-cell {
   background: var(--surface);
 }
-.actcal-weekday,
 .cal-weekday {
   padding: var(--s2) 2px;
   overflow: hidden;
@@ -78,7 +65,6 @@
   font-size: var(--text-xs);
   text-align: center;
 }
-.actcal-cell,
 .cal-cell {
   position: relative;
   min-height: clamp(64px, 9vw, 96px);
@@ -88,25 +74,20 @@
   padding: 6px;
   font-size: var(--text-sm);
 }
-.actcal-cell.empty,
 .cal-cell.empty {
   background: var(--bg);
 }
-.actcal-cell:not(.empty),
 .cal-cell.has-data,
 .cal-month-cell.has-data {
   cursor: pointer;
 }
-.actcal-cell:not(.empty):hover,
 .cal-cell.has-data:hover,
 .cal-month-cell.has-data:hover {
   background: var(--surface-hover);
 }
-.actcal-cell:focus-visible,
 .cal-cell:focus-visible {
   outline-offset: -3px;
 }
-.acn,
 .cn {
   align-self: flex-start;
   min-width: 26px;
@@ -114,44 +95,10 @@
   line-height: 24px;
   text-align: center;
 }
-.actcal-cell.today .acn,
 .cal-cell.today .cn {
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
-}
-.actcal-cell.bulk-selected {
-  background: var(--in-soft);
-}
-.bulk-check {
-  position: absolute;
-  inset-block-start: 6px;
-  inset-inline-end: 6px;
-  display: none;
-  color: var(--in);
-}
-.bulk-selected .bulk-check {
-  display: block;
-}
-.bulk-check .icon,
-.actcal-note-badge .icon {
-  width: 16px;
-  height: 16px;
-}
-.actcal-note-badge {
-  position: absolute;
-  inset-block-start: 8px;
-  inset-inline-end: 6px;
-  color: var(--ink-soft);
-  line-height: 0;
-}
-.bulk-selected .actcal-note-badge {
-  display: none;
-}
-.acdots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
 }
 /* The owner's activity colours, kept in hue but calmed to sit with the design. */
 .actchip,
@@ -173,34 +120,6 @@
 [data-theme='dark'] :is(.actchip, .ic-badge, .acttype-swatch) {
   --edge-l: 0.52;
   --tint-l: 0.34;
-}
-.actchip {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  font-size: 0.8125rem;
-  line-height: 1;
-}
-.actchip-wrap {
-  position: relative;
-}
-.actchip-count {
-  position: absolute;
-  inset-block-start: -5px;
-  inset-inline-end: -5px;
-  min-width: 14px;
-  border-radius: var(--radius-full);
-  background: var(--ink);
-  color: var(--surface);
-  font-size: 0.625rem;
-  line-height: 14px;
-  text-align: center;
-}
-.acmore {
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
 }
 .cv {
   font-size: var(--text-xs);
@@ -295,11 +214,7 @@
   text-align: center;
 }
 
-/* Birthdays. The user's own day is gold, on the calendar and in the lists. */
-.actcal-cell.my-birthday:not(.bulk-selected) {
-  background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 42%, var(--surface)), var(--warn-soft));
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
+/* Birthdays. The user's own day is gold. */
 .birthday-row,
 .day-birthday {
   display: flex;
@@ -357,10 +272,7 @@
 .reminder-who {
   font-weight: 600;
 }
-/* Holidays, on the calendar and on top of a day's window. */
-.actcal-cell.holiday:not(.my-birthday):not(.bulk-selected) {
-  background-image: linear-gradient(160deg, color-mix(in oklab, var(--holiday) 14%, transparent), transparent 75%);
-}
+/* Holidays on top of a day's window. */
 .day-holidays {
   padding: var(--s1) var(--s3);
   border: 1px solid color-mix(in oklab, var(--c) 35%, var(--surface));

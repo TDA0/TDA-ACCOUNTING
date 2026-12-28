@@ -76,6 +76,7 @@ for (const [name, width, lang, text] of [
         await clickIn(page, '#birthday-toggle');
         await check('calendar, birthdays');
         await clickIn(page, '#actcal-bulk-toggle');
+        await page.evaluate(() => scrollTo(0, 0)); // the bar stays on the screen while the days scroll behind it
         await check('calendar, choosing days');
         await clickIn(page, '#actcal-bulk-toggle');
         await clickIn(page, '.actcal-cell[data-date="2026-12-21"]');

@@ -1,0 +1,281 @@
+/* The cards around the month on the Calendar page. */
+
+/* ---------- coming up ---------- */
+.coming {
+  display: grid;
+  gap: var(--s1);
+}
+.coming__row {
+  width: calc(100% + 2 * var(--s2));
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-inline: calc(-1 * var(--s2));
+  padding: var(--s2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: start;
+  transition:
+    background-color var(--speed),
+    scale var(--speed) var(--ease);
+}
+.coming__row:hover {
+  background: var(--surface-hover);
+}
+.coming__row:active {
+  scale: 0.98;
+}
+.coming__date {
+  flex: none;
+  width: 48px;
+  padding-block: 6px;
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--c) 16%, var(--surface));
+  line-height: 1.2;
+  text-align: center;
+}
+.coming__date b {
+  display: block;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.coming__date span {
+  font-size: 0.75rem;
+}
+/* Arabic month names are long words. */
+:lang(ar) .coming__date {
+  width: 64px;
+}
+.coming__row:is(.now, .mine) .coming__date {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.coming__words {
+  flex: 1;
+}
+.coming__words strong {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.coming__facts {
+  display: flex;
+  flex-wrap: wrap;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.coming__facts > span:not(:last-child)::after {
+  content: '·';
+  margin-inline: 6px;
+}
+
+/* ---------- gym ---------- */
+.streak {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 0 var(--s3);
+}
+.streak__flame {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+}
+.streak__flame .icon {
+  width: 26px;
+  height: 26px;
+}
+.streak__flame.lit {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.streak__flame.lit .icon {
+  transform-origin: 50% 90%;
+  animation: flame 2.4s 0.4s ease-in-out 2;
+}
+@keyframes flame {
+  25% {
+    scale: 1.08 1.16;
+    rotate: -4deg;
+  }
+  50% {
+    scale: 0.98 1.04;
+    rotate: 4deg;
+  }
+  75% {
+    scale: 1.06 1.14;
+    rotate: -2deg;
+  }
+}
+.streak__days {
+  font-size: 2.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.gym-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.gym-week li {
+  display: grid;
+  justify-items: center;
+  gap: var(--s1);
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+}
+:lang(ar) .gym-week li {
+  font-size: 0.6875rem;
+}
+.gym-week i {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 50%;
+}
+.gym-week .done i {
+  border: 0;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.gym-week .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.5;
+}
+
+/* ---------- this month and year ---------- */
+.actstat th {
+  font-weight: 500;
+  text-align: start;
+}
+.actstat thead th {
+  padding-block-end: var(--s2);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.actstat thead th:not(:first-child),
+.actstat .num {
+  padding-inline-start: var(--s4);
+  text-align: end;
+}
+.actstat thead th::first-letter {
+  text-transform: uppercase;
+}
+.actstat tbody > tr {
+  border-block-start: 1px solid var(--line);
+}
+.actstat tbody :is(th, td) {
+  padding-block: 10px;
+}
+.actstat tbody th {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  overflow-wrap: anywhere;
+}
+.actstat .num {
+  font-weight: 600;
+}
+.actstat .none {
+  color: var(--ink-soft);
+}
+.actstat .none .ic-badge {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.actstat .track {
+  height: 8px;
+}
+.actstat .fill {
+  background: color-mix(in oklab, var(--c) 82%, white);
+  transition: width 500ms var(--ease);
+}
+[data-theme='dark'] .actstat .fill {
+  background: color-mix(in oklab, var(--c) 65%, white);
+}
+/* Phones: no room for the bar beside the name. */
+@media (max-width: 599px) {
+  .actstat :is(thead td, tbody td:nth-child(2)) {
+    display: none;
+  }
+}
+@media (min-width: 600px) {
+  .actstat tr > :first-child {
+    width: 14rem;
+  }
+  .actstat thead th:nth-child(n + 3) {
+    width: 7rem;
+  }
+}
+
+/* ---------- the three sections below ---------- */
+.cal-sections {
+  display: grid;
+  gap: var(--s3);
+}
+@media (min-width: 700px) {
+  .cal-sections {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.cal-section {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s5) var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  text-align: start;
+  transition:
+    border-color var(--speed),
+    background-color var(--speed),
+    box-shadow var(--speed-move) var(--ease),
+    scale var(--speed) var(--ease);
+}
+[dir='rtl'] .cal-section {
+  padding: var(--s3) var(--s4) var(--s3) var(--s5);
+}
+.cal-section:hover {
+  border-color: var(--line-strong);
+}
+.cal-section:active {
+  scale: 0.98;
+}
+.cal-section[aria-expanded='true'] {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.cal-section__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  color: var(--link);
+}
+.cal-section__words {
+  flex: 1;
+}
+.cal-section__words b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cal-section__words span {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}

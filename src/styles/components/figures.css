@@ -1,6 +1,5 @@
 /* ---------- Figures ---------- */
 .stat-grid,
-.actstat-grid,
 .highlight-grid {
   display: flex;
   flex-wrap: wrap;
@@ -11,7 +10,6 @@
   background: var(--surface);
 }
 .stat-box,
-.actstat-box,
 .highlight-box {
   flex: 1 1 10rem; /* the last row fills its width, so no box is left empty */
   min-width: min-content;
@@ -25,16 +23,15 @@
 /* Phones: two in a row. An amount that needs more room gets a row of its own. */
 @media (max-width: 599px) {
   .stat-box,
-  .actstat-box,
   .highlight-box {
     flex-basis: 40%;
     padding-inline: var(--s3);
   }
-  :is(.stat-box, .actstat-box, .highlight-box) .val {
+  :is(.stat-box, .highlight-box) .val {
     overflow-wrap: break-word;
     white-space: nowrap;
   }
-  :is(.stat-box, .actstat-box, .highlight-box) :is(.val[data-saved], .val-id, .val-note, [data-saved]) {
+  :is(.stat-box, .highlight-box) :is(.val[data-saved], .val-id, .val-note, [data-saved]) {
     white-space: normal;
   }
 }
@@ -69,7 +66,6 @@
   font-size: var(--text-sm);
 }
 .stat-box .val,
-.actstat-box .val,
 .highlight-box .val {
   font-size: 1.125rem;
 }

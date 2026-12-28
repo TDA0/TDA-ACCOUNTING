@@ -86,7 +86,7 @@ export function foldAway(row) {
 }
 
 // ---------- charts ----------
-const CHARTS = '.chart-body, .donut, .ring, .bill-steps, .track, .budget-track, .balance-line, .cascade';
+const CHARTS = '.chart-body, .donut, .ring, .bill-steps, .track, .budget-track, .balance-line, .cascade, .actcal-grid';
 
 function draw(chart) {
   if (chart.matches('.chart-body')) {
@@ -104,6 +104,11 @@ function draw(chart) {
     play(dot, [{ boxShadow: '0 0 0 0 rgb(245 184 46 / 0.7)' }, { boxShadow: '0 0 0 18px rgb(245 184 46 / 0)' }], { duration: 1100, delay: 1200 });
   } else if (chart.matches('.cascade')) {
     [...chart.children].forEach((row, i) => play(row, [{ opacity: 0, translate: '0 10px' }, {}], { duration: 380, delay: Math.min(i, 8) * 45 }));
+  } else if (chart.matches('.actcal-grid')) {
+    // The marks of a month, or the small months of a year, come up from the first to the last.
+    chart.querySelectorAll('.acdots:not(:empty), .mini__days').forEach((marks, i) => {
+      play(marks, [{ opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1 }], { duration: 360, delay: 60 + i * 14, easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)' });
+    });
   } else if (chart.matches('.ring')) {
     play(chart, [{ '--to': '0deg' }, {}], { duration: 800, delay: 80 });
   } else if (chart.matches('.bill-steps')) {
