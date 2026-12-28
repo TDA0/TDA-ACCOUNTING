@@ -3,7 +3,7 @@ import { ACCOUNTS_KEY, BILLS_KEY, BIRTHDAYS_KEY, BUDGETS_KEY, CATS_KEY, ENTRIES_
 import { revertToStored } from '../services/storage.js';
 import { $, fmtLBP, fmtUSD } from '../utils/format.js';
 import { saveExchangeRateSetting } from '../domain/exchange-rate.js';
-import { applyTranslations, saveLanguageSetting } from '../i18n/index.js';
+import { applyTranslations, saveLanguageSetting, showLanguageChoice } from '../i18n/index.js';
 import { scheduleSyncRender } from '../layout/refresh-pages.js';
 import { fuelPrices, renderFuelKpis, saveFuelPricesSetting, setFuelLookup } from '../pages/overview/fuel-prices.js';
 import { formatAmountValue } from '../utils/amount-input.js';
@@ -94,7 +94,31 @@ function cancelImportPreview(){
   closeModal('modal-import-preview');
 }
 
+/* A file dropped on the Restore box is read like one that was chosen. Beside the
+   box nothing happens: the browser would leave the site to show the file. */
+function setupDrop(){
+  const page = $('panel-settings'), box = $('restore-drop'), input = $('backup-import-input');
+  const holdsFile = (ev)=> ev.dataTransfer?.types.includes('Files');
+  page.addEventListener('dragover', (ev)=>{
+    if(!holdsFile(ev)) return;
+    ev.preventDefault();
+    const over = box.contains(ev.target);
+    ev.dataTransfer.dropEffect = over ? 'copy' : 'none';
+    box.classList.toggle('is-over', over);
+  });
+  page.addEventListener('dragleave', (ev)=>{ if(!page.contains(ev.relatedTarget)) box.classList.remove('is-over'); });
+  page.addEventListener('drop', (ev)=>{
+    if(!holdsFile(ev)) return;
+    ev.preventDefault();
+    box.classList.remove('is-over');
+    if(!box.contains(ev.target)) return;
+    input.files = ev.dataTransfer.files;
+    input.dispatchEvent(new Event('change'));
+  });
+}
+
 export function setupRestore() {
+  setupDrop();
   if($('backup-import-input')){
     $('backup-import-input').addEventListener('change', (ev)=>{
       const file = ev.target.files && ev.target.files[0];
@@ -204,7 +228,7 @@ export function setupRestore() {
     renderDefaultRateCard();
     renderConverter();
     if(p.settingsFill.exchangeRate) $('f-rate').value = formatAmountValue(String(state.currentExchangeRate));
-    if(p.settingsFill.language){ applyTranslations(); if($('setting-language')) $('setting-language').value = state.currentLang; }
+    if(p.settingsFill.language){ applyTranslations(); showLanguageChoice(); }
     toast(ok ? 'Backup imported' : 'Some parts of the import may not have saved — check your connection and try again', !ok);
   });
 }

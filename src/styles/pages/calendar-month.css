@@ -1,0 +1,468 @@
+/* The Calendar page: its columns, the green band, the month and the filter below it. */
+@media (min-width: 1180px) {
+  .columns--calendar {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: stretch;
+  }
+  .actcal-side {
+    grid-template-rows: auto 1fr;
+  }
+  .actcal-side > .card {
+    align-content: start;
+  }
+  /* The weeks share the height of the cards beside them. */
+  .actcal {
+    display: flex;
+    flex-direction: column;
+  }
+  .actcal-body {
+    flex: 1;
+  }
+  .actcal-grid:not(.is-year) {
+    flex: 1;
+    grid-template-rows: auto;
+    grid-auto-rows: 1fr;
+  }
+}
+@media (min-width: 700px) and (max-width: 1179px) {
+  .actcal-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* ---------- the band ---------- */
+.actcal {
+  container-type: inline-size;
+  gap: 0;
+  padding: 0;
+}
+.actcal-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s4) var(--s2);
+  padding: var(--s4);
+  border-start-start-radius: calc(var(--radius-l) - 1px);
+  border-start-end-radius: calc(var(--radius-l) - 1px);
+  background: radial-gradient(120% 180% at 100% 0, var(--deep-raised), var(--deep) 62%);
+  color: var(--on-deep);
+}
+[dir='rtl'] .actcal-band {
+  background: radial-gradient(120% 180% at 0 0, var(--deep-raised), var(--deep) 62%);
+}
+.actcal-band h2 {
+  font-size: var(--text-xl);
+  line-height: 1.2;
+}
+.actcal-band h2::first-letter {
+  text-transform: uppercase; /* French writes months in small letters */
+}
+.actcal-band__words p {
+  color: var(--on-deep-soft);
+  font-size: var(--text-sm);
+}
+.actcal-nav {
+  display: flex;
+  gap: var(--s2);
+}
+.actcal-nav .cal-nav-btn {
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 0.09);
+  transition:
+    background-color var(--speed),
+    scale var(--speed) var(--ease);
+}
+.actcal-nav .cal-nav-btn:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+.actcal-nav .cal-nav-btn:active {
+  scale: 0.9;
+}
+.actcal-tools {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.actcal-tools .curr-toggle {
+  --mark: var(--accent);
+  margin-inline-end: auto;
+  background: rgb(255 255 255 / 0.09);
+}
+.actcal-tools .curr-toggle button {
+  min-height: 36px;
+  color: var(--on-deep-soft);
+}
+.actcal-tools .curr-toggle button:hover {
+  color: var(--on-deep);
+}
+.actcal-tools .curr-toggle button.on {
+  color: var(--on-accent);
+}
+.actcal-tools .btn {
+  min-height: 42px;
+  border-color: rgb(255 255 255 / 0.28);
+  color: var(--on-deep);
+}
+.actcal-tools .btn:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+.actcal-tools .btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+/* The long words only where the row is their own and wide enough. */
+.actcal-tools :is(.wide-words, .btn .icon) {
+  display: none;
+}
+@container (min-width: 500px) and (max-width: 759px) {
+  .actcal-tools :is(.wide-words, .btn .icon) {
+    display: inline;
+  }
+  .actcal-tools .short-words {
+    display: none;
+  }
+}
+.actcal-body {
+  padding: var(--s3) 10px var(--s4);
+}
+@media (min-width: 700px) {
+  .actcal-band {
+    padding: var(--s5);
+  }
+  .actcal-body {
+    padding: var(--s4) var(--s5) var(--s5);
+  }
+}
+@container (min-width: 760px) {
+  .actcal-band {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .actcal-tools {
+    grid-area: 1 / 2;
+  }
+}
+
+/* ---------- choosing several days ---------- */
+.actcal-bulk-bar {
+  position: sticky;
+  inset-block-start: calc(var(--topbar) + var(--s2));
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-block-end: var(--s4);
+  padding: var(--s3);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.actcal-bulk-bar strong {
+  flex: 1 0 100%;
+}
+@media (max-width: 599px) {
+  .actcal-bulk-bar .btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* ---------- the month ---------- */
+.actcal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+@media (min-width: 700px) {
+  .actcal-grid {
+    gap: 6px;
+  }
+}
+.actcal-weekday {
+  padding-block-end: var(--s1);
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.actcal-cell {
+  position: relative;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+.actcal-cell.empty {
+  border-color: transparent;
+  background: none;
+  color: var(--ink-soft);
+  opacity: 0.55;
+}
+.actcal-cell:not(.empty) {
+  cursor: pointer;
+  transition:
+    background-color var(--speed),
+    border-color var(--speed),
+    opacity var(--speed-move),
+    box-shadow var(--speed-move) var(--ease),
+    translate var(--speed-move) var(--ease),
+    scale var(--speed) var(--ease);
+}
+.actcal-cell:not(.empty):active {
+  scale: 0.95;
+}
+@media (hover: hover) {
+  .actcal-cell:not(.empty):hover {
+    z-index: 1;
+    border-color: var(--line-strong);
+    box-shadow: 0 6px 16px rgb(9 30 22 / 0.12);
+    translate: 0 -2px;
+  }
+}
+.actcal-cell:focus-visible {
+  z-index: 2;
+}
+.acn {
+  align-self: flex-start;
+  min-width: 26px;
+  border-radius: var(--radius-full);
+  font-weight: 500;
+  line-height: 26px;
+  text-align: center;
+}
+.actcal-cell.holiday {
+  border-color: color-mix(in oklab, var(--holiday) 35%, var(--line));
+  background-image: linear-gradient(160deg, color-mix(in oklab, var(--holiday) 16%, transparent), transparent 80%);
+}
+/* The user's own birthday is gold. */
+.actcal-cell.my-birthday {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 42%, var(--surface)), var(--warn-soft));
+}
+.actcal-cell.today {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+.actcal-cell.today .acn {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.actcal-cell.today:focus-visible {
+  outline: 3px solid var(--brand);
+}
+
+/* While days are chosen, each shows an empty circle that fills. */
+.actcal-cell.bulk-selected {
+  border-color: var(--brand);
+  background: var(--in-soft);
+}
+.bulk-check {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 8px;
+  width: 20px;
+  height: 20px;
+  display: none;
+  place-items: center;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.choosing .bulk-check {
+  display: grid;
+}
+.bulk-check .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+  scale: 0;
+  transition: scale var(--speed-move) cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.bulk-selected .bulk-check {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.bulk-selected .bulk-check .icon {
+  scale: 1;
+}
+.actcal-note-badge {
+  position: absolute;
+  inset-block-start: 13px;
+  inset-inline-end: 9px;
+  color: var(--ink-soft);
+  line-height: 0;
+}
+.actcal-note-badge .icon {
+  width: 16px;
+  height: 16px;
+}
+.choosing .actcal-note-badge {
+  display: none;
+}
+
+/* ---------- the marks of a day ---------- */
+.acdots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.actchip {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  line-height: 1;
+}
+.actchip-wrap {
+  position: relative;
+}
+.actchip-count {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-end: -5px;
+  min-width: 15px;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.625rem;
+  line-height: 15px;
+  text-align: center;
+}
+.acmore {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+@media (max-width: 699px) {
+  .actcal-weekday {
+    overflow: hidden;
+    font-size: min(0.75rem, 3.6vw);
+  }
+  .actcal-cell {
+    min-height: 66px;
+    align-items: center;
+    gap: 3px;
+    padding: var(--s1) 0;
+  }
+  .acn {
+    align-self: center;
+    line-height: 24px;
+  }
+  .acdots {
+    justify-content: center;
+    gap: 2px;
+  }
+  .actcal-cell .actchip {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    font-size: 0.625rem;
+  }
+  .acmore {
+    font-size: 0.6875rem;
+  }
+  /* Too small for a number on the corner, so it stands beside the icon. */
+  .actchip-wrap {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .actchip-count {
+    position: static;
+    min-width: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 0.6875rem;
+    font-weight: 700;
+  }
+  /* A note is a small mark in the corner, clear of the day number. */
+  .actcal-note-badge {
+    width: 6px;
+    height: 6px;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+    border-radius: 50%;
+    background: var(--brand);
+  }
+  .actcal-note-badge .icon {
+    display: none;
+  }
+  /* No room beside the number: the check mark stands on the corner of its day. */
+  .choosing .bulk-check {
+    display: none;
+  }
+  .choosing .bulk-selected .bulk-check {
+    width: 14px;
+    height: 14px;
+    inset-block-start: -4px;
+    inset-inline-end: -3px;
+    z-index: 1;
+    display: grid;
+  }
+  .bulk-check .icon {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+/* ---------- the activities below the month ---------- */
+.actcal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.kind {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 5px var(--s3) 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  transition:
+    background-color var(--speed),
+    border-color var(--speed),
+    scale var(--speed) var(--ease);
+}
+[dir='rtl'] .kind {
+  padding: 5px 6px 5px var(--s3);
+}
+.kind .actchip {
+  flex: none;
+  border-radius: 50%;
+}
+.kind > :nth-child(2) {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.kind:hover {
+  border-color: var(--line-strong);
+}
+.kind:active {
+  scale: 0.95;
+}
+.kind[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: color-mix(in oklab, var(--c) 14%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.filtered .actcal-cell:not(.empty, .match) {
+  opacity: 0.35;
+}
+.filtered .actcal-cell.match {
+  border-color: var(--brand);
+}

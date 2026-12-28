@@ -7,6 +7,9 @@ module.exports = () => {
   // A window's buttons stay on the screen while the rest scrolls behind them. At its end nothing may be covered.
   const box = root.querySelector(':scope > .modal-box');
   if (box) box.scrollTop = box.scrollHeight;
+  // The same goes for the bar with the Add button on New entry: it comes to rest below the form.
+  const bar = root.querySelector('.ticket');
+  if (bar) scrollTo(0, bar.parentElement.getBoundingClientRect().bottom + scrollY - innerHeight / 2);
   const label = (el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} "${el.textContent.trim().slice(0, 40)}"`;
   const visible = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
     && !el.closest('.visually-hidden, .table-scroll, .report-doc, .chart-scroll, .pdf-thumbs, option');
@@ -53,10 +56,13 @@ module.exports = () => {
     const a = boxes[i], b = boxes[j];
     if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el) || part(a.el) !== part(b.el)) continue;
     if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1.5 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1.5) {
-      if (a.el.closest('.pw-field') && a.el.closest('.pw-field') === b.el.closest('.pw-field')) continue;
+      // A button inside a field, which keeps its text clear of it.
+      const field = a.el.closest('.pw-field, .list-search');
+      if (field && field === b.el.closest('.pw-field, .list-search')) continue;
       found.add('overlap: ' + label(a.el) + ' and ' + label(b.el));
     }
   }
   if (box) box.scrollTop = 0;
+  if (bar) scrollTo(0, 0);
   return [...found].slice(0, 12);
 };

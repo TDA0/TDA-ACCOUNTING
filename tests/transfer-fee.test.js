@@ -138,7 +138,7 @@ test('deleting a fee or its transfer also reaches the open form', async () => {
   await press(page, 'edit-btn', transfer + '-fee');
   await press(page, 'del-btn', transfer);
   await clickIn(page, `.del-btn[data-id="${transfer}"]`);
-  await until(async () => (await textOf(page, '#add-form-title')) === 'New Entry', 'an empty form');
+  await until(async () => (await textOf(page, '#add-form-title')) === 'New entry', 'an empty form');
   assert.deepEqual(value('entries'), []);
 });
 

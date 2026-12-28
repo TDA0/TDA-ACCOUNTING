@@ -65,6 +65,15 @@ for (const [name, width, lang, text] of [
       if (tab === 'accounts') { await clickIn(page, '#acct-list .acct-toggle'); await clickIn(page, '#acct-add-toggle'); await check('accounts, editing and adding'); }
       if (tab === 'bills') { await clickIn(page, '#bill-form-toggle'); await check('bills, adding'); }
       if (tab === 'recurring') { await clickIn(page, '#rec-form-toggle'); await clickIn(page, '#panel-recurring .rec-open'); await check('recurring, editing'); }
+      if (tab === 'categories') {
+        await clickIn(page, '#cat-list-expense .cat-toggle');
+        await clickIn(page, '#cat-add-toggle');
+        await check('categories, details and adding');
+        await clickIn(page, '.cat-edit');
+        await check('categories, renaming');
+        await clickIn(page, '#cat-kind [data-kind="income"]');
+        await check('categories, income');
+      }
       if (tab === 'budgets') {
         await clickIn(page, '#budget-cat-list .budget-item:last-child .budget-toggle');
         await check('budgets, one budget opened');
@@ -76,6 +85,7 @@ for (const [name, width, lang, text] of [
         await clickIn(page, '#birthday-toggle');
         await check('calendar, birthdays');
         await clickIn(page, '#actcal-bulk-toggle');
+        await page.evaluate(() => scrollTo(0, 0)); // the bar stays on the screen while the days scroll behind it
         await check('calendar, choosing days');
         await clickIn(page, '#actcal-bulk-toggle');
         await clickIn(page, '.actcal-cell[data-date="2026-12-21"]');

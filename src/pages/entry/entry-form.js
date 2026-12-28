@@ -1,5 +1,5 @@
-import { scrollStyle } from '../../components/motion.js';
-import { showChosenBalance, watchChosenBalance } from '../../components/account-balance.js';
+import { nudge, scrollStyle } from '../../components/motion.js';
+import { listenToButtons } from '../../components/choice-buttons.js';
 import { fillCategories } from '../../components/category-options.js';
 import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { showPage } from '../../layout/navigation.js';
@@ -14,8 +14,9 @@ import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js'
 import { toast } from '../../components/toast.js';
 import { addRecord, editedIndex, forgetUnsaved, newId, onPress } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
+import { setupEntrySummary, showEntry, tearOffTicket } from './entry-summary.js';
 import { renderReceiptField } from './receipts.js';
-import { applyToAccountCurrencyLock, applyTransferUI, chooseToAccount, saveTransfer, updateTransferAmountFields } from './transfer-fields.js';
+import { applyTransferUI, chooseToAccount, saveTransfer, updateTransferAmountFields } from './transfer-fields.js';
 
 // ---------- add / edit entry form ----------
 export function populateCategories(selectedCat){
@@ -23,21 +24,22 @@ export function populateCategories(selectedCat){
   if(state.currentType === 'salary' || state.currentType === 'transfer'){
     sel.innerHTML = '';
     $('f-category-wrap').style.display = 'none';
+    showEntry();
     return;
   }
   $('f-category-wrap').style.display = '';
   const list = state.currentType === 'expense' ? state.EXPENSE_CATS : state.INCOME_CATS;
   const edited = state.entries.find(e => e.id === state.editingId && e.type === state.currentType);
   fillCategories(sel, list, { chosen: selectedCat, kept: edited?.category });
+  showEntry();
 }
 
 // ---------- add-form: account picker ----------
-// Selecting an account locks the currency field to that account's currency
-// so an entry can never end up pointing at an account in a different
-// currency than the amount it's stored in — that's what keeps
-// computeAccountBalance() simple and always correct.
-// Until an account is chosen by hand, a new entry goes to the cash account in
-// its currency, and the currency stays free to change (the account follows).
+// The account and the currency always agree, so an entry can never end up
+// pointing at an account in a different currency than the amount it's stored
+// in — that's what keeps computeAccountBalance() simple and always correct.
+// Choosing an account brings its currency along, and choosing a currency brings
+// the cash account in it. A new entry starts with that cash account as well.
 let autoAccount = true;
 export function chooseAccount(id){ autoAccount = false; populateAccountsSelect(id); }
 export function populateAccountsSelect(selectedId){
@@ -53,20 +55,12 @@ export function populateAccountsSelect(selectedId){
     sel.appendChild(opt);
   });
   sel.value = (selectedId && state.accounts.some(a=>a.id===selectedId)) ? selectedId : '';
-  applyAccountCurrencyLock();
-  showChosenBalance('f-account');
+  takeAccountCurrency();
+  showEntry();
 }
-function applyAccountCurrencyLock(){
-  const sel = $('f-account');
-  const curSel = $('f-currency');
-  if(!sel || !curSel) return;
-  const acct = state.accounts.find(a=>a.id===sel.value);
-  if(acct){
-    curSel.value = acct.currency;
-    curSel.disabled = !autoAccount;
-  } else {
-    curSel.disabled = false;
-  }
+function takeAccountCurrency(){
+  const acct = state.accounts.find(a=>a.id===$('f-account').value);
+  if(acct) $('f-currency').value = acct.currency;
 }
 
 export function setType(type){
@@ -88,7 +82,7 @@ export function resetForm(forceFullReset){
 
   state.editingId = null;
   forgetUnsaved('entry');
-  $('add-form-title').textContent = 'New Entry';
+  $('add-form-title').textContent = 'New entry';
   setButtonText($('btn-add'), 'Add Entry');
   $('btn-cancel-edit').style.display = 'none';
   // A receipt belongs to one specific transaction, so — like the transfer
@@ -123,6 +117,7 @@ export function resetForm(forceFullReset){
     populateCategories(keep('category') ? lastCategory : null);
     applyTransferUI();
   }
+  showEntry();
   $('f-amount').focus();
 }
 
@@ -135,7 +130,7 @@ export function loadEntryIntoForm(entry){
   chooseAccount(entry.accountId || null);
   chooseToAccount('');
   $('f-currency').value = entry.currency;
-  applyAccountCurrencyLock();
+  takeAccountCurrency();
   $('f-amount').value = formatAmountValue(String(entry.amount));
   // A transfer has no rate of its own: the one in the form is kept with its fee.
   const fee = feeOf(entry);
@@ -149,7 +144,6 @@ export function loadEntryIntoForm(entry){
   if(entry.type === 'transfer'){
     chooseToAccount(entry.toAccountId || '');
     if(!$('f-to-account').value && entry.toCurrency) $('f-to-currency').value = entry.toCurrency;
-    applyToAccountCurrencyLock();
     updateTransferAmountFields();
     if(entry.toCurrency && entry.toCurrency !== entry.currency && entry.toAmount != null){
       $('f-to-amount').value = formatAmountValue(String(entry.toAmount));
@@ -157,14 +151,33 @@ export function loadEntryIntoForm(entry){
   } else {
     populateCategories(entry.category);
   }
+  showEntry();
   showPage('add');
   window.scrollTo({top:0, behavior:scrollStyle()});
 }
 
+/* What was typed is saved: an empty form, and the recurring payments it made possible. */
+export async function startOver(forceFullReset){
+  tearOffTicket();
+  resetForm(forceFullReset);
+  await addWaitingPayments();
+  showEntry();
+}
+/* Leads to the field that still needs an answer. */
+export function askFor(id){
+  $(id).focus();
+  nudge($(id).parentElement);
+}
+
 export function setupEntryForm() {
-  watchChosenBalance('f-account');
-  $('f-account').addEventListener('change', ()=>{ autoAccount = false; applyAccountCurrencyLock(); });
-  $('f-currency').addEventListener('change', ()=>{ if(autoAccount) populateAccountsSelect(); });
+  ['f-currency', 'f-account', 'f-category'].forEach(listenToButtons);
+  $('f-account').addEventListener('change', ()=>{ autoAccount = false; takeAccountCurrency(); });
+  $('f-currency').addEventListener('change', ()=>{
+    // The account that is chosen stays when it holds this currency already.
+    if(state.accounts.find(a=>a.id===$('f-account').value)?.currency === $('f-currency').value) return;
+    autoAccount = true;
+    populateAccountsSelect();
+  });
 
   document.querySelectorAll('.type-toggle button').forEach(btn=>{
     btn.addEventListener('click', ()=>{ if(btn.dataset.type !== state.currentType) setType(btn.dataset.type); });
@@ -198,17 +211,18 @@ export function setupEntryForm() {
 
     if(!amount || amount <= 0){
       toast('Enter an amount greater than 0', true);
+      askFor('f-amount');
       return;
     }
     if(!accountId){
       toast('Choose an account', true);
-      $('f-account').focus();
+      nudge($('f-account-choices'));
       return;
     }
 
     const idx = editedIndex(state.entries, state.editingId);
     const problem = notEnoughMoney({ type: state.currentType, amount, accountId }, idx === -1 ? [] : withItsFee(state.entries[idx]));
-    if(problem){ toast(problem, true); return; }
+    if(problem){ toast(problem, true); nudge($('f-account-after')); return; }
     if(idx !== -1){
       state.entries = withFee(state.entries, state.entries[idx], 0); // only a transfer has a fee
       const at = state.entries.findIndex(e => e.id === state.editingId);
@@ -218,7 +232,7 @@ export function setupEntryForm() {
       const ok = await saveEntries('Entry updated');
       // An edit only changes this entry's own rate, never the default for
       // new ones: correcting a 2019 entry must not bring back a 2019 rate.
-      if(ok){ resetForm(true); await addWaitingPayments(); }
+      if(ok) await startOver(true);
     } else {
       const ok = await addRecord('entry', ENTRIES_KEY, v => v, {
         date, type: state.currentType, currency, amount, category, note, accountId, rate, receipt: state.currentReceipt
@@ -226,9 +240,9 @@ export function setupEntryForm() {
       if(ok){
         state.currentExchangeRate = rate;
         saveExchangeRateSetting();
-        resetForm(false);
-        await addWaitingPayments();
+        await startOver(false);
       }
     }
   });
+  setupEntrySummary();
 }

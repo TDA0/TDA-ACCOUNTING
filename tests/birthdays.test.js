@@ -184,6 +184,8 @@ test('two devices: both additions are kept, and the own birthday exists once', a
     await clickIn(page, '#birthday-add');
     await submitForm(page, { 'birthday-name': name, 'birthday-day': day, 'birthday-month': '6' }, 'birthday-save');
     await until(() => stored().length === before + 1, name);
+    // It is stored a moment before the page hears so. Until then the window is open and takes no other birthday.
+    await until(async () => !(await page.isVisible('#modal-birthday')), 'the window to close');
   }
   assert.deepEqual(stored().map((b) => b.name).sort(), ['Omar', 'Sara']);
   for (const [page, day] of [[one, '7'], [two, '8']]) {

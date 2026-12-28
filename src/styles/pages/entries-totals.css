@@ -2,7 +2,8 @@
 .list-totals {
   container: totals / inline-size;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-l);
+  background: var(--surface);
   overflow: clip;
 }
 .list-totals :is(h2, h3, h4) {
@@ -17,10 +18,23 @@
   display: grid;
   gap: var(--s2);
   padding: var(--s4);
-  background: var(--surface-sunken);
+  background: radial-gradient(120% 140% at 100% 0, var(--deep-raised), var(--deep) 62%);
+  color: var(--on-deep);
+}
+[dir='rtl'] .totals-all {
+  background: radial-gradient(120% 140% at 0 0, var(--deep-raised), var(--deep) 62%);
 }
 .totals-all .amt {
   font-size: var(--text-lg);
+}
+.totals-all .amt.income {
+  color: #7fe0bb;
+}
+.totals-all .amt.expense {
+  color: #ffb08a;
+}
+.totals-all :is(.totals-count, .totals-approx, .totals-note) {
+  color: var(--on-deep-soft);
 }
 .totals-lines {
   display: grid;
@@ -117,5 +131,14 @@
   }
   .totals-year ul {
     padding-inline-end: 48px;
+  }
+}
+@media (min-width: 700px) {
+  .totals-all {
+    padding: var(--s5);
+  }
+  .totals-year > summary,
+  .totals-year ul {
+    padding-inline-start: var(--s5);
   }
 }

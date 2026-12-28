@@ -85,7 +85,7 @@ test('Arabic reads right to left; switching languages and back restores the Engl
     return all;
   });
   const choose = async (lang) => {
-    await page.selectOption('#setting-language', lang);
+    await clickIn(page, `#setting-language [data-lang="${lang}"]`);
     await until(() => page.evaluate((l) => document.documentElement.lang === l, lang), lang);
   };
   await openTab(page, 'settings');

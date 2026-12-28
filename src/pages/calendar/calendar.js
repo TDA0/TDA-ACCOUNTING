@@ -1,18 +1,21 @@
+// The calendar card: one month or the whole year, and choosing several days at once.
+import { drawCharts, play, scrollStyle, slideIn } from '../../components/motion.js';
 import { setupTurning } from '../../components/swipe.js';
 import { setupDisclosure } from '../../components/disclosure.js';
-import { icon } from '../../icons/icons.js';
+import { enabledActivityTypes, countActivityInstances } from '../../domain/activities.js';
 import { MONTH_NAMES, state } from '../../state.js';
-import { $, todayISO } from '../../utils/format.js';
-import { escapeHtml, safeColor } from '../../utils/amount-input.js';
-import { activityTypeById, countActivityDays, countActivityInstances, dayRecord, gymStreaks } from '../../domain/activities.js';
-import { isMyBirthday } from '../../domain/birthdays.js';
-import { dayNote } from '../../domain/holidays.js';
-import { birthdayChipHtml } from './birthdays.js';
-import { holidayChipHtml, holidayColor } from './day-holidays.js';
+import { $, isoLocal, todayISO } from '../../utils/format.js';
+import { renderActivityStats } from './activity-figures.js';
+import { renderComingUp, setupComingUp } from './coming-up.js';
+import { holidayColor } from './day-holidays.js';
+import { dateOf, dayHtml, daysIn, isMarked, placesBefore } from './day-marks.js';
 import { openDayActivityModal } from './day-window.js';
+import { renderLegend, setupLegend, shownOnly } from './legend.js';
+import { yearHtml } from './year-view.js';
 
-// ---------- activity calendar tracker ----------
-export const actCalState = { year: new Date().getFullYear(), month: new Date().getMonth() };
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+export const actCalState = { year: new Date().getFullYear(), month: new Date().getMonth(), view: 'month' };
 state.dayModalDate = null; // the date currently open in the day-activity modal
 state.dayModalSelected = []; // typeIds currently checked in that modal
 
@@ -20,148 +23,207 @@ state.dayModalSelected = []; // typeIds currently checked in that modal
 // Lets one activity (e.g. Holiday) get applied to several dates at once
 // instead of opening the single-day modal over and over.
 let bulkSelectMode = false;
-export let bulkSelectedDates = new Set();
+export const bulkSelectedDates = new Set();
 state.bulkModalSelected = []; // typeIds checked in the bulk-apply modal
 
-export function renderActivityCalendar(){
-  const y = actCalState.year, m = actCalState.month;
-  $('actcal-title').textContent = MONTH_NAMES[m] + ' ' + y;
-  const first = new Date(y, m, 1);
-  // Monday-first offset: getDay() is 0=Sun..6=Sat, we want 0=Mon..6=Sun.
-  const startOffset = (first.getDay() + 6) % 7;
-  const daysInMonth = new Date(y, m+1, 0).getDate();
-  const todayStr = todayISO();
-  const weekdayLabels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const grid = () => $('actcal-grid-wrap');
+const isYear = () => actCalState.view === 'year';
+const cellOf = (date) => grid().querySelector(`[data-date="${date}"]`);
 
-  let html = weekdayLabels.map(w=>`<div class="actcal-weekday">${w}</div>`).join('');
-  for(let i=0;i<startOffset;i++) html += `<div class="actcal-cell empty"></div>`;
+// ---------- drawing ----------
+/* The days around the month, only to fill its first and last week. */
+const outside = (date) => `<div aria-hidden="true" class="actcal-cell empty"><span class="acn">${date.getDate()}</span></div>`;
 
-  for(let day=1; day<=daysInMonth; day++){
-    const dateStr = `${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    const rec = dayRecord(dateStr);
-    const acts = (rec && rec.activities) || [];
-    const isToday = dateStr === todayStr;
-    const isSelected = bulkSelectMode && bulkSelectedDates.has(dateStr);
-    // Named holidays come first, like birthdays, so their mark isn't repeated here.
-    const holidays = holidayChipHtml(dateStr);
-    const others = holidays ? acts.filter(id => id !== 'holiday') : acts;
-    const chips = others.slice(0,6).map(id=>{
-      const t = activityTypeById(id);
-      return t ? `<span class="actchip" style="--c:${safeColor(t.color)}" title="${escapeHtml(t.name)}"><span class="ic" data-saved>${escapeHtml(t.icon)}</span></span>` : '';
-    }).join('');
-    const more = others.length > 6 ? `<span class="acmore">+${others.length-6}</span>` : '';
-    // A note is no longer shown as its own activity-style chip in the
-    // dots row — instead a small 📝 pen badge sits in the cell's top
-    // right corner, separate from the actual activity icons.
-    const note = dayNote(rec);
-    const noteBadge = note ? `<span class="actcal-note-badge" title="${escapeHtml(note)}">${icon('note')}</span>` : '';
-    html += `
-      <div class="actcal-cell${isToday ? ' today' : ''}${isMyBirthday(dateStr) ? ' my-birthday' : ''}${acts.includes('holiday') ? ' holiday' : ''}${isSelected ? ' bulk-selected' : ''}" data-date="${dateStr}" role="button" tabindex="0">
-        <span class="bulk-check">${icon('check')}</span>
-        ${noteBadge}
-        <span class="acn">${day}</span>
-        <div class="acdots">${birthdayChipHtml(dateStr)}${holidays}${chips}${more}</div>
-      </div>
-    `;
+function monthHtml(year, month){
+  const today = todayISO(), before = placesBefore(year, month), days = daysIn(year, month);
+  let html = WEEKDAYS.map(day => `<div class="actcal-weekday">${day}</div>`).join('');
+  for(let i = before; i > 0; i--) html += outside(new Date(year, month, 1 - i));
+  for(let day = 1; day <= days; day++){
+    const date = dateOf(year, month, day);
+    html += dayHtml(date, { today, choosing: bulkSelectMode, chosen: bulkSelectMode && bulkSelectedDates.has(date) });
   }
-  for(let i=startOffset+daysInMonth; i%7; i++) html += `<div class="actcal-cell empty"></div>`;
-  $('actcal-grid-wrap').style.setProperty('--holiday', holidayColor());
-  $('actcal-grid-wrap').innerHTML = html;
-  $('actcal-grid-wrap').querySelectorAll('.actcal-cell:not(.empty)').forEach(cell=>{
-    cell.addEventListener('click', ()=>{
-      const dateStr = cell.dataset.date;
-      if(bulkSelectMode){
-        if(bulkSelectedDates.has(dateStr)) bulkSelectedDates.delete(dateStr);
-        else bulkSelectedDates.add(dateStr);
-        cell.classList.toggle('bulk-selected', bulkSelectedDates.has(dateStr));
-        updateBulkBar();
-      } else {
-        openDayActivityModal(dateStr);
-      }
-    });
-  });
+  for(let i = 1; (before + days + i - 1) % 7; i++) html += outside(new Date(year, month + 1, i));
+  return html;
 }
 
+const marksShown = () => new Map([...grid().querySelectorAll('[data-date]')].map(cell => [cell.dataset.date, cell.querySelector('.acdots').innerHTML]));
+let drawnMonth = ''; // the month whose days are on the page
+
+export function renderActivityCalendar(){
+  const { year, month, view } = actCalState;
+  const wrap = grid(), name = isYear() ? '' : dateOf(year, month, 1);
+  const before = name && name === drawnMonth && wrap.getClientRects().length ? marksShown() : null;
+  const focused = wrap.contains(document.activeElement) ? document.activeElement.dataset.date : null;
+
+  $('actcal-title').textContent = isYear() ? String(year) : `${MONTH_NAMES[month]} ${year}`;
+  $('actcal-prev').setAttribute('aria-label', isYear() ? 'Previous year' : 'Previous month');
+  $('actcal-next').setAttribute('aria-label', isYear() ? 'Next year' : 'Next month');
+  $('actcal-view').querySelectorAll('button').forEach(button => {
+    button.classList.toggle('on', button.dataset.view === view);
+    button.setAttribute('aria-pressed', String(button.dataset.view === view));
+  });
+  wrap.style.setProperty('--holiday', holidayColor());
+  wrap.classList.toggle('is-year', isYear());
+  wrap.innerHTML = isYear() ? yearHtml(year, todayISO(), shownOnly()) : monthHtml(year, month);
+  drawnMonth = name;
+  if(before) showChanges(before);
+  if(focused) cellOf(focused)?.focus({ preventScroll: true });
+
+  renderDaysMarked();
+  renderLegend(actCalState);
+  renderComingUp();
+  renderSectionCounts();
+}
+
+/* Days whose marks just changed: the marks pop up and a ring runs out from the day. */
+function showChanges(before){
+  for(const [date, marks] of marksShown()){
+    if(before.get(date) === marks) continue;
+    const cell = cellOf(date);
+    play(cell.querySelector('.acdots'), [{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1 }], { duration: 420, easing: 'cubic-bezier(0.3, 1.6, 0.5, 1)' });
+    ring(cell);
+  }
+}
+const ring = (cell) => play(cell, [
+  { boxShadow: '0 0 0 0 color-mix(in oklab, var(--accent) 90%, transparent)' },
+  { boxShadow: '0 0 0 10px transparent' },
+], { duration: 900 });
+
+function renderDaysMarked(){
+  const { year, month } = actCalState;
+  let marked = 0, all = 0;
+  for(const m of isYear() ? MONTH_NAMES.keys() : [month]){
+    const days = daysIn(year, m);
+    all += days;
+    for(let day = 1; day <= days; day++) if(isMarked(dateOf(year, m, day))) marked++;
+  }
+  $('actcal-sub').textContent = `${marked} of ${all} days marked`;
+}
+function renderSectionCounts(){
+  const { year } = actCalState;
+  const types = enabledActivityTypes().length, holidays = countActivityInstances('holiday', { year });
+  const birthdays = state.birthdays.length;
+  $('acttype-count').textContent = `${types} turned on`;
+  $('holiday-count').textContent = `${holidays} in ${year}`;
+  $('birthday-count').textContent = birthdays === 1 ? '1 saved' : `${birthdays} saved`;
+}
+
+// ---------- turning the pages ----------
+function drawAll(){
+  renderActivityCalendar();
+  renderActivityStats();
+}
+/* Another month or view comes in: from a side, or closer from the middle of what was pressed. */
+function change(to, { side = 0, from = null } = {}){
+  const height = grid().offsetHeight;
+  const box = grid().getBoundingClientRect(), pressed = from?.getBoundingClientRect();
+  const viewChanges = to.view && to.view !== actCalState.view;
+  Object.assign(actCalState, to);
+  drawAll();
+  slideIn(grid(), side, height);
+  if(viewChanges){
+    const origin = pressed ? `${pressed.left + pressed.width / 2 - box.left}px ${pressed.top + pressed.height / 2 - box.top}px` : '50% 30%';
+    play(grid(), [{ scale: isYear() ? 1.04 : 0.86, transformOrigin: origin }, { scale: 1, transformOrigin: origin }], { duration: 380 });
+  }
+  drawCharts(grid().parentElement);
+}
+function step(by){
+  const { year, month } = actCalState;
+  const first = isYear() ? new Date(year + by, month, 1) : new Date(year, month + by, 1);
+  Object.assign(actCalState, { year: first.getFullYear(), month: first.getMonth() });
+  drawAll();
+  drawCharts(grid().parentElement);
+}
+const forward = () => document.documentElement.dir === 'rtl' ? -1 : 1;
+/* Shows the month of a day and points at it. */
+function goToDay(date){
+  const year = Number(date.slice(0, 4)), month = Number(date.slice(5, 7)) - 1;
+  const months = (year - actCalState.year) * 12 + month - actCalState.month;
+  if(isYear() || months) change({ year, month, view: 'month' }, { side: isYear() ? 0 : Math.sign(months) * forward() });
+  ring(cellOf(date));
+}
+
+// ---------- choosing several days ----------
 export function updateBulkBar(){
   const n = bulkSelectedDates.size;
   $('actcal-bulk-count').textContent = n === 1 ? '1 day selected' : `${n} days selected`;
   $('actcal-bulk-apply').disabled = n === 0;
 }
-
 function setBulkSelectMode(on){
   bulkSelectMode = on;
-  $('actcal-bulk-toggle').textContent = on ? 'Cancel selection' : 'Select multiple days';
-  $('actcal-bulk-toggle').classList.toggle('active', on);
-  $('actcal-bulk-bar').style.display = on ? 'flex' : 'none';
+  const button = $('actcal-bulk-toggle');
+  button.querySelector('.wide-words').textContent = on ? 'Cancel selection' : 'Select multiple days';
+  button.querySelector('.short-words').textContent = on ? 'Cancel' : 'Select';
+  button.setAttribute('aria-pressed', String(on));
+  $('actcal-bulk-bar').style.display = on ? '' : 'none';
+  grid().classList.toggle('choosing', on);
   if(!on) bulkSelectedDates.clear();
   updateBulkBar();
-  renderActivityCalendar();
+  if(on && isYear()) change({ view: 'month' });
+  else renderActivityCalendar();
+}
+function toggleDay(cell){
+  const { date } = cell.dataset;
+  if(!bulkSelectedDates.delete(date)) bulkSelectedDates.add(date);
+  cell.classList.toggle('bulk-selected', bulkSelectedDates.has(date));
+  cell.setAttribute('aria-pressed', String(bulkSelectedDates.has(date)));
+  updateBulkBar();
 }
 
-export function renderActivityStats(){
-  const y = actCalState.year, m = actCalState.month;
-  const workM = countActivityDays('work', {year:y, month:m});
-  const workY = countActivityDays('work', {year:y});
-  const offM = countActivityDays('dayoff', {year:y, month:m});
-  const offY = countActivityDays('dayoff', {year:y});
-  const holM = countActivityInstances('holiday', {year:y, month:m});
-  const holY = countActivityInstances('holiday', {year:y});
-  $('actstat-grid').innerHTML = `
-    <div class="actstat-box"><div class="lbl">Work days (this month)</div><div class="val">${workM}</div></div>
-    <div class="actstat-box dayoff"><div class="lbl">Days off (this month)</div><div class="val">${offM}</div></div>
-    <div class="actstat-box"><div class="lbl">Work days (${y})</div><div class="val">${workY}</div></div>
-    <div class="actstat-box dayoff"><div class="lbl">Days off (${y})</div><div class="val">${offY}</div></div>
-    <div class="actstat-box"><div class="lbl">Holidays (this month)</div><div class="val">${holM}</div></div>
-    <div class="actstat-box"><div class="lbl">Holidays (${y})</div><div class="val">${holY}</div></div>
-  `;
-  const gymM = countActivityDays('gym', {year:y, month:m});
-  const gymY = countActivityDays('gym', {year:y});
-  const streaks = gymStreaks();
-  $('gymstat-grid').innerHTML = `
-    <div class="actstat-box gym"><div class="lbl">Gym days (this month)</div><div class="val">${gymM}</div></div>
-    <div class="actstat-box gym"><div class="lbl">Gym days (${y})</div><div class="val">${gymY}</div></div>
-    <div class="actstat-box gym"><div class="lbl">Current streak</div><div class="val">${streaks.current}</div></div>
-    <div class="actstat-box gym"><div class="lbl">Longest streak</div><div class="val">${streaks.longest}</div></div>
-    <div class="actstat-box"><div class="lbl">Days without gym</div><div class="val">${streaks.daysWithout === null ? '—' : streaks.daysWithout}</div></div>
-  `;
+/* The arrow keys move from day to day, a week up or down. */
+function moveWithKeys(event){
+  const days = { ArrowLeft: -forward(), ArrowRight: forward(), ArrowUp: -7, ArrowDown: 7 }[event.key];
+  const { date } = event.target.dataset;
+  if(!days || !date) return;
+  event.preventDefault();
+  const next = new Date(date + 'T00:00:00');
+  next.setDate(next.getDate() + days);
+  cellOf(isoLocal(next))?.focus();
 }
 
 export function setupCalendar() {
-  $('actcal-bulk-toggle').addEventListener('click', ()=> setBulkSelectMode(!bulkSelectMode));
   setupDisclosure('holiday-toggle', 'holiday-card');
-  $('actcal-bulk-cancel').addEventListener('click', ()=> setBulkSelectMode(false));
+  setupLegend(()=>{ if(isYear()) renderActivityCalendar(); });
+  setupComingUp((date)=>{
+    goToDay(date);
+    $('actcal-card').scrollIntoView({ behavior: scrollStyle(), block: 'nearest' });
+    cellOf(date).focus({ preventScroll: true });
+  });
+  grid().addEventListener('click', ({ target })=>{
+    const small = target.closest('.mini');
+    if(small){ change({ month: Number(small.dataset.month), view: 'month' }, { from: small }); return; }
+    const cell = target.closest('[data-date]');
+    if(!cell) return;
+    if(bulkSelectMode) toggleDay(cell); else openDayActivityModal(cell.dataset.date);
+  });
+  grid().addEventListener('keydown', moveWithKeys);
+  $('actcal-view').addEventListener('click', ({ target })=>{
+    const view = target.closest('button')?.dataset.view;
+    if(!view || view === actCalState.view) return;
+    if(view === 'year' && bulkSelectMode) setBulkSelectMode(false);
+    change({ view });
+  });
+  $('actcal-bulk-toggle').addEventListener('click', ()=> setBulkSelectMode(!bulkSelectMode));
+  $('actcal-bulk-cancel').addEventListener('click', ()=>{
+    setBulkSelectMode(false);
+    $('actcal-bulk-toggle').focus({ preventScroll: true });
+  });
   $('actcal-bulk-clear').addEventListener('click', ()=>{
     bulkSelectedDates.clear();
     updateBulkBar();
     renderActivityCalendar();
   });
   $('actcal-bulk-selectall').addEventListener('click', ()=>{
-    const y = actCalState.year, m = actCalState.month;
-    const daysInMonth = new Date(y, m+1, 0).getDate();
-    for(let day=1; day<=daysInMonth; day++){
-      bulkSelectedDates.add(`${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`);
-    }
+    const { year, month } = actCalState;
+    for(let day = 1; day <= daysIn(year, month); day++) bulkSelectedDates.add(dateOf(year, month, day));
     updateBulkBar();
     renderActivityCalendar();
   });
 }
 
 export function setupMonthButtons() {
-  setupTurning($('actcal-grid-wrap'), $('actcal-prev'), $('actcal-next'));
-  $('actcal-prev').addEventListener('click', ()=>{
-    actCalState.month -= 1;
-    if(actCalState.month < 0){ actCalState.month = 11; actCalState.year -= 1; }
-    renderActivityCalendar(); renderActivityStats();
-  });
-  $('actcal-next').addEventListener('click', ()=>{
-    actCalState.month += 1;
-    if(actCalState.month > 11){ actCalState.month = 0; actCalState.year += 1; }
-    renderActivityCalendar(); renderActivityStats();
-  });
-  $('actcal-today').addEventListener('click', ()=>{
-    const now = new Date();
-    actCalState.year = now.getFullYear();
-    actCalState.month = now.getMonth();
-    renderActivityCalendar(); renderActivityStats();
-  });
+  setupTurning(grid(), $('actcal-prev'), $('actcal-next'));
+  $('actcal-prev').addEventListener('click', ()=> step(-1));
+  $('actcal-next').addEventListener('click', ()=> step(1));
+  $('actcal-today').addEventListener('click', ()=> goToDay(todayISO()));
 }
