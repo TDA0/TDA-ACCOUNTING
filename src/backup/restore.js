@@ -170,7 +170,7 @@ export function setupRestore() {
     if(p.newDismissed.length) await saveDismissedReminders();
     if(p.settingsFill.reminderPrefs) await saveOrRevert(REMINDER_PREFS_KEY, saveReminderPrefs());
     // These are only filled in while unset, so one that can't be saved has to be unset again.
-    const { exchangeRate, language, fuelPrices: prices, fuelSource, fuelProxy } = p.settingsFill;
+    const { exchangeRate, language, fuelPrices: prices, fuelSource } = p.settingsFill;
     if(exchangeRate){
       const before = state.currentExchangeRate;
       state.currentExchangeRate = exchangeRate;
@@ -186,7 +186,7 @@ export function setupRestore() {
       state.currentLang = language;
       if(!(await saveLanguageSetting())){ state.currentLang = before; ok = false; }
     }
-    await setFuelLookup({ source: fuelSource, proxy: fuelProxy });
+    await setFuelLookup({ source: fuelSource });
     if(p.settingsFill.holidaySource) await setHolidaySource(p.settingsFill.holidaySource);
 
     done();

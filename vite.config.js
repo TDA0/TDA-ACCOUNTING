@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import { icon } from './src/icons/icons.js';
 import { logoMark } from './src/icons/logo.js';
+import { FUEL_SOURCES, relayed } from './src/pages/overview/fuel-sources.js';
 
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -27,15 +28,15 @@ function htmlParts() {
 }
 
 // Every outside service the page may contact: exchange rate, gold, holidays,
-// and the relays for fuel prices. The browser blocks any other address, so
+// and fuel prices. The browser blocks any other address, so
 // smuggled-in code could not send data away. Add a new service here too.
+// The fuel price relay passes on any address, so only its exact pages are allowed.
 const OUTSIDE_SERVICES = [
   'open.er-api.com', 'xaus.com', 'nagerholidays.com', 'calendarific.com',
-  'api.allorigins.win', 'corsproxy.io', 'api.codetabs.com', 'thingproxy.freeboard.io', 'r.jina.ai',
 ];
 function contentSecurityPolicy(database) {
   const host = database && new URL(database).host;
-  const connect = [...(host ? [`https://${host}`, `wss://${host}`] : []), ...OUTSIDE_SERVICES.map((h) => `https://${h}`)];
+  const connect = [...(host ? [`https://${host}`, `wss://${host}`] : []), ...OUTSIDE_SERVICES.map((h) => `https://${h}`), ...FUEL_SOURCES.map((s) => relayed(s.url))];
   return {
     name: 'content-security-policy',
     apply: 'build',

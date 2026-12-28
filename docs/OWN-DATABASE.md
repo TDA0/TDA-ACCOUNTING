@@ -20,7 +20,7 @@ You need the project's URL and its **publishable** key, both in the Supabase pro
 
 **On your computer:** copy `.env.example` to `.env.local` and fill in both values. Git ignores that file.
 
-**On GitHub Pages:** in your repository, set Pages to publish from GitHub Actions. Then open Settings > Secrets and variables > Actions > Variables and add `SUPABASE_URL` and `SUPABASE_KEY`. The next push to `main` publishes your site with them.
+**On GitHub Pages:** in your repository, set Pages to publish from GitHub Actions. Then open Settings > Secrets and variables > Actions > Secrets and add `SUPABASE_URL` and `SUPABASE_KEY`. The next push to `main` publishes your site with them.
 
 Never use a secret or service-role key here. Everything in these two values reaches the browser of every visitor. The rules in `setup.sql` are what keeps each account's data private.
 

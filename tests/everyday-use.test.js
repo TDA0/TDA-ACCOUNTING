@@ -99,3 +99,22 @@ test('on a small phone a failed save fits the header, and chosen days stay reada
   assert.deepEqual(await page.evaluate(layoutProblems), []);
   await device.close();
 });
+
+test('fuel prices are read from each of the three price pages', async () => {
+  const { device, page } = await openSample();
+  const row = (...cells) => `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+  const pages = {
+    'www.thefuelprice.com': `<p>Updated Thursday, December 24, 2026</p><table>${row('Gasoline 95', '2,134,000', 'Gallon')}${row('Diesel', '1,956,000', 'Gallon')}${row('L.P.G (10 kg)', '1,664,000', 'Cylinder')}</table>`,
+    'www.iptgroup.com.lb': '<p>Weekly Fuel Prices 24 / 12 / 2026</p><p>UNL 95 2,134,000 L.L.</p><p>Diesel 1,956,000 L.L.</p>',
+    'www.globalpetrolprices.com': `<table>${row('Gasoline prices', '21.12.2026', '106450', '1.081')}${row('Diesel prices', '21.12.2026', '99250', '1.008')}</table>`,
+  };
+  await page.route('https://r.jina.ai/**', (route) => route.fulfill({
+    headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+    body: pages[new URL(route.request().url().replace('https://r.jina.ai/', '')).host],
+  }));
+  for (const [source, octane95, asOf] of [['tfp', 106700, '2026-12-24'], ['ipt', 106700, '2026-12-24'], ['gpp', 106450, '2026-12-21']]) {
+    await page.evaluate((s) => { const el = document.getElementById('fuel-source-pref'); el.value = s; el.dispatchEvent(new Event('change')); }, source);
+    await until(async () => { const saved = await stored(page, 'fuelPricesSetting'); return saved?.octane95 === octane95 && saved.asOf === asOf; }, source);
+  }
+  await device.close();
+});

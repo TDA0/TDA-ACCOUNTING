@@ -86,6 +86,32 @@ test('the published page only runs its own code and only contacts known services
   assert.deepEqual([...missing], []);
 });
 
+test('the fuel price relay can only be asked for the three price pages', async () => {
+  const browser = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND'] });
+  try {
+    const page = await browser.newPage();
+    const asked = [];
+    const answers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      if (url.host === 'tda.test') return route.fulfill(siteFile(path.join(ROOT, 'dist-check'), url.pathname));
+      if (url.host !== 'r.jina.ai') return route.abort();
+      asked.push(url.href);
+      return route.fulfill({ headers: answers, body: '<p>page</p>' });
+    });
+    await page.goto('http://tda.test/');
+    const reach = (url) => page.evaluate((u) => fetch(u, { headers: { 'X-Return-Format': 'html' } }).then((r) => r.ok, () => false), 'https://r.jina.ai/' + url);
+    for (const url of ['https://www.thefuelprice.com/Flb/en', 'https://www.iptgroup.com.lb/ipt/en/our-stations/fuel-prices', 'https://www.globalpetrolprices.com/Lebanon/']) {
+      assert.equal(await reach(url), true, url);
+    }
+    asked.length = 0;
+    for (const url of ['https://thief.example/?data=secret', 'https://www.thefuelprice.com.thief.example/', 'https://www.thefuelprice.com/Flb/en/../../thief', '']) {
+      assert.equal(await reach(url), false, url);
+    }
+    assert.deepEqual(asked, []);
+  } finally { await browser.close(); }
+});
+
 test('another site cannot show this one inside itself, and smuggled-in code is blocked', async () => {
   const browser = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND'] });
   try {

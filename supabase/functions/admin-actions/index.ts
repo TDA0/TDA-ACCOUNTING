@@ -109,9 +109,9 @@ function badInput(action: string, p: Record<string, unknown>): string | null {
   return null;
 }
 
-// Actions on another admin's account. Only a permanent admin may do these, and
-// nobody may do them to a permanent admin.
-const GUARDED = new Set(["ban_user", "unban_user", "admin_set_password", "sign_out_user", "wipe_user_data", "save_user_entries", "set_admin"]);
+// Actions on another admin's account, reading their money entries included. Only a
+// permanent admin may do these, and nobody may do them to a permanent admin.
+const GUARDED = new Set(["ban_user", "unban_user", "admin_set_password", "sign_out_user", "wipe_user_data", "get_user_data", "save_user_entries", "set_admin"]);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
@@ -153,9 +153,9 @@ Deno.serve(async (req) => {
       const { data: target, error: targetErr } = await admin.auth.admin.getUserById(payload.userId as string);
       if (targetErr || !target?.user) return json({ error: "Couldn't find that user." }, 404);
       const targetEmail = (target.user.email || "").toLowerCase();
-      if (BOOTSTRAP_ADMINS.includes(targetEmail)) return json({ error: "A permanent admin's account can't be changed here." }, 403);
+      if (BOOTSTRAP_ADMINS.includes(targetEmail)) return json({ error: "A permanent admin's account can't be opened or changed here." }, 403);
       if ((action === "set_admin" || adminSet.has(targetEmail)) && !isPermanent) {
-        return json({ error: "Only a permanent admin can change another admin." }, 403);
+        return json({ error: "Only a permanent admin can open or change another admin's account." }, 403);
       }
     }
     if (action === "ban_user" && payload.userId === caller.id) return json({ error: "You can't ban your own account." }, 400);

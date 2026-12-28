@@ -3,7 +3,7 @@
 import { myProfile, state } from '../state.js';
 import { LBP_PER_USD } from '../utils/format.js';
 import { isLanguage } from '../i18n/index.js';
-import { fuelLookup, fuelPrices, isFuelProxy, isFuelSource } from '../pages/overview/fuel-prices.js';
+import { fuelLookup, fuelPrices, isFuelSource } from '../pages/overview/fuel-prices.js';
 import { fillBillDefaults, fixEntryType } from '../services/records.js';
 import { isUnchangedType } from '../domain/activities.js';
 import { isRealBirthday } from '../domain/birthdays.js';
@@ -158,10 +158,8 @@ export function planRestore(data){
     const chosen = (here, own, isKnown) => here === 'auto' && own !== 'auto' && isKnown(own) ? own : null;
     const lookup = incomingSettings.fuelLookup || {}, here = fuelLookup();
     const fuelSource = chosen(here.source, lookup.source, isFuelSource);
-    const fuelProxy = chosen(here.proxy, lookup.proxy, isFuelProxy);
     const holidays = chosen(holidaySource(), incomingSettings.holidaySource, isHolidaySource);
     if(fuelSource) settingsFill.fuelSource = fuelSource;
-    if(fuelProxy) settingsFill.fuelProxy = fuelProxy;
     if(holidays) settingsFill.holidaySource = holidays;
     if(state.currentLang === 'en' && incomingSettings.language && incomingSettings.language !== 'en' && isLanguage(incomingSettings.language)){
       settingsFill.language = incomingSettings.language;

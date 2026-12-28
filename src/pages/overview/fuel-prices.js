@@ -6,13 +6,13 @@ import { $, fmtUSD, todayISO } from '../../utils/format.js';
 import { renderGoldFuelCalc } from './gold-fuel-calculator.js';
 import { attachAmountFormatter, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
-import { FUEL_PROXIES, FUEL_SOURCES } from './fuel-sources.js';
+import { FUEL_SOURCES, relayed } from './fuel-sources.js';
 
 // ---------- fuel prices (Lebanon) — Overview KPI + card ----------
 // There is no free, no-key, CORS-open *API* for Lebanese fuel prices (the
 // Ministry of Energy & Water publishes a weekly list, not an API) — so
 // "live" here means a best-effort automatic check against public price
-// pages through a CORS relay, parsed defensively by scanning for
+// pages through a relay, parsed defensively by scanning for
 // recognizable labels rather than relying on exact markup. Three
 // independent sources are tried in order (thefuelprice.com, then IPT —
 // a real Lebanese fuel distributor — then globalpetrolprices.com) since
@@ -29,28 +29,10 @@ const FUEL_KEY = 'fuelPricesSetting';
 // touch the last-saved figures.
 const FUEL_SOURCE_PREF_KEY = 'fuelSourcePref';
 let fuelSourcePref = 'auto';
-// Which relay(s) to use — 'auto' tries all five in the order above;
-// any other value pins it to just that one, same pattern as the
-// per-source preference below. Persisted separately.
-const FUEL_PROXY_PREF_KEY = 'fuelProxyPref';
-let fuelProxyPref = 'auto';
-export const isFuelProxy = (id) => id === 'auto' || FUEL_PROXIES.some(p => p.id === id);
 export const isFuelSource = (id) => id === 'auto' || FUEL_SOURCES.some(s => s.id === id);
-export const fuelLookup = () => ({ source: fuelSourcePref, proxy: fuelProxyPref });
-export async function setFuelLookup({ source, proxy }){
+export const fuelLookup = () => ({ source: fuelSourcePref });
+export async function setFuelLookup({ source }){
   if(source){ await saveFuelSourcePref(source); if($('fuel-source-pref')) $('fuel-source-pref').value = source; }
-  if(proxy){ await saveFuelProxyPref(proxy); if($('fuel-proxy-pref')) $('fuel-proxy-pref').value = proxy; }
-}
-export async function loadFuelProxyPref(){
-  try{
-    const res = await store.get(FUEL_PROXY_PREF_KEY);
-    const val = res && res.value;
-    fuelProxyPref = isFuelProxy(val) ? val : 'auto';
-  }catch(e){ /* keep default 'auto' */ }
-}
-async function saveFuelProxyPref(val){
-  fuelProxyPref = val;
-  try{ await store.set(FUEL_PROXY_PREF_KEY, val); }catch(e){ /* best-effort only */ }
 }
 export async function loadFuelPricesSetting(){
   try{
@@ -84,25 +66,13 @@ async function saveFuelSourcePref(val){
   fuelSourcePref = val;
   try{ await store.set(FUEL_SOURCE_PREF_KEY, val); }catch(e){ /* best-effort only */ }
 }
-// Tries each proxy in turn with a short timeout so a hung or blocked relay
-// never leaves the button (or the silent background check) stuck.
-// timeoutMs lets a heavier source (e.g. IPT's full corporate site) get
-// more time per proxy attempt than the 8s default.
-async function fetchFuelPricesHtml(sourceUrl, timeoutMs){
-  const proxiesToTry = fuelProxyPref === 'auto' ? FUEL_PROXIES : FUEL_PROXIES.filter(p => p.id === fuelProxyPref);
-  for(const proxy of proxiesToTry){
-    try{
-      const controller = new AbortController();
-      const timer = setTimeout(()=> controller.abort(), timeoutMs || 8000);
-      const res = await fetch(proxy.build(sourceUrl), { signal: controller.signal });
-      clearTimeout(timer);
-      if(res.ok){
-        const html = await res.text();
-        if(html && html.length > 200) return html;
-      }
-    }catch(e){ /* try next proxy */ }
-  }
-  return null;
+// Gives up after a while, so a hung relay never leaves the button (or the
+// silent background check) stuck. IPT's heavy page gets longer than the default.
+async function fetchFuelPricesHtml(sourceUrl, timeoutMs = 12000){
+  try{
+    const res = await fetch(relayed(sourceUrl), { headers: { 'X-Return-Format': 'html' }, signal: AbortSignal.timeout(timeoutMs) });
+    return res.ok ? await res.text() : null;
+  }catch{ return null; }
 }
 // manual=true means the person pressed the button and wants visible
 // feedback either way; manual=false is the silent once-a-day background
@@ -221,15 +191,6 @@ export function initFuelPricesCard(){
       await attemptLiveFuelFetch(true);
     });
   }
-  const proxySelect = $('fuel-proxy-pref');
-  if(proxySelect){
-    proxySelect.value = fuelProxyPref;
-    proxySelect.addEventListener('change', async ()=>{
-      await saveFuelProxyPref(proxySelect.value);
-      await attemptLiveFuelFetch(true);
-    });
-  }
-
   const jumpToCard = ()=>{
     $('ov-fuel-card').scrollIntoView({behavior:scrollStyle(), block:'center'});
     $('fuel-95-lbp').focus();

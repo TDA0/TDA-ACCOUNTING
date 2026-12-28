@@ -1,4 +1,4 @@
-// Public pages with Lebanese fuel prices, the relays that fetch them, and how each page is read.
+// Public pages with Lebanese fuel prices, the service that fetches them, and how each page is read.
 import { isoLocal } from '../../utils/format.js';
 
 // id lets the source-picker select a single one; tried in this order
@@ -8,36 +8,19 @@ import { isoLocal } from '../../utils/format.js';
 // octane95 + diesel — that's also why it's kept last under 'auto'.
 // IPT's page is much heavier (a full corporate site, not a lean price
 // page) so it gets a longer per-fetch timeout — the default 8s was
-// sometimes too tight for a CORS relay to fetch and return it in time.
+// sometimes too tight for the relay to fetch and return it in time.
 export const FUEL_SOURCES = [
   { id: 'tfp', url: 'https://www.thefuelprice.com/Flb/en', parse: parseFuelPricesHtmlTFP, label: 'thefuelprice.com' },
   { id: 'ipt', url: 'https://www.iptgroup.com.lb/ipt/en/our-stations/fuel-prices', parse: parseFuelPricesHtmlIPT, label: 'IPT', timeoutMs: 15000 },
   { id: 'gpp', url: 'https://www.globalpetrolprices.com/Lebanon/', parse: parseFuelPricesHtmlGPP, label: 'globalpetrolprices.com' }
 ];
-// Public, free, no-key CORS relays with no affiliation to this app —
-// any of them can disappear, rate-limit, or get blocked by a given
-// target site's firewall without notice, so several are tried in turn
-// rather than relying on just one or two. IPT's page in particular
-// renders its price list through an ASP.NET/AJAX widget rather than
-// plain server-rendered HTML, so a relay that only forwards the raw
-// response (allorigins/corsproxy/codetabs/thingproxy) can come back
-// without the numbers even when the fetch itself "succeeds" — that's
-// the main reason IPT looked broken. Jina Reader (r.jina.ai) actually
-// renders the page first and returns the visible text, so it's kept
-// as a last-resort fallback that can see content the plain relays
-// can't; it's ordered after the others since it returns text/markdown
-// rather than real HTML tables, so the TFP/GPP parsers (which need a
-// real <table>) can't use its output.
-export const FUEL_PROXIES = [
-  { id: 'allorigins', label: 'AllOrigins', build: url => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url) },
-  { id: 'corsproxy', label: 'CORSProxy.io', build: url => 'https://corsproxy.io/?url=' + encodeURIComponent(url) },
-  { id: 'codetabs', label: 'CodeTabs', build: url => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url) },
-  { id: 'thingproxy', label: 'ThingProxy', build: url => 'https://thingproxy.freeboard.io/fetch/' + url },
-  { id: 'jina', label: 'Jina Reader (renders JS)', build: url => 'https://r.jina.ai/' + url }
-];
+// Browsers may not read those pages directly, so Jina Reader, a free service,
+// fetches them. It would fetch any address, so the page may only ask it for
+// the ones above (see vite.config.js).
+export const relayed = (url) => 'https://r.jina.ai/' + url;
 // Scans every table row in the fetched page for a recognizable label
-// ("Gasoline 95", "Diesel", "L.P.G", ...) and pulls the first number out
-// of that row, rather than depending on specific CSS classes or column
+// ("Gasoline 95", "Diesel", "L.P.G", ...) and takes the price from the cell
+// after it, rather than depending on specific CSS classes or column
 // positions — the same row-by-label approach survives minor redesigns of
 // the source page that a fixed selector wouldn't.
 function parseFuelPricesHtmlTFP(html){
@@ -53,6 +36,8 @@ function parseFuelPricesHtmlTFP(html){
     rows.forEach(row=>{
       const text = row.textContent.replace(/\s+/g, ' ').trim();
       if(!text) return;
+      // The label holds numbers too ("Gasoline 95"), so the price is read from its own cell.
+      const price = row.querySelectorAll('td,th')[1]?.textContent || '';
       const lower = text.toLowerCase();
       // Lebanon quotes gasoline/diesel per 20L gallon on this source —
       // divide down to a per-liter figure, which is the unit this app
@@ -60,13 +45,13 @@ function parseFuelPricesHtmlTFP(html){
       // already, matching this app's per-bottle unit, so no conversion.
       const perLiter = /gallon/.test(lower) ? 20 : 1;
       if(/gasoline\s*95|octane\s*95|95\s*octane/.test(lower) && result.octane95 == null){
-        const n = numFromText(text); if(n) result.octane95 = n / perLiter;
+        const n = numFromText(price); if(n) result.octane95 = n / perLiter;
       } else if(/gasoline\s*98|octane\s*98|98\s*octane/.test(lower) && result.octane98 == null){
-        const n = numFromText(text); if(n) result.octane98 = n / perLiter;
+        const n = numFromText(price); if(n) result.octane98 = n / perLiter;
       } else if(/diesel/.test(lower) && result.diesel == null){
-        const n = numFromText(text); if(n) result.diesel = n / perLiter;
+        const n = numFromText(price); if(n) result.diesel = n / perLiter;
       } else if(/l\.?p\.?g|cooking gas/.test(lower) && result.gas == null){
-        const n = numFromText(text); if(n) result.gas = n;
+        const n = numFromText(price); if(n) result.gas = n;
       }
     });
     const bodyText = (doc.body ? doc.body.textContent : html).replace(/\s+/g, ' ');
@@ -110,7 +95,7 @@ function parseFuelPricesHtmlGPP(html){
     let asOfIso = null;
     if(dateStr){
       const m = dateStr.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
-      if(m) asOfIso = m[3] + '-' + m[1].padStart(2,'0') + '-' + m[2].padStart(2,'0');
+      if(m) asOfIso = m[3] + '-' + m[2].padStart(2,'0') + '-' + m[1].padStart(2,'0'); // day first
     }
     if(result.octane95 == null && result.diesel == null) return null;
     return { octane95: result.octane95 || null, octane98: null, diesel: result.diesel || null, gas: null, asOfIso };
