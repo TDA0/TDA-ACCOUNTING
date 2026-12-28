@@ -5,6 +5,8 @@
 
 TDA Accounting keeps your daily money in one place, for people who earn and spend in both USD and LBP. It runs in the browser on phone, tablet and computer. Use it on one device without an account, or sign in to sync your devices.
 
+**New in December 2026:** every page has a new design, and statistics show dollars and pounds side by side.
+
 ## See it in action
 
 [![A tour of the app: adding an expense, spending by month, budgets, three languages and reports](docs/video/preview.gif)](https://tda0.github.io/TDA-ACCOUNTING/video/TDA-Accounting-video.mp4)
@@ -12,19 +14,31 @@ TDA Accounting keeps your daily money in one place, for people who earn and spen
 | Watch or read | |
 | --- | --- |
 | **Video with sound** | [Watch it](https://tda0.github.io/TDA-ACCOUNTING/video/TDA-Accounting-video.mp4) (36 seconds) |
-| **PDF** | [Read it here](docs/TDA-Accounting-presentation.pdf) (8 pages) |
-| **PowerPoint** | [Download it](https://github.com/TDA0/TDA-ACCOUNTING/raw/main/docs/TDA-Accounting-presentation.pptx) (8 slides) |
+| **PDF** | [Read it here](docs/TDA-Accounting-presentation.pdf) (9 pages) |
+| **PowerPoint** | [Download it](https://github.com/TDA0/TDA-ACCOUNTING/raw/main/docs/TDA-Accounting-presentation.pptx) (9 slides) |
 
 ## What you can do
 
-- **Record money in and out:** expenses, income, salary, transfers and exchanges with their fees
-- **Keep each day's rate:** every entry stores its own exchange rate, so changing today's rate never changes the past
-- **Stay on budget:** monthly limits by category, with a reminder when one runs high
-- **Never miss a bill:** due dates, recurring payments and reminders
-- **See where it goes:** statistics by day, month, year or any range
-- **Take your data with you:** printable A4 reports, PDF, Excel, CSV and a full backup
+**Your money**
 
-![Budgets with the amount left in each category, and statistics for a whole year](docs/images/features.png)
+- **Record it in seconds:** expenses, income, salary, transfers and exchanges with their fees, with a photo or PDF of the receipt
+- **Keep each day's rate:** every entry stores its own exchange rate, so changing today's rate never changes the past
+- **Follow every account:** cash and bank balances in USD and LBP, each with its trend for the last 30 days
+- **Stay on budget:** monthly limits by category, with what is left per day and a reminder when one runs high
+- **Never miss a bill:** due dates, recurring payments and reminders
+- **See where it goes:** statistics by day, month, year or any range, in both currencies
+
+**Your day**
+
+- **Check today's prices:** the live dollar rate, gold and fuel, with a converter and a calculator
+- **Plan on the calendar:** work, gym, days off, holidays and birthdays
+
+**Your data**
+
+- **Take it with you:** printable A4 reports, PDF, Excel, CSV and a full backup you can restore
+- **Choose the look:** light, dark, or the same as your device
+
+![Budgets with the amount left, statistics in both currencies, accounts with their trends, and the calendar](docs/images/features.png)
 
 ## In your language
 
