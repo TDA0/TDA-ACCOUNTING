@@ -1,3 +1,4 @@
+import { play } from '../../components/motion.js';
 import { MONTH_NAMES } from '../../state.js';
 import { totalsByPeriod } from '../../domain/period-totals.js';
 import { escapeHtml } from '../../utils/amount-input.js';
@@ -26,6 +27,7 @@ const linesHtml = (t, inWords) => lineHtml('expense', 'Expenses', t.expense, inW
 /* Counts and sums of every entry found, also the ones further down the list. */
 export function renderSearchTotals(list, searching){
   const box = $('list-totals');
+  const arrives = box.hidden;
   box.hidden = !searching || list.length === 0;
   if(box.hidden){ box.innerHTML = ''; return; }
   const { all, years } = totalsByPeriod(list);
@@ -41,6 +43,7 @@ export function renderSearchTotals(list, searching){
       <summary><h3>${escapeHtml(year)}</h3><div class="totals-lines">${linesHtml(totals)}</div></summary>
       <ul>${months.map(m => `<li><h4>${escapeHtml(monthTitle(m.month))}</h4><div class="totals-lines">${linesHtml(m.totals)}</div></li>`).join('')}</ul>
     </details>`).join('')}`;
+  if(arrives) play(box, [{ opacity: 0, translate: '0 -10px' }, {}]);
   box.querySelectorAll('summary').forEach(summary => summary.addEventListener('click', ()=>{
     const details = summary.parentElement;
     yearOpen.set(details.dataset.year, !details.open);

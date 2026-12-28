@@ -56,7 +56,9 @@ module.exports = () => {
     const a = boxes[i], b = boxes[j];
     if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el) || part(a.el) !== part(b.el)) continue;
     if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1.5 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1.5) {
-      if (a.el.closest('.pw-field') && a.el.closest('.pw-field') === b.el.closest('.pw-field')) continue;
+      // A button inside a field, which keeps its text clear of it.
+      const field = a.el.closest('.pw-field, .list-search');
+      if (field && field === b.el.closest('.pw-field, .list-search')) continue;
       found.add('overlap: ' + label(a.el) + ' and ' + label(b.el));
     }
   }

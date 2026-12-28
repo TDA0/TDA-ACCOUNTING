@@ -33,6 +33,8 @@
 @import './pages/about.css';
 @import './pages/categories.css';
 @import './pages/entry.css';
+@import './pages/entries-tools.css';
+@import './pages/entries-list.css';
 @import './pages/entries-totals.css';
 @import './pages/overview.css';
 @import './pages/overview-balance.css';

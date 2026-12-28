@@ -34,10 +34,6 @@
   font-size: var(--text-sm);
   font-weight: 400;
 }
-.ledger-more {
-  width: 100%;
-  margin-block-start: var(--s3);
-}
 .lr-top,
 .lr-sub {
   grid-column: 1;
@@ -110,7 +106,6 @@
   gap: var(--s2);
 }
 /* The rows follow the width of their list, not of the screen: a list can sit in a narrow column. */
-#ledger-list,
 #admin-user-entries {
   container: entries / inline-size;
 }

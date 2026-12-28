@@ -81,10 +81,11 @@ test('its entries open in Entries, whatever was filtered there before', async ()
   await tile(page, 'Food').locator('.cat-toggle').click();
   await tile(page, 'Food').locator('.cat-see').click();
   assert.equal(await page.isVisible('#panel-list'), true);
-  const shown = await page.locator('#ledger-list .lr-cat .t').allTextContents();
+  const shown = await page.locator('#ledger-list .t').allTextContents();
   assert.equal(shown.length, 10);
   assert.ok(shown.every((name) => name.trim() === 'Food'), shown.join());
-  assert.equal(await textOf(page, '#list-filters-badge'), '2');
+  assert.equal(await textOf(page, '#list-filters-badge'), '1');
+  assert.equal(await textOf(page, '#list-types .on'), 'Expenses');
   await device.close();
 });
 
