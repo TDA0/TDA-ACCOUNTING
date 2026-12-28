@@ -25,7 +25,7 @@ const watch = (page, press, look, ms = 500) => page.evaluate(async ([selector, c
 test('the mark of a choice stays inside its group while the window grows', async () => {
   const { device, page } = await openSample({ viewport: PHONE, motion: true });
   await go(page, 'bills');
-  await clickIn(page, '.bill-toggle-btn');
+  await clickIn(page, '.bill-toggle-btn[data-id="x1"]');
   await atRest(page);
   const seen = await watch(page, '[data-pay="USD LBP"]', () => {
     const chosen = document.querySelector('#modal-pay-bill [data-pay="USD LBP"]');
