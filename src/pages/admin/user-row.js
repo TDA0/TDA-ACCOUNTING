@@ -2,15 +2,16 @@
 import { icon } from '../../icons/icons.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { admAgo, admDate } from './dates.js';
+import { photoHtml } from './user-photos.js';
 
 export const isUnconfirmed = (u) => u.email_confirmed_at === false || (u.email_confirmed_at === null && 'email_confirmed_at' in u);
 export const countEntries = (u) => Number(u.entryCount) || 0;
 export const entriesWords = (n) => `${n.toLocaleString('en-US')} ${n === 1 ? 'entry' : 'entries'}`;
 
-/* The first letter on a colour that always stays the same for an account. */
+/* The profile photo, over the first letter on a colour that always stays the same for an account. */
 export function avatarHtml(u, online = false){
   const hue = [...String(u.id)].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 7) % 8 + 1;
-  return `<span class="au-avatar${u.banned ? ' is-banned' : ''}" style="--tint:var(--cat-${hue})" translate="no">${escapeHtml((u.email || '?').charAt(0).toUpperCase())}${online ? '<i class="adm-on" title="Online now"></i>' : ''}</span>`;
+  return `<span class="au-avatar${u.banned ? ' is-banned' : ''}" data-user="${escapeHtml(u.id)}" style="--tint:var(--cat-${hue})" translate="no">${photoHtml(u.id)}${escapeHtml((u.email || '?').charAt(0).toUpperCase())}${online ? '<i class="adm-on" title="Online now"></i>' : ''}</span>`;
 }
 
 export function badgesHtml(u){

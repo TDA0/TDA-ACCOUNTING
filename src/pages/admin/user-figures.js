@@ -5,6 +5,7 @@ import { getOnlineUserIds } from '../../services/presence.js';
 import { monthGroup, renderBarChart } from '../../components/bar-chart.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { $ } from '../../utils/format.js';
+import { loadPhotos } from './user-photos.js';
 import { avatarHtml, countEntries, entriesWords, isUnconfirmed } from './user-row.js';
 
 const FACES = 6; // how many people who are online are shown
@@ -44,6 +45,7 @@ export function renderWhoIsOnline(list){
   const ids = new Set(getOnlineUserIds());
   const online = list.filter(u => ids.has(u.id));
   const people = $('admin-online-people');
+  loadPhotos(online.slice(0, FACES).map(u => u.id));
   showFigure($('admin-online'), number(online.length));
   $('admin-summary').classList.toggle('has-online', online.length > 0);
   const key = online.map(u => u.id).join();

@@ -91,6 +91,50 @@ test('someone coming online changes the dots and the count, and leaves an open m
   await page.close();
 });
 
+test('accounts show their own photo, once it is there; without one the letter stays', async () => {
+  const photo = (colour) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="${colour}"/></svg>`)}`;
+  const page = await openAdmin({
+    kv: { profile: { username: 'Me', avatar: photo('red') } },
+    answers: {
+      user_photos: [{ photos: { waiting: photo('blue'), banned: 'https://example.test/tracker.png' } }, { photos: { banned: photo('green') } }],
+      get_user_data: [{ entries: entries(3), profile: { avatar: photo('gold') } }],
+    },
+  });
+  const shown = (id, where = '#admin-users-list') => page.evaluate(([w, i]) => document.querySelector(`${w} .au-avatar[data-user="${i}"] img`)?.getAttribute('src') ?? null, [where, id]);
+  await page.waitForSelector('[data-user="waiting"] img');
+  assert.equal(await shown('waiting'), photo('blue'));
+  assert.equal(await shown('banned'), null, 'an address is never loaded');
+  assert.equal(await page.textContent('#admin-users-list [data-user="banned"]'), 'B');
+  const asked = await calls(page, 'user_photos');
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].userIds.length, 15, 'only the accounts on the screen');
+  assert.ok(!asked[0].userIds.includes('me'));
+  assert.equal(await shown('me', '#admin-online-people'), photo('red'), 'the admin\'s own is already here');
+  await page.click('.admin-user-row[data-id="banned"] .adm-menu-btn');
+  await setOnline(page, 'waiting', true);
+  assert.equal(await shown('waiting', '#admin-online-people'), photo('blue'));
+  assert.equal((await calls(page, 'user_photos')).length, 1, 'not asked for again');
+  await page.keyboard.press('Escape');
+  await openAccount(page, 'person00');
+  await page.waitForSelector('#admin-user-avatar img');
+  assert.equal(await shown('person00', '#admin-user-avatar'), photo('gold'));
+  await page.click('#modal-admin-user-close');
+  await page.click('#admin-refresh-users');
+  await page.waitForSelector('#admin-users-list [data-user="banned"] img');
+  assert.equal(await shown('waiting'), null, 'a photo that was removed goes');
+  assert.deepEqual(page.pageErrors, []);
+  await page.close();
+});
+
+test('when photos cannot load, the page works with letters', async () => {
+  const page = await openAdmin({ answers: { user_photos: [{ status: 400, body: { error: 'Unknown action.' } }] } });
+  await page.waitForFunction(() => window.__calls.some((c) => c.action === 'user_photos'));
+  assert.equal(await page.locator('.au-avatar img').count(), 0);
+  assert.equal((await rows(page)).length, 15);
+  assert.doesNotMatch(await page.textContent('#admin-log-list, #panel-admin'), /Unknown action/);
+  await page.close();
+});
+
 test('the menu of an account works with the keyboard and stays on the screen', async () => {
   const page = await openAdmin();
   await page.focus('.admin-user-row[data-id="person00"] .adm-menu-btn');

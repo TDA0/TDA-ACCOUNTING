@@ -95,10 +95,13 @@ function pickRedirect(redirectTo: unknown): string | null {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MIN_PASSWORD = 8;
+const MOST_PHOTOS = 50; // in one answer
+const LONGEST_PHOTO = 300_000; // characters; the app saves about 20,000
 
 // Says what is wrong with a request's values, or null when they are fine.
 function badInput(action: string, p: Record<string, unknown>): string | null {
   if (p.userId != null && (typeof p.userId !== "string" || !UUID.test(p.userId))) return "That is not a user id.";
+  if (action === "user_photos" && !(Array.isArray(p.userIds) && p.userIds.length > 0 && p.userIds.length <= MOST_PHOTOS && p.userIds.every((id) => typeof id === "string" && UUID.test(id)))) return "Choose whose photos to show.";
   if (action === "ban_user" && p.durationHours != null && !(Number(p.durationHours) > 0 && Number(p.durationHours) <= 876000)) return "Choose how long the ban lasts.";
   if (p.reason != null && String(p.reason).length > 1000) return "The reason is too long.";
   if (action === "send_notification" || action === "edit_notification") {
@@ -195,6 +198,18 @@ Deno.serve(async (req) => {
           };
         });
         return json({ users: results });
+      }
+
+      // Profile photos for the list. Only the photo is read, not the rest of a profile.
+      case "user_photos": {
+        const { data, error } = await admin.from("kv_store")
+          .select("user_id, photo:value->>avatar").eq("key", "profile").in("user_id", payload.userIds);
+        if (error) throw error;
+        const photos: Record<string, string> = {};
+        for (const { user_id, photo } of data) {
+          if (typeof photo === "string" && photo.startsWith("data:image/") && photo.length <= LONGEST_PHOTO) photos[user_id] = photo;
+        }
+        return json({ photos });
       }
 
       case "ban_user": {
