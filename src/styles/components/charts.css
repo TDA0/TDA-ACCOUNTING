@@ -103,6 +103,9 @@
 .bars--3 {
   --col: 34px;
 }
+.bars--wide {
+  --col: 2.5rem;
+}
 .chart-grid {
   position: absolute;
   inset-inline: 0;

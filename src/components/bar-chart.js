@@ -7,6 +7,7 @@ import { drawCharts } from './motion.js';
 // ---- groups: what stands under the bars ----
 // `label` is the text; `letter` and `digit` replace it where the column is narrow
 // (Arabic has no one-letter months). `sub` is a second line, shown where it changes.
+// `wide` keeps a column as wide as its text needs; the chart scrolls when they do not all fit.
 // Made once, because a chart of a year names 365 days.
 const DAY_MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 const WHOLE_DATE = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
@@ -35,7 +36,7 @@ export const monthGroup = (d) => ({
   digit: d.getMonth() + 1,
   sub: String(d.getFullYear()),
 });
-export const yearGroup = (year) => ({ name: String(year), label: String(year) });
+export const yearGroup = (year) => ({ name: String(year), label: String(year), wide: true });
 
 // ---- scale ----
 // Three to six round steps that hold every value; `whole` is for counting people, not money.
@@ -98,7 +99,7 @@ function listen(el) {
   });
 }
 
-// groups: [{ name, label, letter?, digit?, sub?, values }], one value per series.
+// groups: [{ name, label, letter?, digit?, sub?, wide?, values }], one value per series.
 // startAt: the group selected at first, the 'latest' with an amount or the 'largest'.
 // series: [{ kind: 'inc' | 'exp' | 'net', name }]. currency: 'USD', 'LBP' or none for counts.
 export function renderBarChart(el, { groups, series, currency, everySub = false, startAt = 'latest', empty = 'No entries for this period yet.' }) {
@@ -127,7 +128,7 @@ export function renderBarChart(el, { groups, series, currency, everySub = false,
     <div class="chart-body" style="--z:${share(top)}">
       <div class="chart-axis" translate="no">${ticks.map((v) => `<span style="--t:${share(top - v)}">${tickText(v, currency)}</span>`).join('')}</div>
       <div class="chart-scroll">
-        <div class="bars bars--${series.length}${groups[0].letter ? ' bars--months' : ''}" style="--n:${groups.length}">
+        <div class="bars bars--${series.length}${groups[0].letter ? ' bars--months' : ''}${groups[0].wide ? ' bars--wide' : ''}" style="--n:${groups.length}">
           ${ticks.map((v) => `<i class="chart-grid${v === 0 ? ' zero' : ''}" style="--t:${share(top - v)}"></i>`).join('')}
           ${groups.map(column).join('')}
         </div>
