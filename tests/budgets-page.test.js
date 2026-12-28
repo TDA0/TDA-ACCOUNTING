@@ -165,9 +165,9 @@ const PAYMENTS = [paid('p1', 10, 'USD', 89500), paid('p2', 895000, 'LBP', 89500)
 
 test('one limit counts payments in both currencies, each at its own rate', async () => {
   for (const [budget, expected] of [
-    [wifi(50, 0), ['$25.00 of $50.00 50% Remaining: $25.00 Includes 1,345,000.00 LBP, counted as $15.00']],
-    [wifi(0, 4480000), ['2,240,000.00 LBP of 4,480,000.00 LBP 50% Remaining: 2,240,000.00 LBP Includes $10.00, counted as 895,000.00 LBP']],
-    [wifi(50, 4480000), ['$10.00 of $50.00 20% Remaining: $40.00', '1,345,000.00 LBP of 4,480,000.00 LBP 30% Remaining: 3,135,000.00 LBP']],
+    [wifi(50, 0), ['Remaining $25.00 50% $25.00 of $50.00 $4.16 a day for 6 days Includes 1,345,000.00 LBP, counted as $15.00']],
+    [wifi(0, 4480000), ['Remaining 2,240,000.00 LBP 50% 2,240,000.00 LBP of 4,480,000.00 LBP 373,333.33 LBP a day for 6 days Includes $10.00, counted as 895,000.00 LBP']],
+    [wifi(50, 4480000), ['Remaining $40.00 20% $10.00 of $50.00 $6.66 a day for 6 days', 'Remaining 3,135,000.00 LBP 30% 1,345,000.00 LBP of 4,480,000.00 LBP 522,500.00 LBP a day for 6 days']],
   ]) {
     const { device, page } = await withPayments(budget, PAYMENTS);
     assert.deepEqual(await lines(page, '#budget-cat-list'), expected);
@@ -176,7 +176,7 @@ test('one limit counts payments in both currencies, each at its own rate', async
   }
   const { device, page } = await withPayments({ overallUSD: 60 }, PAYMENTS);
   await clickIn(page, '#budget-overall-toggle');
-  assert.deepEqual(await lines(page, '#budget-overall-status'), ['$30.00 of $60.00 50% Remaining: $30.00 Includes 1,345,000.00 LBP, counted as $15.00']);
+  assert.deepEqual(await lines(page, '#budget-overall-status'), ['Remaining $30.00 50% $30.00 of $60.00 $5.00 a day for 6 days Includes 1,345,000.00 LBP, counted as $15.00']);
   await device.close();
 });
 
@@ -191,7 +191,65 @@ test('a budget paid in the other currency is shown and reminded of on Overview t
 test('a limit that is used up exactly is not over, whatever the rate', async () => {
   for (const rate of [89500, 89700, 90123, 91337]) {
     const { device, page } = await withPayments(wifi(0.3, 0), [0.1, 0.2].map((usd, i) => paid('p' + i, usd * rate, 'LBP', rate)));
-    assert.match((await lines(page, '#budget-cat-list'))[0], /100% Remaining: \$0\.00/);
+    assert.match((await lines(page, '#budget-cat-list'))[0], /^Remaining \$0\.00 100% \$0\.30 of \$0\.30 Includes/);
     await device.close();
   }
+});
+
+const monthCard = (page) => page.evaluate(() => ({
+  left: ['budget-left', 'budget-left-second'].map((id) => document.getElementById(id)).filter((el) => el.checkVisibility()).map((el) => el.textContent),
+  day: document.getElementById('budget-month-day').textContent,
+  bars: ['past', 'today'].map((name) => document.querySelectorAll('#budget-month-days .' + name).length),
+  counts: ['within', 'close', 'over'].map((level) => Number(document.getElementById('budget-count-' + level).textContent)),
+}));
+
+test('the top of the page adds up what is left, and an overspent budget takes nothing from the others', async () => {
+  const budgets = { categories: [
+    { id: 'u', category: 'Utilities', usd: 50, lbp: 0 }, // $25 spent
+    { id: 'f', category: 'Food', usd: 4, lbp: 0 }, // $5 spent: over
+    { id: 'r', category: 'Rent', usd: 100, lbp: 900000 }, // 80% of the LBP limit: close
+  ] };
+  const { device, page } = await withPayments(budgets, [...PAYMENTS, paid('rent', 720000, 'LBP', 89500, { category: 'Rent' })]);
+  assert.deepEqual(await monthCard(page), { left: ['$125.00', '180,000.00 LBP'], day: 'Day 26 of 31', bars: [25, 1], counts: [1, 1, 1] });
+  // The fullest first, each with its state in words.
+  assert.deepEqual(await page.locator('.budget-item-title').allInnerTexts(), ['Food\nOver budget', 'Rent\nClose to the limit', 'Utilities\nWithin budget']);
+  assert.deepEqual(page.problems, []);
+  await device.close();
+});
+
+test('without category budgets the page says how to start, and shows no month card', async () => {
+  const { device, page } = await withPayments({ overallUSD: 60 }, PAYMENTS);
+  assert.equal(await shown(page, 'budget-month'), false);
+  assert.match(await textOf(page, '#budget-cat-list'), /No budgets yet/);
+  await device.close();
+});
+
+test('on the last day of the month nothing is spread over days to come', async () => {
+  const { device, page } = await withPayments(wifi(50, 0), PAYMENTS);
+  await page.clock.setFixedTime(new Date('2026-12-31T10:00:00Z'));
+  await go(page, 'overview');
+  await go(page, 'budgets');
+  assert.equal((await monthCard(page)).day, 'Day 31 of 31');
+  assert.match((await lines(page, '#budget-cat-list'))[0], /^Remaining \$25\.00 50% \$25\.00 of \$50\.00 Includes/);
+  await device.close();
+});
+
+test('a budget whose place changes glides there from its old place', async () => {
+  const { device, page } = await open({ motion: true });
+  const order = () => page.locator('#budget-cat-list .budget-item').evaluateAll((all) => all.map((el) => el.dataset.id));
+  assert.deepEqual(await order(), ['b1', 'b2']);
+  await clickIn(page, '[data-id="b2"] .budget-toggle');
+  await clickIn(page, '[data-id="b2"] .budget-edit');
+  await page.fill('.budget-edit-usd', '5');
+  await clickIn(page, '.budget-save');
+  await until(async () => (await order())[0] === 'b2', 'the new order');
+  const from = await page.evaluate(() => document.querySelector('[data-id="b2"]').getAnimations().map((a) => a.effect.getKeyframes()[0].translate).find((t) => t && t !== 'none'));
+  assert.ok(parseFloat(from.split(' ')[1]) > 100, 'from below: ' + from);
+  await until(() => page.evaluate(() => !document.querySelector('[data-id="b2"]').getAnimations().length), 'rest');
+  await until(() => page.evaluate(() => {
+    const { top, bottom } = document.querySelector('[data-id="b2"]').getBoundingClientRect();
+    return top >= document.querySelector('.topbar').getBoundingClientRect().bottom && bottom <= document.querySelector('.bottom-bar').getBoundingClientRect().top;
+  }), 'the page to follow it');
+  assert.deepEqual(page.problems, []);
+  await device.close();
 });

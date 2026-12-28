@@ -1,34 +1,19 @@
 import { showNewRows } from '../../components/new-rows.js';
 import { drawMeters } from '../../components/meters.js';
-import { foldAway } from '../../components/motion.js';
-import { icon } from '../../icons/icons.js';
+import { keepPlaces } from '../../components/moving-rows.js';
+import { foldAway, scrollStyle } from '../../components/motion.js';
 import { BUDGETS_KEY, state } from '../../state.js';
-import { $, fmtByCurrency } from '../../utils/format.js';
+import { $ } from '../../utils/format.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { addRecord, onPress } from '../../services/add-record.js';
 import { saveBudgets } from '../../services/records.js';
-import { categoryBudgetStatuses, overallBudgetStatuses } from '../../domain/budget-status.js';
+import { overallBudgetStatuses } from '../../domain/budget-status.js';
 import { renderDashboardBudgets } from '../overview/budgets-card.js';
+import { emptyCardHtml } from '../overview/card-empty.js';
+import { budgetLineHtml, budgetTilesHtml, renderBudgetMonth } from './budget-view.js';
 
 // ---------- budgeting ----------
-// Gold from 80%, where the reminder on Overview starts too.
-function budgetLineHtml(st){
-  const { currency, other } = st;
-  const barClass = st.over ? 'over' : (st.pct >= 80 ? 'warn' : '');
-  return `
-    <div class="budget-line" data-currency="${currency}">
-      <div class="budget-head">
-        <span class="bmeta">${fmtByCurrency(st.spentAmt, currency)} of ${fmtByCurrency(st.budgetAmt, currency)}</span>
-        <span class="bmeta ${st.over ? 'over-tag' : ''}">${st.pct}%${st.over ? ' · Over budget' : ''}</span>
-      </div>
-      <div class="budget-track"><div class="budget-fill ${barClass}" style="width:${Math.min(Math.max(st.pct,0),100)}%;"></div></div>
-      <div class="budget-foot">${st.remaining >= 0 ? 'Remaining' : 'Over by'}: ${fmtByCurrency(Math.abs(st.remaining), currency)}</div>
-      ${other ? `<div class="budget-foot">Includes ${fmtByCurrency(other.amount, other.currency)}, counted as ${fmtByCurrency(other.counted, currency)}</div>` : ''}
-    </div>
-  `;
-}
-
 function renderOverallBudgetStatus(){
   const wrap = $('budget-overall-status');
   if(!wrap) return;
@@ -55,32 +40,15 @@ function populateBudgetCategorySelect(){
 function renderBudgetCatList(){
   const wrap = $('budget-cat-list');
   if(!wrap) return;
+  renderBudgetMonth();
   if(state.budgets.categories.length === 0){
-    wrap.innerHTML = '<div class="empty">No category budgets yet — add one below.</div>';
+    wrap.innerHTML = emptyCardHtml({ icon: 'budgets', title: 'No budgets yet', text: 'Choose a category below and how much to spend on it each month.' });
     return;
   }
-  drawMeters(wrap, state.budgets.categories.map(b => {
-    const lines = categoryBudgetStatuses(b);
-    const isOpen = state.expandedBudgetId === b.id;
-    return `
-      <div class="budget-item" data-id="${escapeHtml(b.id)}">
-        <div class="budget-item-head">
-          <span class="budget-item-name" data-saved>${escapeHtml(b.category)}</span>
-          <div class="budget-item-actions">
-            ${isOpen ? `
-              <button class="btn quiet small budget-edit">Edit</button>
-              <button class="btn danger-quiet small budget-del">Delete</button>
-              <button aria-label="Close" class="btn icon quiet budget-close" title="Close">${icon('close')}</button>
-            ` : `
-              <button aria-label="Edit or delete" class="btn icon quiet budget-toggle" title="Edit or delete">${icon('edit')}</button>
-            `}
-          </div>
-        </div>
-        ${lines.map(budgetLineHtml).join('') || '<div class="budget-empty">No amount set.</div>'}
-      </div>
-    `;
-  }).join(''));
-  showNewRows(wrap, state.budgets.categories.map(b => b.id));
+  keepPlaces(wrap, ()=>{
+    drawMeters(wrap, budgetTilesHtml());
+    showNewRows(wrap, state.budgets.categories.map(b => b.id));
+  });
 
   wrap.querySelectorAll('.budget-item').forEach(row=>{
     const id = row.dataset.id;
@@ -112,6 +80,13 @@ function openBudget(expanded, id, next){
   state.expandedBudgetId = expanded;
   renderBudgetCatList();
   $('budget-cat-list').querySelector(`[data-id="${CSS.escape(id)}"] ${next}`)?.focus({preventScroll:true});
+}
+
+/* A budget that was changed may move to another place in the list. The page goes along once it is there. */
+async function followBudget(id){
+  const row = $('budget-cat-list').querySelector(`[data-id="${CSS.escape(id)}"]`);
+  await Promise.allSettled((row?.getAnimations() ?? []).map(move => move.finished));
+  if(row?.isConnected) row.scrollIntoView({behavior:scrollStyle(), block:'nearest'});
 }
 
 function startBudgetEdit(row, b){
@@ -149,6 +124,7 @@ function startBudgetEdit(row, b){
     if(!ok) return; // what was typed stays, to try again
     await foldAway(form);
     openBudget(null, b.id, '.budget-toggle');
+    followBudget(b.id);
   });
 }
 
@@ -191,6 +167,7 @@ export function renderBudgets(){
 /* The same after data changed elsewhere, leaving alone what is being typed here. */
 export function refreshBudgets(){
   showOverallLimits(true);
+  renderBudgetMonth();
   renderOverallBudgetStatus();
   populateBudgetCategorySelect();
   const editing = $('budget-cat-list').querySelector('.budget-item:has(.budget-edit-form)');
