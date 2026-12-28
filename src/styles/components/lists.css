@@ -117,12 +117,10 @@
   padding-block: 0;
 }
 .cat-edit-input,
-.acct-edit-form,
-.budget-edit-form {
+.acct-edit-form {
   flex: 1 1 220px;
 }
-.acct-edit-form,
-.budget-edit-form {
+.acct-edit-form {
   display: grid;
   align-items: center;
   gap: var(--s2);

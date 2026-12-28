@@ -7,7 +7,7 @@ import { renderNotifications } from '../notifications/inbox.js';
 import { renderAccountList } from '../pages/accounts/accounts.js';
 import { populateBillAccountSelect, populateBillCategories } from '../pages/bills/bill-form.js';
 import { renderBills } from '../pages/bills/bills.js';
-import { renderBudgetCatList } from '../pages/budgets/budgets.js';
+import { refreshBudgets } from '../pages/budgets/budgets.js';
 import { renderActivityTypeManager } from '../pages/calendar/activity-types.js';
 import { renderTracker } from '../pages/calendar/tracker.js';
 import { renderCategoryLists } from '../pages/categories/categories.js';
@@ -59,7 +59,7 @@ export function scheduleSyncRender(){
     renderCategoryLists();
     renderAccountList();
     renderBills();
-    renderBudgetCatList();
+    refreshBudgets();
     renderDashboardBudgets();
     renderOverviewBills();
     renderActivityTypeManager();

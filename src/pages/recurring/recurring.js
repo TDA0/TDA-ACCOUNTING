@@ -17,7 +17,7 @@ export function renderRecurringList(){
   const wrap = $('rec-list');
   if(!wrap) return;
   if(state.recurring.length === 0){
-    wrap.innerHTML = '<div class="empty">No recurring transactions yet. Add one above — salary, rent, internet, subscriptions, anything that repeats.</div>';
+    wrap.innerHTML = '<div class="empty">No recurring transactions yet. Add one below — salary, rent, internet, subscriptions, anything that repeats.</div>';
     return;
   }
   const acctName = (id) => { const a = state.accounts.find(x=>x.id===id); return a ? a.name : null; };

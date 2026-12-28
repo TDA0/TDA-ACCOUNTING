@@ -45,9 +45,9 @@
             <h2>Jobs</h2>
             <p id="job-count"></p>
           </div>
-          <button aria-controls="jobs-body" aria-expanded="false" class="btn small quiet disclosure" id="btn-jobs-toggle" type="button">Show jobs</button>
+          <button aria-controls="jobs-body" aria-expanded="false" class="btn small quiet disclosure" data-hide="Hide jobs" data-show="Show jobs" id="btn-jobs-toggle" type="button">Show jobs</button>
         </div>
-        <div class="folds jobs-body" id="jobs-body" hidden>
+        <div class="folds page-part jobs-body" id="jobs-body" hidden>
           <div id="job-list"></div>
           <button class="btn small primary" id="btn-job-add" type="button"><svg data-icon="add"></svg>Add job</button>
           <p class="hint">Reports show the job title you had at the time.</p>

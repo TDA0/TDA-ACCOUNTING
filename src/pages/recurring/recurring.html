@@ -4,9 +4,6 @@
       <h1>Recurring</h1>
       <p class="page-sub">Salary, rent, internet, subscriptions. An entry is added for you each time one is due.</p>
     </div>
-    <button class="btn quiet phone-only" data-field="rec-name" data-jump="rec-form-title" type="button">
-      <svg data-icon="add"></svg>Add recurring
-    </button>
   </header>
   <div class="columns columns--main">
     <div class="card">
@@ -19,8 +16,11 @@
       </div>
     </div>
     <div class="card">
-      <div class="card-head"><h2 id="rec-form-title">New recurring transaction</h2></div>
-      <div class="entry-body">
+      <div class="card-head card-head--row">
+        <h2 id="rec-form-title">New recurring transaction</h2>
+        <button aria-controls="rec-form" aria-expanded="false" aria-labelledby="rec-form-toggle rec-form-title" class="btn small quiet disclosure" data-hide="Hide" data-show="Show" id="rec-form-toggle" type="button">Show</button>
+      </div>
+      <div class="folds page-part" hidden id="rec-form">
         <div class="entry-section">
           <div class="entry-eyebrow">Type</div>
           <div class="rtype-toggle" id="rec-type-toggle">

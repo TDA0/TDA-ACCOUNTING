@@ -49,13 +49,3 @@ export function renderJobs(){
     ? `<ul class="job-list">${jobs.reverse().map(jobRowHtml).join('')}</ul>`
     : '<p class="empty">Add your current job to see how long you have been there.</p>';
 }
-
-// The list stays closed until it is asked for, each time Profile is opened.
-export function showJobs(show){
-  $('jobs-body').hidden = !show;
-  $('btn-jobs-toggle').setAttribute('aria-expanded', String(show));
-  $('btn-jobs-toggle').textContent = show ? 'Hide jobs' : 'Show jobs';
-}
-export function setupJobs(){
-  $('btn-jobs-toggle').addEventListener('click', ()=> showJobs($('jobs-body').hidden));
-}
