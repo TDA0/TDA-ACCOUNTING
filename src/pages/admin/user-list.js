@@ -17,6 +17,7 @@ import { adminCall } from './admin-api.js';
 import { renderSignupsChart, renderAdminSummary, renderWhoIsOnline } from './user-figures.js';
 import { countEntries, isUnconfirmed, userRowHtml } from './user-row.js';
 import { closeRowMenus, setupRowMenus, toggleRowMenu } from './row-menu.js';
+import { askPhotosAgain, loadPhotos } from './user-photos.js';
 import { openAdminUserModal } from './user-window.js';
 
 function sortAdminUsers(list, mode){
@@ -62,6 +63,7 @@ export async function renderAdminUsers(serverQuery){
     const res = await adminCall('list_users', { query });
     if(my !== admReq) return;            // a newer request superseded this one
     state.adminUsersCache = (res && res.users) || [];
+    askPhotosAgain();
   } catch(e){
     if(my !== admReq) return;
     showNoList(`<div class="empty adm-failed"><p>Couldn't load users: ${escapeHtml(e.message || String(e))}</p><button type="button" class="btn small quiet adm-retry">Try again</button></div>`, false);
@@ -114,6 +116,7 @@ export function admPaint({ moving = false } = {}){
   const online = new Set(getOnlineUserIds()), me = state.currentUser && state.currentUser.id;
   const most = Math.max(...all.map(countEntries));
   const left = view.length - admShown;
+  loadPhotos(view.slice(0, admShown).map(u => u.id));
   const draw = () => {
     wrap.innerHTML = view.slice(0, admShown).map(u => userRowHtml(u, { self: u.id === me, online: online.has(u.id), selected: admSel.has(u.id), most })).join('') +
       (left > 0 ? `<button type="button" class="btn quiet adm-more">Show ${Math.min(MORE,left)} more · ${left} remaining</button>` : '');

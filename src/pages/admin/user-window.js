@@ -10,6 +10,7 @@ import { getOnlineUserIds } from '../../services/presence.js';
 import { adminCall } from './admin-api.js';
 import { deleteUserAccount, loginAsUser, openAdminBanModal, resendConfirmationEmail, signOutUser, toggleUserAdmin, wipeUserData } from './user-actions.js';
 import { admAgo, admDate } from './dates.js';
+import { setPhoto } from './user-photos.js';
 import { avatarHtml, badgesHtml } from './user-row.js';
 import { clearAdminUserEntries, setAdminUserEntries, showAdminUserEntries } from './user-entries.js';
 import { renderAdminUsers, sendAdminResetLink } from './user-list.js';
@@ -99,6 +100,7 @@ export async function openAdminUserModal(u){
     if(myReq !== admModalReq) return;   // a different account was opened meanwhile
     setAdminUserEntries((res && res.entries) || [], res && res.entriesUpdatedAt);
     showAdminUserEntries({ first: true });
+    if(res && 'profile' in res) setPhoto(u.id, res.profile?.avatar);
   } catch(e){
     if(myReq !== admModalReq) return;
     $('admin-user-summary').innerHTML = `<div class="empty">Couldn't load this account: ${escapeHtml(e.message || String(e))}</div>`;

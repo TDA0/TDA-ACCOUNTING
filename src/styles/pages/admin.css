@@ -390,6 +390,18 @@
   background: var(--danger-soft);
   color: var(--danger);
 }
+.au-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--surface);
+  object-fit: cover;
+}
+.au-avatar.is-banned img {
+  filter: grayscale(1);
+}
 .adm-on {
   position: absolute;
   inset-block-end: 0;

@@ -25,7 +25,7 @@ export async function adminCallRaw(action, payload){
   return data;
 }
 
-const ADM_QUIET = new Set(['whoami','list_users','get_user_data']);
+const ADM_QUIET = new Set(['whoami','list_users','user_photos','get_user_data']);
 export async function adminCall(action, payload){
   let ok = true, err = '';
   try{ return await adminCallRaw(action, payload); }
