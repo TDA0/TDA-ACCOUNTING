@@ -91,7 +91,8 @@ async function submitLogin(page, email) {
 // The app has finished starting once the last startup step has run.
 async function ready(page) {
   await page.waitForFunction(() => document.getElementById('main-app').style.display === 'block'
-    && document.getElementById('save-indicator').textContent === 'All changes saved'
+    && (document.documentElement.lang === 'en' ? document.getElementById('save-indicator').textContent === 'All changes saved'
+      : !document.querySelector('html.is-loading, #save-dot.busy')) // the words are translated by then
     && document.getElementById('profile-info').textContent.trim() !== '');
 }
 
