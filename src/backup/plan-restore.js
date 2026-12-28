@@ -27,6 +27,7 @@ const isSound = (record) => isPlainObject(record) && Object.entries(record).ever
 const namesIn = (list) => (Array.isArray(list) ? list : []).filter(c => c && typeof c === 'string');
 
 const usableEntry = (e) => isSound(e) && !!e.id && isRealDate(e.date) && Number.isFinite(e.amount)
+  && (e.toAmount == null || Number.isFinite(e.toAmount))
   && ['expense', 'income', 'salary', 'transfer'].includes(e.type) && ['USD', 'LBP'].includes(e.currency);
 
 // The list as the site keeps it: each record once. Items that aren't records stay,

@@ -7,12 +7,12 @@ import { ENTRIES_KEY, state } from '../../state.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
 import { notEnoughMoney } from '../../domain/enough-money.js';
 import { addWaitingPayments } from '../recurring/recurring-form.js';
-import { feeOf, withFee, withItsFee } from '../../domain/transfer-fee.js';
+import { feeOf, ownId, withFee, withItsFee } from '../../domain/transfer-fee.js';
 import { defaultAccountId } from '../../domain/link-entries.js';
 import { entryRate, saveExchangeRateSetting } from '../../domain/exchange-rate.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
-import { addRecord, editedIndex, forgetUnsaved, onPress } from '../../services/add-record.js';
+import { addRecord, editedIndex, forgetUnsaved, newId, onPress } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
 import { renderReceiptField } from './receipts.js';
 import { applyToAccountCurrencyLock, applyTransferUI, chooseToAccount, saveTransfer, updateTransferAmountFields } from './transfer-fields.js';
@@ -137,12 +137,14 @@ export function loadEntryIntoForm(entry){
   $('f-currency').value = entry.currency;
   applyAccountCurrencyLock();
   $('f-amount').value = formatAmountValue(String(entry.amount));
-  $('f-rate').value = formatAmountValue(String(entryRate(entry)));
+  // A transfer has no rate of its own: the one in the form is kept with its fee.
+  const fee = feeOf(entry);
+  const rate = entry.type !== 'transfer' ? entryRate(entry) : fee ? entryRate(fee) : state.currentExchangeRate;
+  $('f-rate').value = formatAmountValue(String(rate));
   $('f-note').value = entry.note || '';
   state.currentReceipt = entry.receipt ? {...entry.receipt} : null;
   renderReceiptField();
   setType(entry.type);
-  const fee = feeOf(entry);
   $('f-fee').value = fee ? formatAmountValue(String(fee.amount)) : '';
   if(entry.type === 'transfer'){
     chooseToAccount(entry.toAccountId || '');
@@ -208,10 +210,11 @@ export function setupEntryForm() {
     const problem = notEnoughMoney({ type: state.currentType, amount, accountId }, idx === -1 ? [] : withItsFee(state.entries[idx]));
     if(problem){ toast(problem, true); return; }
     if(idx !== -1){
-      state.entries[idx] = {...state.entries[idx], date, type:state.currentType, currency, amount, category, note, accountId, rate, receipt: state.currentReceipt};
-      // Only a transfer has a second side and a fee.
-      ['toAccountId', 'toCurrency', 'toAmount'].forEach(field => delete state.entries[idx][field]);
-      state.entries = withFee(state.entries, state.entries[idx], 0);
+      state.entries = withFee(state.entries, state.entries[idx], 0); // only a transfer has a fee
+      const at = state.entries.findIndex(e => e.id === state.editingId);
+      state.entries[at] = {...state.entries[at], id: ownId(state.entries[at], state.currentType, newId), date, type:state.currentType, currency, amount, category, note, accountId, rate, receipt: state.currentReceipt};
+      // Nor does anything else have a second side.
+      ['toAccountId', 'toCurrency', 'toAmount'].forEach(field => delete state.entries[at][field]);
       const ok = await saveEntries('Entry updated');
       // An edit only changes this entry's own rate, never the default for
       // new ones: correcting a 2019 entry must not bring back a 2019 rate.
