@@ -4,10 +4,6 @@
       <h1>Statistics</h1>
       <p class="page-sub">Totals, trends and patterns for any period.</p>
     </div>
-    <div class="curr-toggle" id="stats-curr-toggle">
-      <button class="on" data-c="USD">USD</button>
-      <button data-c="LBP">LBP</button>
-    </div>
   </header>
   <div class="card">
     <div class="stats-toolbar">
@@ -54,11 +50,23 @@
       <button data-gran="monthly">Monthly</button>
       <button data-gran="yearly">Yearly</button>
     </div>
-    <div id="stats-trend-chart"></div>
+    <h3 class="currency-name">USD</h3>
+    <div id="stats-trend-usd"></div>
+    <h3 class="currency-name">LBP</h3>
+    <div id="stats-trend-lbp"></div>
   </div>
   <div class="card" id="stats-weekday-card">
     <h2>Spending by weekday</h2>
-    <div id="stats-weekday"></div>
+    <div class="donut-row">
+      <div class="donut-col">
+        <h3 class="currency-name">USD</h3>
+        <div id="stats-weekday-usd"></div>
+      </div>
+      <div class="donut-col">
+        <h3 class="currency-name">LBP</h3>
+        <div id="stats-weekday-lbp"></div>
+      </div>
+    </div>
   </div>
   <div class="card">
     <h2>Calendar totals</h2>

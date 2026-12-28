@@ -689,7 +689,6 @@ export const phrases = {
   'What happened?': 'Que s’est-il passé ?',
   'When & how much': 'Quand et combien',
   'Where the money went': 'Où est allé l’argent',
-  'Where it went': 'Où est allé l’argent',
   'Whole month': 'Mois entier',
   'Write what\'s new or what\'s wrong…': 'Décrivez la nouveauté ou le problème…',
   'Write your message…': 'Écrivez votre message…',
