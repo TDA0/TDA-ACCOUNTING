@@ -3,7 +3,6 @@
 .acct-item,
 .cat-item,
 .acttype-row,
-.profile-row,
 .setting,
 .reminder-item {
   display: flex;
@@ -17,7 +16,6 @@
 .acct-item:last-child,
 .cat-item:last-child,
 .acttype-row:last-child,
-.profile-row:last-child,
 .setting:last-child,
 .reminder-item:last-child {
   border-block-end: 0;

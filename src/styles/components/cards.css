@@ -85,15 +85,9 @@
   }
 }
 @media (min-width: 1200px) {
-  .balance:not(.profile-balance) {
+  .balance {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
     align-items: end;
     padding: var(--s6);
   }
-}
-.profile-balance {
-  gap: var(--s1);
-}
-.profile-balance .hval {
-  font-size: 1.5rem;
 }

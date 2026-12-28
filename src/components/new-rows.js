@@ -20,7 +20,7 @@ export function showNewRows(list, ids) {
   for (const [id, since] of added) {
     const elapsed = performance.now() - since;
     if (elapsed > GLOW) { added.delete(id); continue; }
-    const row = list.querySelector(`[data-id="${CSS.escape(id)}"]`)?.closest('.ledger-row, .bill-row, .acct-item, .rec-item, .cat-item, .budget-item, .birthday-row');
+    const row = list.querySelector(`[data-id="${CSS.escape(id)}"]`)?.closest('.ledger-row, .bill-row, .acct-item, .rec-item, .cat-item, .budget-item, .birthday-row, .job-row');
     if (!row) continue;
     // The list may be drawn again meanwhile: the new row goes on from where the old one was.
     const moves = [

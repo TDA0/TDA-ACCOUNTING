@@ -1,6 +1,7 @@
 // The username beside the profile photo, the window that changes it, and the user ID above them.
 import { waitOn } from '../../components/loading.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
+import { play } from '../../components/motion.js';
 import { toast } from '../../components/toast.js';
 import { renderGreeting } from '../../layout/greeting.js';
 import { myProfile, state } from '../../state.js';
@@ -52,7 +53,16 @@ async function submitUsername(){
   saving = false;
   done();
   showName();
+  if(ok) play($('profile-username-shown'), [{ color:'var(--accent)', translate:'0 6px', opacity:0.2 }, { color:'var(--accent)', translate:'0 0', opacity:1, offset:0.3 }, {}], { duration:1400, delay:160 });
   if(ok) closeModal('modal-username');
+}
+
+// The copy button turns into a check mark for a moment.
+let copiedTimer = 0;
+function showCopied(){
+  $('btn-copy-user-id').classList.add('is-done');
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(()=> $('btn-copy-user-id').classList.remove('is-done'), 1600);
 }
 
 export function setupUsername(){
@@ -61,7 +71,7 @@ export function setupUsername(){
   $('profile-username').addEventListener('input', ()=> showError(''));
   ['modal-username-close', 'btn-username-cancel'].forEach(id => $(id).addEventListener('click', ()=> closeModal('modal-username')));
   $('btn-copy-user-id').addEventListener('click', async ()=>{
-    try{ await navigator.clipboard.writeText($('profile-user-id').textContent); toast('User ID copied'); }
+    try{ await navigator.clipboard.writeText($('profile-user-id').textContent); toast('User ID copied'); showCopied(); }
     catch(e){ toast('Could not copy — select it manually', true); }
   });
 }

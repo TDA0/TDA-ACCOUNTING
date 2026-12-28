@@ -20,6 +20,7 @@
     .rem-popover-close,
     .live-refresh-btn,
     .ov-head__go,
+    .icon-only,
     .conv-swap-btn,
     .social-btn
   ) {
@@ -42,6 +43,7 @@
     .rem-popover-close,
     .live-refresh-btn,
     .ov-head__go,
+    .icon-only,
     .conv-swap-btn,
     .social-btn
   ):active:not(:disabled) {

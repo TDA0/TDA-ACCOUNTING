@@ -28,6 +28,7 @@
 @import './layout/footer.css';
 @import './layout/wide-screens.css';
 @import './pages/account.css';
+@import './pages/profile.css';
 @import './pages/bell.css';
 @import './pages/about.css';
 @import './pages/entry.css';

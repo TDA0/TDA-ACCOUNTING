@@ -163,7 +163,7 @@ test('the jobs stay hidden until the button is pressed', async () => {
   assert.equal(await textOf(page, '#job-count'), '2 jobs');
   await toggle.click();
   assert.equal(await body.isVisible(), true);
-  assert.deepEqual([await toggle.innerText(), await toggle.getAttribute('aria-expanded')], ['Hide jobs', 'true']);
+  assert.deepEqual([await toggle.innerText(), await toggle.getAttribute('aria-expanded')], ['Hide', 'true']);
   await page.click('#btn-job-add');
   await saveJob(page, { 'job-title': 'Clerk', 'job-start': '2015-03-01' });
   await saved(page);
