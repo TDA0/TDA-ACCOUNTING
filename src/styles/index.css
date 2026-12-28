@@ -33,7 +33,9 @@
 @import './pages/entry.css';
 @import './pages/entries-totals.css';
 @import './pages/overview.css';
+@import './pages/overview-balance.css';
 @import './pages/overview-cards.css';
+@import './pages/overview-month.css';
 @import './pages/budgets.css';
 @import './pages/calendar.css';
 @import './pages/calendar-windows.css';

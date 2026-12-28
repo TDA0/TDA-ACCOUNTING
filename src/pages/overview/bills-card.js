@@ -3,6 +3,7 @@ import { billDueLabel, billPeriodKey, billPeriodLabel, billsActiveAsOf } from '.
 import { toggleBillPaid } from '../bills/bills.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { icon } from '../../icons/icons.js';
+import { showFirst } from '../../components/show-all.js';
 import { emptyCardHtml } from './card-empty.js';
 import { $, fmtByCurrency, todayISO } from '../../utils/format.js';
 
@@ -43,6 +44,7 @@ export function renderOverviewBills(){
       </div>
     `;
   }).join('');
+  showFirst(wrap, [...wrap.querySelectorAll('.ov-bill')], 4);
   wrap.querySelectorAll('.ov-bill-toggle-btn').forEach(btn=>{
     btn.addEventListener('click', ()=> toggleBillPaid(btn.dataset.id));
   });

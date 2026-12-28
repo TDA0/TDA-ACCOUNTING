@@ -44,7 +44,6 @@
   font-weight: 600;
 }
 .budget-track,
-.vs-track,
 .track,
 .rpt-share-bar {
   height: 10px;
@@ -53,7 +52,6 @@
   background: var(--chart-track);
 }
 .budget-fill,
-.vs-fill,
 .fill {
   height: 100%;
   border-radius: inherit;
@@ -65,19 +63,16 @@
 .budget-fill.over {
   background: var(--danger);
 }
-.vs-fill.exp,
 .fill {
   background: var(--chart-out);
 }
 .fill[data-kind='in'] {
   background: var(--chart-in);
 }
-.vs-bar-wrap,
 .cat-bar-row {
   display: grid;
   gap: 4px;
 }
-.vs-bar-wrap + *,
 .cat-bar-row + .cat-bar-row {
   margin-block-start: var(--s3);
 }

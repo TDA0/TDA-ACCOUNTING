@@ -3,7 +3,7 @@ import { computeStats, filterEntries } from '../../domain/statistics.js';
 import { renderOverview } from './overview.js';
 import { state } from '../../state.js';
 import { dayGroup, monthGroup, renderBarChart, weekdayGroup, yearGroup } from '../../components/bar-chart.js';
-import { $, fmtLBP, fmtUSD, isoLocal } from '../../utils/format.js';
+import { $, isoLocal } from '../../utils/format.js';
 
 // ---- configurable "Last N" range chart ----
 const UNIT_MAX = { day: 90, month: 36, year: 10 };
@@ -62,36 +62,6 @@ export function renderWeekChart(now) {
     return { ...weekdayGroup(d), values: inAndOut({ day: isoLocal(d) }) };
   });
   renderBarChart($('ov-week-bars'), { groups, series: IN_AND_OUT, currency: state.ovCurrency, everySub: true });
-}
-
-// This month's income against expenses, one pair of bars per currency in use.
-export function renderIncomeExpenseBars(s){
-  const wrap = $('ov-vs-bars');
-  const incUSD = s.incomeUSD + s.salaryUSD, expUSD = s.expenseUSD;
-  const incLBP = s.incomeLBP + s.salaryLBP, expLBP = s.expenseLBP;
-  const rows = [];
-  if(incUSD || expUSD){
-    const max = Math.max(incUSD, expUSD, 1);
-    rows.push(`
-      <div class="vs-bar-wrap">
-        <div class="cbl"><span>USD</span><span class="cbl-amount">${fmtUSD(incUSD)} in / ${fmtUSD(expUSD)} out</span></div>
-        <div class="vs-track"><div class="vs-fill inc" style="width:${Math.round((incUSD/max)*100)}%;"></div></div>
-        <div class="vs-track"><div class="vs-fill exp" style="width:${Math.round((expUSD/max)*100)}%;"></div></div>
-      </div>
-    `);
-  }
-  if(incLBP || expLBP){
-    const max = Math.max(incLBP, expLBP, 1);
-    rows.push(`
-      <div class="vs-bar-wrap">
-        <div class="cbl"><span>LBP</span><span class="cbl-amount">${fmtLBP(incLBP)} in / ${fmtLBP(expLBP)} out</span></div>
-        <div class="vs-track"><div class="vs-fill inc" style="width:${Math.round((incLBP/max)*100)}%;"></div></div>
-        <div class="vs-track"><div class="vs-fill exp" style="width:${Math.round((expLBP/max)*100)}%;"></div></div>
-      </div>
-    `);
-  }
-  wrap.innerHTML = rows.length ? rows.join('') + '<div class="legend"><span><i class="in"></i>Income + Salary</span><span><i class="out"></i>Expenses</span></div>'
-    : '<div class="empty">No entries yet this month.</div>';
 }
 
 export function setupOverviewCharts() {

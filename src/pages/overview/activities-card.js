@@ -21,10 +21,9 @@ export function renderOverviewActivities(y, m){
     // of implying it's a day count like every other activity type.
     const unit = t.id === 'holiday' ? `holiday${n===1?'':'s'}` : `day${n===1?'':'s'}`;
     return `
-    <div class="stat-box" style="border-left-color:${safeColor(t.color)};">
-      <div class="lbl" data-saved>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</div>
-      <div class="val">${n} ${unit}</div>
-    </div>
-  `;
+    <div class="act-tile${n ? '' : ' act-tile--none'}" style="--act:${safeColor(t.color)};">
+      <span class="act-tile__icon">${escapeHtml(t.icon)}</span>
+      <div class="act-tile__words"><span data-saved>${escapeHtml(t.name)}</span><b>${n} ${unit}</b></div>
+    </div>`;
   }).join('');
 }

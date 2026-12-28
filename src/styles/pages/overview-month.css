@@ -1,0 +1,311 @@
+/* Overview: recent entries, where the money went, the facts of the month and its activities. */
+.show-all {
+  justify-self: start;
+  margin-block-start: var(--s3);
+}
+
+/* ---------- recent entries ---------- */
+.ov-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding-block: var(--s3);
+  border-block-end: 1px solid var(--line);
+}
+.ov-entry:first-child {
+  padding-block-start: 0;
+}
+.ov-entry:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+.ov-entry__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--in-soft);
+  color: var(--in);
+}
+.ov-entry--out .ov-entry__icon {
+  background: var(--out-soft);
+  color: var(--out);
+}
+.ov-entry--move .ov-entry__icon {
+  background: var(--move-soft);
+  color: var(--move);
+}
+/* A long amount moves below the name instead of squeezing it. */
+.ov-entry__what {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--s3);
+}
+.ov-entry__what strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ov-entry__sub {
+  flex-basis: 100%;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.ov-entry__sub > span {
+  display: inline-block;
+}
+.ov-entry__sub > :first-child::first-letter {
+  text-transform: uppercase;
+}
+.ov-entry__amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ov-entry--in .ov-entry__amount {
+  color: var(--in);
+}
+.ov-entry--out .ov-entry__amount {
+  color: var(--out);
+}
+.ov-entry--move .ov-entry__amount {
+  color: var(--move);
+}
+
+/* ---------- where the money went ---------- */
+.spending {
+  display: grid;
+  gap: var(--s4) var(--s6);
+}
+@media (min-width: 600px) {
+  .spending {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+}
+.donut--drawn {
+  position: relative;
+  width: 12rem;
+  height: 12rem;
+}
+.donut--drawn svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.donut--drawn .donut-hole {
+  width: 8.75rem;
+  height: 8.75rem;
+}
+.donut--drawn .dh-total {
+  font-size: 1.125rem;
+}
+.donut--drawn .dh-total--long {
+  font-size: 0.875rem;
+}
+.slice {
+  fill: none;
+  stroke-width: 11;
+  transition:
+    opacity var(--speed-move),
+    stroke-width var(--speed-move) var(--ease);
+}
+.slice.is-faint {
+  opacity: 0.22;
+  stroke-width: 8;
+}
+.spending__rows {
+  display: grid;
+  gap: 2px;
+}
+button.donut-legend-row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 2px var(--s2);
+  align-items: center;
+  margin-inline: calc(-1 * var(--s2));
+  padding: var(--s2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: start;
+  transition: background-color var(--speed);
+}
+button.donut-legend-row:hover {
+  background: var(--surface-hover);
+}
+button.donut-legend-row[aria-pressed='true'] {
+  background: var(--surface-sunken);
+}
+/* The amount stands beside the name, or below it when the two do not fit. */
+.dl-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s3);
+}
+.dl-words .dl-cat {
+  flex: none;
+  max-width: 100%;
+}
+.donut-legend-row .dl-pct {
+  min-width: 2.75rem;
+  text-align: end;
+}
+[dir='rtl'] .donut-legend-row .dl-pct {
+  text-align: left;
+}
+.donut-legend-row .dl-amount {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.dl-amount span,
+.cbl-amount span,
+.facts dd > span {
+  display: inline-block;
+}
+.dl-amount span + span,
+.cbl-amount span + span {
+  margin-inline-start: var(--s2);
+}
+.donut-legend-row .track {
+  grid-column: 2 / -1;
+  height: 6px;
+}
+.donut-legend-row .fill {
+  display: block;
+}
+/* ---------- facts: a name and its figure on one line ---------- */
+#ov-month-title::first-letter {
+  text-transform: uppercase; /* French writes months in small letters */
+}
+.fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding-block: 10px;
+  border-block-end: 1px solid var(--line);
+}
+.fact:first-child {
+  padding-block-start: 0;
+}
+.fact:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+.fact dt {
+  flex: 1 1 40%;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.fact dd {
+  max-width: 62%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.fact dd > span + span {
+  display: block;
+}
+.fact dd small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+.fact--in dd {
+  color: var(--in);
+}
+.fact--out dd {
+  color: var(--out);
+}
+
+/* ---------- activities ---------- */
+.act-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.25rem), 1fr));
+  gap: var(--s2);
+}
+@media (min-width: 700px) {
+  .act-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.act-grid > .empty {
+  grid-column: 1 / -1;
+}
+.act-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--act) 13%, var(--surface));
+}
+.act-tile--none {
+  background: var(--surface-sunken);
+}
+.act-tile__icon {
+  flex: none;
+  width: 32px;
+  font-size: 1.375rem;
+  line-height: 1;
+  text-align: center;
+}
+.act-tile--none .act-tile__icon {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.act-tile__words span {
+  display: block;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.act-tile__words b {
+  font-weight: 600;
+}
+.act-tile--none b {
+  color: var(--ink-soft);
+}
+
+/* ---------- rates and prices ---------- */
+.live-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-s);
+  background: var(--surface-sunken);
+  color: var(--link);
+}
+.live-icon .icon {
+  width: 18px;
+  height: 18px;
+}
+.live-name {
+  flex: 1;
+}
+.live-grid .val {
+  margin-block-start: var(--s1);
+  font-size: 1.25rem;
+}
+@media (max-width: 599px) {
+  .live-grid .lbl {
+    flex-wrap: wrap;
+  }
+  .live-name {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+.ov-collapsible__name {
+  flex: 1;
+}

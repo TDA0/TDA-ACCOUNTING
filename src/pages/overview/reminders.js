@@ -3,6 +3,7 @@ import { state } from '../../state.js';
 import { $, fmtByCurrency, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { foldAway } from '../../components/motion.js';
+import { showFirst } from '../../components/show-all.js';
 import { emptyCardHtml } from './card-empty.js';
 import { toast } from '../../components/toast.js';
 import { saveDismissedReminders } from '../../services/records.js';
@@ -181,7 +182,9 @@ export function renderReminders(){
       <button aria-label="Dismiss" type="button" class="reminder-dismiss" title="Dismiss">${icon('close')}</button>
     </div>
   `).join('');
-  wrap.querySelectorAll('.reminder-item').forEach(row=>{
+  const rows = [...wrap.children];
+  showFirst(wrap, rows, 4);
+  rows.forEach(row=>{
     const id = row.dataset.id;
     const btn = row.querySelector('.reminder-dismiss');
     btn.addEventListener('click', async ()=>{

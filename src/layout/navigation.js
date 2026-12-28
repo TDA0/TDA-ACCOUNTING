@@ -20,6 +20,7 @@ import { drawCharts, enterPage, forgetUnseen, play, scrollStyle } from '../compo
 import { markPlace, slideMark } from '../components/choice-slide.js';
 import { closeOnBack } from '../components/back-button.js';
 import { closeTopDialog } from '../components/dialogs.js';
+import { shortenLists } from '../components/show-all.js';
 import { closeParts, showPartWith } from '../components/show-hide.js';
 import { translate } from '../i18n/index.js';
 import { rememberPage, setupPageHistory, startPage } from './page-history.js';
@@ -90,6 +91,7 @@ function nameTab(tab){
 /* Draws what the page shows, from the data as it is now. */
 function renderPage(tab){
   closeParts(panelOf(tab));
+  shortenLists(panelOf(tab));
   if(tab === 'list') renderList();
   if(tab === 'stats'){ renderStats(); renderCalendar(); }
   if(tab === 'tracker') renderTracker();
