@@ -65,6 +65,14 @@ test('a link that is forged or no longer valid changes nothing', async () => {
   assert.equal(await visible(page, 'modal-change-password'), false);
 });
 
+test('an email link that was used already, or is too old, says so', async () => {
+  const page = await device.newTab();
+  await follow(page, `${ORIGIN}/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired`);
+  await until(async () => /This link no longer works/.test(await textOf(page, '#toast')), 'the message');
+  assert.equal(await visible(page, 'auth-screen'), true);
+  assert.doesNotMatch(page.url(), /error/);
+});
+
 const viewAs = (page) => {
   const s = server.session(me);
   return page.evaluate((flag) => sessionStorage.setItem('tda_impersonation', JSON.stringify(flag)),

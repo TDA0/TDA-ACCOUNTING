@@ -148,13 +148,14 @@ export async function saveTransfer(){
 
   const idx = editedIndex(state.entries, state.editingId);
   const fee = rawAmountNumber($('f-fee').value) || 0;
+  const typedRate = rawAmountNumber($('f-rate').value), rate = typedRate > 0 ? typedRate : state.currentExchangeRate;
   const short = notEnoughMoney(fields, idx === -1 ? [] : withItsFee(state.entries[idx]), fee);
   if(short){ toast(short, true); return; }
   if(idx !== -1){
-    const ok = await updateTransfer({...state.entries[idx], ...payload}, fee);
+    const ok = await updateTransfer({...state.entries[idx], ...payload}, fee, rate);
     if(ok){ resetForm(true); await addWaitingPayments(); }
   } else {
-    const ok = await addTransfer('entry', payload, fee);
+    const ok = await addTransfer('entry', payload, fee, rate);
     if(ok){ resetForm(false); await addWaitingPayments(); }
   }
 }
