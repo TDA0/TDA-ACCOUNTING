@@ -31,6 +31,17 @@
   display: grid;
   gap: var(--s1);
 }
+/* Long amounts wrap on their own side, the percentage keeps its place. */
+.budget-line .budget-head {
+  flex-wrap: nowrap;
+  align-items: end;
+}
+.budget-line .bmeta {
+  text-wrap: balance;
+}
+.budget-line .bmeta:last-child {
+  flex: none;
+}
 .over-tag {
   color: var(--danger);
   font-weight: 600;

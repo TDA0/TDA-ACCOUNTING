@@ -23,8 +23,11 @@
       </div>
     </div>
     <div class="card">
-      <div class="card-head"><h2 id="bill-form-title">New bill</h2></div>
-      <div class="entry-body">
+      <div class="card-head card-head--row">
+        <h2 id="bill-form-title">New bill</h2>
+        <button aria-controls="bill-form" aria-expanded="false" aria-labelledby="bill-form-toggle bill-form-title" class="btn small quiet disclosure" data-hide="Hide" data-show="Show" id="bill-form-toggle" type="button">Show</button>
+      </div>
+      <div class="folds page-part" hidden id="bill-form">
         <div class="field-row entry-grid-2">
           <div class="field">
             <label for="bill-name">Bill name</label>

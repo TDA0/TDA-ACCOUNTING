@@ -72,6 +72,7 @@ async function accountBalances(page) {
 }
 async function addAccount(page, name, balance, currency = 'USD') {
   await tab(page, 'accounts');
+  await page.click('#acct-add-toggle');
   await page.fill('#acct-new-name', name);
   await page.selectOption('#acct-new-currency', currency);
   await page.fill('#acct-new-balance', '');
@@ -326,6 +327,7 @@ test('paying a bill lowers its account, and marking it unpaid restores it', asyn
   await tab(page, 'bills');
   // Only accounts in the bill's currency can be picked.
   assert.deepEqual(await page.$$eval('#bill-account option', (o) => o.map((x) => x.value)), ['', 'usd1']);
+  await page.click('#bill-form-toggle');
   await page.fill('#bill-name', 'Internet');
   await page.fill('#bill-amount', '45');
   await page.selectOption('#bill-account', 'usd1');
@@ -396,6 +398,7 @@ test('a recurring rule can only use an account in its own currency', async (t) =
   const options = () => page.$$eval('#rec-account option', (o) => o.map((x) => x.value));
   await tab(page, 'recurring');
   assert.deepEqual(await options(), ['', 'usd1']);
+  await page.click('#rec-form-toggle');
   await page.selectOption('#rec-account', 'usd1');
   await page.selectOption('#rec-currency', 'LBP');
   assert.deepEqual(await options(), ['', 'lbp1']);

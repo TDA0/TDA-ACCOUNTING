@@ -20,10 +20,10 @@ import { drawCharts, enterPage, forgetUnseen, play, scrollStyle } from '../compo
 import { markPlace, slideMark } from '../components/choice-slide.js';
 import { closeOnBack } from '../components/back-button.js';
 import { closeTopDialog } from '../components/dialogs.js';
+import { closeParts, showPartWith } from '../components/show-hide.js';
 import { translate } from '../i18n/index.js';
 import { rememberPage, setupPageHistory, startPage } from './page-history.js';
 import { changeGreeting } from './greeting.js';
-import { showJobs } from '../pages/profile/jobs.js';
 import { renderProfile } from '../pages/profile/profile.js';
 import { populateBillAccountSelect, populateBillCategories } from '../pages/bills/bill-form.js';
 import { renderTracker } from '../pages/calendar/tracker.js';
@@ -88,6 +88,7 @@ function nameTab(tab){
 }
 /* Draws what the page shows, from the data as it is now. */
 function renderPage(tab){
+  closeParts(panelOf(tab));
   if(tab === 'list') renderList();
   if(tab === 'stats'){ renderStats(); renderCalendar(); }
   if(tab === 'tracker') renderTracker();
@@ -98,7 +99,7 @@ function renderPage(tab){
   if(tab === 'bills'){ populateBillCategories(); populateBillAccountSelect($('bill-account').value); renderBills(); }
   if(tab === 'recurring'){ populateRecCategorySelect($('rec-category').value); populateRecAccountSelect($('rec-account').value); renderRecurringList(); }
   if(tab === 'add'){ populateCategories($('f-category').value); populateAccountsSelect($('f-account').value); refreshToAccounts(); }
-  if(tab === 'profile'){ showJobs(false); renderProfile(); }
+  if(tab === 'profile') renderProfile();
   if(tab === 'settings') renderSettings();
   if(tab === 'admin'){
     $('admin-not-ready').style.display = isSupabaseConfigured ? 'none' : '';
@@ -126,6 +127,7 @@ export function renderOpenPage(){
 }
 /* Brings a form into view, needed on phones where it sits below the list. */
 export function jumpToForm(titleId, fieldId){
+  showPartWith($(fieldId), true);
   $(titleId).closest('.card').scrollIntoView({block:'start', behavior:scrollStyle()});
   $(fieldId).focus({preventScroll:true});
 }

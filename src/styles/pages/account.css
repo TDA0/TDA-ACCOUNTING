@@ -308,12 +308,7 @@
   font-weight: 500;
 }
 .jobs-body {
-  display: grid;
-  gap: var(--s4);
   justify-items: start;
-}
-.jobs-body[hidden] {
-  display: none;
 }
 #job-list {
   width: 100%;

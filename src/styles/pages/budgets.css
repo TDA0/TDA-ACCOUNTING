@@ -1,0 +1,46 @@
+/* ---------- Budgets ---------- */
+.budget-add-section {
+  display: flex; /* a grid would keep the space above the form while it folds */
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s4);
+  padding-block-start: var(--s4);
+  border-block-start: 1px solid var(--line);
+}
+.budget-add-section > .disclosure {
+  align-self: start;
+}
+#budget-overall-status {
+  display: grid;
+  gap: var(--s4);
+}
+
+/* The category on a line of its own when there is no room for all three. */
+#budget-add-form .field-row {
+  gap: var(--s3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+#budget-add-form .field:first-child {
+  grid-column: 1 / -1;
+}
+@media (min-width: 700px) {
+  #budget-add-form .field-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #budget-add-form .field:first-child {
+    grid-column: auto;
+  }
+}
+
+.budget-edit-form {
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  padding-block-end: var(--s2);
+}
+.budget-edit-form .budget-item-actions {
+  grid-column: 1 / -1;
+  justify-content: start;
+}

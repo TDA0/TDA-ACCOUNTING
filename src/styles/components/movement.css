@@ -89,6 +89,7 @@
 }
 .acct-edit-form,
 .budget-edit-form,
+.budget-item-actions:has(.budget-close),
 .lr-actions:has(.close-actions-btn) {
   transition:
     opacity var(--speed-move),
@@ -97,12 +98,14 @@
 @starting-style {
   .acct-edit-form,
   .budget-edit-form,
+  .budget-item-actions:has(.budget-close),
   .lr-actions:has(.close-actions-btn) {
     opacity: 0;
     translate: 0 -8px;
   }
 }
 @supports (interpolate-size: allow-keywords) {
+  .budget-edit-form,
   .lr-actions:has(.close-actions-btn) {
     interpolate-size: allow-keywords;
     transition-property: opacity, translate, height;
