@@ -2,6 +2,7 @@ import { state } from '../state.js';
 import { myProfile } from '../state.js';
 import { fuelLookup, fuelPrices } from '../pages/overview/fuel-prices.js';
 import { holidaySource } from '../pages/calendar/holidays.js';
+import { displayChoices } from '../layout/display-settings.js';
 
 // ---------- full JSON backup (export + restore) ----------
 // This is the one export meant to be re-imported: it's a faithful,
@@ -45,7 +46,8 @@ export function buildFullBackup(){
         language: state.currentLang,
         reminderPrefs: state.reminderPrefs,
         fuelLookup: fuelLookup(),
-        holidaySource: holidaySource()
+        holidaySource: holidaySource(),
+        display: displayChoices()
       }
     }
   };

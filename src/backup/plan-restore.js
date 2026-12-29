@@ -1,9 +1,10 @@
 // Compares a backup file with what is in the account, and works out what a
 // restore would add. Nothing is changed here.
 import { myProfile, state } from '../state.js';
+import { displayToRestore } from '../layout/display-settings.js';
 import { LBP_PER_USD } from '../utils/format.js';
 import { isLanguage } from '../i18n/index.js';
-import { fuelLookup, fuelPrices, isFuelSource } from '../pages/overview/fuel-prices.js';
+import { fuelLookup, fuelToRestore, isFuelSource } from '../pages/overview/fuel-prices.js';
 import { fillBillDefaults, fixEntryType } from '../services/records.js';
 import { isUnchangedType } from '../domain/activities.js';
 import { isRealBirthday } from '../domain/birthdays.js';
@@ -163,18 +164,8 @@ export function planRestore(data){
     if(state.currentExchangeRate === LBP_PER_USD && Number(incomingSettings.exchangeRate) > 0 && Number(incomingSettings.exchangeRate) !== LBP_PER_USD){
       settingsFill.exchangeRate = Number(incomingSettings.exchangeRate);
     }
-    if(incomingSettings.fuelPrices){
-      const fp = incomingSettings.fuelPrices;
-      const fill = {};
-      ['octane95','octane98','diesel','gas'].forEach(k=>{
-        if(fuelPrices[k] == null && Number(fp[k]) > 0) fill[k] = Number(fp[k]);
-      });
-      if(Object.keys(fill).length){
-        settingsFill.fuelPrices = fill;
-        if(fp.asOf && isText(fp.asOf)) fill.asOf = fp.asOf;
-        if(!fuelPrices.source && ['auto', 'manual'].includes(fp.source)) fill.source = fp.source;
-      }
-    }
+    if(incomingSettings.fuelPrices && fuelToRestore(incomingSettings.fuelPrices)) settingsFill.fuelPrices = incomingSettings.fuelPrices;
+    Object.assign(settingsFill, displayToRestore(incomingSettings.display));
     // Where prices and holidays are looked up: 'auto' until one is chosen.
     const chosen = (here, own, isKnown) => here === 'auto' && own !== 'auto' && isKnown(own) ? own : null;
     const lookup = incomingSettings.fuelLookup || {}, here = fuelLookup();
