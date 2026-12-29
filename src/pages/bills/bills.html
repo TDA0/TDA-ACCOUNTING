@@ -131,18 +131,36 @@
       </div>
       <div id="bill-list"></div>
     </div>
-    <section aria-label="Due dates" class="card due-calendar" id="due-calendar">
-      <div class="due-head">
-        <button aria-label="Previous month" class="cal-nav-btn" id="due-prev" type="button"><svg data-icon="previous"></svg></button>
-        <h2 aria-live="polite" id="due-title"></h2>
-        <button aria-label="Next month" class="cal-nav-btn" id="due-next" type="button"><svg data-icon="next"></svg></button>
-      </div>
-      <div class="due-body">
-        <div class="due-grid" id="due-grid"></div>
-        <div class="due-side">
-          <p class="due-left" id="due-left"></p>
-          <div aria-live="polite" id="due-day-bills"></div>
+    <section aria-labelledby="due-heading" class="card actcal due-calendar" id="due-calendar">
+      <div class="actcal-band on-deep">
+        <div class="actcal-band__words">
+          <h2 id="due-heading">Due dates</h2>
+          <p aria-live="polite" class="due-title" id="due-title"></p>
         </div>
+        <div class="actcal-nav">
+          <button aria-label="Previous month" class="cal-nav-btn" id="due-prev" type="button"><svg data-icon="previous"></svg></button>
+          <button aria-label="Next month" class="cal-nav-btn" id="due-next" type="button"><svg data-icon="next"></svg></button>
+        </div>
+        <div class="actcal-tools">
+          <div aria-label="Show one month or the whole year" class="curr-toggle" id="due-view" role="group">
+            <button aria-pressed="true" class="on" data-due-view="month" type="button">Month</button>
+            <button aria-pressed="false" data-due-view="year" type="button">Year</button>
+          </div>
+          <button class="btn small" id="due-now" type="button">This month</button>
+        </div>
+        <div class="due-sum">
+          <div class="due-left" id="due-left"></div>
+          <span class="due-count" id="due-count"></span>
+          <div aria-hidden="true" class="due-bar"><i id="due-bar"></i></div>
+        </div>
+      </div>
+      <div class="actcal-body due-body">
+        <div>
+          <div id="due-grid"></div>
+          <ul class="due-legend" id="due-legend"></ul>
+          <p class="due-note" id="due-note"></p>
+        </div>
+        <div aria-live="polite" class="due-side" id="due-side"></div>
       </div>
     </section>
   </div>

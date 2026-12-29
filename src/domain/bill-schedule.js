@@ -36,14 +36,26 @@ export function billTotals(bills) {
   return totals;
 }
 
-/* The bills with a due date in a month: { bill, key, due, status }, by day.
-   Daily bills are due every day, so they are left out. */
+/* The bills with a due date in a month: { bill, key, due, days, status }, by day.
+   Daily bills are due every day, so they are left out. A period that has ended
+   without a payment is "missed": it is over, and no longer counts as left to pay. */
 export function billsDueIn(year, month, today = todayISO()) {
-  const first = new Date(year, month, 1);
+  const first = new Date(year, month, 1), now = new Date(today + 'T00:00:00');
+  const statusOf = ({ bill, key, due }) => (isPaidFor(bill, key) ? 'paid'
+    : key < billPeriodKey(bill, now) ? 'missed' : due < today ? 'overdue' : 'open');
   return state.bills
     .filter((b) => b.frequency !== 'daily' && (b.frequency !== 'yearly' || b.dueMonth === month + 1))
     .map((bill) => ({ bill, key: billPeriodKey(bill, first), due: billDueDateForPeriod(bill, first) }))
     .filter(({ due }) => due)
-    .map((item) => ({ ...item, status: isPaidFor(item.bill, item.key) ? 'paid' : item.due < today ? 'overdue' : 'open' }))
+    .map((item) => ({ ...item, days: daysBetween(today, item.due), status: statusOf(item) }))
     .sort((a, b) => a.due.localeCompare(b.due));
+}
+
+/* The first and last year that bills have something to show: from the oldest bill or
+   payment, to as far as a yearly bill can be paid ahead. */
+export function billYears(today = todayISO()) {
+  const now = Number(today.slice(0, 4));
+  const known = state.bills.flatMap((b) => [b.createdAt, ...Object.keys(b.paidPeriods || {}).filter((key) => isPaidFor(b, key))])
+    .map((date) => parseInt(date, 10)).filter((year) => year > 1999 && year < 2200);
+  return { first: Math.min(now, ...known), last: Math.max(now + 2, ...known) };
 }

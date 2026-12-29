@@ -3,7 +3,7 @@ import { showFigure } from '../../components/counting.js';
 import { drawCharts, scrollStyle, unfold } from '../../components/motion.js';
 import { shortenLists } from '../../components/show-all.js';
 import { MONTH_NAMES } from '../../state.js';
-import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
+import { $, fmtLBP, fmtUSD, shortAmount, todayISO } from '../../utils/format.js';
 import { filterEntries } from '../../domain/statistics.js';
 import { moneyTotals } from '../../domain/period-totals.js';
 import { detailElement } from './calendar-detail.js';
@@ -31,19 +31,7 @@ function calPeriod(period){
 }
 
 const WHOLE_BELOW = 1e5; // USD that a month or a year has room to write in full
-function calFmt(n, currency, roomy){
-  // Compact formatting so large totals still fit inside a small
-  // calendar cell (e.g. 1,500,000 LBP -> 1.5M LBP).
-  const usd = currency === 'usd';
-  if(usd && roomy && n < WHOLE_BELOW) return fmt(n, currency);
-  for(const [size, unit] of [[1e9,'B'],[1e6,'M'],[1e3,'K']]){
-    // What would be written as 1000 of a unit is 1 of the next.
-    if(n < (unit === 'K' ? size : size*0.9995)) continue;
-    const digits = usd ? (n >= size*9.95 ? 0 : 1) : n >= size*100 ? 0 : (n >= size*10 || unit === 'K') ? 1 : 2;
-    return (usd ? '$' : '') + (n/size).toFixed(digits).replace(/\.0+$/,'') + unit + (usd ? '' : ' LBP');
-  }
-  return fmt(n, currency);
-}
+const calFmt = (n, currency, roomy) => shortAmount(n, currency.toUpperCase(), roomy ? WHOLE_BELOW : 0);
 
 // In a day there is no room for cents and the word LBP (see .cents and .unit),
 // but the cents of a small amount always stay: $0.50 would read as $0.
