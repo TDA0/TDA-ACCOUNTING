@@ -76,11 +76,13 @@ test('the published page only runs its own code and only contacts known services
 
   // Every service named in the code is allowed. These are only read through a relay.
   const relayed = ['www.thefuelprice.com', 'www.globalpetrolprices.com'];
+  // Opened as a link by the person, never asked by the page.
+  const links = ['wa.me'];
   const missing = new Set();
   for (const file of fs.readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter((f) => f.endsWith('.js'))) {
     const code = fs.readFileSync(path.join(ROOT, 'src', file), 'utf8');
     for (const [, host] of code.matchAll(/https:\/\/([a-z0-9.-]+)/g)) {
-      if (!relayed.includes(host) && !rule('connect-src').includes('https://' + host)) missing.add(host);
+      if (![...relayed, ...links].includes(host) && !rule('connect-src').includes('https://' + host)) missing.add(host);
     }
   }
   assert.deepEqual([...missing], []);

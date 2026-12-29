@@ -1,9 +1,8 @@
-// The windows opened from the footer: rules, about, bug report and support.
+// The windows opened from the footer: rules and about. Support and bug reports are in contact-window.js.
 import { closeModal, openModal } from '../components/dialogs.js';
 import { toast } from '../components/toast.js';
-import { BUG_REPORT_EMAIL, SUPPORT_EMAIL } from '../config.js';
-import { state } from '../state.js';
 import { $ } from '../utils/format.js';
+import { openContactModal, setupContactWindow } from './contact-window.js';
 
 /* One window leads to another: the first closes, so Back never has two to go through. */
 function moveOn(from, open){
@@ -34,25 +33,15 @@ function openAbout(){
   $('modal-about').querySelector('.modal-box').scrollTop = 0;
 }
 
-let contactType = 'bug';
-
-function openContactModal(type){
-  contactType = type;
-  if(type === 'bug'){
-    $('contact-modal-title').textContent = 'Report a bug';
-    $('contact-modal-sub').textContent = "Tell us what went wrong — this opens your email app with the details filled in.";
-    $('contact-message-label').textContent = 'What happened?';
-    $('contact-message').placeholder = 'Describe the issue in as much detail as you can…';
-  } else {
-    $('contact-modal-title').textContent = 'Contact support';
-    $('contact-modal-sub').textContent = "Have a question or need help? This opens your email app with your message filled in.";
-    $('contact-message-label').textContent = 'How can we help?';
-    $('contact-message').placeholder = 'Type your question or message…';
+/* The phone's own share menu, or the address copied where there is none. */
+async function shareApp(){
+  const url = location.origin + location.pathname;
+  if(navigator.share){
+    try{ await navigator.share({ title: 'TDA Accounting', url }); }catch{ /* closed without sharing */ }
+    return;
   }
-  if(state.currentUser && state.currentUser.email && !$('contact-email').value){
-    $('contact-email').value = state.currentUser.email;
-  }
-  openModal('modal-contact');
+  try{ await navigator.clipboard.writeText(url); toast('Link copied'); }
+  catch{ toast('Could not copy — select it manually', true); }
 }
 
 export function setupFooterWindows() {
@@ -66,24 +55,7 @@ export function setupFooterWindows() {
   $('modal-about-close').addEventListener('click', ()=> closeModal('modal-about'));
   $('btn-footer-bug').addEventListener('click', ()=> openContactModal('bug'));
   $('btn-footer-support').addEventListener('click', ()=> openContactModal('support'));
-  $('modal-contact-close').addEventListener('click', ()=> closeModal('modal-contact'));
-  $('contact-cancel').addEventListener('click', ()=> closeModal('modal-contact'));
-  $('contact-send').addEventListener('click', ()=>{
-    const name = $('contact-name').value.trim();
-    const fromEmail = $('contact-email').value.trim();
-    const message = $('contact-message').value.trim();
-    if(!message){ toast('Write a message first', true); return; }
-    const to = contactType === 'bug' ? BUG_REPORT_EMAIL : SUPPORT_EMAIL;
-    const subject = contactType === 'bug' ? 'TDA Accounting — Bug report' : 'TDA Accounting — Support request';
-    const bodyLines = [];
-    if(name) bodyLines.push('From: ' + name);
-    if(fromEmail) bodyLines.push('Reply-to: ' + fromEmail);
-    bodyLines.push('');
-    bodyLines.push(message);
-    const mailto = 'mailto:' + encodeURIComponent(to) +
-      '?subject=' + encodeURIComponent(subject) +
-      '&body=' + encodeURIComponent(bodyLines.join('\n'));
-    window.location.href = mailto;
-    toast('Opening your email app…');
-  });
+  $('about-share').addEventListener('click', shareApp);
+  setupContactWindow();
+  for(const id of ['auth-help', 'load-error-help', 'banned-lock-help']) $(id).addEventListener('click', ()=> openContactModal('support'));
 }

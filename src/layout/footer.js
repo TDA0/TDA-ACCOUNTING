@@ -1,5 +1,5 @@
 import { state } from '../state.js';
-import { isSupabaseConfigured } from '../config.js';
+import { APP_VERSION, isSupabaseConfigured } from '../config.js';
 import { $, fmtLBP, fmtUSD } from '../utils/format.js';
 import { scrollStyle } from '../components/motion.js';
 import { totalBalance } from '../domain/balances.js';
@@ -24,6 +24,7 @@ export function renderFooterStats(){
 
 export function setupFooter(){
   $('footer-year').textContent = new Date().getFullYear();
+  $('footer-version').textContent = APP_VERSION;
   $('btn-footer-top').addEventListener('click', ()=>{
     window.scrollTo({ top: 0, behavior: scrollStyle() });
     // The keyboard goes up with the page.

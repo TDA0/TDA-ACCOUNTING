@@ -50,7 +50,7 @@ test('About us leads to the rules, and both lead to support', async () => {
   await page.click('#rules-contact');
   assert.deepEqual([await visible(page, 'modal-rules'), await visible(page, 'modal-contact')], [false, true]);
   assert.equal(await page.locator('#contact-modal-title').textContent(), 'Contact support');
-  await page.click('#contact-cancel');
+  await page.click('#modal-contact-close');
   await page.click('#btn-footer-about');
   await page.click('#about-contact');
   assert.deepEqual([await visible(page, 'modal-about'), await visible(page, 'modal-contact')], [false, true]);

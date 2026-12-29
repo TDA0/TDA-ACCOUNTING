@@ -128,6 +128,8 @@ Pages are written in English. `src/i18n/ar.js` and `fr.js` map each English phra
 
 The Rules and terms (`src/layout/rules.html`) describe what the app really does with people's data. When that changes, such as a new outside service, change them too, with the date at the top. Their translations are in `about-ar.js` and `about-fr.js`.
 
+Contact support and Report a bug are one window (`src/layout/contact-window.js`). It writes the message and opens the person's own email app or WhatsApp with it; nothing is sent by the site. The addresses, the number and the version shown to people are in `src/config.js`. The words of the message stay in English in every language, for whoever answers it.
+
 ## Database
 
 Accounts and sync use Supabase. The live address and publishable key are filled in while publishing, never written in the code. Every visitor's browser still receives them, so they are not secrets: the row-level rules are what keeps each account's data private. The `admin-actions` server function is in `supabase/functions/admin-actions`; publishing the site does not deploy it. Its permanent admins come from the `ADMIN_EMAILS` secret in Supabase. `supabase/setup.sql` creates the tables and rules for a new project; the live project was set up before that file existed, so never run it there.
