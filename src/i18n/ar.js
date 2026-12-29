@@ -1378,6 +1378,7 @@ export const phrases = {
   'You\'ve gone over your {} budget ({}) by {} this month.': 'تجاوزت ميزانية {} ({}) بمقدار {} هذا الشهر.',
   'You\'ve used {}% of your {} budget ({}) this month.': 'استهلكت {}% من ميزانية {} ({}) هذا الشهر.',
   '{} ({}) is due {}.': '{} ({}): الاستحقاق {}.',
+  '{} ({}) is due in 2 days.': '{} ({}): الاستحقاق خلال يومين.',
   '{} ({}) is due in {} days.': '{} ({}): الاستحقاق خلال {} أيام.',
   'Not enough money for the amount and the fee. {} has {}. If that is wrong, correct it in Accounts.': 'لا يوجد مال كافٍ للمبلغ والرسوم. في {} يوجد {}. إن كان ذلك خطأ، صحّحه في الحسابات.',
   'Not enough money. {} has {}. If that is wrong, correct it in Accounts.': 'لا يوجد مال كافٍ. في {} يوجد {}. إن كان ذلك خطأ، صحّحه في الحسابات.',

@@ -3,12 +3,12 @@ import { askConfirm } from '../../components/confirm.js';
 import { toast } from '../../components/toast.js';
 import { onlyAccountId, planLinks, unlinkedSides, withLinks } from '../../domain/link-entries.js';
 import { totalBalance } from '../../domain/balances.js';
-import { renderFooterStats } from '../../layout/footer.js';
 import { onPress, storedList } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
 import { ENTRIES_KEY, state } from '../../state.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { $, fmtByCurrency, fmtLBP, fmtUSD } from '../../utils/format.js';
+import { addWaitingPayments } from '../recurring/recurring-form.js';
 import { renderAccountList } from './accounts.js';
 
 const CURRENCIES = ['USD', 'LBP'];
@@ -55,9 +55,9 @@ export function renderLinkCard(){
   $('link-apply').disabled = !plan.links.length;
 }
 
-function showChange(){
+async function showChange(){
+  await addWaitingPayments(); // the accounts hold another amount now
   renderAccountList(); // draws this card too
-  renderFooterStats();
 }
 
 // Saves the changed entries, or puts back what is stored if that fails.
@@ -93,7 +93,7 @@ export function setupLinkEntries(){
     const previous = new Map(state.entries.map(e => [e.id, e]));
     const undo = now.map(l => ({ id: l.id, field: l.field, linkedTo: l.accountId, accountId: previous.get(l.id)[l.field] || null }));
     if(await saveLinks(now, 'Entries linked')) lastLinks = undo;
-    showChange();
+    await showChange();
   });
 
   onPress('link-undo', async ()=>{
@@ -102,6 +102,6 @@ export function setupLinkEntries(){
     const links = lastLinks.filter(l => entries.has(l.id) && entries.get(l.id)[l.field] === l.linkedTo);
     if(!links.length){ lastLinks = null; toast('Nothing left to undo'); }
     else if(await saveLinks(links, 'Links removed')) lastLinks = null;
-    showChange();
+    await showChange();
   });
 }

@@ -186,3 +186,62 @@ test('a recurring payment past its end date is finished, not due', async () => {
   await says(page, 'This one has ended');
   assert.equal((await saved(page, 'recurring'))[0].active, false);
 });
+
+test('the balance at the foot of the page follows an entry added, changed or deleted', async () => {
+  const page = await open();
+  const footer = () => textOf(page, '#footer-stat-net-usd');
+  const reads = (amount) => until(async () => (await footer()) === amount, `${amount} at the foot of the page`);
+  assert.equal(await footer(), '$200.00');
+  await goTo(page, 'add');
+  await submitForm(page, { 'f-amount': '30', 'f-note': 'one' }, 'btn-add');
+  await reads('$170.00');
+  const { id } = (await saved(page, 'entries'))[0];
+  await edit(page, id);
+  await submitForm(page, { 'f-amount': '50' }, 'btn-add');
+  await reads('$150.00');
+  await goTo(page, 'list');
+  await press(page, `.toggle-actions-btn[data-id="${id}"]`);
+  await press(page, `.del-btn[data-id="${id}"]`);
+  await press(page, `.del-btn[data-id="${id}"]`);
+  await reads('$200.00');
+});
+
+test('linking old income to an account pays what was waiting for that money', async () => {
+  const page = await open({ entries: [entry('pay', { type: 'income', amount: 400, accountId: null })], recurring: [rule()] });
+  await goTo(page, 'accounts');
+  assert.equal(await badgeShown(page), true);
+  await press(page, '#link-apply');
+  await press(page, '#confirm-ok');
+  await until(async () => (await saved(page, 'entries')).some((e) => e.recurringId === 'r1'), 'the waiting payment');
+  await until(async () => (await textOf(page, '#acct-tiles-USD .acct-balance')) === '$100.00', 'the account to show what is left');
+  assert.equal(await badgeShown(page), false);
+});
+
+test('a new account shows its balance after the payment that was waiting for it', async () => {
+  const page = await open({ lists: [LIRA], recurring: [rule({ accountId: 'gone', amount: 80 })] });
+  await goTo(page, 'accounts');
+  await submitForm(page, { 'acct-new-name': 'Bank', 'acct-new-currency': 'USD', 'acct-new-balance': '100' }, 'acct-add-btn');
+  await until(async () => (await saved(page, 'entries')).length === 1, 'the waiting payment');
+  await until(async () => (await textOf(page, '#acct-tiles-USD .acct-balance')) === '$20.00', 'the account to show what is left');
+});
+
+test('the days to come start at the first payment again when an earlier one is added, unless a day was picked', async () => {
+  const page = await open({ recurring: [rule({ startDate: '2027-01-05', nextDate: '2027-01-05', amount: 5 })] });
+  const day = () => page.inputValue('#rec-days-slider');
+  const add = (name, start) => submitForm(page, { 'rec-name': name, 'rec-amount': '1', 'rec-account': 'a1', 'rec-start': start }, 'btn-rec-add');
+  await goTo(page, 'recurring');
+  assert.equal(await day(), '10');
+  await add('Sooner', '2027-01-01');
+  await until(async () => (await day()) === '6', 'the earlier payment');
+  await page.evaluate(() => { const s = document.getElementById('rec-days-slider'); s.value = '10'; s.dispatchEvent(new Event('input', { bubbles: true })); });
+  await add('Soonest', '2026-12-28');
+  await until(async () => (await textOf(page, '#rec-list')).includes('Soonest'), 'the third one');
+  assert.equal(await day(), '10');
+});
+
+test('a payment due in two days has the right Arabic word for two', async () => {
+  const soon = rule({ startDate: '2026-12-28', nextDate: '2026-12-28', amount: 5 });
+  const opened = await openSample({ lang: 'ar', storage: { 'accounting:recurring': JSON.stringify([soon]), 'accounting:bills': '[]' } });
+  device = opened.device;
+  assert.match(await textOf(opened.page, '#ov-reminders-list'), /\$5\.00[^\n]*خلال يومين\./);
+});

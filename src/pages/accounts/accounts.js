@@ -86,8 +86,8 @@ export async function deleteAccount(id, row){
   const ok = await saveAccounts('Account deleted');
   if(ok){
     await foldAway(row);
-    refreshAccountLists();
     await addWaitingPayments();
+    refreshAccountLists();
   }
 }
 
@@ -105,10 +105,10 @@ export function setupAccounts() {
       $('acct-new-name').value = '';
       $('acct-new-balance').value = '';
       showPartWith($('acct-new-name'), false);
+      await addWaitingPayments(); // first, so the new card shows what is left after them
       refreshAccountLists();
       // The new account glows for a moment, so it has to be in sight.
       $('acct-tiles-' + currency).lastElementChild.scrollIntoView({ behavior: scrollStyle(), block: 'center' });
-      await addWaitingPayments();
     }
   });
   $('acct-new-name').addEventListener('keydown', (ev)=>{ if(ev.key==='Enter') $('acct-add-btn').click(); });

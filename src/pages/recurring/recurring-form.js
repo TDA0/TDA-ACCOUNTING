@@ -4,6 +4,7 @@ import { fillCategories } from '../../components/category-options.js';
 import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { showPartWith } from '../../components/show-hide.js';
 import { toast } from '../../components/toast.js';
+import { renderFooterStats } from '../../layout/footer.js';
 import { jumpToForm, showPage } from '../../layout/navigation.js';
 import { renderList } from '../entries/entries.js';
 import { renderOverview } from '../overview/overview.js';
@@ -104,10 +105,10 @@ export async function addDueEntries(){
 }
 
 // After the money in an account changed: a payment that was waiting for it can go
-// through now, and what the reminders and the recurring list say may be different.
+// through now, and what the reminders, the recurring list and the footer say may be different.
 export async function addWaitingPayments(){
   if(state.recurring.some(rule => rule.active && rule.nextDate <= todayISO() && !recurringWaitsFor(rule))) await addDueEntries();
-  else renderRecurringList();
+  else { renderRecurringList(); renderFooterStats(); }
 }
 
 export function resetRecurringForm(){

@@ -12,6 +12,7 @@ const DAYS = 30;
 const MOST_MARKS = 4; // on one day; the words above the days name them all
 let days = [];
 let picked = 0;
+let byHand = false; // the person picked it; otherwise it is the first one with a payment
 let pressed = false; // a finger or the mouse is on the days
 
 const signed = (amount, currency) => (amount > 0 ? '+' : '') + fmtByCurrency(amount, currency);
@@ -47,7 +48,7 @@ function nearest(index) {
 export function renderComingDays() {
   $('rec-coming').hidden = !state.recurring.length;
   if (!state.recurring.length) return;
-  const keep = days[picked]?.date;
+  const keep = byHand && days[picked]?.date;
   days = comingDays(state.recurring, todayISO(), DAYS);
   const sum = sumOfDays(days);
   const count = days.reduce((n, day) => n + day.payments.length, 0);
@@ -73,6 +74,7 @@ export function renderComingDays() {
   // The day that was being looked at, else the first one with a payment.
   const again = days.findIndex((day) => day.date === keep && day.payments.length);
   const start = again !== -1 ? again : Math.max(0, days.findIndex((day) => day.payments.length));
+  byHand = again !== -1;
   $('rec-days-slider').value = start;
   showDay(start);
 }
@@ -81,13 +83,13 @@ export function setupComingDays() {
   const slider = $('rec-days-slider');
   slider.addEventListener('pointerdown', () => { pressed = true; });
   for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, () => { pressed = false; });
-  slider.addEventListener('input', () => showDay(nearest(Number(slider.value))));
+  slider.addEventListener('input', () => { byHand = true; showDay(nearest(Number(slider.value))); });
   slider.addEventListener('pointermove', (event) => {
     if (event.pointerType !== 'mouse' || pressed) return;
     const box = slider.getBoundingClientRect();
     const across = (event.clientX - box.left) / box.width;
     const share = document.documentElement.dir === 'rtl' ? 1 - across : across;
     const index = Math.min(DAYS - 1, Math.max(0, Math.floor(share * DAYS)));
-    if (index !== picked) { slider.value = index; showDay(index); }
+    if (index !== picked) { byHand = true; slider.value = index; showDay(index); }
   });
 }
