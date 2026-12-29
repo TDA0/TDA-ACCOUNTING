@@ -68,7 +68,8 @@ export function isEasyPin(digits){
 }
 export function randomPin(length){
   for(;;){
-    const digits = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10 ** length).padStart(length, '0');
-    if(!isEasyPin(digits)) return digits;
+    // Bytes from 250 on are left out, or the low digits would come up more often.
+    const digits = [...crypto.getRandomValues(new Uint8Array(64))].filter(b => b < 250).slice(0, length).map(b => String(b).at(-1)).join('');
+    if(digits.length === length && !isEasyPin(digits)) return digits;
   }
 }

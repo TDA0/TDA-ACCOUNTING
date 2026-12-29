@@ -126,7 +126,7 @@ test('another site cannot show this one inside itself, and smuggled-in code is b
       return route.abort();
     });
     await page.goto('http://other.test/');
-    const frame = page.frames().find((f) => f.url().startsWith('https://tda.test'));
+    const frame = page.frames().find((f) => f.url().startsWith('https://tda.test/'));
     await frame.waitForLoadState();
     assert.equal(await frame.evaluate(() => getComputedStyle(document.documentElement).display), 'none');
 
