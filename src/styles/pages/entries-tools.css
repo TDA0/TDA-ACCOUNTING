@@ -128,7 +128,7 @@
 }
 @media (min-width: 700px) {
   .list-bar {
-    grid-template: 'search sort filters' 'types count count' / minmax(0, 1fr) auto auto;
+    grid-template: 'search sort filters' 'types types count' / minmax(0, 1fr) auto auto;
   }
   .list-sort select {
     min-height: var(--control);

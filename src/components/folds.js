@@ -3,9 +3,11 @@
 // Closing is in movement.css, because the part has to stay until it is folded.
 import { play, unfold } from './motion.js';
 
+/* Coming in, not only changing its colour or its height. */
+const arrives = (box) => box.getAnimations().some((move) => move.effect.getKeyframes().some((frame) => 'opacity' in frame || 'translate' in frame));
 /* A window or page that is only just opening brings its parts along. */
 function comesWithItsPage(el) {
-  for (let box = el.parentElement; box; box = box.parentElement) if (box.getAnimations().length) return true;
+  for (let box = el.parentElement; box; box = box.parentElement) if (arrives(box)) return true;
   return false;
 }
 const isClosed = (el) => el.hidden || el.style.display === 'none';

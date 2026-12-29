@@ -323,8 +323,11 @@
   font-weight: 500;
 }
 /* As tall as the card beside it: the rows share the room, and the note stays at the end. */
-#settings-reminders {
-  grid-template-rows: auto 1fr auto;
+/* Beside a card of about the same height its rows share the space. */
+@media (min-width: 1200px) {
+  #settings-reminders {
+    grid-template-rows: auto 1fr auto;
+  }
 }
 .set-kinds {
   display: grid;

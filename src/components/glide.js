@@ -1,7 +1,6 @@
 // Rows that change places in their list glide there, so the eye can follow them.
-import { play } from './motion.js';
+import { EASE_FAR, play } from './motion.js';
 
-const EASE_FAR = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const rowsIn = (list) => [...list.querySelectorAll('[data-glide]')];
 const placeOf = (el) => { const { left, top } = el.getBoundingClientRect(); return { left, top }; };
 const sameRows = (before, rows) => {

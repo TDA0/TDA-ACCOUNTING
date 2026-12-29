@@ -9,7 +9,8 @@ const { openSample, shutdown, until, clickIn, textOf } = require('./support/app'
 after(shutdown);
 const PHONE = { width: 360, height: 740 };
 const go = (page, tab) => clickIn(page, `.tab-btn[data-tab="${tab}"]`);
-const atRest = (page) => until(() => page.evaluate(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)), 'everything to come to rest');
+// The faded edges of a wide chart follow its scroll place, not the clock, and never end.
+const atRest = (page) => until(() => page.evaluate(() => document.getAnimations().every((a) => a.playState !== 'running' || a.timeline !== document.timeline || a.effect.getTiming().iterations === Infinity)), 'everything to come to rest');
 
 /* Presses a button and looks at something in every frame that follows. */
 const watch = (page, press, look, ms = 500) => page.evaluate(async ([selector, code, time]) => {

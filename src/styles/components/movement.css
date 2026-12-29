@@ -72,10 +72,14 @@
   scale: 1.06;
 }
 
+/* A part may grow from nothing to the height of what is in it. */
+:root {
+  interpolate-size: allow-keywords;
+}
+
 /* Parts that open inside a page: folds.js opens them, this closes them. */
 @supports (interpolate-size: allow-keywords) {
   .folds {
-    interpolate-size: allow-keywords;
     transition:
       height var(--speed-close) var(--ease-far),
       padding var(--speed-close) var(--ease-far),
@@ -117,7 +121,6 @@
 @supports (interpolate-size: allow-keywords) {
   .budget-edit-form,
   .lr-actions:has(.close-actions-btn) {
-    interpolate-size: allow-keywords;
     transition-property: opacity, translate, height;
     @starting-style {
       height: 0;
@@ -125,9 +128,6 @@
   }
 }
 @supports (interpolate-size: allow-keywords) and selector(::details-content) {
-  :is(.ov-collapsible, .totals-year, .rule, .code-lost) {
-    interpolate-size: allow-keywords;
-  }
   :is(.ov-collapsible, .totals-year, .rule, .code-lost)::details-content {
     height: 0;
     overflow: clip;

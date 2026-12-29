@@ -30,11 +30,6 @@
   display: grid;
   gap: var(--s4);
 }
-.chart-card > .field-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 .chart-controls {
   display: grid;
   gap: var(--s4);

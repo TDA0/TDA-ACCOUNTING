@@ -108,8 +108,11 @@
     </section>
     <section aria-label="Money flow" class="stack" id="ov-part-flow">
       <div class="card chart-card">
-        <div class="field-row">
-          <h2 id="ov-chart-title">Last 6 months</h2>
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="stats"></svg></span>
+          <div class="ov-head__words">
+            <h2 id="ov-chart-title">Last 6 months</h2>
+          </div>
           <div class="curr-toggle" id="ov-curr-toggle">
             <button class="on" data-c="USD">USD</button>
             <button data-c="LBP">LBP</button>
@@ -136,7 +139,12 @@
         <div id="ov-bars"></div>
       </div>
       <div class="card chart-card">
-        <h2>This week</h2>
+        <div class="ov-head">
+          <span class="ov-head__icon"><svg data-icon="calendar"></svg></span>
+          <div class="ov-head__words">
+            <h2>This week</h2>
+          </div>
+        </div>
         <div id="ov-week-bars"></div>
       </div>
       <div class="card">
@@ -179,11 +187,21 @@
   </div>
   <div class="columns columns--even columns--filled">
     <div class="card">
-      <h2>Spending</h2>
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="categories"></svg></span>
+        <div class="ov-head__words">
+          <h2>Spending</h2>
+        </div>
+      </div>
       <dl class="facts cascade" id="ov-insights"></dl>
     </div>
     <div class="card">
-      <h2>Income and habits</h2>
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="stats"></svg></span>
+        <div class="ov-head__words">
+          <h2>Income and habits</h2>
+        </div>
+      </div>
       <dl class="facts cascade" id="ov-momentum"></dl>
     </div>
   </div>

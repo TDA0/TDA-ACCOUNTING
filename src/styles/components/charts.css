@@ -90,6 +90,43 @@
   overflow-y: hidden;
   padding-block: 8px 4px;
 }
+/* A chart that goes on beside the card fades at that edge, instead of cutting a name in two. */
+@property --older {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --newer {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+  .chart-scroll {
+    --back: to right;
+    mask-image: linear-gradient(var(--back), transparent, #000 var(--older) calc(100% - var(--newer)), transparent);
+    animation: chart-edges linear both;
+    animation-timeline: scroll(self inline);
+  }
+  [dir='rtl'] .chart-scroll {
+    --back: to left;
+  }
+}
+@keyframes chart-edges {
+  from {
+    --older: 32px;
+    --newer: 0px;
+  }
+  4%,
+  96% {
+    --older: 32px;
+    --newer: 32px;
+  }
+  to {
+    --older: 0px;
+    --newer: 32px;
+  }
+}
 .bars {
   position: relative;
   --col: 26px;

@@ -11,7 +11,8 @@ after(shutdown);
 const PHONE = { width: 360, height: 740 };
 const shownPage = (page) => page.evaluate(() => document.querySelector('.panel.active').id.slice(6));
 const go = (page, tab) => clickIn(page, `.tab-btn[data-tab="${tab}"]`);
-const still = (page) => until(() => page.evaluate(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)), 'the page to come to rest');
+// The faded edges of a wide chart follow its scroll place, not the clock, and never end.
+const still = (page) => until(() => page.evaluate(() => document.getAnimations().every((a) => a.playState !== 'running' || a.timeline !== document.timeline || a.effect.getTiming().iterations === Infinity)), 'the page to come to rest');
 const open = (page) => page.evaluate(() => document.querySelectorAll('.modal-overlay.open').length);
 
 test('Back and Forward move between pages, and return to the same place', async () => {

@@ -4,7 +4,7 @@
 // The A4 report never moves, because its PDF is made from a picture of the page.
 
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-const EASE_FAR = 'cubic-bezier(0.32, 0.72, 0, 1)'; // softer at the start, for what moves far
+export const EASE_FAR = 'cubic-bezier(0.32, 0.72, 0, 1)'; // softer at the start, for what moves far
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const scrollStyle = () => (calm() ? 'auto' : 'smooth');
@@ -36,17 +36,25 @@ export function enterPage(panel) {
   }
 }
 
-/* Moved to the side by x px, and cut off where the element ends, so nothing shows beside its card. */
-export const aside = (x) => ({ translate: `${x}px 0`, clipPath: `inset(0 ${Math.max(0, x)}px 0 ${Math.max(0, -x)}px)` });
+/* Moved to the side by x px, and cut off where the element ends, so nothing shows beside its card.
+   more: px at its lower end that are not uncovered yet. */
+export const aside = (x, more = 0) => ({ translate: `${x}px 0`, clipPath: `inset(0 ${Math.max(0, x)}px ${more}px ${Math.max(0, -x)}px)` });
+/* What stands below this part in the same card. */
+function below(el) {
+  const end = el.getBoundingClientRect().bottom - 1, found = [];
+  for (let part = el; part && !part.matches('.card'); part = part.parentElement) {
+    for (let next = part.nextElementSibling; next; next = next.nextElementSibling) if (next.getBoundingClientRect().top >= end) found.push(next);
+  }
+  return el.closest('.card') ? found : [];
+}
 /* The next month, or any page of a calendar, comes in from its side: 1 right, -1 left.
-   A month with more or fewer weeks grows or shrinks from the height before. */
+   A month with more or fewer weeks takes what is below it along from the height before,
+   and its card follows by itself (steady-cards.js). */
 export function slideIn(el, side, height = el.offsetHeight) {
   el.getAnimations().forEach((turn) => turn.cancel()); // pressed again before the last month was in
-  const held = { overflow: 'hidden', alignContent: 'start' };
   const more = el.offsetHeight - height;
-  if (more > 0) play(el, [{ height: `${height}px`, ...held }, { height: `${el.offsetHeight}px`, ...held }], { duration: 300 });
-  if (more < 0) play(el, [{ marginBlockEnd: `${-more}px` }, {}], { duration: 300 });
-  play(el, [{ opacity: 0.3, ...aside(side * 36) }, { opacity: 1, ...aside(0) }], { duration: 300 });
+  if (more) for (const part of below(el)) play(part, [{ translate: `0 ${-more}px` }, {}], { duration: 300, easing: EASE_FAR });
+  play(el, [{ opacity: 0.3, ...aside(side * 36, Math.max(0, more)) }, { opacity: 1, ...aside(0) }], { duration: 300 });
 }
 
 /* Shakes a little: this still needs an answer. */
