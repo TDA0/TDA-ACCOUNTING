@@ -14,10 +14,10 @@ const ADM_LOG_KEY = 'tda_admin_log';
 const ADM_LABELS = {ban_user:'Banned user',unban_user:'Unbanned user',sign_out_user:'Signed user out',impersonate_user:'Logged in as user',
   wipe_user_data:'Cleared user data',delete_user:'Deleted account',set_admin:'Changed admin role',admin_set_password:'Set password',
   resend_confirmation:'Resent confirmation email',save_user_entries:'Edited ledger entries',send_notification:'Sent notification',
-  edit_notification:'Edited notification',return_to_admin:'Returned to admin account',delete_notification:'Deleted notification'};
+  edit_notification:'Edited notification',return_to_admin:'Returned to admin account',delete_notification:'Deleted notification',remove_second_step:'Turned off two-step sign-in'};
 const ADM_ICONS = {ban_user:'ban',unban_user:'check',sign_out_user:'signout',impersonate_user:'profile',wipe_user_data:'delete',delete_user:'delete',
   set_admin:'shield',admin_set_password:'lock',resend_confirmation:'message',save_user_entries:'edit',send_notification:'send',
-  edit_notification:'edit',return_to_admin:'admin',delete_notification:'delete'};
+  edit_notification:'edit',return_to_admin:'admin',delete_notification:'delete',remove_second_step:'lock'};
 // A number of people is in the site's language. An email or a subject is shown as it is.
 const targetHtml = (target) => `<div class="adm-log-target"${/^\d+ recipients?$/.test(target) ? '' : ' translate="no"'}>${escapeHtml(target)}</div>`;
 export function admLogRead(){ try{ return JSON.parse(localStorage.getItem(ADM_LOG_KEY) || '[]'); }catch(e){ return []; } }

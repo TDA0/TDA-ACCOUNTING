@@ -1,0 +1,14 @@
+<div class="auth-screen" id="code-screen" style="display: none">
+  <form class="auth-card" id="code-form" novalidate>
+    <h1>Enter your code</h1>
+    <p class="lead">Open the authenticator app on your phone and type the 6 digits it shows for TDA Accounting.</p>
+    <p class="auth-error" id="code-error" role="alert" hidden></p>
+    <div class="field">
+      <label for="code-input">Code</label>
+      <input autocomplete="one-time-code" class="code-input" dir="ltr" id="code-input" inputmode="numeric" maxlength="7" placeholder="000000" type="text" />
+    </div>
+    <button class="btn primary" id="code-submit" type="submit">Continue</button>
+    <button class="btn quiet" id="code-leave" type="button">Use another account</button>
+    <p class="auth-note">Lost your phone? Add the setup key you saved to an authenticator app, or write to us from your account's email address.</p>
+  </form>
+</div>

@@ -1,3 +1,4 @@
+import { state } from '../state.js';
 import { isSupabaseConfigured } from '../config.js';
 import { $ } from '../utils/format.js';
 import { renderBills } from '../pages/bills/bills.js';
@@ -109,8 +110,7 @@ function renderPage(tab){
   if(tab === 'settings') renderSettings();
   if(tab === 'admin'){
     $('admin-not-ready').style.display = isSupabaseConfigured ? 'none' : '';
-    if(isSupabaseConfigured) renderAdminUsers();
-    renderAdminNotifList();
+    if(isSupabaseConfigured && !state.adminOwesStep){ renderAdminUsers(); renderAdminNotifList(); }
     admRenderLog();
   }
   drawCharts(panelOf(tab));

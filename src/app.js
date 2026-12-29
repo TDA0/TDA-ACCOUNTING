@@ -44,6 +44,7 @@ import { useSignInLink } from './services/sign-in-link.js';
 import { checkIfIAmBanned, isLockedOut, startSelfBanWatch } from './services/ban-watch.js';
 import { renderProfile } from './pages/profile/profile.js';
 import { openChangePasswordModal, setAuthTab } from './pages/auth/auth.js';
+import { closeCodeScreen, passSecondStep } from './pages/auth/code-screen.js';
 import { checkAdminAccess } from './pages/admin/admin-access.js';
 import { resetBillForm } from './pages/bills/bill-form.js';
 import { renderTracker } from './pages/calendar/tracker.js';
@@ -169,6 +170,7 @@ async function bootstrap(){
         if(state.onlineChannel){ try{ state.onlineChannel.unsubscribe(); }catch(e){} state.onlineChannel = null; }
         $('main-app').style.display = 'none';
         $('banned-lock-screen').style.display = 'none';
+        closeCodeScreen();
         $('auth-screen').style.display = 'grid';
         setAuthTab('login');
         // Reload to drop this account's data from the page before anyone
@@ -190,7 +192,7 @@ async function bootstrap(){
       // still look valid here. Force one real check before letting a
       // restored session into the app.
       const banned = await checkIfIAmBanned();
-      if(!banned && state.currentUser){ // signed out during the check: stay on the login screen
+      if(!banned && state.currentUser && await passSecondStep()){ // signed out during the check: stay on the login screen
         enterApp();
         if(choosePassword) openChangePasswordModal(true);
       }

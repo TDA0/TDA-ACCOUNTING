@@ -6,6 +6,18 @@
   }
 }
 
+/* An admin without two-step sign-in sees only how to turn it on. */
+#panel-admin:not(.is-shut) #admin-second-step,
+#panel-admin.is-shut > :not(.page-head, #admin-second-step),
+#panel-admin.is-shut .page-head .btn-row {
+  display: none;
+}
+#admin-second-step {
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+}
+
 /* ---------- figures of all accounts ---------- */
 .adm-updated,
 .adm-count {

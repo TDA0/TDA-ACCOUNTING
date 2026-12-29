@@ -7,6 +7,7 @@ import { toast } from '../../components/toast.js';
 import { banHelpText } from '../../services/ban-watch.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { enterApp } from '../../app.js';
+import { passSecondStep } from './code-screen.js';
 import { setupMoneyFlow } from './money-flow.js';
 import { wirePasswordToggle } from '../../components/password-toggle.js';
 
@@ -92,8 +93,10 @@ export function setupAuth() {
       if(authTab === 'login'){
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
         if(error) throw error;
-        state.currentUser = data.user;
-        enterApp();
+        if(await passSecondStep()){
+          state.currentUser = data.user;
+          enterApp();
+        }
       } else {
         const { data, error } = await supabaseClient.auth.signUp({ email, password });
         if(error) throw error;
