@@ -30,13 +30,13 @@ function htmlParts() {
 // Every outside service the page may contact: exchange rate, gold, crypto, holidays,
 // and fuel prices. The browser blocks any other address, so
 // smuggled-in code could not send data away. Add a new service here too.
-// The fuel price relay passes on any address, so only its exact pages are allowed.
+// Fuel prices: only the exact pages, because their relay passes on any address.
 const OUTSIDE_SERVICES = [
   'open.er-api.com', 'xaus.com', 'api.coinbase.com', 'nagerholidays.com', 'calendarific.com',
 ];
 function contentSecurityPolicy(database) {
   const host = database && new URL(database).host;
-  const connect = [...(host ? [`https://${host}`, `wss://${host}`] : []), ...OUTSIDE_SERVICES.map((h) => `https://${h}`), ...FUEL_SOURCES.map((s) => relayed(s.url))];
+  const connect = [...(host ? [`https://${host}`, `wss://${host}`] : []), ...OUTSIDE_SERVICES.map((h) => `https://${h}`), ...FUEL_SOURCES.flatMap((s) => s.direct ? [s.url, relayed(s.url)] : [relayed(s.url)])];
   return {
     name: 'content-security-policy',
     apply: 'build',

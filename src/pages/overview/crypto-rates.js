@@ -1,4 +1,5 @@
 import { waitOn } from '../../components/loading.js';
+import { keepFresh } from '../../services/keep-fresh.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
 import { $, fmtUSD } from '../../utils/format.js';
@@ -6,7 +7,7 @@ import { COINS, loadPrices, priceInUSD } from './crypto-prices.js';
 import { renderCryptoCalculator } from './crypto-calculator.js';
 
 // ---------- cryptocurrency prices (Overview) ----------
-const REFRESH_MS = 10 * 60 * 1000;
+const REFRESH_MS = 2 * 60 * 1000;
 let updatedAt = null;
 
 // Cents say too little about a coin worth a few dollars, or one meant to stay at $1.
@@ -32,9 +33,11 @@ async function fetchCryptoRates(){
     renderCryptoRates();
     status.textContent = 'Updated ' + updatedAt;
     status.dataset.tone = 'muted';
+    return true;
   }catch(e){
     status.textContent = updatedAt ? `Couldn't refresh. Prices from ${updatedAt}` : "Couldn't fetch — check your connection";
     status.dataset.tone = 'bad';
+    return false;
   }finally{
     done();
   }
@@ -49,6 +52,5 @@ export function initCryptoRates(){
     <div class="sub" id="ov-crypto-${code}-lbp">—</div>
   </div>`).join('');
   $('ov-crypto-refresh').addEventListener('click', fetchCryptoRates);
-  fetchCryptoRates();
-  setInterval(fetchCryptoRates, REFRESH_MS);
+  keepFresh(fetchCryptoRates, REFRESH_MS);
 }

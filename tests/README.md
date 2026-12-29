@@ -9,6 +9,7 @@
 | `languages.test.js` | Nothing stays in English in Arabic, and languages never change saved data |
 | `greeting.test.js` | The Overview greeting suits the time and language, and shows the username as plain text |
 | `categories-page.test.js` | The Categories page: the month's shares, details, renaming while other data arrives, adding a deleted name back, its entries, movement |
+| `fresh-prices.test.js` | Prices on Overview recheck by themselves: fuel from IPT, saved unasked, older lists, typed prices, a page left open, failures |
 | `daily-quote.test.js` | One quote a day on Overview, the same all day, changing overnight, in three languages |
 | `charts.test.js` | Bar charts: a name under every group, bars to scale, no bar without money, even period buttons |
 | `statistics-currencies.test.js` | Statistics in USD and LBP together: every figure as entered, nothing converted, one currency empty |
