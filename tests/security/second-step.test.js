@@ -77,7 +77,9 @@ test('leaving the question goes back to the sign-in page', async () => {
   const page = await device.newTab();
   await submitLogin(page, ME);
   await asked(page);
+  const reloaded = page.waitForEvent('load'); // leaving opens a fresh page, after the sign-in page is already shown
   await page.click('#code-leave');
+  await reloaded;
   await until(() => visible(page, 'auth-email'), 'the sign-in page');
   await page.reload();
   await until(() => visible(page, 'auth-email'), 'the sign-in page, still');

@@ -1,21 +1,19 @@
 // Public pages with Lebanese fuel prices, the service that fetches them, and how each page is read.
 import { isoLocal } from '../../utils/format.js';
 
-// id lets the source-picker select a single one; tried in this order
-// under 'auto'. globalpetrolprices.com doesn't split 95/98 octane (just
-// "Gasoline") and its LPG figure is priced per liter rather than per the
-// 10kg cylinder this app tracks elsewhere, so its parser only fills in
-// octane95 + diesel — that's also why it's kept last under 'auto'.
-// IPT's page is much heavier (a full corporate site, not a lean price
-// page) so it gets a longer per-fetch timeout — the default 8s was
-// sometimes too tight for the relay to fetch and return it in time.
+// Under 'auto' they are tried in this order; the id pins a single one.
+// IPT comes first: it is the distributor itself and shows a new price list
+// days before the others. Its page is heavy, so it gets more time.
+// globalpetrolprices.com lists one gasoline grade and prices LPG per liter,
+// so only gasoline and diesel are read from it, and it comes last.
 export const FUEL_SOURCES = [
+  { id: 'ipt', url: 'https://www.iptgroup.com.lb/ipt/en/our-stations/fuel-prices', parse: parseFuelPricesHtmlIPT, label: 'IPT', timeoutMs: 25000, direct: true },
   { id: 'tfp', url: 'https://www.thefuelprice.com/Flb/en', parse: parseFuelPricesHtmlTFP, label: 'thefuelprice.com' },
-  { id: 'ipt', url: 'https://www.iptgroup.com.lb/ipt/en/our-stations/fuel-prices', parse: parseFuelPricesHtmlIPT, label: 'IPT', timeoutMs: 15000 },
   { id: 'gpp', url: 'https://www.globalpetrolprices.com/Lebanon/', parse: parseFuelPricesHtmlGPP, label: 'globalpetrolprices.com' }
 ];
-// Browsers may not read those pages directly, so Jina Reader, a free service,
-// fetches them. It would fetch any address, so the page may only ask it for
+// Browsers may read IPT's page directly (direct: true), which is tried first.
+// They may not read the others, so Jina Reader, a free service, fetches those,
+// and IPT's when it doesn't answer. It would fetch any address, so the page may only ask it for
 // the ones above (see vite.config.js).
 export const relayed = (url) => 'https://r.jina.ai/' + url;
 // Scans every table row in the fetched page for a recognizable label
@@ -101,44 +99,30 @@ function parseFuelPricesHtmlGPP(html){
     return { octane95: result.octane95 || null, octane98: null, diesel: result.diesel || null, gas: null, asOfIso };
   }catch(e){ return null; }
 }
-// IPT (a real Lebanese fuel distributor) publishes weekly prices as a
-// short "UNL 95 / UNL 98 / Diesel / Gas (LPG)" list rendered straight
-// into the page (not behind the ASP.NET postback widgets around it), so
-// this scans the plain text for those labels instead of depending on
-// the page's table/DOM structure, which is heavy and could shift.
-// Gasoline/diesel are quoted per 20L gallon like thefuelprice.com — this
-// divides down to per-liter. LPG is already per 10kg cylinder, this
-// app's unit, so no conversion.
+// IPT publishes a short "UNL 95 / UNL 98 / Diesel / Gas (LPG)" list under a
+// "Weekly Fuel Prices 29/12/2026" heading (day first). It is read from the
+// page's text, so a change of layout doesn't matter. Gasoline and diesel are
+// per 20 liters there and LPG per 10 kg cylinder, this app's unit.
 function parseFuelPricesHtmlIPT(html){
   try{
     const doc = new DOMParser().parseFromString(html, 'text/html');
-    const bodyText = (doc.body ? doc.body.textContent : html).replace(/\s+/g, ' ');
-    const numAfter = (re)=>{
-      const m = bodyText.match(re);
-      if(!m) return null;
-      const n = parseFloat(m[1].replace(/,/g, ''));
-      return (isFinite(n) && n > 0) ? n : null;
+    doc.querySelectorAll('script, style').forEach(el => el.remove());
+    const text = doc.body.textContent.replace(/\s+/g, ' ');
+    // The first full amount (2,124,000) after the label and before the next
+    // one, so that menu links and a "(20L)" beside the label are not read as prices.
+    const priceAfter = (label)=>{
+      const m = text.match(new RegExp(label + String.raw`(?:(?!UNL|Diesel|LPG).){0,60}?(\d{1,3}(?:[,.]\d{3})+|\d{6,})`, 'i'));
+      return m ? Number(m[1].replace(/[,.]/g, '')) : null;
     };
-    // The trailing "L.L." (Lebanese Lira) unit is matched loosely and
-    // optionally — IPT has dropped or reworded it before, and a plain-
-    // text render (e.g. via a JS-rendering reader proxy) can lose the
-    // markup that normally surrounds it, so requiring it exactly would
-    // throw away an otherwise-good number.
-    const raw95 = numAfter(/UNL\s*95[^\d]{0,20}([\d,]+(?:\.\d+)?)(?:\s*L\.?\s*L\.?)?/i);
-    const raw98 = numAfter(/UNL\s*98[^\d]{0,20}([\d,]+(?:\.\d+)?)(?:\s*L\.?\s*L\.?)?/i);
-    const rawDiesel = numAfter(/Diesel[^\d]{0,20}([\d,]+(?:\.\d+)?)(?:\s*L\.?\s*L\.?)?/i);
-    const rawGas = numAfter(/Gas\s*\(\s*LPG\s*\)[^\d]{0,20}([\d,]+(?:\.\d+)?)(?:\s*L\.?\s*L\.?)?/i);
-    const octane95 = raw95 ? raw95 / 20 : null;
-    const octane98 = raw98 ? raw98 / 20 : null;
-    const diesel = rawDiesel ? rawDiesel / 20 : null;
-    const gas = rawGas || null;
-    let asOfIso = null;
-    // Header reads e.g. "Weekly Fuel Prices 01 / 09 / 2026" in DD/MM/YYYY.
-    const dateMatch = bodyText.match(/Weekly Fuel Prices\**\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})/i);
-    if(dateMatch){
-      asOfIso = dateMatch[3] + '-' + dateMatch[2].padStart(2,'0') + '-' + dateMatch[1].padStart(2,'0');
-    }
-    if(octane95 == null && octane98 == null && diesel == null && gas == null) return null;
-    return { octane95, octane98, diesel, gas, asOfIso };
+    const perLiter = (label)=>{ const price = priceAfter(label); return price ? price / 20 : null; };
+    const prices = {
+      octane95: perLiter(String.raw`UNL\s*95`),
+      octane98: perLiter(String.raw`UNL\s*98`),
+      diesel: perLiter('Diesel'),
+      gas: priceAfter(String.raw`Gas\s*\(\s*LPG\s*\)`),
+    };
+    if(!Object.values(prices).some(Boolean)) return null;
+    const date = text.match(/Weekly Fuel Prices\D{0,20}(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{4})/i);
+    return { ...prices, asOfIso: date ? `${date[3]}-${date[2].padStart(2,'0')}-${date[1].padStart(2,'0')}` : null };
   }catch(e){ return null; }
 }

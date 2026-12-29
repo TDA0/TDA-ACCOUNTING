@@ -75,7 +75,7 @@ test('the published page only runs its own code and only contacts known services
   assert.match(rule('connect-src'), /https:\/\/tests\.supabase\.co wss:\/\/tests\.supabase\.co/);
 
   // Every service named in the code is allowed. These are only read through a relay.
-  const relayed = ['www.thefuelprice.com', 'www.iptgroup.com.lb', 'www.globalpetrolprices.com'];
+  const relayed = ['www.thefuelprice.com', 'www.globalpetrolprices.com'];
   const missing = new Set();
   for (const file of fs.readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter((f) => f.endsWith('.js'))) {
     const code = fs.readFileSync(path.join(ROOT, 'src', file), 'utf8');
@@ -86,7 +86,7 @@ test('the published page only runs its own code and only contacts known services
   assert.deepEqual([...missing], []);
 });
 
-test('the fuel price relay can only be asked for the three price pages', async () => {
+test('only the exact fuel price pages can be asked, directly or through the relay', async () => {
   const browser = await chromium.launch({ args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND'] });
   try {
     const page = await browser.newPage();
@@ -95,16 +95,19 @@ test('the fuel price relay can only be asked for the three price pages', async (
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url());
       if (url.host === 'tda.test') return route.fulfill(siteFile(path.join(ROOT, 'dist-check'), url.pathname));
-      if (url.host !== 'r.jina.ai') return route.abort();
+      if (!['r.jina.ai', 'www.iptgroup.com.lb'].includes(url.host)) return route.abort();
       asked.push(url.href);
       return route.fulfill({ headers: answers, body: '<p>page</p>' });
     });
     await page.goto('http://tda.test/');
-    const reach = (url) => page.evaluate((u) => fetch(u, { headers: { 'X-Return-Format': 'html' } }).then((r) => r.ok, () => false), 'https://r.jina.ai/' + url);
+    const get = (url) => page.evaluate((u) => fetch(u, { headers: { 'X-Return-Format': 'html' } }).then((r) => r.ok, () => false), url);
+    const reach = (url) => get('https://r.jina.ai/' + url);
+    assert.equal(await get('https://www.iptgroup.com.lb/ipt/en/our-stations/fuel-prices'), true);
     for (const url of ['https://www.thefuelprice.com/Flb/en', 'https://www.iptgroup.com.lb/ipt/en/our-stations/fuel-prices', 'https://www.globalpetrolprices.com/Lebanon/']) {
       assert.equal(await reach(url), true, url);
     }
     asked.length = 0;
+    assert.equal(await get('https://www.iptgroup.com.lb/?data=secret'), false);
     for (const url of ['https://thief.example/?data=secret', 'https://www.thefuelprice.com.thief.example/', 'https://www.thefuelprice.com/Flb/en/../../thief', '']) {
       assert.equal(await reach(url), false, url);
     }
