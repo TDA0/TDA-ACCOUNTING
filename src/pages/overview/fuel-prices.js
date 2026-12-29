@@ -71,8 +71,15 @@ async function fetchPage(url, timeoutMs, headers = {}){
     return res.ok ? await res.text() : null;
   }catch{ return null; }
 }
+// What is read is saved without anyone looking at it, so a page with a broken price
+// (more than 100 million LBP) counts as a page that could not be read.
+const MOST_LBP = 1e8;
+const believable = (found) => [found.octane95, found.octane98, found.diesel, found.gas].every(price => !(price > MOST_LBP));
 async function readPrices({ url, parse, direct, timeoutMs = 12000 }){
-  const read = (html) => html ? parse(html) : null;
+  const read = (html) => {
+    const found = html ? parse(html) : null;
+    return found && believable(found) ? found : null;
+  };
   return (direct && read(await fetchPage(url, timeoutMs)))
     || read(await fetchPage(relayed(url), timeoutMs, { 'X-Return-Format': 'html' }));
 }
