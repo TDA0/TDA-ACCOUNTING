@@ -13,6 +13,7 @@ registerHooks({
 });
 
 const uid = (n) => `00000000-0000-4000-8000-00000000000${n}`;
+const token = (who, aal = 'aal2') => `${who}.${Buffer.from(JSON.stringify({ aal })).toString('base64url')}.x`;
 const confirmed = { email_confirmed_at: '2026-01-01T00:00:00Z' };
 const users = {
   boss: { id: uid(1), email: 'boss@example.test', ...confirmed },
@@ -23,7 +24,7 @@ const users = {
 };
 const admins = [{ email: 'helper@example.test' }, { email: 'second@example.test' }];
 let changed;
-let row, readError, beforeInsert, rpcs, rpcError, rpcAnswer, rpcInput;
+let row, readError, beforeInsert, rpcs, rpcError, rpcAnswer, rpcInput, withPhone, factorsLeft;
 
 // The entries row of one user, with the filters the function uses.
 function kvStore(){
@@ -54,23 +55,30 @@ before(async () => {
   globalThis.Deno = { env: { get: (name) => ({ ADMIN_EMAILS: ' Boss@example.test ', SUPABASE_SECRET_KEYS: '{"default":"new-secret"}' })[name] || 'x' }, serve: (handler) => { globalThis.adminActions = handler; } };
   globalThis.fakeAdminClient = {
     auth: {
-      getUser: async (token) => (users[token] ? { data: { user: users[token] }, error: null } : { data: null, error: { message: 'bad' } }),
+      getUser: async (given) => (users[given.split('.')[0]] ? { data: { user: users[given.split('.')[0]] }, error: null } : { data: null, error: { message: 'bad' } }),
       admin: {
         listUsers: async () => ({ data: { users: Object.values(users) }, error: null }),
         getUserById: async (id) => ({ data: { user: Object.values(users).find((u) => u.id === id) || null }, error: null }),
+        mfa: {
+          listFactors: async () => ({ data: { factors: factorsLeft.map((id) => ({ id })) }, error: null }),
+          deleteFactor: async ({ id }) => { factorsLeft = factorsLeft.filter((f) => f !== id); return { error: null }; }
+        },
+        generateLink: async () => ({ data: { properties: { action_link: 'link' } }, error: null }),
         updateUserById: async (id, change) => { changed.push([id, change]); return { error: null }; }
       }
     },
-    rpc: async (name, input) => { rpcs.push(name); rpcInput = input; return rpcError ? { data: null, error: rpcError } : { data: rpcAnswer, error: null }; },
+    rpc: async (name, input) => {
+      if(name === 'admin_second_step_users') return withPhone ? { data: withPhone, error: null } : { data: null, error: { message: 'no answer' } };
+      rpcs.push(name); rpcInput = input; return rpcError ? { data: null, error: rpcError } : { data: rpcAnswer, error: null }; },
     from: (table) => (table === 'kv_store' ? kvStore() : { select: async () => ({ data: admins, error: null }), upsert: async (r) => { changed.push(r); return { error: null }; } })
   };
   await import(pathToFileURL(path.join(__dirname, '../../supabase/functions/admin-actions/index.ts')));
 });
-beforeEach(() => { row = { value: [{ id: 'old' }], updated_at: 'v1' }; readError = null; beforeInsert = null; changed = []; rpcs = []; rpcError = null; rpcAnswer = { [uid(2)]: 7 }; });
+beforeEach(() => { row = { value: [{ id: 'old' }], updated_at: 'v1' }; readError = null; beforeInsert = null; changed = []; rpcs = []; rpcError = null; rpcAnswer = { [uid(2)]: 7 }; withPhone = []; factorsLeft = []; });
 
-const call = async (token, body) => {
+const call = async (who, body, aal) => {
   const res = await globalThis.adminActions(new Request('http://x', {
-    method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {}, body: JSON.stringify(body)
+    method: 'POST', headers: who ? { Authorization: 'Bearer ' + token(who, aal) } : {}, body: JSON.stringify(body)
   }));
   return { status: res.status, body: await res.json() };
 };
@@ -88,7 +96,7 @@ test('nobody can look up a ban, or anything else, without an admin session', asy
 });
 
 test('the permanent admin comes from the ADMIN_EMAILS secret', async () => {
-  assert.deepEqual((await call('boss', { action: 'whoami' })).body, { isAdmin: true });
+  assert.deepEqual((await call('boss', { action: 'whoami' })).body, { isAdmin: true, secondStep: true });
   assert.deepEqual((await call('user', { action: 'whoami' })).body, { isAdmin: false });
 });
 
@@ -220,4 +228,34 @@ test('a sign-in link only ever leads back to our own site, over https', async ()
     await call('boss', { action: 'impersonate_user', userId: uid(2), redirectTo });
   assert.equal(asked[0], 'https://tda0.github.io/TDA-ACCOUNTING/');
   assert.ok(asked.slice(1).every((to) => to === 'x/'), asked.join());
+});
+
+test('an admin who gave only a password gets nothing, on any action', async () => {
+  assert.deepEqual((await call('boss', { action: 'whoami' }, 'aal1')).body, { isAdmin: true, secondStep: false });
+  const source = require('node:fs').readFileSync(path.join(__dirname, '../../supabase/functions/admin-actions/index.ts'), 'utf8');
+  const actions = [...source.matchAll(/case "(\w+)":/g)].map(([, name]) => name);
+  assert.ok(actions.length > 15);
+  for(const action of actions){
+    const { status, body } = await call('boss', { action, userId: uid(2), userIds: [uid(2)] }, 'aal1');
+    assert.deepEqual([status, body.code], [403, 'second_step'], action);
+  }
+  assert.deepEqual([changed, rpcs], [[], []]);
+  assert.deepEqual((await call('user', { action: 'whoami' }, 'aal1')).body, { isAdmin: false }, 'others learn nothing');
+});
+
+test('an account with two-step sign-in cannot be opened by an admin, who can turn it off for a lost phone', async () => {
+  const open = () => call('boss', { action: 'impersonate_user', userId: uid(2) });
+  assert.equal((await open()).status, 200);
+  withPhone = [uid(2)];
+  assert.equal((await open()).status, 403);
+  assert.deepEqual((await call('boss', { action: 'list_users' })).body.users.filter((u) => u.secondStep).map((u) => u.id), [uid(2)]);
+  withPhone = null;
+  assert.equal((await open()).status, 500, 'not knowing keeps it shut');
+  factorsLeft = ['a', 'b'];
+  assert.equal((await call('boss', { action: 'remove_second_step', userId: uid(2) })).status, 200);
+  assert.deepEqual(factorsLeft, []);
+  factorsLeft = ['a'];
+  assert.equal((await call('helper', { action: 'remove_second_step', userId: uid(1) })).status, 403, 'never of a permanent admin');
+  assert.equal((await call('helper', { action: 'remove_second_step', userId: uid(4) })).status, 403, 'nor of another admin');
+  assert.deepEqual(factorsLeft, ['a']);
 });

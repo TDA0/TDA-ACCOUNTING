@@ -12,6 +12,7 @@ A copy of this code is not connected to any database. It works on one device wit
    4. `supabase/migrations/20261227_tighten_access.sql`
    5. `supabase/migrations/20261228_admin_entry_counts.sql`
    6. `supabase/migrations/20261229_account_limits.sql`
+   7. `supabase/migrations/20261229_second_step.sql`
 3. Under **Authentication**, keep email confirmation on, set the Site URL to the address where your copy will run, set the minimum password length to 8, and turn on "Require current password when updating".
 4. Under **Realtime** settings, turn off "Allow public access".
 
@@ -30,7 +31,8 @@ Never use a secret or service-role key here. Everything in these two values reac
 1. In `supabase/functions/admin-actions/index.ts`, replace the host in `ALLOWED_REDIRECT_HOSTS` with your own.
 2. Deploy that function to your project with the name `admin-actions`.
 3. Turn off "Verify JWT with legacy secret" in its settings: the function checks every caller itself. In its secrets, set `ADMIN_EMAILS` to your email address.
-4. To see every notification that was sent, also add your address to the `admin_users` table.
+4. Sign in to the site, open Profile and turn on two-step sign-in. The Admin page stays shut until then. If an admin loses both the phone and the setup key, delete that user's MFA factor in the Supabase dashboard.
+5. To see every notification that was sent, also add your address to the `admin_users` table.
 
 ## Contact addresses
 

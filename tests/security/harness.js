@@ -16,7 +16,7 @@ function installFakeSupabase({ user, kv, notifications, admin, users, userEntrie
   window.__rpcs = [];
   window.__tables = [];
   const answers = {
-    whoami: () => ({ isAdmin: !!admin }),
+    whoami: () => ({ isAdmin: !!admin, secondStep: true }),
     list_users: () => ({ users }),
     get_user_data: () => ({ entries: userEntries })
   };
@@ -61,6 +61,7 @@ function installFakeSupabase({ user, kv, notifications, admin, users, userEntrie
       }
     },
     auth: {
+      mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null }) },
       onAuthStateChange(){},
       getSession: async () => ({ data: { session: { user, access_token: 'a', refresh_token: 'r' } } }),
       getUser: async () => (window.__banned ? { data: { user: null }, error: { message: 'User is banned' } } : { data: { user }, error: null }),

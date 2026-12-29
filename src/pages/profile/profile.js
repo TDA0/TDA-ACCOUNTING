@@ -12,6 +12,7 @@ import { viewAsTarget } from '../admin/view-as-banner.js';
 import { renderJobs } from './jobs.js';
 import { renderAvatar } from './profile-photo.js';
 import { renderUsername } from './username.js';
+import { openSecondStep } from './second-step.js';
 
 // ---------- the two cards below the jobs ----------
 const detailHtml = (name, label, value) => `
@@ -44,8 +45,11 @@ function detailsHtml(){
 function renderAccountActions(){
   const actions = $('profile-account-actions');
   if(state.currentUser){
+    // An admin viewing this account must not lock its owner out with a phone of their own.
+    const own = viewAsTarget() !== state.currentUser.id;
     actions.innerHTML = settingsAction()
       + actionHtml({ name:'shield', title:'Change password', words:'Keep your account safe', attributes:'id="btn-change-password"' })
+      + (own ? actionHtml({ name:'lock', title:'Two-step sign-in', words:'A code from your phone, besides your password', attributes:'id="btn-second-step"' }) : '')
       + actionHtml({ name:'signout', title:'Sign out', words: signOutScope() === 'global' ? 'On all your devices' : 'On this device', attributes:'id="btn-signout"', danger:true });
     $('btn-signout').addEventListener('click', async ()=>{
       await finishPendingSaves();
@@ -54,6 +58,7 @@ function renderAccountActions(){
       location.reload();
     });
     $('btn-change-password').addEventListener('click', ()=> openChangePasswordModal(false));
+    $('btn-second-step')?.addEventListener('click', (ev)=> openSecondStep(ev.currentTarget));
     return;
   }
   actions.innerHTML = settingsAction() + (isSupabaseConfigured

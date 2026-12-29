@@ -97,6 +97,23 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MIN_PASSWORD = 8;
 const MOST_PHOTOS = 50; // in one answer
 
+// Whether the session has passed the second step at sign-in: password and a code from
+// a phone. Only read from a token that getUser() has accepted.
+function passedSecondStep(token: string): boolean {
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(part)).aal === "aal2";
+  } catch (_e) { return false; }
+}
+
+// The accounts that ask for a code from a phone. A failed read is an error: guessing
+// "none" would open an account that is meant to stay shut.
+async function secondStepUsers(): Promise<Set<string>> {
+  const { data, error } = await admin.rpc("admin_second_step_users");
+  if (error) throw error;
+  return new Set(data as string[]);
+}
+
 // Says what is wrong with a request's values, or null when they are fine.
 function badInput(action: string, p: Record<string, unknown>): string | null {
   if (p.userId != null && (typeof p.userId !== "string" || !UUID.test(p.userId))) return "That is not a user id.";
@@ -113,7 +130,7 @@ function badInput(action: string, p: Record<string, unknown>): string | null {
 
 // Actions on another admin's account, reading their money entries included. Only a
 // permanent admin may do these, and nobody may do them to a permanent admin.
-const GUARDED = new Set(["ban_user", "unban_user", "admin_set_password", "sign_out_user", "wipe_user_data", "get_user_data", "save_user_entries", "set_admin"]);
+const GUARDED = new Set(["ban_user", "unban_user", "admin_set_password", "sign_out_user", "wipe_user_data", "get_user_data", "save_user_entries", "set_admin", "remove_second_step"]);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
@@ -142,11 +159,14 @@ Deno.serve(async (req) => {
 
     // whoami is safe to answer for anyone — it just says yes/no, and is
     // what the client uses to decide whether to show the Admin tab at all.
+    const secondStep = passedSecondStep(token);
     if (action === "whoami") {
-      return json({ isAdmin });
+      return json(isAdmin ? { isAdmin, secondStep } : { isAdmin });
     }
 
     if (!isAdmin) return json({ error: "You don't have admin access." }, 403);
+    // This page opens every account, so a stolen password must not be enough.
+    if (!secondStep) return json({ error: "Turn on two-step sign-in on your Profile first.", code: "second_step" }, 403);
 
     const problem = badInput(String(action), payload);
     if (problem) return json({ error: problem }, 400);
@@ -180,6 +200,7 @@ Deno.serve(async (req) => {
         const { data: counts, error: countError } = await admin.rpc("admin_entry_counts");
         if (countError) console.error("[admin-actions] entry counts:", countError.message);
 
+        const withSecondStep = await secondStepUsers();
         const results = users.map((u) => {
           const meta = u.app_metadata || {};
           const isBanned = !!(u.banned_until && new Date(u.banned_until) > new Date());
@@ -194,6 +215,7 @@ Deno.serve(async (req) => {
             ban_until: isBanned ? (meta.ban_forever ? null : (meta.ban_until ?? null)) : null,
             entryCount: counts?.[u.id] ?? 0,
             isAdmin: adminSet.has((u.email || "").toLowerCase()),
+            secondStep: withSecondStep.has(u.id),
           };
         });
         return json({ users: results });
@@ -261,6 +283,11 @@ Deno.serve(async (req) => {
           return json({ error: "Refusing to impersonate another admin account." }, 403);
         }
 
+        // The link would only lead to the question for a code.
+        if ((await secondStepUsers()).has(userId.toLowerCase())) {
+          return json({ error: "This account has two-step sign-in, so nobody else can open it." }, 403);
+        }
+
         // Without this, generateLink falls back to the project's Site URL
         // (Auth settings in the Supabase dashboard) — which may not be
         // where this copy of the app is actually hosted, so the signed-in
@@ -324,6 +351,20 @@ Deno.serve(async (req) => {
           if (error) throw error;
         }
         console.log(`[admin-actions] ${caller.email} ${makeAdmin ? "made" : "removed"} admin: ${targetEmail}`);
+        return json({ ok: true });
+      }
+
+      // For someone who lost their phone and their setup key.
+      case "remove_second_step": {
+        const { userId } = payload;
+        if (!userId) return json({ error: "Missing userId." }, 400);
+        const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
+        if (error) throw error;
+        for (const factor of data.factors) {
+          const { error: removeErr } = await admin.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
+          if (removeErr) throw removeErr;
+        }
+        console.log(`[admin-actions] ${caller.email} turned off two-step sign-in for ${userId}`);
         return json({ ok: true });
       }
 

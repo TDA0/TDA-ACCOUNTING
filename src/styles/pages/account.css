@@ -166,10 +166,12 @@
     border-radius: 0;
   }
   #banned-lock-screen,
+  #code-screen,
   #load-error-screen {
     place-items: center;
   }
   #banned-lock-screen .auth-card,
+  #code-screen .auth-card,
   #load-error-screen .auth-card {
     width: 480px;
     align-self: center;
@@ -215,4 +217,43 @@
 }
 .icon-only:hover {
   background: var(--surface-sunken);
+}
+
+/* ---------- two-step sign-in ---------- */
+.code-input {
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+.second-step__steps {
+  display: grid;
+  gap: var(--s4);
+  padding-inline-start: var(--s5);
+  list-style: decimal;
+}
+.second-step__steps[hidden] {
+  display: none;
+}
+.second-step__steps li::marker {
+  font-weight: 600;
+}
+/* White around the picture in the dark look too: apps can't scan it otherwise. */
+.second-step__picture {
+  display: block;
+  margin-block: var(--s3);
+  padding: var(--s2);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.second-step__key {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-block-start: var(--s2);
+}
+.second-step__key code {
+  flex: 1;
+  overflow-wrap: anywhere;
+  user-select: all;
 }

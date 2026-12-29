@@ -8,7 +8,7 @@ import { closeParts, showPartWith } from '../../components/show-hide.js';
 import { aside, play } from '../../components/motion.js';
 import { getOnlineUserIds } from '../../services/presence.js';
 import { adminCall } from './admin-api.js';
-import { deleteUserAccount, loginAsUser, openAdminBanModal, resendConfirmationEmail, signOutUser, toggleUserAdmin, wipeUserData } from './user-actions.js';
+import { deleteUserAccount, loginAsUser, openAdminBanModal, removeSecondStep, resendConfirmationEmail, signOutUser, toggleUserAdmin, wipeUserData } from './user-actions.js';
 import { admAgo, admDate } from './dates.js';
 import { setPhoto } from './user-photos.js';
 import { avatarHtml, badgesHtml } from './user-row.js';
@@ -63,6 +63,7 @@ function showAccount(u){
   const banBox = $('admin-user-ban-box');
   if(u.banned) banBox.innerHTML = `<div class="ban-reason-box"><b>Banned</b>${u.ban_reason ? ` — <span translate="no">“${escapeHtml(u.ban_reason)}”</span>` : ''}${u.ban_until ? ' · until ' + new Date(u.ban_until).toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ' · forever'}</div>`;
   banBox.hidden = !u.banned; // its words stay while it folds away
+  $('admin-row-second-step').hidden = !u.secondStep;
   $('admin-row-ban').hidden = !!u.banned;
   $('admin-row-unban').hidden = !u.banned;
   const toggle = $('admin-btn-toggle-admin');
@@ -153,6 +154,9 @@ export function setupUserWindow() {
   });
   $('admin-btn-resend-confirm').addEventListener('click', (ev)=>{
     if(state.adminTargetUser) resendConfirmationEmail(state.adminTargetUser, ev.currentTarget);
+  });
+  $('admin-btn-second-step').addEventListener('click', (ev)=>{
+    if(state.adminTargetUser) removeSecondStep(state.adminTargetUser, ev.currentTarget);
   });
   $('admin-btn-toggle-admin').addEventListener('click', (ev)=>{
     if(state.adminTargetUser) toggleUserAdmin(state.adminTargetUser, ev.currentTarget);

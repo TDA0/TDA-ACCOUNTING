@@ -119,6 +119,7 @@ state.notifPollTimer = null;
 // client-side grants access — this file has no admin key in it, and
 // never should. See ADMIN-SETUP.md.
 state.isAdminUser = false;
+state.adminOwesStep = false; // an admin without two-step sign-in: the Admin page stays shut
 state.adminUsersCache = [];
 state.adminTargetUser = null;   // {id, email} of the account currently open in the modal
 state.adminTargetEntries = [];

@@ -116,6 +116,19 @@ export async function resendConfirmationEmail(u, btnEl){
   done();
 }
 
+// ---------- admin: help someone who lost their phone ----------
+export async function removeSecondStep(u, btnEl){
+  if(!(await askConfirm('Turn off two-step sign-in?', 'Afterwards the password alone opens the account of ' + (u.email || u.id) + '. Be sure it is really them who asks.', 'Turn off'))) return;
+  const done = waitOn(btnEl);
+  try{
+    await adminCall('remove_second_step', { userId: u.id });
+    u.secondStep = false;
+    toast('Two-step sign-in is off');
+    if(state.adminTargetUser === u) $('admin-row-second-step').hidden = true;
+  } catch(e){ toast(e.message || 'Something went wrong. Try again.', true); }
+  done();
+}
+
 // ---------- admin: promote / demote another admin ----------
 // Requires a `set_admin` action server-side that checks the caller is
 // already an approved admin before flipping the target's admin flag —
