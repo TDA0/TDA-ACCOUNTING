@@ -41,8 +41,12 @@
   </section>
   <div class="columns rec-columns">
     <div class="card" id="rec-form-card">
-      <div class="card-head card-head--row">
-        <h2 id="rec-form-title">New recurring transaction</h2>
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="add"></svg></span>
+        <div class="ov-head__words">
+          <h2 id="rec-form-title">New recurring transaction</h2>
+          <p>What it is, and how often it comes</p>
+        </div>
         <button aria-controls="rec-form" aria-expanded="false" aria-labelledby="rec-form-toggle rec-form-title" class="btn small quiet disclosure" data-hide="Hide" data-show="Show" id="rec-form-toggle" type="button">Show</button>
       </div>
       <div class="folds page-part" hidden id="rec-form">
@@ -108,8 +112,9 @@
       </div>
     </div>
     <div class="card" id="rec-list-card">
-      <div class="card-head card-head--row">
-        <div>
+      <div class="ov-head">
+        <span class="ov-head__icon"><svg data-icon="recurring"></svg></span>
+        <div class="ov-head__words">
           <h2>Your recurring transactions</h2>
           <p>Pausing or deleting one never changes entries it already made.</p>
         </div>

@@ -39,7 +39,7 @@ export function scheduleSyncRender(){
     if(state.editingId && !state.entries.some(e => e.id === state.editingId)){
       state.editingId = null;
       $('add-form-title').textContent = 'New entry';
-      setButtonText($('btn-add'), 'Add Entry');
+      setButtonText($('btn-add'), 'Add entry');
       $('btn-cancel-edit').style.display = 'none';
     }
     if(state.editingBillId && !state.bills.some(b => b.id === state.editingBillId)){

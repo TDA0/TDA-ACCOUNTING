@@ -207,7 +207,7 @@ test('an old entry without an account asks for one when it is edited, and never 
   assert.equal(byId().salary.accountId, null, 'entries that were not opened stay as they were');
 });
 
-test('Quick Add keeps the amount in the currency shown', async () => {
+test('Quick add keeps the amount in the currency shown', async () => {
   const page = await open(funded({ entries: [] }));
   const quick = async (note, currency, amount) => {
     await clickIn(page, '#btn-fab-quickadd');

@@ -67,7 +67,7 @@ test('an entry deleted while it is open in the form can still be saved, as a new
   await second.close();
 });
 
-test('Quick Add leaves the full form alone and stays open when the save fails', async () => {
+test('Quick add leaves the full form alone and stays open when the save fails', async () => {
   await submitForm(page, { 'f-amount': '99', 'f-note': 'Half typed' }, 'btn-fab-quickadd');
   offline('entries');
   await submitForm(page, { 'qa-amount': '7' }, 'qa-save');

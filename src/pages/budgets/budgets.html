@@ -34,8 +34,9 @@
     </dl>
   </section>
   <div class="card" id="budget-overall-card">
-    <div class="card-head card-head--row">
-      <div>
+    <div class="ov-head">
+      <span class="ov-head__icon"><svg data-icon="calendar"></svg></span>
+      <div class="ov-head__words">
         <h2 id="budget-overall-title">Whole month</h2>
         <p>One spending limit for the month, across every category.</p>
       </div>
@@ -64,9 +65,12 @@
     </div>
   </div>
   <div class="card">
-    <div class="card-head">
-      <h2>By category</h2>
-      <p>What is left this month, the fullest budget first. The line on each bar is today.</p>
+    <div class="ov-head">
+      <span class="ov-head__icon"><svg data-icon="categories"></svg></span>
+      <div class="ov-head__words">
+        <h2>By category</h2>
+        <p>What is left this month, the fullest budget first. The line on each bar is today.</p>
+      </div>
     </div>
     <div class="entry-body">
       <div class="cascade" id="budget-cat-list"></div>

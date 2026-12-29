@@ -124,7 +124,7 @@ test('the phone menu and dialogs work from the keyboard', async () => {
   const { device, page } = await openSample({ viewport: SIZES.phone });
   await page.focus('#btn-fab-quickadd');
   await page.keyboard.press('Enter');
-  await until(() => page.locator('#modal-quickadd').isVisible(), 'the Quick Add dialog');
+  await until(() => page.locator('#modal-quickadd').isVisible(), 'the Quick add dialog');
   assert.equal(await page.evaluate(() => document.getElementById('modal-quickadd').contains(document.activeElement)), true);
   await page.keyboard.press('Escape');
   await until(async () => !(await page.locator('#modal-quickadd').isVisible()), 'the dialog to close');

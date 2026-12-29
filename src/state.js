@@ -15,8 +15,8 @@ state.startingCashAdded = false;
 export const ACCOUNT_TYPES = [
   {value:'cash', label:'Cash'},
   {value:'bank', label:'Bank'},
-  {value:'credit_card', label:'Credit Card'},
-  {value:'digital_wallet', label:'Digital Wallet'},
+  {value:'credit_card', label:'Credit card'},
+  {value:'digital_wallet', label:'Digital wallet'},
   {value:'other', label:'Other'}
 ];
 export const accountTypeLabel = (v) => (ACCOUNT_TYPES.find(t=>t.value===v) || ACCOUNT_TYPES[4]).label;

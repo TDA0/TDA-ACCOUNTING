@@ -102,7 +102,7 @@ test('the sign-in button works with a coin, and gets its words back after a mist
   await until(() => visible(page, 'auth-error'), 'the error');
   assert.equal(await button.getAttribute('aria-busy'), null);
   assert.equal(await button.isDisabled(), false);
-  assert.equal(await button.textContent(), 'Log In');
+  assert.equal(await button.textContent(), 'Log in');
   await device.close();
 });
 

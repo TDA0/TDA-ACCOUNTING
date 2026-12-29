@@ -16,7 +16,7 @@ import { accountChoices, categoryChoices, currencyChoices, drawButtons, listenTo
 import { nudge } from '../../components/motion.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 
-// ---------- Quick Add (fast-entry FAB + modal) ----------
+// ---------- Quick add (fast-entry FAB + modal) ----------
 // A chip-based fast path to a simple entry of any type — the FAB is
 // reachable from every tab. It saves on its own, so an entry that is being
 // typed or edited in the full form stays as it is.
@@ -28,10 +28,10 @@ const TO = { row: 'qa-to-account-row', currency: 'qa-to-currency', accountId: ''
 const accountOf = (side) => state.accounts.find(a=>a.id===side.accountId);
 
 const WORDS = {
-  expense: ['Quick Add Expense', 'Save Expense'],
-  income: ['Quick Add Income', 'Save Income'],
-  salary: ['Quick Add Salary', 'Save Salary'],
-  transfer: ['Quick Add Transfer', 'Save Transfer'],
+  expense: ['Quick add expense', 'Save expense'],
+  income: ['Quick add income', 'Save income'],
+  salary: ['Quick add salary', 'Save salary'],
+  transfer: ['Quick add transfer', 'Save transfer'],
 };
 
 function qaCategoryList(){

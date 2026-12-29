@@ -2,13 +2,11 @@
 // Pressing a row shows its part of each ring, pressing it again shows the whole.
 import { showFirst } from '../../components/show-all.js';
 import { escapeHtml } from '../../utils/amount-input.js';
-import { CURRENCIES, fmtByCurrency } from '../../utils/format.js';
+import { CURRENCIES, fmtByCurrency, percentHtml } from '../../utils/format.js';
 
 const HUES = 8; // the colours in tokens.css; every row after them is grey
 const colorOf = (i) => (i < HUES ? `var(--cat-${i + 1})` : 'var(--cat-other)');
 const chosen = new Map(); // id of the breakdown -> name of the row that is picked out
-
-const percentHtml = (share) => (share > 0 && share < 0.5 ? '&lt;1%' : `${Math.round(share)}%`);
 
 function ringHtml(rows, total, currency, word) {
   let turned = 0;
