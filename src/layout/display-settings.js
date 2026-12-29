@@ -6,6 +6,7 @@ import { spreadFrom } from '../components/motion.js';
 // are per-browser display preferences, not ledger data, so they apply
 // instantly (see the inline <head> script) and work in local-only mode
 // too, with no async round-trip needed before the app renders correctly.
+// A backup takes them along, and a restore fills in what was never chosen on this device.
 const THEME_KEY = 'tda_theme';
 const QUICKADD_VISIBLE_KEY = 'tda_quickadd_visible';
 
@@ -14,6 +15,8 @@ const QUICKADD_VISIBLE_KEY = 'tda_quickadd_visible';
 const HOURS_KEY = 'tda_dark_hours';
 const deviceDark = matchMedia('(prefers-color-scheme: dark)');
 const LOOKS = ['light', 'dark', 'auto', 'time'];
+const TIME = '(?:[01]\\d|2[0-3]):[0-5]\\d';
+const isHours = (text)=> new RegExp(`^${TIME}-${TIME}$`).test(text) && text.slice(0, 5) !== text.slice(6);
 let look = 'light';
 let hours = ['19:00', '07:00'];
 function isNight(){
@@ -32,7 +35,7 @@ function savedLook(){
 function savedHours(){
   try{
     const saved = localStorage.getItem(HOURS_KEY) || '';
-    return /^\d\d:\d\d-\d\d:\d\d$/.test(saved) ? saved.split('-') : hours;
+    return isHours(saved) ? saved.split('-') : hours;
   }catch(e){ return hours; }
 }
 function chooseLook(chosen, picture){
@@ -71,6 +74,43 @@ function applyQuickAddVisibility(visible, persist){
   document.documentElement.classList.toggle('quick-add-hidden', !visible);
   if($('setting-quickadd-toggle')) $('setting-quickadd-toggle').checked = visible;
   if(persist){ try{ localStorage.setItem(QUICKADD_VISIBLE_KEY, visible ? 'shown' : 'hidden'); }catch(e){} }
+}
+const CHOICES = {
+  look: { key: THEME_KEY, isKnown: (v)=> LOOKS.includes(v) },
+  darkHours: { key: HOURS_KEY, isKnown: isHours },
+  quickAdd: { key: QUICKADD_VISIBLE_KEY, isKnown: (v)=> ['shown', 'hidden'].includes(v) }
+};
+/* What was chosen on this device: { look, darkHours, quickAdd }, without the ones left as they were. */
+export function displayChoices(){
+  const chosen = {};
+  for(const [name, { key, isKnown }] of Object.entries(CHOICES)){
+    try{
+      const saved = localStorage.getItem(key);
+      if(isKnown(saved)) chosen[name] = saved;
+    }catch{ /* storage is blocked: nothing was kept */ }
+  }
+  return chosen;
+}
+/* The choices in a backup that this device doesn't have yet. */
+export function displayToRestore(saved){
+  const here = displayChoices();
+  return Object.fromEntries(Object.keys(CHOICES)
+    .filter(name => !here[name] && typeof saved?.[name] === 'string' && CHOICES[name].isKnown(saved[name]))
+    .map(name => [name, saved[name]]));
+}
+/* Answers whether they could be kept. */
+export function restoreDisplay(choices){
+  try{ for(const [name, value] of Object.entries(choices)) localStorage.setItem(CHOICES[name].key, value); }
+  catch{ return false; }
+  look = savedLook();
+  hours = savedHours();
+  showLook();
+  $('dark-hours').hidden = look !== 'time';
+  $('dark-from').value = hours[0];
+  $('dark-to').value = hours[1];
+  document.querySelectorAll('[name="setting-theme"]').forEach(option=>{ option.checked = option.value === look; });
+  if(choices.quickAdd) applyQuickAddVisibility(choices.quickAdd === 'shown', false);
+  return true;
 }
 export function initAppSettings(){
   look = savedLook();

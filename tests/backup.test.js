@@ -73,11 +73,11 @@ const FULL = {
 };
 const PROFILE = { username: 'Tee', avatar: PHOTO, jobTitle: '', jobTitleHistory: [] }; // what a new user has entered
 
-async function open(server, data) {
+async function open(server, data, localStorage) {
   const email = `user${server.users.size}@example.test`;
   const user = server.addUser(email);
   server.seed(user.id, data);
-  const device = await openDevice(server);
+  const device = await openDevice(server, { localStorage });
   devices.push(device);
   const page = await login(device, email);
   return { page, user, value: (key) => server.value(user.id, key) };
@@ -98,11 +98,15 @@ async function restore(page, backup) {
   await until(async () => !(await visible(page, 'modal-import-preview')), 'the restore');
   return text;
 }
+// Chosen on Settings, kept on the device.
+const DISPLAY = { tda_theme: 'time', tda_dark_hours: '00:00-23:59', tda_quickadd_visible: 'hidden' };
+const displayOf = (page) => page.evaluate((keys) => Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)])), Object.keys(DISPLAY));
+const fuelForm = (page) => page.evaluate(() => ['fuel-95-lbp', 'fuel-gas-lbp', 'fuel-gas-kg-lbp', 'fuel-asof'].map((id) => document.getElementById(id).value));
 const sorted = (list) => [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
 
 test('a backup brings everything back into a new account', async () => {
   const server = new FakeSupabase();
-  const from = await open(server, FULL);
+  const from = await open(server, FULL, DISPLAY);
   const backup = await backupOf(from.page);
   assert.ok(!JSON.stringify(backup).includes('a-secret-key'), 'a key for another service is not in the file');
 
@@ -125,6 +129,13 @@ test('a backup brings everything back into a new account', async () => {
   for (const id of ['f-category', 'rec-category', 'bill-category']) assert.ok(lists.get(id).includes('Pets'), id);
   for (const id of ['f-account', 'rec-account', 'bill-account']) assert.ok(lists.get(id).includes('card'), id);
   assert.equal(await textOf(to.page, '#footer-stat-rate'), '1$ = 90,123');
+
+  // The look, its hours and the Add button come along, and the page shows them at once.
+  assert.deepEqual(await displayOf(to.page), DISPLAY);
+  assert.deepEqual(await to.page.evaluate(() => [document.documentElement.dataset.theme, document.documentElement.classList.contains('quick-add-hidden'),
+    document.querySelector('[name="setting-theme"]:checked').value, document.getElementById('dark-hours').hidden, document.getElementById('dark-from').value, document.getElementById('dark-to').value,
+    document.getElementById('setting-quickadd-toggle').checked]), ['dark', true, 'time', false, '00:00', '23:59', false]);
+  assert.deepEqual(await fuelForm(to.page), ['1,500,000', '1,200,000', '120,000', '2026-12-20']);
 
   // The same file again adds nothing.
   await preview(to.page, backup);
@@ -298,4 +309,42 @@ test('without an account, everything also comes back on another device', async (
     assert.deepEqual(await to.value(key), FULL[key], key);
   }
   assert.deepEqual(sorted((await to.value('accounts')).list), sorted(FULL.accounts.list));
+});
+
+test('what was chosen on this device stays, and a made-up look is left out', async () => {
+  const mine = { tda_theme: 'light', tda_dark_hours: '20:00-06:00', tda_quickadd_visible: 'shown' };
+  const { page } = await open(new FakeSupabase(), { profile: PROFILE }, mine);
+  const display = { look: 'dark', darkHours: '01:00-02:00', quickAdd: 'hidden' };
+  await preview(page, fileWith({ settings: { display } }));
+  assert.equal(await page.isEnabled('#import-preview-confirm'), false);
+
+  const fresh = await open(new FakeSupabase(), { profile: PROFILE });
+  assert.deepEqual((await backupOf(fresh.page)).data.settings.display, {}, 'nothing was chosen');
+  for (const made of [{ look: 'pink', darkHours: '25:00-07:00', quickAdd: 1 }, { look: ['dark'], darkHours: '07:00-07:00', quickAdd: {} }, 'dark', null]) {
+    await preview(fresh.page, fileWith({ settings: { display: made } }));
+    assert.equal(await fresh.page.isEnabled('#import-preview-confirm'), false, JSON.stringify(made));
+  }
+});
+
+test('fuel prices: typed ones come back over older live ones, and a missing one never makes newer prices look old', async () => {
+  const live = (asOf, fields) => ({ octane95: 100, octane98: 110, diesel: 90, gas: 1000, asOf, source: 'auto', ...fields });
+  const typed = { octane95: 200, octane98: 210, diesel: 190, gas: 2000, asOf: '2026-12-20', source: 'manual' };
+  const after = async (here, saved) => {
+    const { page, value } = await open(new FakeSupabase(), { profile: PROFILE, fuelPricesSetting: here });
+    await preview(page, fileWith({ settings: { fuelPrices: saved } }));
+    if (!await page.isEnabled('#import-preview-confirm')) return 'nothing';
+    await clickIn(page, '#import-preview-confirm');
+    await until(async () => !(await visible(page, 'modal-import-preview')), 'the restore');
+    assert.equal((await fuelForm(page))[3], value('fuelPricesSetting').asOf);
+    return value('fuelPricesSetting');
+  };
+  const [older, sameDay, newer, chosen, gap, broken] = await Promise.all([
+    after(live('2026-12-18'), typed), after(live('2026-12-20'), typed), after(live('2026-12-24'), typed),
+    after({ ...typed, octane95: 5, asOf: '2026-12-01' }, live('2026-12-24')),
+    after(live('2026-12-24', { gas: null }), typed),
+    after(live('2026-12-18'), { octane95: 1e12, gas: 'x', asOf: 'soon', source: 'auto' }),
+  ]);
+  assert.deepEqual([older, sameDay], [typed, typed]);
+  assert.deepEqual([newer, chosen, broken], ['nothing', 'nothing', 'nothing']);
+  assert.deepEqual(gap, live('2026-12-24', { gas: 2000 }));
 });
