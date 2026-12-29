@@ -286,7 +286,6 @@
 }
 @supports (interpolate-size: allow-keywords) {
   .cat-item__more {
-    interpolate-size: allow-keywords;
     transition:
       opacity var(--speed-move),
       height 340ms var(--ease-far),

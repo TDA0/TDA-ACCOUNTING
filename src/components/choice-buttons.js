@@ -10,6 +10,8 @@ const drawn = new WeakMap(); // group -> the HTML it was drawn from, before it w
 /* Draws `choices` ({ value, className, html, hidden }) and marks the chosen one. Buttons that stay
    the same are left alone, so the one that was pressed keeps the focus. */
 export function drawButtons(group, choices, chosen, attribute = 'data-value') {
+  const part = group.closest('.folds');
+  if (!choices.length && part && (part.hidden || part.style.display === 'none')) return; // it folds away with its buttons in it
   const html = choices.map(({ value, className = '', html: words }) =>
     `<button class="${className}" ${attribute}="${escapeHtml(value)}" type="button">${words}</button>`).join('');
   if (drawn.get(group) !== html) {

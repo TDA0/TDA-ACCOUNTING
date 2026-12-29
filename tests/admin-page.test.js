@@ -291,7 +291,7 @@ test('nothing is cut off or covered, from a small phone to a wide screen, in all
     await page.setViewportSize({ width, height: 800 });
     // What scrolls inside its own box is not cut off, and the picture and its check mark share a place.
     await page.addStyleTag({ content: '#toast, .adm-filters, .adm-search kbd { display: none !important; } .adm-tabs { position: static !important; }' });
-    await page.waitForFunction(() => !document.querySelector('.is-loading') && !document.getAnimations().some((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity));
+    await page.waitForFunction(() => !document.querySelector('.is-loading') && !document.getAnimations().some((a) => a.playState === 'running' && a.timeline === document.timeline && a.effect.getComputedTiming().iterations !== Infinity));
     assert.deepEqual(await page.evaluate(layoutProblems), [], `${lang} ${width}`);
     await openAccount(page, 'banned');
     for (const part of ['entries', 'access', 'moderation']) {

@@ -26,12 +26,20 @@
   border-radius: var(--radius);
 }
 .ov-head__icon {
+  align-self: flex-start;
   background: var(--deep);
   color: var(--accent);
 }
+/* On a dark card the deep green would hardly show. */
+[data-theme='dark'] .ov-head__icon {
+  background: var(--deep-raised);
+}
+/* One line stands beside the middle of the icon, more lines start at its top. */
 .ov-head__words {
   flex: 1;
   min-width: 0;
+  min-height: 40px;
+  align-content: center;
 }
 .ov-head__words p {
   color: var(--ink-soft);
