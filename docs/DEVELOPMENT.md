@@ -81,7 +81,7 @@ The line in the balance card (`balance-line.js`) goes back from today's balance 
 
 On Statistics, `period.js` reads the period from the fields at the top and gives the one before it; the arrows, a swipe on the green card and the fields all go through it. `summary.js` draws the green card, `breakdown.js` the two rings with one list for both currencies, and `insights.js` the facts. USD and LBP always stand beside each other as entered and are never added together. Hidden cards of an empty period have the class `stats-filled`.
 
-The look on Settings is `light`, `dark` or `auto` (follows the device), kept per device under `tda_theme`. `index.html` reads it before the first paint and `src/layout/display-settings.js` afterwards, so change both together. A backup file can be chosen or dropped on the Restore box; both go through the same reading and preview (`src/backup/restore.js`).
+The look on Settings is `light`, `dark`, `auto` (follows the device) or `time` (dark between two times), kept per device under `tda_theme`, with the times under `tda_dark_hours` (`19:00-07:00` until they are changed). `index.html` reads it before the first paint and `src/layout/display-settings.js` afterwards, so change both together. A backup file can be chosen or dropped on the Restore box; both go through the same reading and preview (`src/backup/restore.js`).
 
 On Accounts, each account is a card (`account-tile.js`) that opens when pressed. The cards are kept and updated when the page is drawn again, so an open one, or a form being filled in, is left alone. Its line comes from `accountBalances` in `src/domain/daily-balances.js`, and the shares in the green card from `src/domain/account-activity.js`. USD and LBP are never added together there.
 
