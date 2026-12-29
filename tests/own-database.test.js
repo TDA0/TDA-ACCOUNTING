@@ -59,7 +59,7 @@ test('a fresh copy of the code has no database and works on this device', async 
 
 test('the published site uses its database on its own address only', async () => {
   const site = path.join(ROOT, 'dist-check');
-  const own = await open(site, 'http://tda.test');
+  const own = await open(site, 'https://tda.test');
   assert.equal(own.noteShown, false);
   assert.ok(own.database.some((url) => url.startsWith('https://tests.supabase.co/auth/')), 'sign-in reaches the database');
   assert.deepEqual(await open(site, 'http://saved-copy.test'), { noteShown: true, database: [] });
@@ -101,7 +101,7 @@ test('only the exact fuel price pages can be asked, directly or through the rela
       asked.push(url.href);
       return route.fulfill({ headers: answers, body: '<p>page</p>' });
     });
-    await page.goto('http://tda.test/');
+    await page.goto('https://tda.test/');
     const get = (url) => page.evaluate((u) => fetch(u, { headers: { 'X-Return-Format': 'html' } }).then((r) => r.ok, () => false), url);
     const reach = (url) => get('https://r.jina.ai/' + url);
     assert.equal(await get('https://www.iptgroup.com.lb/ipt/en/our-stations/fuel-prices'), true);
@@ -124,15 +124,15 @@ test('another site cannot show this one inside itself, and smuggled-in code is b
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url());
       if (url.host === 'tda.test') return route.fulfill(siteFile(path.join(ROOT, 'dist-check'), url.pathname));
-      if (url.host === 'other.test') return route.fulfill({ contentType: 'text/html', body: '<iframe src="http://tda.test/"></iframe>' });
+      if (url.host === 'other.test') return route.fulfill({ contentType: 'text/html', body: '<iframe src="https://tda.test/"></iframe>' });
       return route.abort();
     });
     await page.goto('http://other.test/');
-    const frame = page.frames().find((f) => f.url().startsWith('http://tda.test'));
+    const frame = page.frames().find((f) => f.url().startsWith('https://tda.test/'));
     await frame.waitForLoadState();
     assert.equal(await frame.evaluate(() => getComputedStyle(document.documentElement).display), 'none');
 
-    await page.goto('http://tda.test/');
+    await page.goto('https://tda.test/');
     await page.evaluate(() => { const el = document.createElement('div'); el.innerHTML = '<img src="x" onerror="window.ran = true">'; document.body.append(el); });
     await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() => window.ran), undefined);

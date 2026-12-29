@@ -5,7 +5,7 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { FakeSupabase } = require('./support/fake-supabase');
-const { openDevice, openSample, login, shutdown, visible, clickIn, textOf, until, submitLogin, ready } = require('./support/app');
+const { openDevice, openSample, login, shutdown, visible, clickIn, textOf, until, submitLogin, ready, ORIGIN } = require('./support/app');
 const layoutProblems = require('./support/layout-check');
 
 after(shutdown);
@@ -135,7 +135,7 @@ test('Share the app copies the address where there is no share menu', async () =
   await page.click('#btn-footer-about');
   await page.click('#about-share');
   await until(async () => (await textOf(page, '#toast')).includes('Link copied'), 'the message');
-  assert.equal(await page.evaluate(() => window.copied), 'http://tda.test/');
+  assert.equal(await page.evaluate(() => window.copied), ORIGIN + '/');
   await device.close();
 });
 

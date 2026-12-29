@@ -32,6 +32,7 @@
   <nav aria-label="Parts of this page" class="ov-jump chart-presets" id="set-jump">
     <button aria-current="true" class="on" data-part="set-part-display" type="button">Display</button>
     <button data-part="settings-reminders" type="button">Reminders</button>
+    <button data-part="set-part-pin" type="button">PIN</button>
     <button data-part="set-part-data" type="button">Backup</button>
   </nav>
   <div class="columns columns--even set-columns">
@@ -145,6 +146,46 @@
       <p class="set-note"><svg data-icon="info"></svg><span>They appear under the bell and on the overview.</span></p>
     </section>
   </div>
+  <section class="card" id="set-part-pin">
+    <div class="ov-head">
+      <span class="ov-head__icon" id="pin-card-lock"><svg data-icon="lock"></svg></span>
+      <div class="ov-head__words">
+        <h2><label for="pin-toggle">PIN to open the app</label></h2>
+        <p id="pin-card-sub"></p>
+      </div>
+      <input class="switch" id="pin-toggle" role="switch" type="checkbox" />
+    </div>
+    <div class="pin-offer" id="pin-card-off">
+      <button class="pin-way" id="pin-choose" type="button">
+        <span class="setting__icon"><svg data-icon="edit"></svg></span>
+        <span class="pin-way__words"><b>Choose my own PIN</b> <small>4 or 6 digits that only you know</small></span>
+        <svg data-icon="next"></svg>
+      </button>
+      <button class="pin-way" id="pin-random" type="button">
+        <span class="setting__icon"><svg data-icon="dice"></svg></span>
+        <span class="pin-way__words"><b>Give me a random PIN</b> <small>Harder to guess than a birthday</small></span>
+        <svg data-icon="next"></svg>
+      </button>
+    </div>
+    <div class="pin-on" id="pin-card-on" hidden>
+      <div class="set-group">
+        <p class="setting__name" id="pin-after-name">Lock when I am away for</p>
+        <div aria-labelledby="pin-after-name" class="scope-toggle" id="pin-after" role="group">
+          <button data-minutes="0" type="button">No wait</button>
+          <button data-minutes="1" type="button">1 min</button>
+          <button data-minutes="5" type="button">5 min</button>
+          <button data-minutes="15" type="button">15 min</button>
+          <button data-minutes="60" type="button">1 hour</button>
+        </div>
+        <p class="hint" id="pin-after-hint"></p>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="pin-lock-now" type="button"><svg data-icon="lock"></svg>Lock now</button>
+        <button class="btn quiet" id="pin-change" type="button"><svg data-icon="edit"></svg>Change PIN</button>
+      </div>
+    </div>
+    <p class="set-note"><svg data-icon="info"></svg><span id="pin-card-note"></span></p>
+  </section>
   <section class="card" id="set-part-data">
     <div class="ov-head">
       <span class="ov-head__icon"><svg data-icon="shield"></svg></span>

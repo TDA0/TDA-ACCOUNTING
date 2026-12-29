@@ -45,6 +45,9 @@ import { checkIfIAmBanned, isLockedOut, startSelfBanWatch } from './services/ban
 import { renderProfile } from './pages/profile/profile.js';
 import { openChangePasswordModal, setAuthTab } from './pages/auth/auth.js';
 import { closeCodeScreen, passSecondStep } from './pages/auth/code-screen.js';
+import { closeLockScreen, passPin } from './pages/auth/lock-screen.js';
+import { startAutoLock } from './services/auto-lock.js';
+import { renderPinCard } from './pages/settings/pin-card.js';
 import { checkAdminAccess } from './pages/admin/admin-access.js';
 import { resetBillForm } from './pages/bills/bill-form.js';
 import { renderTracker } from './pages/calendar/tracker.js';
@@ -121,6 +124,7 @@ async function init(){
   initAppSettings();
   startSelfBanWatch();
   startNewDayWatch();
+  renderPinCard();
   renderFooterStats();
   refreshGreeting();
   renderOpenPage();
@@ -141,6 +145,7 @@ export function enterApp(){
   $('main-app').style.display = 'block';
   if(alreadyStarted) return;
   state.appOwner = activeOwner();
+  startAutoLock();
   init().finally(finishOpening);
   admImpBanner();
 }
@@ -171,6 +176,7 @@ async function bootstrap(){
         $('main-app').style.display = 'none';
         $('banned-lock-screen').style.display = 'none';
         closeCodeScreen();
+        closeLockScreen();
         $('auth-screen').style.display = 'grid';
         setAuthTab('login');
         // Reload to drop this account's data from the page before anyone
@@ -192,7 +198,7 @@ async function bootstrap(){
       // still look valid here. Force one real check before letting a
       // restored session into the app.
       const banned = await checkIfIAmBanned();
-      if(!banned && state.currentUser && await passSecondStep(state.currentUser)){ // signed out during the check: stay on the login screen
+      if(!banned && state.currentUser && await passSecondStep(state.currentUser) && (choosePassword || await passPin())){ // signed out during the check: stay on the login screen
         enterApp();
         if(choosePassword) openChangePasswordModal(true);
       }

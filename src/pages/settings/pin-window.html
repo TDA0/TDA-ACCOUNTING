@@ -1,0 +1,43 @@
+<div class="modal-overlay" id="modal-pin">
+  <div aria-labelledby="pin-window-title" aria-modal="true" class="modal-box pin-window" role="dialog" tabindex="-1">
+    <button aria-label="Close" class="modal-close" id="pin-window-close" type="button"><svg data-icon="close"></svg></button>
+    <header class="pin-window__head">
+      <h2 id="pin-window-title"></h2>
+      <p id="pin-window-sub"></p>
+    </header>
+    <div id="pin-window-ask">
+      <div id="pin-ask-pad"></div>
+      <div class="pin-window__status">
+        <p class="auth-error" id="pin-ask-error" role="alert" hidden></p>
+        <p class="pin-window__wait" id="pin-ask-wait" hidden></p>
+      </div>
+      <button class="link-btn" id="pin-ask-forgot" type="button">Forgot your PIN?</button>
+    </div>
+    <div id="pin-window-new">
+      <div aria-label="Length" class="scope-toggle" id="pin-length" role="group">
+        <button data-length="4" type="button">4 digits</button>
+        <button data-length="6" type="button">6 digits</button>
+      </div>
+      <div id="pin-new-pad"></div>
+      <div class="pin-window__status">
+        <p class="auth-error" id="pin-new-error" role="alert" hidden></p>
+      </div>
+      <div class="btn-row btn-row--wide">
+        <button class="btn quiet" id="pin-new-back" type="button">Start again</button>
+        <button class="btn quiet" id="pin-new-random" type="button"><svg data-icon="dice"></svg><span id="pin-new-random-words">Random PIN</span></button>
+        <button class="btn primary" id="pin-new-use" type="button">Use this PIN</button>
+      </div>
+    </div>
+    <div class="second-step__parts" id="pin-window-done">
+      <section class="second-step__done">
+        <svg aria-hidden="true" class="second-step__seal" viewBox="0 0 88 88"><circle cx="44" cy="44" pathLength="1" r="40"></circle><path d="M27 45.500l12 12 23-25" pathLength="1"></path></svg>
+        <h3 id="pin-done-title" tabindex="-1">Your PIN is on</h3>
+        <p>The app asks for it the next time you open it on this device.</p>
+        <div class="btn-row">
+          <button class="btn quiet" id="pin-done-try" type="button"><svg data-icon="lock"></svg>Try it now</button>
+          <button class="btn primary" id="pin-done-close" type="button">Done</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

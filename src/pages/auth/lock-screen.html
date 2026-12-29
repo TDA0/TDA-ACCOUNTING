@@ -1,0 +1,17 @@
+<section aria-labelledby="lock-title" class="lock-screen on-deep" hidden id="lock-screen" tabindex="-1">
+  <div class="lock-screen__box">
+    <span class="lock-screen__mark"><svg data-logo></svg><span class="lock-screen__lock"><svg data-icon="lock"></svg><svg data-icon="unlock"></svg></span></span>
+    <h1 id="lock-title">Enter your PIN</h1>
+    <p class="lock-screen__who" id="lock-who"></p>
+    <div id="lock-pad"></div>
+    <div class="lock-screen__status">
+      <p id="lock-error" role="alert" hidden></p>
+      <p class="lock-screen__wait" id="lock-wait" hidden></p>
+    </div>
+    <button aria-controls="lock-help" aria-expanded="false" class="link-btn" id="lock-forgot" type="button">Forgot your PIN?</button>
+    <div class="lock-screen__help" hidden id="lock-help">
+      <p id="lock-help-words"></p>
+      <button class="btn small" id="lock-leave" type="button"></button>
+    </div>
+  </div>
+</section>
