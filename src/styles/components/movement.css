@@ -157,9 +157,6 @@
 .day-activity-opt.checked .ck {
   scale: 1;
 }
-.has-data:is(.cal-cell, .cal-month-cell) {
-  transition: background-color var(--speed);
-}
 
 /* Light passes once over what is gold, when its page opens. */
 .day-quote,

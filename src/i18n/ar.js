@@ -2077,6 +2077,9 @@ export const phrases = {
   'Try it now': 'جرّبه الآن',
   'The PIN is off': 'تم إيقاف الرقم السري',
   'Length': 'الطول',
+  'Add up by': 'الجمع حسب',
+  'See each day': 'عرض كل يوم',
+  'See each month': 'عرض كل شهر',
   ...aboutAndRules,
   ...quotes,
 };

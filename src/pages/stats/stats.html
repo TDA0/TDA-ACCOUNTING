@@ -158,31 +158,43 @@
       <div class="versus" id="stats-mom-output"></div>
     </div>
   </div>
-  <div class="card" id="stats-part-calendar">
-    <div class="stats-cal-head">
-      <div class="ov-head">
-        <span class="ov-head__icon"><svg data-icon="calendar"></svg></span>
-        <div class="ov-head__words"><h2>Calendar totals</h2></div>
+  <section aria-labelledby="cal-heading" class="card actcal statcal" id="stats-part-calendar">
+    <div class="actcal-band on-deep">
+      <div class="actcal-band__words">
+        <h2 id="cal-heading">Calendar totals</h2>
+        <div aria-live="polite" class="statcal__title" id="cal-title"></div>
       </div>
-      <div class="scope-toggle" id="cal-scope-toggle">
-        <button class="on" data-calscope="day" type="button">By day</button>
-        <button data-calscope="month" type="button">By month</button>
-        <button data-calscope="year" type="button">By year</button>
-      </div>
-    </div>
-    <div class="stats-cal">
-      <div class="cal-toolbar">
+      <div class="actcal-nav">
         <button aria-label="Previous" class="cal-nav-btn" id="cal-prev" type="button"><svg data-icon="previous"></svg></button>
-        <div class="cal-title" id="cal-title">—</div>
         <button aria-label="Next" class="cal-nav-btn" id="cal-next" type="button"><svg data-icon="next"></svg></button>
       </div>
-      <div id="cal-grid-wrap"></div>
-      <div class="stats-cal__side">
-        <div class="cal-day-detail" id="cal-day-detail">
-          <span class="cdd-label">Tap any day to see its income and expenses</span>
+      <div class="actcal-tools">
+        <div aria-label="Add up by" class="curr-toggle" id="cal-scope-toggle" role="group">
+          <button aria-pressed="true" class="on" data-calscope="day" type="button">By day</button>
+          <button aria-pressed="false" data-calscope="month" type="button">By month</button>
+          <button aria-pressed="false" data-calscope="year" type="button">By year</button>
         </div>
-        <div class="cal-totals" id="cal-totals"></div>
+      </div>
+      <div class="statcal__foot">
+        <span id="cal-count"></span>
+        <button class="stats-now" hidden id="cal-now" type="button">This month</button>
       </div>
     </div>
-  </div>
+    <div class="actcal-body">
+      <div class="cal-totals" id="cal-totals">
+        <div class="cal-sum cal-sum--in">
+          <span class="cal-sum__name"><svg data-icon="in"></svg><span>Income</span></span>
+          <span class="cal-sum-amt" id="cal-income-usd"></span>
+          <span class="cal-sum-amt" id="cal-income-lbp"></span>
+        </div>
+        <div class="cal-sum cal-sum--out">
+          <span class="cal-sum__name"><svg data-icon="out"></svg><span>Expenses</span></span>
+          <span class="cal-sum-amt" id="cal-expense-usd"></span>
+          <span class="cal-sum-amt" id="cal-expense-lbp"></span>
+        </div>
+      </div>
+      <div id="cal-grid-wrap"></div>
+      <p class="cal-hint" id="cal-hint"></p>
+    </div>
+  </section>
 </div>

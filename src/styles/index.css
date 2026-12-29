@@ -56,6 +56,7 @@
 @import './pages/calendar-cards.css';
 @import './pages/calendar-windows.css';
 @import './pages/statistics.css';
+@import './pages/statistics-calendar.css';
 @import './pages/admin.css';
 @import './pages/admin-window.css';
 @import './pages/report-controls.css';

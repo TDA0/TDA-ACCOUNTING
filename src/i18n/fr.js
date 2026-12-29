@@ -2077,6 +2077,9 @@ export const phrases = {
   'Try it now': 'Essayer',
   'The PIN is off': 'Le code PIN est désactivé',
   'Length': 'Longueur',
+  'Add up by': 'Additionner par',
+  'See each day': 'Voir chaque jour',
+  'See each month': 'Voir chaque mois',
   ...aboutAndRules,
   ...quotes,
 };

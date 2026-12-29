@@ -36,17 +36,17 @@ const open = async (more, entries = ENTRIES) => {
 };
 // What is seen in each cell that has something, by its name.
 const cells = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#cal-grid-wrap .has-data')].map((c) => {
-  const [name, ...amounts] = [...c.children].map((el) => el.innerText.trim());
+  const [name, ...amounts] = [...c.children].map((el) => el.innerText.trim().replace(/\s+/g, ' '));
   return [name, amounts.join(' ')];
 })));
-const lines = (page, box) => page.evaluate((s) => [...document.querySelectorAll(s + ' .cal-sum')].map((l) => [l.firstElementChild, ...l.querySelectorAll('.cal-sum-amt')].map((c) => c.textContent).join(' ')), box);
+const lines = (page, box) => page.evaluate((s) => [...document.querySelectorAll(s + ' .cal-sum')].map((l) => [l.firstElementChild, ...l.querySelectorAll('.cal-sum-amt')].map((c) => c.textContent.trim()).join(' ')), box);
 
 test('each day shows income and expenses apart, in USD and LBP', async () => {
   const { device, page } = await open();
   // On a phone $ marks dollars and the word LBP is left out; the note below says so.
   assert.deepEqual(await cells(page), { 3: '+$20 -$20', 4: '+$600 +125M -$18 -27.5M', 19: '-$0.50', 22: '—', 23: '—', 24: '-400K' });
   assert.equal(await page.locator('.cal-unit-note').isVisible(), true);
-  assert.deepEqual(await lines(page, '#cal-totals'), ['Total income $620.00 125,000,000.00 LBP', 'Total expenses $38.75 27,900,000.00 LBP']);
+  assert.deepEqual(await lines(page, '#cal-totals'), ['Income $620.00 125,000,000.00 LBP', 'Expenses $38.75 27,900,000.00 LBP']);
   await clickIn(page, '#cal-grid-wrap [data-date="2026-12-04"]');
   assert.deepEqual(await lines(page, '#cal-day-detail'), ['Income $600.00 125,000,000.00 LBP', 'Expenses $18.25 27,500,000.00 LBP']);
   assert.match(await page.locator('#cal-day-detail').innerText(), /4 entries/);
@@ -60,7 +60,7 @@ test('months and years show income and expenses apart too', async () => {
   const { device, page } = await open();
   await clickIn(page, '[data-calscope="month"]');
   assert.deepEqual(await cells(page), { Mar: '+$100.00', Dec: '+$620.00 +125M LBP -$38.75 -27.9M LBP' });
-  assert.deepEqual(await lines(page, '#cal-totals'), ['Total income $720.00 125,000,000.00 LBP', 'Total expenses $38.75 27,900,000.00 LBP']);
+  assert.deepEqual(await lines(page, '#cal-totals'), ['Income $720.00 125,000,000.00 LBP', 'Expenses $38.75 27,900,000.00 LBP']);
   await clickIn(page, '[data-calscope="year"]');
   assert.deepEqual(await cells(page), { 2025: '-$40.00', 2026: '+$720.00 +125M LBP -$38.75 -27.9M LBP' });
   await clickIn(page, '#cal-grid-wrap .has-data');
@@ -79,4 +79,54 @@ test('both amounts fit a small phone in every language', async () => {
     }
     await device.close();
   }
+});
+
+test('a pressed day opens below its week with its entries, and closes again', async () => {
+  const note = '<b>Tyres</b>';
+  const { device, page } = await open({}, [...ENTRIES, entry('q', '2026-12-10', 'expense', 5, 'USD', { note })]);
+  const day = '#cal-grid-wrap [data-date="2026-12-04"]';
+  await clickIn(page, day);
+  assert.equal(await page.locator('#cal-day-entries .ov-entry').count(), 4);
+  // The whole week stays above the details and the next week below them.
+  const place = await page.evaluate(() => {
+    const box = (s) => document.querySelector('#cal-grid-wrap ' + s).getBoundingClientRect();
+    return { week: box('[data-date="2026-12-06"]').bottom, top: box('#cal-day-detail').top, bottom: box('#cal-day-detail').bottom, next: box('[data-date="2026-12-07"]').top };
+  });
+  assert.ok(place.week <= place.top && place.bottom <= place.next, JSON.stringify(place));
+  assert.equal(await page.getAttribute(day, 'aria-expanded'), 'true');
+  // One entry says it all: no totals above it. Its note is only text.
+  await clickIn(page, '#cal-grid-wrap [data-date="2026-12-10"]');
+  assert.equal(await page.locator('#cal-day-detail').count(), 1);
+  assert.deepEqual(await lines(page, '#cal-day-detail'), []);
+  assert.ok((await page.locator('#cal-day-entries').innerText()).includes(note));
+  await clickIn(page, '#cal-grid-wrap [data-date="2026-12-10"]');
+  assert.equal(await page.locator('#cal-day-detail').count(), 0);
+  await clickIn(page, day);
+  await clickIn(page, '[data-cal-close]');
+  assert.equal(await page.locator('#cal-day-detail, #cal-grid-wrap .selected').count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.date), '2026-12-04');
+  assert.deepEqual(page.problems, []);
+  await device.close();
+});
+
+test('a year leads to its months, a month to its days, and one button leads back to now', async () => {
+  const { device, page } = await open();
+  const title = () => page.locator('#cal-title').textContent();
+  assert.equal(await page.locator('#cal-now').isVisible(), false);
+  await clickIn(page, '[data-calscope="year"]');
+  await clickIn(page, '#cal-grid-wrap .has-data');
+  await clickIn(page, '[data-cal-inside]');
+  assert.equal(await title(), 'Year 2025');
+  await clickIn(page, '#cal-grid-wrap .has-data');
+  await clickIn(page, '[data-cal-inside]');
+  assert.equal(await title(), 'March 2025');
+  assert.deepEqual(await cells(page), { 1: '-$40' });
+  assert.equal(await page.locator('#cal-count').textContent(), '1 entry');
+  assert.equal(await page.getAttribute('[data-calscope="day"]', 'aria-pressed'), 'true');
+  await page.click('#cal-now');
+  assert.equal(await title(), 'December 2026');
+  assert.equal(await page.locator('#cal-now').isVisible(), false);
+  await clickIn(page, '#cal-next');
+  assert.equal(await title(), 'January 2027');
+  await device.close();
 });

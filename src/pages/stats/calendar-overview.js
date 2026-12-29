@@ -1,12 +1,22 @@
 import { setupTurning } from '../../components/swipe.js';
+import { showFigure } from '../../components/counting.js';
+import { drawCharts, scrollStyle, unfold } from '../../components/motion.js';
+import { shortenLists } from '../../components/show-all.js';
 import { MONTH_NAMES } from '../../state.js';
 import { $, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
 import { filterEntries } from '../../domain/statistics.js';
 import { moneyTotals } from '../../domain/period-totals.js';
+import { detailElement } from './calendar-detail.js';
 
 // ---------- statistics: calendar overview ----------
 const YEAR_GRID_SIZE = 12;
-const calState = { scope:'day', year: new Date().getFullYear(), month: new Date().getMonth(), yearRangeStart: new Date().getFullYear() - 5 };
+// open: the title of the day, month or year whose details are shown. It stays open when the page is drawn again.
+const calState = { scope:'day', year: new Date().getFullYear(), month: new Date().getMonth(), yearRangeStart: new Date().getFullYear() - 5, open: null };
+const HINTS = {
+  day: 'Tap any day to see its income and expenses',
+  month: 'Tap any month to see its income and expenses',
+  year: 'Tap any year to see its income and expenses',
+};
 
 // Both currencies stand next to each other as they were recorded. Nothing here
 // is converted, and dollars and pounds are never added together.
@@ -20,10 +30,12 @@ function calPeriod(period){
   return { count: list.length, ...moneyTotals(list) };
 }
 
-function calFmt(n, currency){
+const WHOLE_BELOW = 1e5; // USD that a month or a year has room to write in full
+function calFmt(n, currency, roomy){
   // Compact formatting so large totals still fit inside a small
   // calendar cell (e.g. 1,500,000 LBP -> 1.5M LBP).
   const usd = currency === 'usd';
+  if(usd && roomy && n < WHOLE_BELOW) return fmt(n, currency);
   for(const [size, unit] of [[1e9,'B'],[1e6,'M'],[1e3,'K']]){
     // What would be written as 1000 of a unit is 1 of the next.
     if(n < (unit === 'K' ? size : size*0.9995)) continue;
@@ -33,34 +45,62 @@ function calFmt(n, currency){
   return fmt(n, currency);
 }
 
-// Where there is no room, cents and the word LBP are left out (see .cents and
-// .unit), but never the cents of a small amount: $0.50 would read as $0.
-function calAmountHtml(n, currency, sign, kind){
+// In a day there is no room for cents and the word LBP (see .cents and .unit),
+// but the cents of a small amount always stay: $0.50 would read as $0.
+function calAmountHtml(n, currency, sign, roomy){
   if(!n) return '';
-  let text = calFmt(n, currency).replace(' LBP', '<span class="unit"> LBP</span>');
+  let text = calFmt(n, currency, roomy).replace(' LBP', '<span class="unit"> LBP</span>');
   if(n >= 10) text = text.replace(/\.\d\d(?=<|$)/, '<span class="cents">$&</span>');
-  return `<span class="cv ${kind}" dir="ltr">${sign}${text}</span>`;
+  return `<span class="cv" dir="ltr">${sign}${text}</span>`;
+}
+function calFlowHtml(amounts, sign, kind, roomy){
+  const html = CURRENCIES.map(c => calAmountHtml(amounts[c], c, sign, roomy)).join('');
+  return html && `<span class="cal-flow cal-flow--${kind}">${html}</span>`;
 }
 // A dash marks a period that only has transfers.
-const calAmountsHtml = (p) => CURRENCIES.map(c => calAmountHtml(p.income[c], c, '+', 'pos')).join('')
-  + CURRENCIES.map(c => calAmountHtml(p.expense[c], c, '-', 'neg')).join('') || '<span class="cv zero">—</span>';
+const calAmountsHtml = (p, roomy) => calFlowHtml(p.income, '+', 'in', roomy) + calFlowHtml(p.expense, '-', 'out', roomy) || '<span class="cv zero">—</span>';
 
-function calLineHtml(label, amounts, kind){
-  const amountsHtml = CURRENCIES.map(c => `<span class="cal-sum-amt${amounts[c] ? ' ' + kind : ''}">${fmt(amounts[c], c)}</span>`).join('');
-  return `<div class="cal-sum"><span>${label}</span><span class="cal-sum-amts">${amountsHtml}</span></div>`;
+function closeDetail(){
+  calState.open = null;
+  $('cal-day-detail')?.remove();
+  const cell = $('cal-grid-wrap').querySelector('.selected');
+  cell?.classList.remove('selected');
+  cell?.setAttribute('aria-expanded', 'false');
+  return cell;
 }
 
-function showCalendarDetail(title, p){
-  const detail = $('cal-day-detail');
-  detail.classList.add('filled');
-  detail.innerHTML = `
-    <div>
-      <div class="cdd-date">${title}</div>
-      <div class="cdd-meta">${p.count} ${p.count === 1 ? 'entry' : 'entries'}</div>
-    </div>
-    <div class="cal-sums">${calLineHtml('Income', p.income, 'pos')}${calLineHtml('Expenses', p.expense, 'neg')}</div>
-    ${p.transfers ? `<div class="cdd-meta cdd-note">${p.transfers} ${p.transfers === 1 ? 'transfer' : 'transfers'}, not counted as income or expense</div>` : ''}
-  `;
+/* The details follow the pressed cell, and the grid puts them below its whole row. */
+function openDetail(el, cell, totals){
+  closeDetail();
+  calState.open = cell.title;
+  el.classList.add('selected');
+  el.setAttribute('aria-expanded', 'true');
+  const { day, year, month } = cell.period;
+  const detail = detailElement({
+    cell, totals,
+    entries: day && filterEntries({ day }),
+    inside: day ? '' : month === undefined ? 'See each month' : 'See each day',
+  });
+  el.after(detail);
+  detail.querySelector('[data-cal-close]').addEventListener('click', () => closeDetail()?.focus({ preventScroll: true }));
+  detail.querySelector('[data-cal-inside]')?.addEventListener('click', () => {
+    calState.year = year;
+    if(month !== undefined) calState.month = month;
+    chooseScope(month === undefined ? 'month' : 'day');
+    $('stats-part-calendar').scrollIntoView({ behavior: scrollStyle(), block: 'start' });
+  });
+  return detail;
+}
+
+function pressCell(el, cell, totals){
+  if(calState.open === cell.title){ closeDetail(); return; }
+  shortenLists($('cal-grid-wrap'));
+  // Closing the one before may pull the page up: the pressed cell stays under the finger.
+  const top = el.getBoundingClientRect().top;
+  const detail = openDetail(el, cell, totals);
+  window.scrollBy({ top: el.getBoundingClientRect().top - top, behavior: 'instant' });
+  detail.scrollIntoView({ behavior: scrollStyle(), block: 'nearest' });
+  unfold(detail, getComputedStyle(el.parentElement).rowGap);
 }
 
 /* Draws the grid and returns the totals of all its periods. Each cell is
@@ -71,24 +111,22 @@ function drawCalendar(cells, { gridClass, cellClass, nameClass, nowClass, before
   const cellsHtml = cells.map((c, i) => {
     const hasData = periods[i].count > 0;
     return `
-      <div class="${cellClass}${hasData ? ' has-data' : ''}${c.now ? ' ' + nowClass : ''}" data-i="${i}"${c.period.day ? ` data-date="${c.period.day}"` : ''}${hasData ? ' role="button" tabindex="0"' : ''}>
+      <div class="${cellClass}${hasData ? ' has-data' : ''}${c.now ? ' ' + nowClass : ''}" data-i="${i}"${c.period.day ? ` data-date="${c.period.day}"` : ''}${hasData ? ' role="button" tabindex="0" aria-expanded="false"' : ''}>
         <span class="${nameClass}">${c.name}</span>
-        ${hasData ? calAmountsHtml(periods[i]) : ''}
+        ${hasData ? calAmountsHtml(periods[i], !c.period.day) : ''}
       </div>`;
   }).join('');
   const wrap = $('cal-grid-wrap');
-  const hasLBP = periods.some(p => p.income.lbp || p.expense.lbp);
-  wrap.innerHTML = `<div class="${gridClass}">${before}${cellsHtml}${after}</div>
-    ${hasLBP ? '<p class="cal-unit-note">Amounts with $ are USD, the others are LBP</p>' : ''}`;
-  wrap.querySelectorAll('.has-data').forEach(cell=>{
-    cell.addEventListener('click', ()=>{
-      wrap.querySelectorAll('.selected').forEach(c=>c.classList.remove('selected'));
-      cell.classList.add('selected');
-      showCalendarDetail(cells[cell.dataset.i].title, periods[cell.dataset.i]);
-    });
+  wrap.innerHTML = `<div class="${gridClass}">${before}${cellsHtml}${after}</div>`;
+  let opened = false;
+  wrap.querySelectorAll('.has-data').forEach(el => {
+    const cell = cells[el.dataset.i], totals = periods[el.dataset.i];
+    el.addEventListener('click', () => pressCell(el, cell, totals));
+    if(cell.title === calState.open){ openDetail(el, cell, totals); opened = true; }
   });
+  if(!opened) calState.open = null;
   const totalOf = (kind) => Object.fromEntries(CURRENCIES.map(c => [c, periods.reduce((sum, p) => sum + p[kind][c], 0)]));
-  return { income: totalOf('income'), expense: totalOf('expense') };
+  return { count: periods.reduce((sum, p) => sum + p.count, 0), income: totalOf('income'), expense: totalOf('expense') };
 }
 
 function renderCalendarDayGrid(){
@@ -128,49 +166,58 @@ function renderCalendarYearGrid(){
   })), PERIOD_CELLS);
 }
 
+const DRAW = { day: renderCalendarDayGrid, month: renderCalendarMonthGrid, year: renderCalendarYearGrid };
+
 export function renderCalendar(){
-  const detail = $('cal-day-detail');
-  detail.classList.remove('filled');
-  const hint = calState.scope === 'day' ? 'Tap any day to see its income and expenses'
-    : calState.scope === 'month' ? 'Tap any month to see its income and expenses'
-    : 'Tap any year to see its income and expenses';
-  detail.innerHTML = `<span class="cdd-label">${hint}</span>`;
-  const total = calState.scope === 'day' ? renderCalendarDayGrid()
-    : calState.scope === 'month' ? renderCalendarMonthGrid()
-    : renderCalendarYearGrid();
-  $('cal-totals').innerHTML = calLineHtml('Total income', total.income, 'pos') + calLineHtml('Total expenses', total.expense, 'neg');
+  const { scope, year, month, yearRangeStart } = calState;
+  const total = DRAW[scope]();
+  for(const kind of ['income', 'expense']) for(const c of CURRENCIES){
+    const el = $(`cal-${kind}-${c}`);
+    el.classList.toggle('is-zero', !total[kind][c]);
+    showFigure(el, fmt(total[kind][c], c));
+  }
+  $('cal-count').textContent = `${total.count} ${total.count === 1 ? 'entry' : 'entries'}`;
+  const now = new Date(), thisYear = now.getFullYear();
+  $('cal-now').textContent = scope === 'day' ? 'This month' : 'This year';
+  $('cal-now').hidden = scope === 'day' ? year === thisYear && month === now.getMonth()
+    : scope === 'month' ? year === thisYear
+    : yearRangeStart <= thisYear && thisYear < yearRangeStart + YEAR_GRID_SIZE;
+  $('cal-hint').innerHTML = `<span>${HINTS[scope]}</span>`
+    + (scope === 'day' && (total.income.lbp || total.expense.lbp) ? '. <span class="cal-unit-note">Amounts with $ are USD, the others are LBP</span>' : '');
+}
+
+function chooseScope(scope){
+  calState.scope = scope;
+  calState.open = null;
+  document.querySelectorAll('#cal-scope-toggle button').forEach(b => {
+    b.classList.toggle('on', b.dataset.calscope === scope);
+    b.setAttribute('aria-pressed', String(b.dataset.calscope === scope));
+  });
+  renderCalendar();
+  drawCharts($('cal-grid-wrap'));
+}
+
+function turn(by){
+  calState.open = null;
+  if(calState.scope === 'day'){
+    const to = new Date(calState.year, calState.month + by, 1);
+    calState.year = to.getFullYear();
+    calState.month = to.getMonth();
+  } else if(calState.scope === 'month') calState.year += by;
+  else calState.yearRangeStart += by * YEAR_GRID_SIZE;
+  renderCalendar();
 }
 
 export function setupCalendarOverview() {
-  $('cal-prev').addEventListener('click', ()=>{
-    if(calState.scope === 'day'){
-      calState.month -= 1;
-      if(calState.month < 0){ calState.month = 11; calState.year -= 1; }
-    } else if(calState.scope === 'month'){
-      calState.year -= 1;
-    } else {
-      calState.yearRangeStart -= YEAR_GRID_SIZE;
-    }
-    renderCalendar();
-  });
-  $('cal-next').addEventListener('click', ()=>{
-    if(calState.scope === 'day'){
-      calState.month += 1;
-      if(calState.month > 11){ calState.month = 0; calState.year += 1; }
-    } else if(calState.scope === 'month'){
-      calState.year += 1;
-    } else {
-      calState.yearRangeStart += YEAR_GRID_SIZE;
-    }
-    renderCalendar();
-  });
+  $('cal-prev').addEventListener('click', () => turn(-1));
+  $('cal-next').addEventListener('click', () => turn(1));
   // After the month is drawn, so its new height is known.
   setupTurning($('cal-grid-wrap'), $('cal-prev'), $('cal-next'));
-  document.querySelectorAll('#cal-scope-toggle button').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      calState.scope = btn.dataset.calscope;
-      document.querySelectorAll('#cal-scope-toggle button').forEach(b=>b.classList.toggle('on', b===btn));
-      renderCalendar();
-    });
+  $('cal-now').addEventListener('click', () => {
+    const now = new Date();
+    Object.assign(calState, { year: now.getFullYear(), month: now.getMonth(), yearRangeStart: now.getFullYear() - 5 });
+    chooseScope(calState.scope);
+    $('cal-next').focus({ preventScroll: true }); // the button that was pressed is gone
   });
+  document.querySelectorAll('#cal-scope-toggle button').forEach(btn => btn.addEventListener('click', () => chooseScope(btn.dataset.calscope)));
 }
