@@ -132,11 +132,30 @@
   }
 }
 
-/* ---------- light, dark or automatic ---------- */
+/* ---------- light, dark, like the device or by time ---------- */
+.look-choice {
+  display: flex; /* a grid would keep the space above the hours while they fold */
+  flex-direction: column;
+  gap: var(--s4);
+  container-type: inline-size;
+}
 .looks {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4) var(--s3);
+}
+@container (min-width: 460px) {
+  .looks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.dark-hours__times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); /* less would cut off AM and PM */
   gap: var(--s3);
+}
+#dark-hours .status-line {
+  margin-block-start: var(--s2);
 }
 .look {
   position: relative;
@@ -199,6 +218,19 @@
 .look:has(:checked) .look__check {
   scale: 1;
   transition-timing-function: cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.look__clock {
+  position: absolute;
+  inset: 0;
+  width: 36px;
+  height: 36px;
+  margin: auto;
+  border: 3px solid #0b3529;
+  border-radius: 50%;
+  background:
+    linear-gradient(#0b3529, #0b3529) no-repeat 50% 5px / 3px 11px,
+    linear-gradient(#0b3529, #0b3529) no-repeat 14px 50% / 10px 3px,
+    #f5b82e;
 }
 /* A small page. Its colours are fixed: it shows the look, not the page it is on. */
 .look__page {

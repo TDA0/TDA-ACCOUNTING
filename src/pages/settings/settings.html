@@ -43,30 +43,51 @@
           <p>The look and the Add button are saved on this device.</p>
         </div>
       </div>
-      <fieldset class="set-group">
-        <legend class="setting__name">Look</legend>
-        <div class="looks">
-          <label class="look">
-            <input class="visually-hidden" id="setting-lightmode-toggle" name="setting-theme" type="radio" value="light" />
-            <span aria-hidden="true" class="look__picture"><span class="look__page" data-look="light"><i></i><i></i><i></i></span></span>
-            <span class="look__name">Light</span>
-            <span aria-hidden="true" class="look__check"><svg data-icon="check"></svg></span>
-          </label>
-          <label class="look">
-            <input class="visually-hidden" id="setting-darkmode-toggle" name="setting-theme" type="radio" value="dark" />
-            <span aria-hidden="true" class="look__picture"><span class="look__page" data-look="dark"><i></i><i></i><i></i></span></span>
-            <span class="look__name">Dark</span>
-            <span aria-hidden="true" class="look__check"><svg data-icon="check"></svg></span>
-          </label>
-          <label class="look">
-            <input class="visually-hidden" id="setting-automode-toggle" name="setting-theme" type="radio" value="auto" />
-            <span aria-hidden="true" class="look__picture"><span class="look__page" data-look="light"><i></i><i></i><i></i></span><span class="look__page" data-look="dark"><i></i><i></i><i></i></span></span>
-            <span class="look__name">Automatic</span>
-            <span aria-hidden="true" class="look__check"><svg data-icon="check"></svg></span>
-          </label>
+      <div class="look-choice">
+        <fieldset class="set-group">
+          <legend class="setting__name">Look</legend>
+          <div class="looks">
+            <label class="look">
+              <input class="visually-hidden" id="setting-lightmode-toggle" name="setting-theme" type="radio" value="light" />
+              <span aria-hidden="true" class="look__picture"><span class="look__page" data-look="light"><i></i><i></i><i></i></span></span>
+              <span class="look__name">Light</span>
+              <span aria-hidden="true" class="look__check"><svg data-icon="check"></svg></span>
+            </label>
+            <label class="look">
+              <input class="visually-hidden" id="setting-darkmode-toggle" name="setting-theme" type="radio" value="dark" />
+              <span aria-hidden="true" class="look__picture"><span class="look__page" data-look="dark"><i></i><i></i><i></i></span></span>
+              <span class="look__name">Dark</span>
+              <span aria-hidden="true" class="look__check"><svg data-icon="check"></svg></span>
+            </label>
+            <label class="look">
+              <input class="visually-hidden" id="setting-automode-toggle" name="setting-theme" type="radio" value="auto" />
+              <span aria-hidden="true" class="look__picture"><span class="look__page" data-look="light"><i></i><i></i><i></i></span><span class="look__page" data-look="dark"><i></i><i></i><i></i></span></span>
+              <span class="look__name">Same as device</span>
+              <span aria-hidden="true" class="look__check"><svg data-icon="check"></svg></span>
+            </label>
+            <label class="look">
+              <input class="visually-hidden" id="setting-timemode-toggle" name="setting-theme" type="radio" value="time" />
+              <span aria-hidden="true" class="look__picture"><span class="look__page" data-look="light"><i></i><i></i><i></i></span><span class="look__page" data-look="dark"><i></i><i></i><i></i></span><span class="look__clock"></span></span>
+              <span class="look__name">By time</span>
+              <span aria-hidden="true" class="look__check"><svg data-icon="check"></svg></span>
+            </label>
+          </div>
+          <p class="hint">By time turns dark in the evening and light in the morning, by itself.</p>
+        </fieldset>
+        <div aria-label="Dark hours" class="folds" hidden id="dark-hours" role="group">
+          <div class="dark-hours__times">
+            <div class="field">
+              <label for="dark-from">Dark from</label>
+              <input id="dark-from" type="time" />
+            </div>
+            <div class="field">
+              <label for="dark-to">Light from</label>
+              <input id="dark-to" type="time" />
+            </div>
+          </div>
+          <p class="status-line" data-tone="bad" id="dark-hours-status" role="status"></p>
         </div>
-        <p class="hint">Automatic follows the look of your phone or computer.</p>
-      </fieldset>
+      </div>
       <div class="set-group">
         <p class="setting__name" id="setting-language-name">Language</p>
         <div aria-labelledby="setting-language-name" class="scope-toggle language-toggle" dir="ltr" id="setting-language" role="group">

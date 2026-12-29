@@ -36,7 +36,7 @@ TDA Accounting keeps your daily money in one place, for people who earn and spen
 **Your data**
 
 - **Take it with you:** printable A4 reports, PDF, Excel, CSV and a full backup you can restore
-- **Choose the look:** light, dark, or the same as your device
+- **Choose the look:** light, dark, the same as your device, or by the time of day
 
 ![Budgets with the amount left, statistics in both currencies, accounts with their trends, and the calendar](docs/images/features.png)
 

@@ -56,6 +56,58 @@ test('the automatic look follows the device, now, later and after a reload', asy
   await device.close();
 });
 
+test('the look by time is dark between the two chosen times, also past midnight', async () => {
+  const { device, page } = await openSettings();
+  const at = async (time, expected) => {
+    await page.clock.setFixedTime(new Date(`2026-12-26T${time}:00`));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    assert.equal(await theme(page), expected, time);
+  };
+  const setTime = async (id, value) => { await page.fill(id, value); await page.dispatchEvent(id, 'change'); };
+  assert.equal(await page.isVisible('#dark-hours'), false);
+  await at('23:00', 'light');
+  await clickIn(page, '#setting-timemode-toggle');
+  assert.equal(await theme(page), 'dark');
+  assert.deepEqual([await page.inputValue('#dark-from'), await page.inputValue('#dark-to')], ['19:00', '07:00']);
+  for (const [time, look] of [['06:59', 'dark'], ['07:00', 'light'], ['18:59', 'light'], ['19:00', 'dark'], ['00:00', 'dark']]) await at(time, look);
+
+  // Changed by hand: the page follows, and still does after a reload.
+  await at('20:00', 'dark');
+  await setTime('#dark-from', '21:30');
+  await until(async () => (await theme(page)) === 'light', 'the light page');
+  await setTime('#dark-to', '21:30');
+  assert.equal(await textOf(page, '#dark-hours-status'), 'Choose two different times.');
+  await setTime('#dark-to', '');
+  assert.equal(await textOf(page, '#dark-hours-status'), 'Choose both times.');
+  await setTime('#dark-to', '05:15');
+  assert.equal(await textOf(page, '#dark-hours-status'), '');
+  await page.clock.setFixedTime(new Date('2026-12-27T05:14:00'));
+  await page.reload();
+  assert.equal(await theme(page), 'dark', 'before the app has started');
+  await clickIn(page, '#auth-skip');
+  await until(() => page.isChecked('#setting-timemode-toggle'), 'the choice to be shown');
+  await at('05:15', 'light');
+  assert.equal(await page.inputValue('#dark-from'), '21:30');
+
+  // Hours within one day.
+  await setTime('#dark-from', '01:00');
+  for (const [time, look] of [['00:59', 'light'], ['01:00', 'dark'], ['05:15', 'light'], ['23:00', 'light']]) await at(time, look);
+  await clickIn(page, '#setting-lightmode-toggle');
+  await at('02:00', 'light');
+  assert.deepEqual(page.problems, []);
+  await device.close();
+});
+
+test('the look by time changes while the page stays open', async () => {
+  const { device, page } = await openSettings();
+  await page.clock.setFixedTime(new Date('2026-12-26T18:59:00'));
+  await clickIn(page, '#setting-timemode-toggle');
+  assert.equal(await theme(page), 'light');
+  await page.clock.setFixedTime(new Date('2026-12-26T19:00:00'));
+  await until(async () => (await theme(page)) === 'dark', 'the evening', 25000);
+  await device.close();
+});
+
 test('the look and the language are chosen from the keyboard', async () => {
   const { device, page } = await openSettings();
   await page.focus('#setting-lightmode-toggle');
