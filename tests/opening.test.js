@@ -101,7 +101,9 @@ test('a button pressed before the site works does what it says once it does', as
   await device.context.route('**/assets/index-*.js', async (route) => { await held; await route.fulfill(siteFile(SITE, new URL(route.request().url()).pathname)); });
   const page = await device.context.newPage();
   await page.goto(ORIGIN + '/', { waitUntil: 'commit' });
+  await page.click('#auth-submit');
   await page.click('#auth-skip');
+  assert.equal(await page.getAttribute('#auth-submit', 'aria-busy'), null, 'only the last press counts');
   assert.equal(await page.getAttribute('#auth-skip', 'aria-busy'), 'true');
   letGo();
   await until(() => visible(page, 'main-app'), 'the page');

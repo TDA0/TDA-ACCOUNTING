@@ -34,7 +34,7 @@
         // Someone is signed in here: show the loading coin until their data is ready, not the sign-in page.
         if (Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key))) document.documentElement.dataset.opening = "start";
         // On a slow connection a button of the sign-in page can be pressed before it works: main.js presses it again.
-        window.tooEarly = (event) => { const button = event.target.closest("#auth-screen .btn"); if (button) { window.pressedEarly = button; button.setAttribute("aria-busy", "true"); } };
+        window.tooEarly = (event) => { const button = event.target.closest("#auth-screen .btn"); if (button) { window.pressedEarly?.removeAttribute("aria-busy"); window.pressedEarly = button; button.setAttribute("aria-busy", "true"); } };
         window.addEventListener("click", window.tooEarly);
         if (localStorage.getItem("tda_quickadd_visible") === "hidden") document.documentElement.classList.add("quick-add-hidden");
       } catch {
