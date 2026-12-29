@@ -190,3 +190,68 @@ test('the Admin page stays shut until two-step sign-in is on, then opens', async
   assert.equal(await visible(page, 'admin-second-step'), false);
   assert.deepEqual(page.problems, []);
 });
+
+test('while an admin has paused it, no code is asked; afterwards it is again', async () => {
+  server.addPhone(me);
+  me.app_metadata = { ...me.app_metadata, second_step_paused_until: new Date(Date.now() + 60_000).toISOString() };
+  const page = await login(device, ME);
+  assert.equal(await visible(page, 'code-screen'), false);
+  assert.match(await textOf(page, '#profile-info'), /me@example\.test/);
+  me.app_metadata.second_step_paused_until = new Date(Date.now() - 1000).toISOString();
+  const refused = server.refused || 0;
+  await page.reload(); // the kept session still says "paused"; the server is asked
+  await asked(page);
+  assert.equal(server.refused || 0, refused, 'the data was not even asked for');
+  assert.deepEqual(page.problems, []);
+});
+
+test('after an admin removed it, the password is enough and it can be set up again', async () => {
+  server.addPhone(me);
+  me.factors = [];
+  const page = await login(device, ME);
+  await openWindow(page);
+  await next(page);
+  await next(page);
+  await page.fill('#second-step-code', '123456');
+  await until(isOn, 'it to be on again');
+  await until(() => page.locator('[data-part="done"]').isVisible(), 'the answer');
+  assert.deepEqual(page.problems, []);
+});
+
+test('an admin pauses, turns back on and removes it in the account window', async () => {
+  const other = { id: 'other', email: 'other@example.test', created_at: '2026-01-01T00:00:00Z', secondStep: true, secondStepPausedUntil: null };
+  const admin = { id: 'admin-2', email: 'admin@example.test', created_at: '2026-01-01T00:00:00Z', secondStep: true, isAdmin: true };
+  const asks = [];
+  server.adminActions = ({ action, userId }) => {
+    if (action === 'whoami') return { status: 200, body: { isAdmin: true, secondStep: true } };
+    if (/second_step/.test(action)) asks.push(`${action} ${userId}`);
+    return { status: 200, body: { ok: true, until: new Date(Date.now() + 3600_000).toISOString(), users: [other, admin], photos: {}, entries: [] } };
+  };
+  const page = await login(device, ME);
+  await until(() => page.evaluate(() => !document.getElementById('nav-admin-tab').hidden), 'the Admin tab');
+  await clickIn(page, '#nav-admin-tab');
+  const open = async (email) => {
+    await page.locator('.admin-user-row', { hasText: email }).locator('.admin-view-btn').click();
+    await page.click('[data-part="admin-user-part-access"]');
+  };
+  await open(admin.email);
+  assert.equal(await visible(page, 'admin-row-pause-step'), false, 'not for an admin');
+  await page.click('#modal-admin-user-close');
+  await open(other.email);
+  const words = () => textOf(page, '#admin-pause-words');
+  await page.click('#admin-btn-pause-step');
+  await page.click('#confirm-cancel');
+  assert.deepEqual(asks, []);
+  await page.click('#admin-btn-pause-step');
+  await page.click('#confirm-ok');
+  await until(async () => /^Paused until \d+:\d\d/.test(await words()), 'the pause');
+  assert.equal(await textOf(page, '#admin-btn-pause-step'), 'Turn back on');
+  await page.click('#admin-btn-pause-step');
+  await until(async () => /^Pause it/.test(await words()), 'the end of the pause');
+  await page.click('#admin-btn-second-step');
+  await page.click('#confirm-ok');
+  await until(async () => !(await visible(page, 'admin-row-second-step')), 'the removal');
+  assert.equal(await visible(page, 'admin-row-pause-step'), false);
+  assert.deepEqual(asks, ['pause_second_step other', 'resume_second_step other', 'remove_second_step other']);
+  assert.deepEqual(page.problems, []);
+});
