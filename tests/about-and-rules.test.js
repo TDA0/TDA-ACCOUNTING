@@ -42,6 +42,21 @@ test('one button opens and closes every section', async () => {
   await device.close();
 });
 
+test('with less motion a section is open at once', async () => {
+  const { device, page } = await openSample();
+  await page.click('#btn-footer-rules');
+  const heights = await page.evaluate(async () => {
+    const rule = document.querySelector('#modal-rules .rule');
+    rule.open = true;
+    const seen = [];
+    for (let i = 0; i < 4; i++) { await new Promise(requestAnimationFrame); seen.push(rule.offsetHeight); }
+    return seen;
+  });
+  assert.deepEqual(heights, heights.map(() => heights.at(-1)));
+  assert.ok(heights[0] > 100);
+  await device.close();
+});
+
 test('About us leads to the rules, and both lead to support', async () => {
   const { device, page } = await openSample();
   await page.click('#btn-footer-about');
