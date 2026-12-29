@@ -4,6 +4,7 @@ import { closeModal, openModal } from '../../components/dialogs.js';
 import { play } from '../../components/motion.js';
 import { toast } from '../../components/toast.js';
 import { renderGreeting } from '../../layout/greeting.js';
+import { noteName } from '../../services/pin.js';
 import { myProfile, state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { saveProfile } from './profile-data.js';
@@ -13,6 +14,7 @@ let saving = false;
 
 export function renderUsername(){
   const name = myProfile.username || '';
+  noteName(name);
   $('profile-username-shown').textContent = name;
   $('profile-username-shown').hidden = !name;
   $('profile-username-empty').hidden = !!name;
