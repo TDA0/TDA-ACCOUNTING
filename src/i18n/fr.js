@@ -1295,7 +1295,7 @@ export const phrases = {
   '{}/kg': '{}/kg',
   '{} kg at {} LBP/kg': '{} kg à {} LBP/kg',
   'Checking…': 'Vérification…',
-  'Enter at least a 95/98 Octane or Diesel price': 'Saisissez au moins un prix d’essence ou de diesel',
+  'Enter at least one price': 'Saisissez au moins un prix',
   'Fuel prices saved': 'Prix des carburants enregistrés',
   'Bottles (10kg)': 'Bouteilles (10 kg)',
   'Live gold price not available yet': 'Prix de l’or pas encore disponible',

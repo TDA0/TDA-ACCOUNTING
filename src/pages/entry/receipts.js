@@ -42,7 +42,12 @@ function readReceiptFile(file){
     reader.readAsDataURL(file);
   });
 }
+// A file takes a moment to be read. What is saved meanwhile waits for it, and
+// a file that is ready after the form moved on to something else is dropped.
+let reading = null;
+export const receiptReady = async () => (reading ? reading : true);
 export function renderReceiptField(){
+  reading = null;
   const receipt = state.currentReceipt;
   setButtonText($('f-receipt-attach-label'), receipt ? 'Replace receipt' : 'Attach receipt');
   $('f-receipt-name').textContent = receipt ? receipt.name || 'receipt' : '';
@@ -91,12 +96,19 @@ async function attachReceipt(file){
   if(!isImageType && !isImageExt && !isPdf){ toast('Attach a photo, image, or PDF', true); return; }
   const limit = isPdf ? MAX_RECEIPT_PDF_BYTES : MAX_RECEIPT_IMAGE_SOURCE_BYTES;
   if(file.size > limit){ toast(isPdf ? 'That PDF is too large — max 3MB' : 'That image is too large — max 8MB', true); return; }
+  const job = readReceiptFile(file);
+  const mine = job.then(() => true, () => false);
+  reading = mine;
   try{
-    state.currentReceipt = await readReceiptFile(file);
+    const receipt = await job;
+    if(reading !== mine) return;
+    state.currentReceipt = receipt;
     renderReceiptField();
     play($('f-receipt-picture'), [{ opacity: 0, scale: 0.5 }, {}]);
     toast('Receipt attached — save the entry to keep it');
   }catch(e){
+    if(reading !== mine) return;
+    reading = null;
     toast('Could not read that file — try a different one', true);
   }
 }

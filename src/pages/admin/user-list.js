@@ -45,7 +45,7 @@ function filterAdminUsers(list, mode){
 const MORE = 25; // rows added by "Show more"
 // Rows shown at first. On a wide screen the list stands beside other cards, so there is room for more.
 const first = () => (matchMedia('(min-width: 1200px)').matches ? 15 : 10);
-let admReq = 0, admShown = first(), admT, admNarrowed = false, admFilter = 'all';
+let admReq = 0, admShown = first(), admT, admFilter = 'all';
 
 /* What the page shows while there is no list: the skeleton of one, or why there is none. */
 function showNoList(html, loading){
@@ -54,13 +54,11 @@ function showNoList(html, loading){
   $('admin-part-growth').hidden = !loading;
 }
 
-export async function renderAdminUsers(serverQuery){
+export async function renderAdminUsers(){
   const my = ++admReq;
   if(!state.adminUsersCache.length) showNoList('<div class="adm-skel"></div>'.repeat(5), true);
   try{
-    const query = serverQuery === true ? $('admin-user-search').value.trim() : '';
-    admNarrowed = !!query;
-    const res = await adminCall('list_users', { query });
+    const res = await adminCall('list_users', { query: '' });
     if(my !== admReq) return;            // a newer request superseded this one
     state.adminUsersCache = (res && res.users) || [];
     askPhotosAgain();
@@ -192,8 +190,10 @@ export function setupUserList() {
     await renderAdminUsers();
     done();
   });
-  $('admin-user-search').addEventListener('input', ()=>{ clearTimeout(admT); admT = setTimeout(()=>{ admShown = first(); if(admNarrowed && !$('admin-user-search').value.trim()) renderAdminUsers(); else admPaint(); }, 150); });
-  $('admin-user-search').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter') renderAdminUsers(true); });
+  // Every account is loaded already, so the search never asks the server: the figures stay those of all accounts.
+  const search = ()=>{ clearTimeout(admT); admShown = first(); admPaint(); };
+  $('admin-user-search').addEventListener('input', ()=>{ clearTimeout(admT); admT = setTimeout(search, 150); });
+  $('admin-user-search').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter') search(); });
   $('admin-user-sort').addEventListener('change', ()=>{ admShown = first(); admPaint({ moving: true }); });
   $('admin-user-filter').addEventListener('click', (ev)=>{
     const chip = ev.target.closest('button');

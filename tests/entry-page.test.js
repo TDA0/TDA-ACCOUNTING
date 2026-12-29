@@ -192,3 +192,36 @@ for (const [width, lang] of [[320, 'fr'], [360, 'ar'], [820, 'fr'], [1100, 'ar']
     }
   });
 }
+
+test('an entry saved while its receipt is still being read waits for it, and another form never gets it', async () => {
+  const page = await open();
+  // Reading takes until the test lets it go on.
+  await page.evaluate(() => {
+    const read = FileReader.prototype.readAsDataURL;
+    FileReader.prototype.readAsDataURL = function (file) { window.goOn = () => read.call(this, file); };
+  });
+  const attach = (name, buffer = PHOTO) => page.setInputFiles('#f-receipt-input', { name, mimeType: 'image/png', buffer });
+  await attach('late.png');
+  await submitForm(page, { 'f-amount': '9' }, 'btn-add');
+  await page.waitForTimeout(200);
+  assert.equal((await saved(page)).length, 0);
+  await page.evaluate(() => window.goOn());
+  await count(page, 1);
+  assert.equal((await saved(page))[0].receipt.name, 'late.png');
+  await until(async () => (await page.inputValue('#f-amount')) === '', 'the empty form');
+
+  await attach('dropped.png');
+  await page.click('#btn-clear-form');
+  await page.evaluate(() => window.goOn());
+  await page.waitForTimeout(300);
+  assert.equal(await row(page, 'receipt'), null);
+
+  // A file that cannot be read stops the save, so the entry is not kept without it unnoticed.
+  await attach('broken.png', Buffer.from('no picture'));
+  await submitForm(page, { 'f-amount': '7' }, 'btn-add');
+  await page.evaluate(() => window.goOn());
+  await until(async () => /Could not read that file/.test(await textOf(page, '#toast')), 'the message');
+  assert.deepEqual([(await saved(page)).length, await page.inputValue('#f-amount')], [1, '7']);
+  await page.click('#btn-add');
+  await count(page, 2);
+});

@@ -302,3 +302,37 @@ test('nothing is cut off or covered, from a small phone to a wide screen, in all
     await page.close();
   }
 });
+
+test('Enter searches the accounts that are loaded, by email or ID, and the figures stay those of all', async () => {
+  const page = await openAdmin({ users: [...people(), user('short', 1, { email: 'someone@example.test' })] });
+  await page.waitForFunction(() => document.getElementById('admin-total').textContent === '29'); // it counts up
+  await page.click('.admin-user-row[data-id="banned"] .adm-chk');
+  for (const words of ['short', 'someone@']) {
+    await page.fill('#admin-user-search', words);
+    await page.press('#admin-user-search', 'Enter');
+    assert.deepEqual(await rows(page), ['short']);
+    assert.equal(await page.textContent('#admin-total'), '29');
+    assert.equal(await page.textContent('[data-filter="all"] b'), '29');
+  }
+  assert.equal((await calls(page, 'list_users')).length, 1);
+  await page.fill('#admin-user-search', '');
+  await page.waitForFunction(() => document.querySelectorAll('.admin-user-row').length > 1);
+  assert.equal(await page.isChecked('.admin-user-row[data-id="banned"] .adm-chk'), true);
+  await page.close();
+});
+
+test('at the end of the page the bar marks the last part, also when it is short', async () => {
+  const page = await openAdmin({ users: people().slice(0, 1) });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const marked = () => page.textContent('#admin-jump .on');
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForFunction(() => document.querySelector('#admin-jump .on').dataset.part === 'admin-part-log');
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForFunction(() => document.querySelector('#admin-jump .on').dataset.part === 'admin-part-users');
+  await page.click('#admin-jump [data-part="admin-part-log"]');
+  await page.waitForTimeout(1300);
+  await page.evaluate(() => scrollBy(0, -3));
+  await page.waitForTimeout(200);
+  assert.equal(await marked(), 'Activity');
+  await page.close();
+});

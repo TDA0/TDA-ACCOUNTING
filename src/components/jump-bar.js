@@ -17,13 +17,15 @@ function mark(bar, button) {
   if (from) slideMark(from, button, bar);
 }
 
-/* The part whose top has passed under the bar. At the very end of the page it is the last one. */
+/* The part whose top has passed under the bar. At the end of the page it is the
+   last one, also when that part is too short to ever reach the bar. */
 function followPage(bar) {
   if (!bar.getClientRects().length || performance.now() < jumping) return;
   const buttons = [...bar.querySelectorAll('button')];
   const line = bar.getBoundingClientRect().bottom + 40;
   const reached = buttons.filter((b) => $(b.dataset.part).getBoundingClientRect().top <= line);
-  mark(bar, reached.at(-1) ?? buttons[0]);
+  const atEnd = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 40;
+  mark(bar, (atEnd ? buttons : reached).at(-1) ?? buttons[0]);
 }
 
 /* bar: its buttons name the part they go to in data-part. */
