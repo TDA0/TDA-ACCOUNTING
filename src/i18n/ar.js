@@ -804,6 +804,7 @@ export const phrases = {
   'Save failed — check connection': 'تعذّر الحفظ، تحقق من الاتصال',
   'Saving…': 'جارٍ الحفظ…',
   'Loading…': 'جارٍ التحميل…',
+  'Your connection is slow. Still loading…': 'الاتصال بطيء. ما زال التحميل جاريًا…',
   'The last entry is still being saved. Try again in a moment': 'ما زال حفظ المعاملة الأخيرة جاريًا. أعد المحاولة بعد قليل',
   'Could not save activity types': 'تعذّر حفظ أنواع الأنشطة',
   'Could not save': 'تعذّر الحفظ',

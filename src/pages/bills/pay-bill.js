@@ -110,10 +110,8 @@ export function setupPayBill() {
     if(!parts.length){ toast('Enter an amount greater than 0', true); $(AMOUNT[chosen[0]]).focus(); return; }
     const unknown = parts.find(p => !p.accountId);
     if(unknown){ toast('Choose an account', true); $(ACCOUNT[unknown.currency]).focus(); return; }
-    $('btn-pay-bill').textContent = 'Saving…';
     const { key, date } = periods.find(p => p.key === $('pay-period').value);
     const paid = await payBill(bill.id, { period: key, date, parts, rate: rate() });
-    $('btn-pay-bill').textContent = 'Mark paid';
     if(!paid) return; // it stays open with what was typed
     closeModal('modal-pay-bill');
     // The button that opened it was drawn anew with the list.

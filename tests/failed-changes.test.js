@@ -72,7 +72,6 @@ test('Quick add leaves the full form alone and stays open when the save fails', 
   offline('entries');
   await submitForm(page, { 'qa-amount': '7' }, 'qa-save');
   await toastSays('Could not save');
-  await until(async () => !/Saving/.test(await textOf(page, '#qa-save')), 'the save to end');
   assert.equal(await visible(page, 'modal-quickadd'), true);
   assert.equal(await page.inputValue('#qa-amount'), '7');
   server.fail = null;

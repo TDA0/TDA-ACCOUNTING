@@ -131,7 +131,7 @@ async function printPdf(){
   box.append(...state.pdfPages.map(src => Object.assign(document.createElement('img'), { src, alt: '' })));
   const paper = document.createElement('style');
   paper.textContent = `@page{ size:A4 ${landscape ? 'landscape' : 'portrait'}; margin:0; @bottom-center{ content:none; } }`;
-  document.head.append(paper);
+  document.body.append(paper);
   document.body.append(box);
   document.documentElement.classList.add('prints-pdf');
   const tidy = () => {

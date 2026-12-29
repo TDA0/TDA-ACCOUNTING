@@ -165,7 +165,7 @@ test('Quick add saves an exchange with its fee; a failed save leaves neither, an
   await clickIn(page, '[data-qatype="transfer"]');
   server.fail = () => true;
   await submitForm(page, { 'qa-amount': '20', 'qa-to-amount': '1800000', 'qa-fee': '2' }, 'qa-save');
-  await until(() => page.evaluate(() => document.getElementById('qa-save').textContent === 'Save transfer'), 'the answer');
+  await until(() => page.evaluate(() => document.getElementById('toast').textContent.includes('Could not save')), 'the answer');
   assert.deepEqual(await balances(page), [100, 0, 0]);
   server.fail = null;
   await clickIn(page, '#qa-save');

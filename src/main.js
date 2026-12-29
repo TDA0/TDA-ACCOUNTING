@@ -146,3 +146,8 @@ setupCodeScreen();
 setupLockScreen();
 applyDeviceLanguage();
 setupAuth();
+
+// A button of the sign-in page that was pressed while this script was still on its way (index.html).
+window.removeEventListener('click', window.tooEarly);
+window.pressedEarly?.removeAttribute('aria-busy');
+window.pressedEarly?.click();

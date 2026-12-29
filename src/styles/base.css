@@ -1,3 +1,9 @@
+/* This stylesheet is here: the page may show, and the coin that stood in for it goes (first-paint.css). */
+:root {
+  --page-ready: visible;
+  --standing-in: none;
+  --before-page: transparent;
+}
 *,
 *::before,
 *::after {

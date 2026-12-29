@@ -804,6 +804,7 @@ export const phrases = {
   'Save failed — check connection': 'Échec de l’enregistrement, vérifiez la connexion',
   'Saving…': 'Enregistrement…',
   'Loading…': 'Chargement…',
+  'Your connection is slow. Still loading…': 'Votre connexion est lente. Chargement en cours…',
   'The last entry is still being saved. Try again in a moment': 'La dernière transaction est encore en cours d’enregistrement. Réessayez dans un instant',
   'Could not save activity types': 'Types d’activité non enregistrés',
   'Could not save': 'Enregistrement impossible',

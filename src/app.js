@@ -14,7 +14,7 @@ import { initFuelPricesCard, loadFuelPricesSetting, loadFuelSourcePref, renderFu
 import { initGoldFuelCalculator } from './pages/overview/gold-fuel-calculator.js';
 import { formatAmountValue } from './utils/amount-input.js';
 import { busyLoading, toast } from './components/toast.js';
-import { finishOpening, showProgress, startOpening } from './components/loading.js';
+import { finishOpening, leaveScreen, showProgress, startOpening } from './components/loading.js';
 import { loadAccounts, loadBills, loadBudgets, loadCategories, loadDismissedReminders, loadEntries, loadInboxNotifications, loadReadNotificationIds, loadRecurring, loadReminderPrefs } from './services/records.js';
 import { loadActivityRecords, loadActivityTypes } from './domain/activities.js';
 import { loadBirthdays } from './domain/birthdays.js';
@@ -136,11 +136,21 @@ async function init(){
   if(!state.hasSavedProfile) showOnboardingModal();
 }
 
+/* From the sign-in page to the coin, without the empty page in between. Data on this
+   device is there at once, so then the sign-in page only fades. */
+function leaveSignIn(){
+  const onDevice = !state.currentUser;
+  leaveScreen($('auth-screen'), { fades: onDevice });
+  if(!document.documentElement.dataset.opening) window.scrollTo({ top: 0, behavior: 'instant' });
+  startOpening(onDevice ? 'later' : 'now');
+}
+
 // The page only ever holds one account's data. Coming in as someone else
 // starts from a fresh page, so nothing in memory or on screen carries over.
 export function enterApp(){
   const alreadyStarted = state.appOwner !== null;
   if(alreadyStarted && activeOwner() !== state.appOwner){ location.reload(); return; }
+  if(!alreadyStarted) leaveSignIn();
   $('auth-screen').style.display = 'none';
   $('main-app').style.display = 'block';
   if(alreadyStarted) return;

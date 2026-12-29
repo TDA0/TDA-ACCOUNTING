@@ -176,3 +176,9 @@
   gap: var(--s4);
   padding-block-start: var(--s4);
 }
+/* The dollar rate is too long for half a phone: it has its own row from the start, also while it loads. */
+@media (max-width: 599px) {
+  .live-grid .stat-box:has(> #ov-kpi-liverate) {
+    flex-basis: 100%;
+  }
+}

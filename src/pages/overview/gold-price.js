@@ -1,4 +1,5 @@
 import { waitOn } from '../../components/loading.js';
+import { renew } from '../../components/motion.js';
 import { state } from '../../state.js';
 import { $, fmtUSD } from '../../utils/format.js';
 import { fetchJsonRobust } from '../../services/fetch-json.js';
@@ -20,8 +21,8 @@ let updatedAt = '', isOld = false, failed = false; // when that price was read, 
 
 /* Also drawn with the rest of Overview, so a new exchange rate shows at once. */
 export function renderGoldPrices(){
-  const show = (id, text) => { $(id).textContent = text; };
-  const say = (id, text) => { show(id, text); $(id).dataset.tone = failed ? 'bad' : 'muted'; };
+  const show = (id, text) => renew($(id), text);
+  const say = (id, text) => { $(id).textContent = text; $(id).dataset.tone = failed ? 'bad' : 'muted'; };
   if(!lastGoldPriceUSD){
     if(failed) for(const id of ['ov-kpi-gold-sub', 'gold-card-status']) say(id, 'Couldn\'t fetch — check your connection');
     return;

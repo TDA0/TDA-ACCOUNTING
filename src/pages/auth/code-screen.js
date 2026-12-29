@@ -1,6 +1,6 @@
 // The screen between the password and the account, for people with two-step sign-in.
 import { acceptCode, clearCode, refuseCode, setupCodeBoxes } from '../../components/code-boxes.js';
-import { finishOpening, waitOn } from '../../components/loading.js';
+import { fadeOpening, leaveScreen, waitOn } from '../../components/loading.js';
 import { SUPPORT_EMAIL, supabaseClient } from '../../config.js';
 import { codeIn, codeProblem, giveCode, owesCode } from '../../services/second-step.js';
 import { state } from '../../state.js';
@@ -15,6 +15,7 @@ function showError(words){
 }
 /* Also called when the session ends while the screen is open. */
 export function closeCodeScreen(passed = false){
+  if(passed) leaveScreen($('code-screen'), { fades: state.appOwner !== null }); // over the open page it only fades
   $('code-screen').style.display = 'none';
   clearCode($('code-input'));
   answer?.(passed);
@@ -24,8 +25,9 @@ export function closeCodeScreen(passed = false){
 /* Resolves to true once the account may be opened, at once when it needs no code. */
 export async function passSecondStep(user){
   if(!(await owesCode())) return true;
-  await finishOpening(); // the question must not be behind the loading screen
-  return ask(user);
+  const answered = ask(user);
+  await fadeOpening(); // the question stands ready below the loading screen
+  return answered;
 }
 
 /* Over the open app, when an admin's pause has ended: from then on the database refuses
