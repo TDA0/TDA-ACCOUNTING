@@ -2,12 +2,12 @@ import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { $, fmtUSD } from '../../utils/format.js';
 import { fetchJsonRobust } from '../../services/fetch-json.js';
+import { keepFresh } from '../../services/keep-fresh.js';
 import { renderGoldFuelCalc } from './gold-fuel-calculator.js';
 
 // ---------- live gold price KPI (Overview stat grid) ----------
 // Uses xaus.com's free, no-key, CORS-open XAU/USD spot endpoint.
 // Purely informational, like the live exchange-rate KPI above.
-let ovGoldTimer = null;
 // Gold purity fractions for the karats commonly traded in Lebanon and
 // beyond. 24K is (nominally) pure gold; the rest are simple fractions
 // of it. k22/k14/k10 exist only for the calculator below — the KPI
@@ -66,6 +66,7 @@ async function fetchOverviewGoldPrice(){
     subEl.dataset.tone = 'muted';
     renderGoldCard(price);
     renderGoldFuelCalc();
+    return true;
   }catch(e){
     // Fall back to the last successfully fetched price (if any) rather
     // than wiping the KPI/card — a stale-but-real number is more useful
@@ -80,6 +81,7 @@ async function fetchOverviewGoldPrice(){
     }
     subEl.dataset.tone = 'bad';
     renderGoldFuelCalc();
+    return false;
   }finally{
     done.forEach(end => end());
   }
@@ -90,7 +92,5 @@ export function initGoldKpi(){
   if(!btn) return;
   btn.addEventListener('click', (e)=>{ e.stopPropagation(); fetchOverviewGoldPrice(); });
   if(btn2) btn2.addEventListener('click', (e)=>{ e.stopPropagation(); fetchOverviewGoldPrice(); });
-  fetchOverviewGoldPrice();
-  if(ovGoldTimer) clearInterval(ovGoldTimer);
-  ovGoldTimer = setInterval(fetchOverviewGoldPrice, 10 * 60 * 1000);
+  keepFresh(fetchOverviewGoldPrice, 10 * 60 * 1000);
 }

@@ -8,7 +8,7 @@ const { openSample, shutdown, until, clickIn, submitForm } = require('./support/
 after(shutdown);
 const PHONE = { width: 360, height: 740 };
 const prices = (more) => ({ 'accounting:fuelPricesSetting': JSON.stringify({
-  octane95: 106700, octane98: 110000, diesel: 97800, gas: 1664000, asOf: '2026-12-24', source: 'manual', lastAutoFetchAttempt: '2099-01-01', ...more,
+  octane95: 106700, octane98: 110000, diesel: 97800, gas: 1664000, asOf: '2026-12-24', source: 'manual', ...more,
 }) });
 const words = (page, selector) => page.evaluate((s) => document.querySelector(s).innerText.replace(/[\u2066\u2069]/g, '').replace(/\s+/g, ' ').trim(), selector);
 const savedPrices = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('accounting:fuelPricesSetting')));
@@ -98,10 +98,9 @@ test('a gas price can be saved alone, and an empty form says what is missing', a
   await device.close();
 });
 
-test('the daily check in the background leaves prices alone that are being typed or were just saved', async () => {
-  const { device, page } = await openOverview({ storage: prices({ lastAutoFetchAttempt: '2026-12-26' }) }); // today: checked already
-  const cell = (...cells) => `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
-  const list = `<p>Updated Thursday, December 24, 2026</p><table>${cell('Gasoline 95', '2,134,000', 'Gallon')}${cell('Diesel', '1,956,000', 'Gallon')}${cell('L.P.G (10 kg)', '1,500,000', 'Cylinder')}</table>`;
+test('the check in the background leaves prices alone that are being typed or were just saved', async () => {
+  const { device, page } = await openOverview({ storage: prices() });
+  const list = '<p>Weekly Fuel Prices 25/12/2026</p><p>UNL 95 2,134,000 L.L.</p><p>Diesel 1,956,000 L.L.</p><p>Gas (LPG) 1,500,000 L.L.</p>';
   let answer;
   await page.route('https://r.jina.ai/**', async (route) => {
     await new Promise((resolve) => { answer = resolve; });
@@ -109,7 +108,7 @@ test('the daily check in the background leaves prices alone that are being typed
   });
   const startAgain = async () => {
     answer = null;
-    await page.evaluate((text) => localStorage.setItem('accounting:fuelPricesSetting', text), prices({ octane95: 100000, lastAutoFetchAttempt: null })['accounting:fuelPricesSetting']);
+    await page.evaluate((text) => localStorage.setItem('accounting:fuelPricesSetting', text), prices({ octane95: 100000 })['accounting:fuelPricesSetting']);
     await page.reload();
     await page.evaluate(() => document.getElementById('auth-skip').click());
     await until(() => answer, 'the check');

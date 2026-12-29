@@ -1,6 +1,7 @@
 import { waitOn } from '../../components/loading.js';
 import { scrollStyle } from '../../components/motion.js';
 import { state } from '../../state.js';
+import { keepFresh } from '../../services/keep-fresh.js';
 import { store } from '../../services/storage.js';
 import { $, fmtUSD, todayISO } from '../../utils/format.js';
 import { renderGoldFuelCalc } from './gold-fuel-calculator.js';
@@ -9,26 +10,19 @@ import { toast } from '../../components/toast.js';
 import { FUEL_SOURCES, relayed } from './fuel-sources.js';
 
 // ---------- fuel prices (Lebanon) — Overview KPI + card ----------
-// There is no free, no-key, CORS-open *API* for Lebanese fuel prices (the
-// Ministry of Energy & Water publishes a weekly list, not an API) — so
-// "live" here means a best-effort automatic check against public price
-// pages through a relay, parsed defensively by scanning for
-// recognizable labels rather than relying on exact markup. Three
-// independent sources are tried in order (thefuelprice.com, then IPT —
-// a real Lebanese fuel distributor — then globalpetrolprices.com) since
-// any one of them can go down, change its layout, or get blocked by the
-// relay at any time — none of that is under this app's control — so it
-// always falls back to the same manual entry that used to be the only
-// option, and never blocks on the network.
-export let fuelPrices = { octane95: null, octane98: null, diesel: null, gas: null, asOf: null, source: null, lastAutoFetchAttempt: null };
+// Nobody publishes Lebanese fuel prices as a feed, so public price pages are
+// read (fuel-sources.js), by itself, while the page is open.
+// What it finds is saved by itself too. The pages can fail or change at any
+// time, so prices can always be typed in as well.
+const RECHECK_MS = 30 * 60 * 1000;
+export let fuelPrices = { octane95: null, octane98: null, diesel: null, gas: null, asOf: null, source: null };
 // Cooking gas is priced and saved per 10 kg bottle. Bottles come in other
 // sizes too, so the price of one kg is worked out from it.
 const BOTTLE_KG = 10;
 export const gasPerKg = () => fuelPrices.gas ? fuelPrices.gas / BOTTLE_KG : null;
 const FUEL_KEY = 'fuelPricesSetting';
 // Which source(s) the person wants the "Check live prices" button (and
-// the silent daily background check) to use — 'auto' tries all three in
-// order below; any other value pins it to just that one id. Persisted
+// the silent background check) to use — 'auto' tries all three in order; any other value pins it to just that one id. Persisted
 // separately from the prices themselves so switching sources doesn't
 // touch the last-saved figures.
 const FUEL_SOURCE_PREF_KEY = 'fuelSourcePref';
@@ -49,8 +43,7 @@ export async function loadFuelPricesSetting(){
         diesel: Number(parsed.diesel) > 0 ? Number(parsed.diesel) : null,
         gas: Number(parsed.gas) > 0 ? Number(parsed.gas) : null,
         asOf: parsed.asOf || null,
-        source: parsed.source === 'auto' ? 'auto' : (parsed.source === 'manual' ? 'manual' : null),
-        lastAutoFetchAttempt: parsed.lastAutoFetchAttempt || null
+        source: parsed.source === 'auto' ? 'auto' : (parsed.source === 'manual' ? 'manual' : null)
       };
     }
   }catch(e){ /* keep defaults already set */ }
@@ -71,64 +64,77 @@ async function saveFuelSourcePref(val){
   try{ await store.set(FUEL_SOURCE_PREF_KEY, val); }catch(e){ /* best-effort only */ }
 }
 // Gives up after a while, so a hung relay never leaves the button (or the
-// silent background check) stuck. IPT's heavy page gets longer than the default.
-async function fetchFuelPricesHtml(sourceUrl, timeoutMs = 12000){
+// silent background check) stuck.
+async function fetchPage(url, timeoutMs, headers = {}){
   try{
-    const res = await fetch(relayed(sourceUrl), { headers: { 'X-Return-Format': 'html' }, signal: AbortSignal.timeout(timeoutMs) });
+    const res = await fetch(url, { headers, credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(timeoutMs) });
     return res.ok ? await res.text() : null;
   }catch{ return null; }
+}
+async function readPrices({ url, parse, direct, timeoutMs = 12000 }){
+  const read = (html) => html ? parse(html) : null;
+  return (direct && read(await fetchPage(url, timeoutMs)))
+    || read(await fetchPage(relayed(url), timeoutMs, { 'X-Return-Format': 'html' }));
 }
 // Prices being typed and not saved yet: the silent check leaves them alone.
 const typing = new Set();
 const showPrice = (id, price) => { if(price && !typing.has(id)) $(id).value = formatAmountValue(String(price)); };
-// manual=true means the person pressed the button and wants visible
-// feedback either way; manual=false is the silent once-a-day background
-// attempt made at startup, which never shows an error — a failed silent
-// attempt just leaves the manual form exactly as it already was.
+// A price list only replaces what is saved when it is as new. By itself, the
+// check also leaves typed prices alone until a newer list is out.
+function isNewEnough(found, manual){
+  if(manual && (fuelSourcePref !== 'auto' || fuelPrices.source !== 'auto')) return true; // asked for by hand
+  const saved = fuelPrices.asOf;
+  if(!saved || saved > todayISO()) return true; // a mistyped future date must not stop the checks
+  if(!found.asOfIso) return false;
+  return fuelPrices.source === 'manual' ? found.asOfIso > saved : found.asOfIso >= saved;
+}
+// manual=true: the button was pressed, so the outcome is always shown.
+// manual=false: the check that runs by itself, silent when it fails.
+// Answers whether the preferred source could be read.
 async function attemptLiveFuelFetch(manual){
   const statusEl = $('fuel-live-status');
-  if(!manual && fuelPrices.lastAutoFetchAttempt === todayISO()) return false;
-  fuelPrices.lastAutoFetchAttempt = todayISO();
-  const before = fuelPrices;
-  // 'auto' walks the full list in order; a pinned choice tries only that
-  // one source (no fallback to the others) since the person picked it
-  // deliberately.
-  const sourcesToTry = fuelSourcePref === 'auto' ? FUEL_SOURCES : FUEL_SOURCES.filter(s => s.id === fuelSourcePref);
-  let parsed = null, usedLabel = null;
-  for(const source of sourcesToTry){
-    if(manual && statusEl){ statusEl.dataset.tone = 'busy'; statusEl.textContent = 'Checking ' + source.label + '…'; }
-    const html = await fetchFuelPricesHtml(source.url, source.timeoutMs);
-    const result = html ? source.parse(html) : null;
-    if(result){ parsed = result; usedLabel = source.label; break; }
+  const say = (tone, text) => { statusEl.dataset.tone = tone; statusEl.textContent = text; };
+  const before = fuelPrices, pref = fuelSourcePref;
+  const sources = pref === 'auto' ? FUEL_SOURCES : FUEL_SOURCES.filter(s => s.id === pref);
+  const readable = [];
+  let found = null, foundAt = null;
+  for(const source of sources){
+    if(manual) say('busy', 'Checking ' + source.label + '…');
+    const result = await readPrices(source);
+    // Saved by hand, or another source chosen, meanwhile: that is what counts.
+    if(!manual && (fuelPrices !== before || fuelSourcePref !== pref)) return true;
+    if(!result) continue;
+    readable.push(source);
+    if(isNewEnough(result, manual)){ found = result; foundAt = source; break; }
+    // The preferred list is no newer than what was typed: older pages can't be either.
+    if(!manual && fuelPrices.source === 'manual' && source === sources[0]) break;
   }
-  if(!manual && fuelPrices !== before) return false; // saved by hand meanwhile: those are the prices
+  const preferredRead = readable[0] === sources[0];
   if(manual) typing.clear();
-  if(!parsed){
-    await saveFuelPricesSetting();
-    if(manual && statusEl){ statusEl.dataset.tone = 'bad'; statusEl.textContent = 'Live check unavailable right now — enter this week\'s prices manually below.'; }
-    return false;
+  if(!found){
+    if(manual && readable.length) say('good', 'These are already the latest prices');
+    else if(manual) say('bad', 'Live check unavailable right now — enter this week\'s prices manually below.');
+    return preferredRead;
   }
+  const today = todayISO();
   fuelPrices = {
-    octane95: parsed.octane95 || fuelPrices.octane95,
-    octane98: parsed.octane98 || fuelPrices.octane98,
-    diesel: parsed.diesel || fuelPrices.diesel,
-    gas: parsed.gas || fuelPrices.gas,
-    asOf: parsed.asOfIso || todayISO(),
-    source: 'auto',
-    lastAutoFetchAttempt: fuelPrices.lastAutoFetchAttempt
+    octane95: found.octane95 || fuelPrices.octane95,
+    octane98: found.octane98 || fuelPrices.octane98,
+    diesel: found.diesel || fuelPrices.diesel,
+    gas: found.gas || fuelPrices.gas,
+    asOf: found.asOfIso && found.asOfIso < today ? found.asOfIso : today,
+    source: 'auto'
   };
-  await saveFuelPricesSetting();
+  if(JSON.stringify(fuelPrices) !== JSON.stringify(before)) await saveFuelPricesSetting();
   renderFuelKpis();
-  if($('fuel-95-lbp')){
-    showPrice('fuel-95-lbp', fuelPrices.octane95);
-    showPrice('fuel-98-lbp', fuelPrices.octane98);
-    showPrice('fuel-diesel-lbp', fuelPrices.diesel);
-    if(fuelPrices.gas && !typing.has('fuel-gas-lbp') && !typing.has('fuel-gas-kg-lbp')) showGasPrice(fuelPrices.gas);
-    if(!typing.size) $('fuel-asof').value = fuelPrices.asOf;
-  }
-  if(statusEl){ statusEl.dataset.tone = 'good'; statusEl.textContent = 'Updated live from ' + usedLabel; }
+  showPrice('fuel-95-lbp', fuelPrices.octane95);
+  showPrice('fuel-98-lbp', fuelPrices.octane98);
+  showPrice('fuel-diesel-lbp', fuelPrices.diesel);
+  if(fuelPrices.gas && !typing.has('fuel-gas-lbp') && !typing.has('fuel-gas-kg-lbp')) showGasPrice(fuelPrices.gas);
+  if(!typing.size) $('fuel-asof').value = fuelPrices.asOf;
+  say('good', 'Updated live from ' + foundAt.label);
   if(manual) toast('Fuel prices updated live');
-  return true;
+  return preferredRead;
 }
 export function renderFuelKpis(){
   const v95 = $('ov-kpi-fuel95'), s95 = $('ov-kpi-fuel95-sub');
@@ -204,11 +210,7 @@ export function initFuelPricesCard(){
   const sourceSelect = $('fuel-source-pref');
   if(sourceSelect){
     sourceSelect.value = fuelSourcePref;
-    // Re-check right away with the newly chosen default rather than
-    // waiting for tomorrow's silent background check — otherwise
-    // picking a new default wouldn't visibly do anything until the
-    // next day (or until the person happened to hit "Check live
-    // prices" themselves).
+    // The choice shows its prices at once.
     sourceSelect.addEventListener('change', async ()=>{
       await saveFuelSourcePref(sourceSelect.value);
       await attemptLiveFuelFetch(true);
@@ -248,8 +250,7 @@ export function initFuelPricesCard(){
       diesel: (nD && nD > 0) ? nD : null,
       gas: (nG && nG > 0) ? nG : null,
       asOf: $('fuel-asof').value || todayISO(),
-      source: 'manual',
-      lastAutoFetchAttempt: fuelPrices.lastAutoFetchAttempt
+      source: 'manual'
     };
     const ok = await saveFuelPricesSetting();
     if(ok) typing.clear();
@@ -261,8 +262,5 @@ export function initFuelPricesCard(){
     toast(ok ? 'Fuel prices saved' : 'Could not save', !ok);
   });
 
-  // One quiet, best-effort background check per day — never shown as an
-  // error if it fails, since the manual form above is already right
-  // there and fully usable either way.
-  attemptLiveFuelFetch(false);
+  keepFresh(()=> attemptLiveFuelFetch(false), RECHECK_MS);
 }
