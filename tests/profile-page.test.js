@@ -60,19 +60,21 @@ test('details and account show what they did before, and every row works', async
   await device.close();
 });
 
-test('pressing the photo, or a key on it, chooses a new one', async () => {
-  const { device, page } = await openSample();
-  await openProfile(page);
-  const chooser = page.waitForEvent('filechooser');
-  await page.click('.profile-photo__pick');
-  await chooser;
-  await page.focus('#avatar-input');
-  const byKey = page.waitForEvent('filechooser');
-  await page.keyboard.press('Enter');
-  await byKey;
-  assert.equal(await page.getAttribute('#avatar-input', 'aria-label'), 'Change photo');
-  await device.close();
-});
+// Each way gets a page of its own: a browser opens no second file window while the first one is still open.
+for (const [way, press] of [
+  ['pressing the photo', (page) => page.click('.profile-photo__pick')],
+  ['a key on the photo', (page) => page.press('#avatar-input', 'Enter')],
+]) {
+  test(`${way} chooses a new one`, async () => {
+    const { device, page } = await openSample();
+    await openProfile(page);
+    assert.equal(await page.getAttribute('#avatar-input', 'aria-label'), 'Change photo');
+    const chooser = page.waitForEvent('filechooser');
+    await press(page);
+    await chooser;
+    await device.close();
+  });
+}
 
 test('the copy button shows a check mark for a moment', async () => {
   const device = await openDevice(server, { motion: false });
