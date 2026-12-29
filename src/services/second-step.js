@@ -2,6 +2,7 @@
 // person's phone. Supabase makes and checks the codes; the database and the admin
 // function refuse a session that still owes one.
 import { supabaseClient } from '../config.js';
+import { digitsIn } from '../utils/digits.js';
 
 const checked = ({ data, error }) => { if(error) throw error; return data; };
 const factorsOf = async () => checked(await supabaseClient.auth.mfa.listFactors());
@@ -42,9 +43,9 @@ export async function turnOff(code){
   await supabaseClient.auth.refreshSession();
 }
 
-/* The six digits in what was typed, spaces and Arabic digits included, or '' when it is no code. */
+/* The six digits in what was typed, or '' when it is no code. */
 export function codeIn(text){
-  const digits = text.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/\s/g, '');
+  const digits = digitsIn(text);
   return /^\d{6}$/.test(digits) ? digits : '';
 }
 export const codeProblem = (e) => (e.code === 'mfa_verification_failed' ? 'That code is not right. Type the newest one from the app.' : e.message || 'Something went wrong. Try again.');

@@ -2,6 +2,7 @@
 const { test, after, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { openDevice, login, ready, shutdown, submitLogin, textOf, until, visible, clickIn } = require('../support/app');
+const layoutProblems = require('../support/layout-check');
 const { FakeSupabase } = require('../support/fake-supabase');
 
 const ME = 'me@example.test';
@@ -21,29 +22,38 @@ const openWindow = async (page) => {
   await page.click('#btn-second-step');
   await page.waitForSelector('#modal-second-step.open');
 };
+const next = (page) => page.click('#second-step-save');
 const isOn = () => (me.factors || []).some((f) => f.status === 'verified');
 
 test('turning it on needs a right code, and leaves no key on the page', async () => {
   const page = await login(device, ME);
   await openWindow(page);
-  assert.equal(await textOf(page, '#second-step-key'), 'MADEUPSETUPKEY');
   assert.match(await page.getAttribute('#second-step-link', 'href'), /^otpauth:\/\/totp\//);
   assert.ok(await page.evaluate(() => document.getElementById('second-step-picture').decode().then(() => true)), 'the picture may be shown');
+  await next(page);
+  assert.equal(await textOf(page, '#second-step-key'), 'MADEUPSETUPKEY');
+  await next(page);
   await page.fill('#second-step-code', '12');
-  await page.click('#second-step-save');
+  await next(page);
   assert.match(await textOf(page, '#second-step-error'), /Type the 6 digits/);
   await page.fill('#second-step-code', '000000');
-  await page.click('#second-step-save');
   await until(async () => /not right/.test(await textOf(page, '#second-step-error')), 'the refusal');
   assert.equal(isOn(), false);
-  await page.click('#second-step-cancel');
+  assert.equal(await page.inputValue('#second-step-code'), '', 'the next code can be typed at once');
+  await page.click('#second-step-back');
+  assert.equal(await textOf(page, '#second-step-key'), 'MADEUPSETUPKEY');
+  await page.click('#second-step-close');
   assert.equal(await textOf(page, '#second-step-key'), '');
   await openWindow(page); // what was started before does not stand in the way
-  await page.fill('#second-step-code', '١٢٣ ٤٥٦');
-  await page.click('#second-step-save');
+  await next(page);
+  await next(page);
+  await page.fill('#second-step-code', '١٢٣ ٤٥٦'); // goes on by itself at the sixth digit
   await until(isOn, 'it to be on');
-  await until(async () => !(await page.locator('#modal-second-step.open').count()), 'the window to close');
+  await until(() => page.locator('[data-part="done"]').isVisible(), 'the answer');
   assert.equal(await textOf(page, '#second-step-key'), '');
+  assert.equal(await page.getAttribute('#second-step-picture', 'src'), null);
+  await next(page);
+  assert.equal(await page.locator('#modal-second-step.open').count(), 0);
   await page.reload();
   await ready(page);
   assert.equal(await visible(page, 'code-screen'), false, 'this device has given its code');
@@ -71,6 +81,48 @@ test('a stolen password alone shows nothing and saves nothing', async () => {
   assert.match(await textOf(page, '#profile-info'), /me@example\.test/);
   assert.deepEqual(page.problems, []);
 });
+
+test('the six boxes show what the field holds, typed, pasted or taken back', async () => {
+  server.addPhone(me);
+  const page = await device.newTab();
+  await submitLogin(page, ME);
+  await asked(page);
+  assert.equal(await textOf(page, '#code-email'), ME);
+  const boxes = () => page.evaluate(() => [...document.querySelectorAll('#code-form .code-boxes i')].map((i) => i.textContent).join('|'));
+  await page.keyboard.type('1a2 ٣'); // the field already has the focus
+  assert.equal(await boxes(), '1|2|3|||');
+  await page.keyboard.press('Backspace');
+  assert.equal(await boxes(), '1|2||||');
+  await page.click('#code-form .code-boxes', { position: { x: 5, y: 20 } }); // a press on the first box still goes on at the end
+  await page.keyboard.type('3');
+  assert.equal(await boxes(), '1|2|3|||');
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('123 456'); // in one go, as when pasting
+  await ready(page);
+  assert.deepEqual(page.problems, []);
+});
+
+for (const lang of ['en', 'ar', 'fr']) {
+  test(`nothing is cut off in the window on a small phone (${lang})`, async () => {
+    const small = await openDevice(server, { motion: false, viewport: { width: 320, height: 568 }, touch: true });
+    try {
+      server.seed(me.id, { profile: { username: 'Me' }, appLanguage: { lang } });
+      const page = await login(small, ME);
+      await openWindow(page);
+      const fits = async (part) => assert.deepEqual((await page.evaluate(layoutProblems)).filter((p) => !/code-boxes|and input\./.test(p)), [], part);
+      await fits('connect');
+      await next(page);
+      await fits('key');
+      await next(page);
+      await fits('confirm');
+      await page.fill('#second-step-code', '123456');
+      await until(() => page.locator('[data-part="done"]').isVisible(), 'the answer');
+      await fits('done');
+      const left = await page.evaluate(() => document.getElementById('modal-second-step').innerText);
+      if (lang !== 'en') assert.doesNotMatch(left, /\b(the|your|you|code from)\b/i);
+    } finally { await small.close(); }
+  });
+}
 
 test('leaving the question goes back to the sign-in page', async () => {
   server.addPhone(me);
@@ -102,7 +154,11 @@ test('turning it off takes a code as well', async () => {
   await page.fill('#code-input', '123456');
   await ready(page);
   await openWindow(page);
-  assert.equal(await visible(page, 'second-step-setup'), false);
+  assert.equal(await visible(page, 'second-step-path'), false);
+  assert.equal(await textOf(page, '#second-step-key'), '');
+  await page.fill('#second-step-code', '123456');
+  await page.waitForTimeout(300);
+  assert.equal(isOn(), true, 'typing alone never turns it off');
   await page.fill('#second-step-code', '000000');
   await page.click('#second-step-save');
   await until(async () => /not right/.test(await textOf(page, '#second-step-error')), 'the refusal');
@@ -127,8 +183,9 @@ test('the Admin page stays shut until two-step sign-in is on, then opens', async
   assert.deepEqual(seen.filter((s) => !s.startsWith('whoami')), [], 'nothing is asked for before');
   await page.click('#btn-admin-second-step');
   await page.waitForSelector('#modal-second-step.open');
+  await next(page);
+  await next(page);
   await page.fill('#second-step-code', '123456');
-  await page.click('#second-step-save');
   await page.waitForSelector('.admin-user-row');
   assert.equal(await visible(page, 'admin-second-step'), false);
   assert.deepEqual(page.problems, []);

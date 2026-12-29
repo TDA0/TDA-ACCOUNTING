@@ -93,7 +93,7 @@ export function setupAuth() {
       if(authTab === 'login'){
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
         if(error) throw error;
-        if(await passSecondStep()){
+        if(await passSecondStep(data.user)){
           state.currentUser = data.user;
           enterApp();
         }

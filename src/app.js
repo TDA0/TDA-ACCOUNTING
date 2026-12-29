@@ -192,7 +192,7 @@ async function bootstrap(){
       // still look valid here. Force one real check before letting a
       // restored session into the app.
       const banned = await checkIfIAmBanned();
-      if(!banned && state.currentUser && await passSecondStep()){ // signed out during the check: stay on the login screen
+      if(!banned && state.currentUser && await passSecondStep(state.currentUser)){ // signed out during the check: stay on the login screen
         enterApp();
         if(choosePassword) openChangePasswordModal(true);
       }
