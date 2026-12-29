@@ -44,6 +44,10 @@
       <span>By continuing, you agree to the</span>
       <button class="link-btn" id="auth-rules" type="button">Rules and terms</button>
     </p>
+    <p class="auth-terms auth-help">
+      <span>Trouble signing in?</span>
+      <button class="link-btn" id="auth-help" type="button">Contact support</button>
+    </p>
     <p class="auth-note" id="auth-config-note" style="display: none">
       Cloud sync isn't set up yet. Set up your own database (see README.md), or continue without an account and
       your data will stay on this device.
@@ -60,6 +64,7 @@
       <p class="bn-until" id="banned-lock-until">This ban does not expire.</p>
     </div>
     <button class="btn danger" id="banned-lock-logout" type="button"><svg data-icon="signout"></svg>Sign out</button>
+    <button class="btn quiet" id="banned-lock-help" type="button"><svg data-icon="message"></svg>Contact support</button>
   </div>
 </div>
 <div
@@ -75,6 +80,7 @@
     <h1 id="load-error-title">Your data couldn't be loaded</h1>
     <p class="lead" id="load-error-text">Nothing has been changed or deleted. Check your connection, then try again.</p>
     <button class="btn primary" id="load-error-retry" type="button"><svg data-icon="refresh"></svg>Try again</button>
+    <button class="btn quiet" id="load-error-help" type="button"><svg data-icon="message"></svg>Contact support</button>
   </div>
 </div>
 <div class="sync-notice" hidden="" id="sync-notice" role="alert">

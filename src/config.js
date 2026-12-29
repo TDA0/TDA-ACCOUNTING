@@ -21,10 +21,11 @@ state.localOnlyMode = false;
 // Kept equal to the minimum length set in Supabase and in admin-actions.
 export const MIN_PASSWORD_LENGTH = 8;
 
-// ================= CONTACT CONFIG =================
-// Edit these two addresses any time — they control where "Report a
-// bug" and "Contact support" messages get sent. Both buttons open the
-// visitor's own email app with the message pre-filled; nothing is
-// sent from a server, so no other setup is needed.
+export const APP_VERSION = '5.0';
+
+// Where "Report a bug" and "Contact support" send people. Both open the
+// person's own email app or WhatsApp with the message filled in; nothing is
+// sent from a server. The WhatsApp number starts with the country code.
 export const BUG_REPORT_EMAIL = 'tdaspprt@gmail.com';
 export const SUPPORT_EMAIL = 'tdaspprt@gmail.com';
+export const SUPPORT_WHATSAPP = '96181158126';

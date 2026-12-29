@@ -76,6 +76,8 @@ function useTestDatabase() {
 // Relative paths, because GitHub Pages serves the site from a sub-folder.
 export default defineConfig(({ mode }) => {
   if (TEST_BUILDS[mode]) useTestDatabase();
+  // Bug reports say which build they are about.
+  process.env.VITE_BUILT_AT = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
   const env = loadEnv(mode, fromRoot('.'));
   return {
     base: './',
