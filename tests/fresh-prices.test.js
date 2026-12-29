@@ -150,3 +150,25 @@ test('the dollar rate, gold and coins recheck when the page is looked at again',
   }
   await device.close();
 });
+
+test('gold follows a new exchange rate at once, and says how old its price is when a check fails', async () => {
+  const { device, page, lookAgain } = await open({ [IPT]: ipt('25/12/2026') });
+  let works = true;
+  for (const [url, body] of [['https://xaus.com/**', { spot_usd_oz: 4000 }], ['https://open.er-api.com/**', { result: 'success', rates: { LBP: 89000 } }]]) {
+    await page.route(url, (route) => works ? route.fulfill({ headers: CORS, contentType: 'application/json', body: JSON.stringify(body) }) : route.abort());
+  }
+  await lookAgain('2026-12-27T10:00:00');
+  await until(async () => /4,000/.test(await textOf(page, '#ov-kpi-gold')), 'the gold price');
+  await page.evaluate(() => { document.getElementById('default-rate-input').value = '100000'; });
+  await clickIn(page, '#default-rate-save');
+  await until(async () => /updated/.test(await textOf(page, '#default-rate-status')), 'the new rate');
+  await clickIn(page, '.tab-btn[data-tab="overview"]');
+  assert.equal(await textOf(page, '#gold-oz-lbp'), '400,000,000 LBP');
+  assert.match(await textOf(page, '#gold-card-status'), /^Updated 10:00 AM · rate 1\$ = 100,000 LBP$/);
+  works = false;
+  await lookAgain('2026-12-27T10:11:00');
+  await until(async () => /last known/.test(await textOf(page, '#ov-kpi-gold-sub')), 'the failed check');
+  assert.match(await textOf(page, '#gold-card-status'), /^Using last known price — 10:00 AM/);
+  await until(async () => (await textOf(page, '#ov-kpi-liverate-sub')) === 'Using last known rate — 10:00 AM', 'the same for the dollar');
+  await device.close();
+});

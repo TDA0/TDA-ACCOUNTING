@@ -83,6 +83,27 @@ test('an entry being edited keeps its date when midnight passes', async () => {
   assert.equal(await page.inputValue('#f-date'), '2026-12-26');
 });
 
+test('a page left open into a new year shows the new month, but not where another one was chosen', async () => {
+  const page = await open({ entries: [entry('e', { date: '2026-12-26' })] });
+  const titles = async () => [await textOf(page, '#cal-title'), await textOf(page, '#actcal-title'), await page.inputValue('#stats-month')];
+  const nextDay = async (time) => {
+    await page.clock.setFixedTime(new Date(time));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  };
+  await goTo(page, 'stats');
+  await goTo(page, 'tracker');
+  assert.deepEqual(await titles(), ['December 2026', 'December 2026', '2026-12']);
+  await nextDay('2027-01-01T10:00:00Z');
+  await until(async () => (await textOf(page, '#cal-title')) === 'January 2027', 'the new year');
+  assert.deepEqual(await titles(), ['January 2027', 'January 2027', '2027-01']);
+  await clickIn(page, '#cal-prev');
+  await clickIn(page, '#actcal-prev');
+  await nextDay('2027-02-01T10:00:00Z');
+  await until(async () => (await page.inputValue('#stats-month')) === '2027-02', 'the next month');
+  await page.waitForTimeout(100);
+  assert.deepEqual(await titles(), ['December 2026', 'December 2026', '2027-02']);
+});
+
 test('selecting text out of a window does not close it, a click beside it does', async () => {
   const page = await open();
   await goTo(page, 'profile');

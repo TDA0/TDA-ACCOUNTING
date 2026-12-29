@@ -1268,7 +1268,7 @@ export const phrases = {
   'Live rate: 1 USD = {} LBP —': 'السعر المباشر: 1 USD = {} LBP —',
   'Default exchange rate updated': 'تم تحديث سعر الصرف الافتراضي',
   'Could not fetch a live rate': 'تعذّر جلب السعر المباشر',
-  '{} — check your connection, or enter one manually.': '{}. تحقق من اتصالك أو أدخله يدويًا.',
+  'Could not fetch a live rate — check your connection, or enter one manually.': 'تعذّر جلب السعر المباشر. تحقق من اتصالك أو أدخله يدويًا.',
   'Default rate updated.': 'تم تحديث السعر الافتراضي.',
   'Set default to 1 USD = {} LBP{}': 'أصبح الافتراضي 1 USD = {} LBP{}',
   'Set default to 1 USD = {} LBP': 'أصبح الافتراضي 1 USD = {} LBP',
