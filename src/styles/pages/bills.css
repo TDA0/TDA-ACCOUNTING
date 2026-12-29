@@ -112,10 +112,6 @@
   .bills-list-card {
     grid-area: 1 / 1 / span 2;
   }
-  .due-calendar {
-    position: sticky;
-    inset-block-start: calc(var(--topbar) + var(--s4));
-  }
 }
 .bills-form-card:has(#bill-form:not([hidden])) .ov-head,
 #rec-form-card:has(#rec-form:not([hidden])) .ov-head,
