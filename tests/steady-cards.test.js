@@ -20,7 +20,8 @@ async function heights(page, press, card) {
     const before = el.offsetHeight;
     document.querySelector(button).click();
     await new Promise(requestAnimationFrame);
-    await new Promise((done) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = done; port2.postMessage(0); }); // just painted
+    // Told after the site's own observer, right before the picture is painted. On a busy computer a message could come before it.
+    await new Promise((done) => { const seen = new ResizeObserver(() => { seen.disconnect(); done(); }); seen.observe(el); });
     for (const a of document.getAnimations()) if (a.timeline === document.timeline && a.playState === 'running') { a.pause(); a.currentTime = 0; }
     const painted = el.offsetHeight;
     for (const a of document.getAnimations()) if (a.playState === 'paused') a.play();
