@@ -72,13 +72,14 @@ test('only the currency in use is shown, large, and an empty page offers the for
 
 test('the month shows the days with bills, and pays one for the month that is shown', async () => {
   const { device, page } = await open();
-  const days = () => page.evaluate(() => [...document.querySelectorAll('#due-grid button')].map((b) => [b.textContent, b.className.match(/due-day--(\w+)/)[1]]));
+  const days = () => page.evaluate(() => [...document.querySelectorAll('#due-grid button')].map((b) => [b.querySelector('.due-day__number').textContent, b.className.match(/due-day--(\w+)/)[1]]));
   assert.deepEqual(await days(), [['5', 'paid'], ['20', 'overdue'], ['26', 'open'], ['28', 'open']]);
-  assert.equal(await textOf(page, '#due-left'), 'Left to pay on these days: $54.99 + 4,500,000.00 LBP');
-  assert.match(await textOf(page, '#due-day-bills'), /Sunday, December 20[\s\S]*Power/);
+  assert.deepEqual(await lines(page, '.due-day__amount'), ['$650', '4.5M', '$9.99', '$45']);
+  assert.deepEqual(await lines(page, '#due-left > *'), ['Left to pay', '$54.99', '4,500,000.00 LBP']);
+  assert.equal(await textOf(page, '#due-count'), '1 of 4 paid');
+  assert.match(await textOf(page, '#due-side'), /Sunday, December 20[\s\S]*Power/);
   await page.click('#due-grid [data-date="2026-12-28"]');
-  assert.match(await textOf(page, '#due-day-bills'), /Monday, December 28[\s\S]*Net[\s\S]*\$45\.00/);
-  assert.equal(await page.isDisabled('#due-prev'), true);
+  assert.match(await textOf(page, '#due-side'), /Monday, December 28[\s\S]*Net[\s\S]*\$45\.00[\s\S]*Due in 2 days/);
 
   await page.click('#due-next');
   assert.equal(await textOf(page, '#due-title'), 'January 2027');
@@ -98,6 +99,62 @@ test('the month shows the days with bills, and pays one for the month that is sh
   await clickIn(page, '.tab-btn[data-tab="bills"]');
   assert.equal(await textOf(page, '#due-title'), 'December 2026');
   assert.deepEqual(page.problems, []);
+  await device.close();
+});
+
+test('the year shows every month, what each bill comes to, and opens a month', async () => {
+  const { device, page } = await open();
+  const months = () => page.evaluate(() => [...document.querySelectorAll('#due-grid .mini')].map((m) => m.getAttribute('aria-label')));
+  await page.click('#due-view [data-due-view="year"]');
+  assert.equal(await textOf(page, '#due-title'), '2026');
+  assert.equal((await months()).length, 12);
+  assert.equal((await months())[1], 'February 2026 · 4 bills · Not marked paid');
+  assert.equal((await months())[2], 'March 2026 · 5 bills · Overdue');
+  // Months that ended without a payment are not added to what is left.
+  assert.deepEqual(await lines(page, '#due-left > *'), ['Left to pay', '$534.99', '4,500,000.00 LBP']);
+  assert.equal(await page.isDisabled('#due-prev'), true, 'nothing is known before 2026');
+  assert.equal(await page.isVisible('#due-now'), false);
+
+  await page.click('#due-next');
+  assert.equal(await textOf(page, '#due-title'), '2027');
+  assert.deepEqual(await lines(page, '.due-yearly'), ['Rent $7,800.00 1 of 12 paid', 'Gym $360.00 0 of 12 paid', 'Power 54,000,000.00 LBP 0 of 12 paid', 'Film $119.88 0 of 12 paid', 'Net $540.00 0 of 12 paid', 'Car $480.00 0 of 1 paid']);
+  await page.click('#due-grid [data-month="2"]');
+  assert.equal(await textOf(page, '#due-title'), 'March 2027');
+  await page.click('#due-grid [data-date="2027-03-10"]');
+  assert.deepEqual(await lines(page, '.due-bill strong'), ['Car', 'Gym']);
+
+  await page.click('#due-view [data-due-view="year"]');
+  await page.click('#due-next');
+  await page.click('#due-grid [data-month="5"]');
+  assert.equal(await textOf(page, '#due-title'), 'June 2028');
+  assert.equal(await page.locator('.due-pay').count(), 0, 'too far ahead to be paid yet');
+  await page.click('#due-now');
+  assert.equal(await textOf(page, '#due-title'), 'December 2026');
+  assert.deepEqual(page.problems, []);
+  await device.close();
+});
+
+test('a month or year with nothing due leads to the next one that has a bill', async () => {
+  const { device, page } = await open([bill('i', 'Internet', 30, 'USD', 'monthly', 1, { createdAt: '2026-12-31' })]);
+  assert.equal(await textOf(page, '#due-left'), 'Nothing is due');
+  await page.click('#due-view [data-due-view="year"]');
+  assert.match(await textOf(page, '#due-side'), /No bills are due this year\.\s*Next due: January 2027/);
+  await page.click('#due-side [data-to]');
+  assert.equal(await textOf(page, '#due-title'), '2027');
+  assert.deepEqual(await lines(page, '#due-left > *'), ['Left to pay', '$360.00']);
+  await page.click('#due-view [data-due-view="month"]');
+  assert.equal(await textOf(page, '#due-title'), 'January 2027');
+  assert.match(await textOf(page, '#due-side'), /Friday, January 1[\s\S]*Internet[\s\S]*\$30\.00/);
+  await device.close();
+});
+
+test('a month that ended without a payment says so, and is not called overdue', async () => {
+  const { device, page } = await open([BILLS[1]]);
+  await page.click('#due-prev');
+  assert.equal(await textOf(page, '#due-title'), 'November 2026');
+  assert.equal(await textOf(page, '#due-left'), 'Not marked paid');
+  assert.match(await page.getAttribute('#due-grid [data-date="2026-11-28"]', 'class'), /due-day--missed/);
+  assert.equal(await page.locator('.due-pay').count(), 0);
   await device.close();
 });
 
@@ -138,6 +195,8 @@ for (const lang of ['en', 'ar', 'fr']) {
       const { device, page } = await open(long, { lang, viewport: { width, height: 800 } });
       await clickIn(page, '#bill-form-toggle');
       assert.deepEqual(await page.evaluate(layoutProblems), [], `${width}px`);
+      await clickIn(page, '#due-view [data-due-view="year"]');
+      assert.deepEqual(await page.evaluate(layoutProblems), [], `the year, ${width}px`);
       if (lang !== 'en') {
         const left = await page.evaluate(() => {
           const copy = document.getElementById('panel-bills').cloneNode(true);

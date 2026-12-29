@@ -48,3 +48,17 @@ export const percentHtml = (share) => (share > 0 && share < 0.5 ? '&lt;1%' : `${
 // The order in which amounts stand wherever both currencies are shown.
 export const CURRENCIES = ['USD', 'LBP'];
 export function fmtByCurrency(n, currency){ return currency === 'LBP' ? fmtLBP(n) : fmtUSD(n); }
+
+/* Large amounts in few signs, for the cells of a calendar: 1,500,000 LBP is "1.5M LBP".
+   Amounts in USD below `wholeBelow` are written in full. */
+export function shortAmount(n, currency, wholeBelow = 0){
+  const usd = currency !== 'LBP';
+  if(usd && n < wholeBelow) return fmtUSD(n);
+  for(const [size, unit] of [[1e9,'B'],[1e6,'M'],[1e3,'K']]){
+    // What would be written as 1000 of a unit is 1 of the next.
+    if(n < (unit === 'K' ? size : size*0.9995)) continue;
+    const digits = usd ? (n >= size*9.95 ? 0 : 1) : n >= size*100 ? 0 : (n >= size*10 || unit === 'K') ? 1 : 2;
+    return (usd ? '$' : '') + (n/size).toFixed(digits).replace(/\.0+$/,'') + unit + (usd ? '' : ' LBP');
+  }
+  return fmtByCurrency(n, currency);
+}
