@@ -1378,6 +1378,7 @@ export const phrases = {
   'You\'ve gone over your {} budget ({}) by {} this month.': 'Vous avez dépassé votre budget {} ({}) de {} ce mois-ci.',
   'You\'ve used {}% of your {} budget ({}) this month.': 'Vous avez utilisé {} % de votre budget {} ({}) ce mois-ci.',
   '{} ({}) is due {}.': '{} ({}) : échéance {}.',
+  '{} ({}) is due in 2 days.': '{} ({}) : échéance dans 2 jours.',
   '{} ({}) is due in {} days.': '{} ({}) : échéance dans {} jours.',
   'Not enough money for the amount and the fee. {} has {}. If that is wrong, correct it in Accounts.': 'Pas assez d’argent pour le montant et les frais. {} contient {}. Si c’est faux, corrigez-le dans Comptes.',
   'Not enough money. {} has {}. If that is wrong, correct it in Accounts.': 'Pas assez d’argent. {} contient {}. Si c’est faux, corrigez-le dans Comptes.',
