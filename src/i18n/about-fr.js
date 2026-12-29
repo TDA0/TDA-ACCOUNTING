@@ -122,4 +122,7 @@ export const aboutAndRules = {
   'Message copied': 'Message copié',
   'Check this email address': 'Vérifiez cette adresse e-mail',
   'Opening WhatsApp…': 'Ouverture de WhatsApp…',
+  'A PIN to open it': 'Un code PIN pour l’ouvrir',
+  'Choose a PIN in Settings, or take a random one. The app then locks when you leave it.': 'Choisissez un code PIN dans Paramètres, ou prenez-en un au hasard. L’application se verrouille alors quand vous la quittez.',
+  'I forgot my PIN': 'J’ai oublié mon code PIN',
 };

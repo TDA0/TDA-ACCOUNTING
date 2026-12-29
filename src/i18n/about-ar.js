@@ -122,4 +122,7 @@ export const aboutAndRules = {
   'Message copied': 'تم نسخ الرسالة',
   'Check this email address': 'تحقق من هذا البريد الإلكتروني',
   'Opening WhatsApp…': 'جارٍ فتح WhatsApp…',
+  'A PIN to open it': 'رقم سري لفتحه',
+  'Choose a PIN in Settings, or take a random one. The app then locks when you leave it.': 'اختر رقمًا سريًا من الإعدادات، أو خذ رقمًا عشوائيًا. عندها يُقفل التطبيق عندما تتركه.',
+  'I forgot my PIN': 'نسيت رقمي السري',
 };
