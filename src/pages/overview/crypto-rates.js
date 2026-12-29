@@ -1,4 +1,5 @@
 import { waitOn } from '../../components/loading.js';
+import { renew } from '../../components/motion.js';
 import { keepFresh } from '../../services/keep-fresh.js';
 import { icon } from '../../icons/icons.js';
 import { state } from '../../state.js';
@@ -20,8 +21,8 @@ export function renderCryptoRates(){
   if(!updatedAt) return;
   for(const { code } of COINS){
     const usd = priceInUSD(code);
-    $('ov-crypto-' + code).textContent = usd ? priceText(usd) : '—';
-    $('ov-crypto-' + code + '-lbp').textContent = usd ? '≈ ' + Math.round(usd * state.currentExchangeRate).toLocaleString('en-US') + ' LBP' : 'Price unavailable';
+    renew($('ov-crypto-' + code), usd ? priceText(usd) : '—');
+    renew($('ov-crypto-' + code + '-lbp'), usd ? '≈ ' + Math.round(usd * state.currentExchangeRate).toLocaleString('en-US') + ' LBP' : 'Price unavailable');
   }
 }
 async function fetchCryptoRates(){

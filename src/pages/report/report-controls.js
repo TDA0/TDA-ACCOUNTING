@@ -26,7 +26,7 @@ export function setPrintPage(){
   const [before, between, after] = translate('Page 1 of 2').replace(/[\u2066-\u2069]/g, '').split(/[12]/);
   const quoted = (text) => JSON.stringify(text);
   const style = $('print-orientation-style');
-  document.head.append(style);
+  document.body.append(style);
   style.textContent = `@page{ size:A4 ${paper}; margin:14mm 14mm 18mm;
     @bottom-center{ content:${quoted(before)} counter(page) ${quoted(between)} counter(pages) ${quoted(after)}; } }`;
 }

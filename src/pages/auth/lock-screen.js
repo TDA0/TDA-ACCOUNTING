@@ -1,6 +1,6 @@
 // The screen that asks for the PIN: before the account is opened, and over the open
 // page when it locks. The page below stays as it is, so nothing being typed is lost.
-import { finishOpening, waitOn } from '../../components/loading.js';
+import { COVERED_AFTER, fadeOpening, startOpening, waitOn } from '../../components/loading.js';
 import { play, scrollStyle, unfold } from '../../components/motion.js';
 import { supabaseClient } from '../../config.js';
 import { isPinKey, noteLocked, removePin, savedPin } from '../../services/pin.js';
@@ -53,8 +53,11 @@ export function closeLockScreen(passed = false){
   const screen = $('lock-screen');
   const done = () => { if(!covered) screen.hidden = true; };
   screen.classList.add('is-open');
-  // The page is uncovered through a circle that grows from the lock.
-  const reveal = passed ? play(screen, [{ '--hole': '0px' }, { '--hole': '150vmax' }], { duration: 600, easing: 'cubic-bezier(0.6, 0, 0.3, 1)', fill: 'both' }) : null;
+  // Before the account is open there is only an empty page below: the coin takes over. Later,
+  // the page is uncovered through a circle that grows from the lock.
+  const opensAccount = passed && answer;
+  if(opensAccount) startOpening('now');
+  const reveal = passed ? play(screen, [{ '--hole': '0px' }, { '--hole': opensAccount ? '0px' : '150vmax' }], { duration: opensAccount ? COVERED_AFTER : 600, easing: 'cubic-bezier(0.6, 0, 0.3, 1)', fill: 'both' }) : null;
   if(reveal){
     // The timer covers a tab that goes to the background, where animations stop.
     Promise.race([reveal.finished, new Promise(ended => { setTimeout(ended, 800); })]).then(()=>{ done(); reveal.cancel(); });
@@ -66,9 +69,10 @@ export function closeLockScreen(passed = false){
 /* Resolves to true once the account may be opened, at once when it has no PIN here. */
 export async function passPin(){
   if(!savedPin()) return true;
-  await finishOpening(); // the question must not be behind the loading screen
   if(!covered) open();
-  return new Promise(resolve => { answer = resolve; });
+  const answered = new Promise(resolve => { answer = resolve; });
+  await fadeOpening(); // the question stands ready below the loading screen
+  return answered;
 }
 /* Locks the open app here and in the other tabs. Does nothing without a PIN, or when it is locked already. */
 export function lockNow(){

@@ -33,16 +33,22 @@
         if (look === "dark" || (look === "time" && night) || (look === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.dataset.theme = "dark";
         // Someone is signed in here: show the loading coin until their data is ready, not the sign-in page.
         if (Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key))) document.documentElement.dataset.opening = "start";
+        // On a slow connection a button of the sign-in page can be pressed before it works: main.js presses it again.
+        window.tooEarly = (event) => { const button = event.target.closest("#auth-screen .btn"); if (button) { window.pressedEarly?.removeAttribute("aria-busy"); window.pressedEarly = button; button.setAttribute("aria-busy", "true"); } };
+        window.addEventListener("click", window.tooEarly);
         if (localStorage.getItem("tda_quickadd_visible") === "hidden") document.documentElement.classList.add("quick-add-hidden");
       } catch {
         /* storage is blocked: keep the defaults */
       }
     </script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2" />
     <style id="print-orientation-style"></style>
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
     <!-- include src/components/opening.html -->
+    <!-- styles -->
     <!-- include src/pages/auth/auth.html -->
     <!-- include src/pages/auth/code-screen.html -->
     <!-- include src/pages/auth/lock-screen.html -->

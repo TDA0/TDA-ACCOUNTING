@@ -77,6 +77,16 @@ export function reshape(el, change) {
   play(el, [{ height: `${before}px`, overflow: 'clip' }, { height: `${el.offsetHeight}px`, overflow: 'clip' }], { duration: 300, easing: EASE_FAR });
 }
 
+/* A price or another figure from outside: a new one comes up in the place of the old one. */
+const figures = new WeakMap(); // element -> the words given to it, before they were translated
+export function renew(el, text) {
+  if (figures.get(el) === text) return;
+  const first = !figures.has(el);
+  figures.set(el, text);
+  el.textContent = text;
+  if (el.getClientRects().length) play(el, first ? [{ opacity: 0 }, {}] : [{ opacity: 0, translate: '0 0.45em' }, {}], { duration: 380 });
+}
+
 /* The new look of the whole screen spreads from what was pressed. A fade would pass
    through a grey on which no word can be read. */
 export function spreadFrom(el, change) {

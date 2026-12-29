@@ -187,12 +187,9 @@ export function setupQuickAdd() {
       else nudge($('qa-account-row-after'));
       return;
     }
-    const words = $('qa-save').textContent;
-    $('qa-save').textContent = 'Saving…';
     const entry = { date: todayISO(), ...fields, note: $('qa-note').value.trim(), receipt: null };
     const ok = fields.type === 'transfer' ? await addTransfer('quickadd', entry, fee)
       : await addRecord('quickadd', ENTRIES_KEY, v => v, entry, ()=> saveEntries('Entry saved'));
-    $('qa-save').textContent = words;
     if(!ok) return; // the window stays open, so nothing has to be typed again
     closeModal('modal-quickadd');
     await addWaitingPayments();

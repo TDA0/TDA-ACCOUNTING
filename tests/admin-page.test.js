@@ -223,7 +223,7 @@ test('every action in the window reaches the server for the account that is open
     if (more.confirm) await page.click('#confirm-ok');
     await page.waitForFunction((name) => window.__calls.some((c) => c.action === name), action);
     assert.equal((await calls(page, action))[0].userId, 'person00', action);
-    await page.waitForFunction((el) => document.getElementById(el).getAttribute('aria-busy') !== 'true', id);
+    await page.waitForFunction((el) => !document.getElementById(el).disabled, id);
   };
   await page.click('[data-part="admin-user-part-access"]');
   await press('admin-btn-signout', 'sign_out_user');

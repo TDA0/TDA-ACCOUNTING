@@ -1,4 +1,5 @@
 import { waitOn } from '../../components/loading.js';
+import { renew } from '../../components/motion.js';
 import { $ } from '../../utils/format.js';
 import { fetchJsonRobust } from '../../services/fetch-json.js';
 import { keepFresh } from '../../services/keep-fresh.js';
@@ -26,7 +27,7 @@ async function fetchOverviewLiveRate(){
     const rate = data && data.rates && Number(data.rates.LBP);
     if(!rate || rate <= 0) throw new Error('Rate unavailable for LBP');
     lastLiveRateLBP = rate;
-    valEl.textContent = '1 USD = ' + Math.round(rate).toLocaleString('en-US') + ' LBP';
+    renew(valEl, '1 USD = ' + Math.round(rate).toLocaleString('en-US') + ' LBP');
     readAt = new Date().toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
     subEl.textContent = 'Updated ' + readAt;
     subEl.dataset.tone = 'muted';

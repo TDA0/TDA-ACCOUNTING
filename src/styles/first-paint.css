@@ -1,0 +1,22 @@
+/* In the page itself, after tokens.css and loading.css (vite.config.js), so a slow phone shows
+   the coin at once instead of a white screen. The whole stylesheet comes after it and wins. */
+/* A dark ground, until the page has its own. */
+:where(html) {
+  background: var(--before-page, var(--deep));
+}
+body {
+  margin: 0;
+  font: 400 var(--text-md) / 1.5 var(--font);
+}
+:where(.opening p) {
+  margin: 0;
+}
+/* Nothing else may show before its styles are here. */
+:where(body > :not(.opening)) {
+  visibility: var(--page-ready, hidden);
+}
+/* Nobody is signed in: the sign-in page usually comes within a moment. */
+:root:not([data-opening]) .opening {
+  display: var(--standing-in, grid);
+  animation: appear 300ms 350ms backwards;
+}

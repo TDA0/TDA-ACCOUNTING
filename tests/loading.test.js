@@ -95,7 +95,8 @@ test('the sign-in button works with a coin, and gets its words back after a mist
   held.hold();
   await submitLogin(page, 'nobody@example.com');
   const button = page.locator('#auth-submit');
-  assert.equal(await button.getAttribute('aria-busy'), 'true');
+  assert.equal(await button.isDisabled(), true, 'at once, so it is not pressed twice');
+  await until(async () => (await button.getAttribute('aria-busy')) === 'true', 'the coin, when the answer is not there at once');
   assert.equal(await button.textContent(), 'Logging in…');
   assert.match(await animated(page, '#auth-submit', '::before'), /coin-turn/);
   held.letGo();
@@ -117,7 +118,7 @@ test('live prices show the coin while they are fetched, and a refresh button kee
     await route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { result: 'success', rates: { LBP: 89500 } } });
   });
   await clickIn(page, '#ov-liverate-refresh');
-  assert.equal(await page.locator('#ov-liverate-refresh').getAttribute('aria-busy'), 'true');
+  await until(async () => (await page.locator('#ov-liverate-refresh').getAttribute('aria-busy')) === 'true', 'the coin');
   assert.equal(await page.locator('#ov-liverate-refresh .icon').isVisible(), false);
   answer();
   await until(async () => (await page.locator('#ov-kpi-liverate').textContent()).includes('89,500'), 'the rate');

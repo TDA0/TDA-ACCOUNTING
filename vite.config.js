@@ -27,6 +27,29 @@ function htmlParts() {
   };
 }
 
+/* The styles of the loading coin go into the page itself and the stylesheet comes after the
+   coin, so a slow phone shows it at once instead of a white screen (src/styles/first-paint.css). */
+function coinFirst() {
+  const read = (path) => readFileSync(fromRoot(path), 'utf8');
+  const styles = () => ['src/styles/tokens.css', 'src/styles/components/loading.css', 'src/styles/first-paint.css'].map(read).join('\n')
+    .replace(/url\('[^']*coin-faces\.svg'\)/g, `url("data:image/svg+xml,${encodeURIComponent(read('src/icons/coin-faces.svg'))}")`)
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
+  return {
+    name: 'coin-first',
+    apply: 'build',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        let link = '';
+        const rest = html.replace(/\s*<link rel="stylesheet"[^>]*>/, (found) => { link = found.trim(); return ''; });
+        if (!link || !rest.includes('<!-- styles -->')) throw new Error('index.html has no stylesheet, or no place for it');
+        return rest.replace('</head>', () => `<style>${styles()}</style>\n  </head>`).replace('<!-- styles -->', () => link);
+      },
+    },
+  };
+}
+
 // Every outside service the page may contact: exchange rate, gold, crypto, holidays,
 // and fuel prices. The browser blocks any other address, so
 // smuggled-in code could not send data away. Add a new service here too.
@@ -81,7 +104,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, fromRoot('.'));
   return {
     base: './',
-    plugins: [htmlParts(), contentSecurityPolicy(env.VITE_SUPABASE_URL)],
+    plugins: [htmlParts(), coinFirst(), contentSecurityPolicy(env.VITE_SUPABASE_URL)],
     build: { target: 'es2022', outDir: TEST_BUILDS[mode] || 'dist' },
     resolve: {
       alias: mode === 'test' ? { '@supabase/supabase-js': fromRoot('tests/support/supabase-stand-in.mjs') } : {},

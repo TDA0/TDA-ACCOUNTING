@@ -2,6 +2,16 @@
    One gold coin everywhere. Small, it turns in front of the words of a button or a
    line. Large, it is tossed from a line that fills as things load. Its faces are in
    icons/coin-faces.svg. base.css keeps it still on devices that ask for less motion. */
+@property --done {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --creep {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
 @property --hole {
   syntax: '<length>';
   inherits: false;
@@ -74,6 +84,7 @@
 /* Figures and rows that are on their way: a soft bar with the same light. */
 .is-loading :is(.hval, .hsub, .balance dd, .footer-stats dd, .stat-box .val),
 .stat-box:has(> [data-tone='busy']) .val,
+.stat-grid:has(+ [data-tone='busy']) :is(.val, .sub),
 .adm-skel {
   border-radius: var(--radius-s);
   background: linear-gradient(100deg, transparent 35%, rgb(245 184 46 / 0.45) 50%, transparent 65%) 0 0 / 250% 100%
@@ -82,9 +93,19 @@
   animation: glint 1.5s linear infinite;
 }
 .is-loading :is(.hval, .hsub, .balance dd, .footer-stats dd, .stat-box .val),
-.stat-box:has(> [data-tone='busy']) .val {
+.stat-box:has(> [data-tone='busy']) .val,
+.stat-grid:has(+ [data-tone='busy']) :is(.val, .sub) {
   width: fit-content;
   min-width: 5rem;
+}
+/* The figure comes up as the light goes. */
+:is(.hval, .hsub, .balance dd, .stat-box .val) {
+  transition:
+    color 320ms,
+    background-color 320ms;
+}
+.stat-grid:has(+ [data-tone='busy']) .sub {
+  margin-block-start: var(--s1);
 }
 .is-loading .hsub {
   margin-block-start: var(--s1);
@@ -106,6 +127,15 @@
   height: var(--coin);
   transform-origin: 50% 100%;
   animation: coin-hop 1.5s infinite;
+}
+/* Nothing can be counted yet: the line already moves a little. */
+.opening .toss__line {
+  animation: creep 14s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+@keyframes creep {
+  to {
+    --creep: 0.4;
+  }
 }
 .coin::before,
 .coin::after {
@@ -130,9 +160,9 @@
   height: 4px;
   margin-block-start: 5px;
   border-radius: var(--radius-full);
-  background: linear-gradient(var(--accent), var(--accent)) 0 0 / calc(var(--done, 0) * 100%) 100% no-repeat
+  background: linear-gradient(var(--accent), var(--accent)) 0 0 / calc(max(var(--done), var(--creep)) * 100%) 100% no-repeat
     rgb(127 160 145 / 0.35);
-  transition: background-size 320ms var(--ease);
+  transition: --done 320ms var(--ease);
 }
 [dir='rtl'] .toss__line {
   background-position-x: 100%;
@@ -322,9 +352,47 @@
   color: var(--on-deep-soft);
   font-size: var(--text-sm);
 }
+/* After eight seconds the words say why it takes so long. Both lines stand in one place. */
+.opening__words {
+  grid-area: 3 / 1;
+  animation: words-go 300ms 8s ease-in both;
+}
+.opening__words.opening__slow {
+  max-width: 90vw;
+  opacity: 0;
+  text-align: center;
+  animation: words-come 400ms 8.3s ease-out both;
+}
+@keyframes words-go {
+  to {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@keyframes words-come {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+  }
+}
 /* After a press that is usually quick, the screen stays away for a moment. */
 :root[data-opening='later'] .opening {
-  animation: appear 220ms 180ms backwards;
+  animation: appear 220ms 260ms backwards;
+}
+/* It takes the place of the sign-in page, or of the question for the PIN. */
+:root[data-opening='now'] .opening {
+  animation: appear 220ms backwards;
+}
+/* The screen before it, until it is covered (loading.js). */
+.is-leaving {
+  display: grid !important;
+  position: fixed;
+  inset-inline: 0;
+  z-index: 1090;
+  pointer-events: none;
 }
 :root[data-opening='done'] .opening {
   pointer-events: none;
@@ -333,5 +401,20 @@
 @keyframes appear {
   from {
     opacity: 0;
+  }
+}
+/* Less motion: the coin keeps still from the first moment, before base.css is here. The words still change, at once. */
+@media (prefers-reduced-motion: reduce) {
+  .opening,
+  .opening *,
+  .opening *::before,
+  .opening *::after {
+    animation: none !important;
+  }
+  .opening .opening__words {
+    animation: words-go 1ms 8.3s both !important;
+  }
+  .opening .opening__words.opening__slow {
+    animation: words-come 1ms 8.3s both !important;
   }
 }
