@@ -11,6 +11,7 @@ A copy of this code is not connected to any database. It works on one device wit
    3. `supabase/migrations/20261227_my_ban_info.sql`
    4. `supabase/migrations/20261227_tighten_access.sql`
    5. `supabase/migrations/20261228_admin_entry_counts.sql`
+   6. `supabase/migrations/20261229_account_limits.sql`
 3. Under **Authentication**, keep email confirmation on, set the Site URL to the address where your copy will run, set the minimum password length to 8, and turn on "Require current password when updating".
 4. Under **Realtime** settings, turn off "Allow public access".
 

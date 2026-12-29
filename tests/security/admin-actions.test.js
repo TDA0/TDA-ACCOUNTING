@@ -23,12 +23,12 @@ const users = {
 };
 const admins = [{ email: 'helper@example.test' }, { email: 'second@example.test' }];
 let changed;
-let row, readError, beforeInsert, rpcs, rpcError, profiles, asked;
+let row, readError, beforeInsert, rpcs, rpcError, rpcAnswer, rpcInput;
 
 // The entries row of one user, with the filters the function uses.
 function kvStore(){
   const filters = [];
-  let action = 'read', values, columns;
+  let action = 'read', values;
   const matches = () => row && filters.every(([col, v]) => (col in row ? row[col] === v : true));
   const run = () => {
     if(action === 'read') return readError ? { data: null, error: readError } : { data: row, error: null };
@@ -43,8 +43,7 @@ function kvStore(){
     return { data: [{ updated_at: row.updated_at }], error: null };
   };
   const q = {
-    in: async (col, ids) => { asked = { filters, columns, ids }; return readError ? { data: null, error: readError } : { data: profiles.filter((p) => ids.includes(p.user_id)), error: null }; },
-    select: (c) => { columns = c; return q; }, eq: (c, v) => { filters.push([c, v]); return q; }, is: (c, v) => { filters.push([c, v]); return q; },
+    select: () => q, eq: (c, v) => { filters.push([c, v]); return q; }, is: (c, v) => { filters.push([c, v]); return q; },
     update: (v) => { action = 'update'; values = v; return q; }, insert: (v) => { action = 'insert'; values = v; return q; },
     maybeSingle: async () => run(), then: (ok, no) => Promise.resolve(run()).then(ok, no)
   };
@@ -62,12 +61,12 @@ before(async () => {
         updateUserById: async (id, change) => { changed.push([id, change]); return { error: null }; }
       }
     },
-    rpc: async (name) => { rpcs.push(name); return rpcError ? { data: null, error: rpcError } : { data: { [uid(2)]: 7 }, error: null }; },
+    rpc: async (name, input) => { rpcs.push(name); rpcInput = input; return rpcError ? { data: null, error: rpcError } : { data: rpcAnswer, error: null }; },
     from: (table) => (table === 'kv_store' ? kvStore() : { select: async () => ({ data: admins, error: null }), upsert: async (r) => { changed.push(r); return { error: null }; } })
   };
   await import(pathToFileURL(path.join(__dirname, '../../supabase/functions/admin-actions/index.ts')));
 });
-beforeEach(() => { row = { value: [{ id: 'old' }], updated_at: 'v1' }; readError = null; beforeInsert = null; changed = []; rpcs = []; rpcError = null; profiles = []; asked = null; });
+beforeEach(() => { row = { value: [{ id: 'old' }], updated_at: 'v1' }; readError = null; beforeInsert = null; changed = []; rpcs = []; rpcError = null; rpcAnswer = { [uid(2)]: 7 }; });
 
 const call = async (token, body) => {
   const res = await globalThis.adminActions(new Request('http://x', {
@@ -189,18 +188,18 @@ test('the user list gets its entry counts from the database, without reading any
   assert.equal((await call('boss', { action: 'list_users' })).body.users.length, 5, 'the list still opens without the counts');
 });
 
-test('photos: only admins get them, only the photo is read, and only pictures are passed on', async () => {
-  const photo = 'data:image/jpeg;base64,AAAA';
-  profiles = [{ user_id: uid(2), photo }, { user_id: uid(3), photo: 'https://example.test/x.png' }, { user_id: uid(4), photo: null }, { user_id: uid(5), photo: 'data:image/png;base64,' + 'A'.repeat(300_000) }];
+test('photos: only admins get them, and the database picks out the pictures', async () => {
+  const photos = { [uid(2)]: 'data:image/jpeg;base64,AAAA' };
+  readError = { message: 'no profile may be read here' };
   const ask = (who, userIds) => call(who, { action: 'user_photos', userIds });
-  assert.deepEqual(await ask('boss', [2, 3, 4, 5].map(uid)), { status: 200, body: { photos: { [uid(2)]: photo } } });
-  assert.deepEqual([asked.filters, asked.columns], [[['key', 'profile']], 'user_id, photo:value->>avatar']);
-  assert.deepEqual((await ask('boss', [uid(1)])).body, { photos: {} });
-  asked = null;
+  rpcAnswer = photos;
+  assert.deepEqual(await ask('boss', [2, 3].map(uid)), { status: 200, body: { photos } });
+  assert.deepEqual([rpcs, rpcInput], [['admin_user_photos'], { ids: [2, 3].map(uid) }]);
+  rpcs = [];
   assert.equal((await ask('unconfirmed', [uid(2)])).status, 403);
   assert.equal((await ask(null, [uid(2)])).status, 401);
   for (const wrong of [undefined, [], 'x', ['not an id'], Array(51).fill(uid(2))]) assert.equal((await ask('boss', wrong)).status, 400);
-  assert.equal(asked, null, 'nothing is read when the request is refused');
+  assert.deepEqual(rpcs, [], 'nothing is read when the request is refused');
 });
 
 test('a banned admin loses the panel at once, although the session is still valid', async () => {

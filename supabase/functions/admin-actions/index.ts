@@ -96,7 +96,6 @@ function pickRedirect(redirectTo: unknown): string | null {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MIN_PASSWORD = 8;
 const MOST_PHOTOS = 50; // in one answer
-const LONGEST_PHOTO = 300_000; // characters; the app saves about 20,000
 
 // Says what is wrong with a request's values, or null when they are fine.
 function badInput(action: string, p: Record<string, unknown>): string | null {
@@ -200,16 +199,12 @@ Deno.serve(async (req) => {
         return json({ users: results });
       }
 
-      // Profile photos for the list. Only the photo is read, not the rest of a profile.
+      // Profile photos for the list. The database hands over only pictures of a normal
+      // size: a few huge ones would use up this function's memory.
       case "user_photos": {
-        const { data, error } = await admin.from("kv_store")
-          .select("user_id, photo:value->>avatar").eq("key", "profile").in("user_id", payload.userIds);
+        const { data, error } = await admin.rpc("admin_user_photos", { ids: payload.userIds });
         if (error) throw error;
-        const photos: Record<string, string> = {};
-        for (const { user_id, photo } of data) {
-          if (typeof photo === "string" && photo.startsWith("data:image/") && photo.length <= LONGEST_PHOTO) photos[user_id] = photo;
-        }
-        return json({ photos });
+        return json({ photos: data ?? {} });
       }
 
       case "ban_user": {
