@@ -7,6 +7,8 @@ module.exports = () => {
   // A window's buttons stay on the screen while the rest scrolls behind them. At its end nothing may be covered.
   const box = root.querySelector(':scope > .modal-box');
   if (box) box.scrollTop = box.scrollHeight;
+  // A page may have scrolled to what was just opened. At its top nothing passes under the bar that jumps between its parts.
+  scrollTo({ top: 0, behavior: 'instant' });
   // The same goes for the bar with the Add button on New entry: it comes to rest below the form.
   const bar = root.querySelector('.ticket');
   if (bar) scrollTo(0, bar.parentElement.getBoundingClientRect().bottom + scrollY - innerHeight / 2);

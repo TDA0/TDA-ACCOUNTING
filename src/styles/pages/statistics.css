@@ -1,4 +1,4 @@
-/* Statistics: the period bar, the green summary, the breakdowns, the facts and the calendar card. */
+/* Statistics: the period bar, the green summary, the breakdowns, and the facts. The calendar is in statistics-calendar.css. */
 
 /* ---------- the period ---------- */
 .stats-period {
@@ -517,28 +517,6 @@
   }
 }
 
-/* ---------- the calendar ---------- */
-.stats-cal-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  }
-.stats-cal-head .scope-toggle {
-  flex: 0 1 20rem;
-}
-.stats-cal,
-.stats-cal__side {
-  display: grid;
-  gap: var(--s4);
-}
-@media (max-width: 599px) {
-  .stats-cal-head > * {
-    flex: 1 1 100%;
-  }
-}
-
 /* ---------- columns ---------- */
 @media (min-width: 700px) {
   .columns--level {
@@ -556,32 +534,6 @@
   }
   #stats-expenses .rings {
     margin-block-end: 0;
-  }
-}
-/* From here the calendar keeps enough room for its amounts beside the totals. */
-@media (min-width: 1360px) {
-  .stats-cal {
-    grid-template-columns: minmax(0, 1fr) 20rem;
-    column-gap: var(--s5);
-  }
-  .stats-cal .cal-toolbar {
-    grid-column: 1;
-  }
-  .stats-cal #cal-grid-wrap {
-    grid-column: 1;
-  }
-  .stats-cal__side {
-    grid-area: 2 / 2;
-    align-content: start;
-  }
-  .stats-cal__side .cal-day-detail {
-    align-items: start;
-    align-content: start;
-    min-height: 11rem;
-    padding: var(--s4);
-  }
-  .stats-cal__side .cal-sums {
-    flex: 1 1 100%;
   }
 }
 @media (min-width: 1000px) and (max-width: 1199px) {

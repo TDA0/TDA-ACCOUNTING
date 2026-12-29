@@ -2020,6 +2020,9 @@ export const phrases = {
   'From now on, signing in takes your password and a code from your phone.': 'Désormais, la connexion demande votre mot de passe et un code de votre téléphone.',
   'Back': 'Retour',
   'I saved it': 'Je l’ai gardée',
+  'Add up by': 'Additionner par',
+  'See each day': 'Voir chaque jour',
+  'See each month': 'Voir chaque mois',
   ...aboutAndRules,
   ...quotes,
 };
