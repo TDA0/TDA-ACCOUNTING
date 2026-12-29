@@ -1268,7 +1268,7 @@ export const phrases = {
   'Live rate: 1 USD = {} LBP —': 'Taux en direct : 1 USD = {} LBP —',
   'Default exchange rate updated': 'Taux par défaut modifié',
   'Could not fetch a live rate': 'Taux en direct indisponible',
-  '{} — check your connection, or enter one manually.': '{}. Vérifiez votre connexion ou saisissez-le.',
+  'Could not fetch a live rate — check your connection, or enter one manually.': 'Impossible d’obtenir le taux en direct. Vérifiez votre connexion ou saisissez-le.',
   'Default rate updated.': 'Taux par défaut modifié.',
   'Set default to 1 USD = {} LBP{}': 'Taux par défaut : 1 USD = {} LBP{}',
   'Set default to 1 USD = {} LBP': 'Taux par défaut : 1 USD = {} LBP',

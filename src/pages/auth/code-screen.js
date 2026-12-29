@@ -3,7 +3,9 @@ import { acceptCode, clearCode, refuseCode, setupCodeBoxes } from '../../compone
 import { finishOpening, waitOn } from '../../components/loading.js';
 import { SUPPORT_EMAIL, supabaseClient } from '../../config.js';
 import { codeIn, codeProblem, giveCode, owesCode } from '../../services/second-step.js';
+import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
+import { viewAsTarget } from '../admin/view-as-banner.js';
 
 let answer = null;
 
@@ -23,9 +25,27 @@ export function closeCodeScreen(passed = false){
 export async function passSecondStep(user){
   if(!(await owesCode())) return true;
   await finishOpening(); // the question must not be behind the loading screen
+  return ask(user);
+}
+
+/* Over the open app, when an admin's pause has ended: from then on the database refuses
+   every save. What is being typed is still there afterwards. */
+export async function askCodeAgain(user){
+  if(answer || !(await owesCode(user)) || answer) return;
+  const covered = [$('main-app'), ...document.querySelectorAll('.modal-overlay.open')].map(el => [el, el.style.display]);
+  const top = window.scrollY;
+  covered.forEach(([el]) => { el.style.display = 'none'; });
+  if(!(await ask(user))) return; // signed out: the page starts afresh
+  covered.forEach(([el, display]) => { el.style.display = display; });
+  window.scrollTo({ top, behavior: 'instant' });
+}
+
+function ask(user){
   showError('');
   $('code-email').textContent = user.email ?? '';
   $('code-lost').open = false;
+  // An admin in this account has no code for it, but their own account to go back to.
+  $('code-leave').textContent = viewAsTarget() === user.id ? 'Back to my account' : 'Use another account';
   $('auth-screen').style.display = 'none';
   $('code-screen').style.display = 'grid';
   $('code-input').focus({ preventScroll: true });
@@ -54,6 +74,7 @@ export function setupCodeScreen(){
   $('code-write').href = 'mailto:' + SUPPORT_EMAIL;
   $('code-form').addEventListener('submit', (ev)=>{ ev.preventDefault(); submitCode(); });
   $('code-leave').addEventListener('click', async ()=>{
+    if(state.currentUser && viewAsTarget() === state.currentUser.id){ $('imp-return').click(); return; }
     await supabaseClient.auth.signOut({ scope: 'local' });
     location.reload();
   });

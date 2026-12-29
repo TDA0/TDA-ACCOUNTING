@@ -99,7 +99,7 @@ async function fetchLiveRate(){
     });
   }catch(e){
     statusEl.dataset.tone = 'bad';
-    statusEl.textContent = '' + ((e && e.message) || 'Could not fetch a live rate') + ' — check your connection, or enter one manually.';
+    statusEl.textContent = 'Could not fetch a live rate — check your connection, or enter one manually.';
   }finally{
     done();
   }

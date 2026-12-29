@@ -66,7 +66,7 @@ export function initDefaultRateCard(){
       statusEl.textContent = `Set default to 1 USD = ${Math.round(rate).toLocaleString('en-US')} LBP${stamp}`;
     }catch(e){
       statusEl.dataset.tone = 'bad';
-      statusEl.textContent = '' + ((e && e.message) || 'Could not fetch a live rate') + ' — check your connection, or enter one manually.';
+      statusEl.textContent = 'Could not fetch a live rate — check your connection, or enter one manually.';
     }finally{
       done();
     }
