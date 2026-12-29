@@ -33,12 +33,25 @@ async function hashOf(digits, salt){
 /* Sets or replaces the PIN. Throws when this browser cannot keep it. */
 export async function savePin(digits){
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const pin = { length: digits.length, salt: toText(salt), hash: await hashOf(digits, salt), minutes: savedPin()?.minutes ?? 1, tries: 0, until: 0 };
+  const pin = { length: digits.length, salt: toText(salt), hash: await hashOf(digits, salt), minutes: savedPin()?.minutes ?? 1, lockedAt: savedPin()?.lockedAt, tries: 0, until: 0 };
   write(pin);
 }
 export function setMinutes(minutes){
   const pin = savedPin();
   if(pin) write({ ...pin, minutes });
+}
+
+// When someone last pressed the lock: the other open tabs lock when they see it change.
+let seenLock = 0;
+export function noteLocked(){
+  seenLock = Date.now();
+  try{ write({ ...savedPin(), lockedAt: seenLock }); }catch{ /* storage is full: this tab locks all the same */ }
+}
+/* Whether the lock was pressed in another tab since the last time this was asked. */
+export function lockedElsewhere(){
+  const at = savedPin()?.lockedAt ?? 0, news = at > seenLock;
+  seenLock = Math.max(seenLock, at);
+  return news;
 }
 
 /* How long the next try has to wait, in milliseconds. */

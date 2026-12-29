@@ -3,7 +3,7 @@
 import { finishOpening, waitOn } from '../../components/loading.js';
 import { play, unfold } from '../../components/motion.js';
 import { supabaseClient } from '../../config.js';
-import { isPinKey, removePin, savedPin } from '../../services/pin.js';
+import { isPinKey, noteLocked, removePin, savedPin } from '../../services/pin.js';
 import { finishPendingSaves } from '../../services/storage.js';
 import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
@@ -66,8 +66,14 @@ export async function passPin(){
   if(!covered) open();
   return new Promise(resolve => { answer = resolve; });
 }
-/* Locks the open app. Does nothing without a PIN, or when it is locked already. */
+/* Locks the open app here and in the other tabs. Does nothing without a PIN, or when it is locked already. */
 export function lockNow(){
+  if(covered || !savedPin()) return;
+  noteLocked();
+  lockThisTab();
+}
+/* For a tab that locks by itself: another one may be in use. */
+export function lockThisTab(){
   if(covered || !savedPin()) return;
   open();
   play($('lock-screen'), [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });

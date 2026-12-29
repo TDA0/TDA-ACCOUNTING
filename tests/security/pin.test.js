@@ -247,8 +247,40 @@ test('it locks after the chosen time away, and when left untouched', async () =>
   await clickIn(page, '#pin-after [data-minutes="0"]');
   await hide(true);
   assert.equal(await locked(page), true, 'at once');
+  await hide(false);
+  await type(page, '2580');
+  await unlocked(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await hide(true);
+  assert.equal(await locked(page), false, 'the print window of a phone must not print an empty page');
+  await hide(false);
+  assert.equal(await locked(page), true, 'but it locks on the way back');
   await device.close();
 });
+
+test('the lock button locks the other open tabs too, a tab that locks by itself does not', () => withAccount(async ({ device }) => {
+  const page = await login(device, ME);
+  await setPin(page);
+  const other = await device.newTab();
+  await until(() => locked(other), 'the question in the new tab');
+  await type(other, '2580');
+  await unlocked(other);
+  await ready(other);
+  await clickIn(page, '#btn-lock');
+  await until(() => locked(other), 'the other tab to lock');
+  for (const tab of [page, other]) { await type(tab, '2580'); await unlocked(tab); }
+  await other.mouse.move(5, 5);
+  await other.mouse.move(30, 30);
+  assert.equal(await locked(other), false, 'one press locks a tab once');
+  await clickIn(page, '#pin-after [data-minutes="0"]');
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  assert.equal(await locked(page), true);
+  await other.waitForTimeout(300);
+  assert.equal(await locked(other), false, 'the tab in use stays open');
+}));
 
 test('changing and turning off take the PIN in use', async () => {
   const { device, page } = await openSample();

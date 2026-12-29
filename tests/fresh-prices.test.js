@@ -114,6 +114,15 @@ test('when IPT fails another page is used, and IPT is tried again soon', async (
   await device.close();
 });
 
+test('a page with an impossible price is not saved, the next one is used', async () => {
+  for (const price of ['999,999,999,999,999', '9'.repeat(400)]) {
+    const { device, now } = await open({ [IPT]: ipt('25/12/2026', price), [TFP]: tfp('Friday, December 25, 2026') });
+    await until(async () => (await now())?.octane95, 'the prices of the next page');
+    assert.equal((await now()).octane95, 106700);
+    await device.close();
+  }
+});
+
 test('a date in the future does not stop later lists', async () => {
   const pages = { [IPT]: ipt('25/12/2027') };
   const { device, now, lookAgain } = await open(pages, typed);
