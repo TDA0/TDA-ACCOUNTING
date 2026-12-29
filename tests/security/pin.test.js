@@ -94,7 +94,8 @@ test('with an account: nothing is loaded before the PIN, and a reload asks again
   await page.reload();
   await until(() => locked(page), 'the question');
   assert.equal(await visible(page, 'main-app'), false);
-  assert.equal(await textOf(page, '#lock-who'), ME);
+  assert.equal(await textOf(page, '#lock-who'), 'Me');
+  assert.ok(!(await page.innerText('#lock-screen')).includes('@'), 'the email is not shown');
   await type(page, '2581');
   await until(async () => /Tries left: 4/.test(await textOf(page, '#lock-error')), 'the refusal');
   assert.deepEqual(asked, [], 'the site did not even ask for the data');
@@ -103,6 +104,30 @@ test('with an account: nothing is loaded before the PIN, and a reload asks again
   await unlocked(page);
   await ready(page);
   assert.equal((await saved(page))[1].tries, 0);
+  assert.deepEqual(page.problems, []);
+}));
+
+test('a new username is on the lock screen, and a PIN from before names were kept gets one', () => withAccount(async ({ device }) => {
+  const page = await login(device, ME);
+  await setPin(page);
+  const who = async () => { await page.reload(); await until(() => locked(page), 'the question'); return textOf(page, '#lock-who'); };
+  const openAgain = async () => { await type(page, '2580'); await unlocked(page); await ready(page); };
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('tda_pin:'));
+    const old = JSON.parse(localStorage.getItem(key));
+    delete old.name;
+    localStorage.setItem(key, JSON.stringify(old));
+  });
+  assert.equal(await who(), 'Welcome back');
+  await openAgain();
+  await page.evaluate(() => document.getElementById('btn-username-edit').click());
+  await page.fill('#profile-username', 'Close');
+  await page.click('#btn-username-save');
+  await until(async () => !(await page.locator('#modal-username.open').count()), 'the new name');
+  await page.click('#btn-lock');
+  assert.equal(await textOf(page, '#lock-who'), 'Close');
+  assert.equal(await who(), 'Close');
+  await openAgain();
   assert.deepEqual(page.problems, []);
 }));
 
@@ -344,7 +369,7 @@ for (const [lang, width, height] of [['en', 320, 568], ['ar', 360, 740], ['fr', 
     const lock = await page.evaluate(() => {
       const screen = document.getElementById('lock-screen');
       const last = document.getElementById('lock-leave').getBoundingClientRect();
-      return { wide: screen.scrollWidth > screen.clientWidth, reachable: last.bottom <= screen.getBoundingClientRect().top + screen.scrollHeight, words: screen.innerText };
+      return { wide: screen.scrollWidth > screen.clientWidth, reachable: last.bottom <= screen.getBoundingClientRect().top + screen.scrollHeight, words: screen.innerText.replace(document.getElementById('lock-who').textContent, '') };
     });
     assert.deepEqual([lock.wide, lock.reachable], [false, true]);
     if (lang === 'ar') assert.doesNotMatch(lock.words, /[A-Za-z]{2}/);

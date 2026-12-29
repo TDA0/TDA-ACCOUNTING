@@ -26,8 +26,10 @@ function open(){
   focusedBefore = document.activeElement;
   covered.forEach(el => { el.inert = true; });
   document.documentElement.classList.add('is-locked');
-  $('lock-who').textContent = user ? user.email ?? '' : 'This device only';
-  $('lock-who').translate = !user;
+  // Never the email: anyone who picks up the device can read this.
+  const name = savedPin()?.name;
+  $('lock-who').textContent = name || 'Welcome back';
+  $('lock-who').translate = !name;
   $('lock-help-words').textContent = user
     ? 'Sign out and sign in again with your password. The PIN is then off, and you can choose a new one in Settings. What is saved in your account stays.'
     : 'Without an account, nobody can reset the PIN. Keep trying: after a few wrong tries you only have to wait a little, and nothing is ever deleted.';
