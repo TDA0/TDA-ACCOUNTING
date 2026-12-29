@@ -85,7 +85,7 @@ export const aboutAndRules = {
   'TDA builds and looks after this app. Ideas, questions and problems all reach us directly, and we would like to hear yours.': 'تطوّر TDA هذا التطبيق وتعتني به. الأفكار والأسئلة والمشاكل تصلنا مباشرة، ويسعدنا أن نسمع منك.',
   'By continuing, you agree to the': 'بالمتابعة، فإنك توافق على',
   'For more protection, turn on two-step sign-in on your Profile. Keep its setup key safe: it is your way back in if you lose your phone.': 'لحماية أكبر، فعّل تسجيل الدخول بخطوتين من ملفك الشخصي. واحفظ مفتاح الإعداد في مكان آمن: فهو طريقك للعودة إن فقدت هاتفك.',
-  'While two-step sign-in is on, administrators cannot open your account in the app. If you lose your phone and ask us, they can turn it off for you.': 'ما دام تسجيل الدخول بخطوتين مفعّلًا، لا يستطيع المشرفون فتح حسابك في التطبيق. وإن فقدت هاتفك وطلبت منا ذلك، يمكنهم إيقافه لك.',
+  'While two-step sign-in is on, administrators must turn it off before they can open your account in the app. They do this only to help you, to fix a problem or to deal with misuse.': 'ما دام تسجيل الدخول بخطوتين مفعّلًا، على المشرفين إيقافه قبل أن يتمكنوا من فتح حسابك في التطبيق. ولا يفعلون ذلك إلا لمساعدتك أو لإصلاح مشكلة أو لمعالجة إساءة استخدام.',
   'When you write to us, your message goes through your email service or WhatsApp, and we see the address or number it comes from. We use it to answer you and to fix the problem.': 'عندما تكتب إلينا، تمر رسالتك عبر خدمة بريدك أو WhatsApp، ونرى العنوان أو الرقم المرسلة منه. نستخدمها للرد عليك ولإصلاح المشكلة.',
   'Prices of the day': 'أسعار اليوم',
   'Dollar rate, gold, crypto, fuel and cooking gas on one page. They refresh by themselves.': 'سعر الدولار والذهب والعملات الرقمية والمحروقات وغاز الطبخ في صفحة واحدة، تتحدث تلقائيًا.',
