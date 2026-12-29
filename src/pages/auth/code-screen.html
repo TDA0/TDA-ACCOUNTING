@@ -1,14 +1,43 @@
 <div class="auth-screen" id="code-screen" style="display: none">
+  <div class="auth-brand on-deep">
+    <span class="brand"><svg data-logo></svg><span translate="no">TDA Accounting</span></span>
+    <div aria-hidden="true" class="code-phone">
+      <div class="code-phone__app">
+        <span class="code-phone__name" translate="no"><svg data-logo></svg>TDA Accounting</span>
+        <span class="code-phone__digits" dir="ltr"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="code-phone__clock"></span>
+      </div>
+      <span class="code-phone__other"></span>
+      <span class="code-phone__other"></span>
+    </div>
+    <div class="auth-brand__words">
+      <p class="auth-brand__title">One more step</p>
+      <p>Your password was right. The code shows that it is really you.</p>
+    </div>
+  </div>
   <form class="auth-card" id="code-form" novalidate>
     <h1>Enter your code</h1>
     <p class="lead">Open the authenticator app on your phone and type the 6 digits it shows for TDA Accounting.</p>
-    <p class="auth-error" id="code-error" role="alert" hidden></p>
     <div class="field">
       <label for="code-input">Code</label>
-      <input autocomplete="one-time-code" class="code-input" dir="ltr" id="code-input" inputmode="numeric" maxlength="7" placeholder="000000" type="text" />
+      <div class="code-boxes" dir="ltr">
+        <input aria-describedby="code-error" autocomplete="one-time-code" id="code-input" inputmode="numeric" type="text" />
+      </div>
     </div>
+    <p class="auth-error" id="code-error" role="alert" hidden></p>
     <button class="btn primary" id="code-submit" type="submit">Continue</button>
-    <button class="btn quiet" id="code-leave" type="button">Use another account</button>
-    <p class="auth-note">Lost your phone? Add the setup key you saved to an authenticator app, or write to us from your account's email address.</p>
+    <div class="code-account">
+      <svg data-icon="profile"></svg>
+      <div><span>Signing in as</span><b id="code-email" translate="no"></b></div>
+      <button class="link-btn" id="code-leave" type="button">Use another account</button>
+    </div>
+    <details class="code-lost" id="code-lost">
+      <summary>Lost your phone?</summary>
+      <ul>
+        <li><svg data-icon="lock"></svg><span>Add the setup key you saved to an authenticator app on another phone. It then shows your codes again.</span></li>
+        <li><svg data-icon="message"></svg><span>No setup key? Write to us from your account's email address.</span></li>
+      </ul>
+      <a class="btn small quiet" id="code-write"><svg data-icon="message"></svg>Write to us</a>
+    </details>
   </form>
 </div>

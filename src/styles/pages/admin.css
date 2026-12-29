@@ -13,9 +13,29 @@
   display: none;
 }
 #admin-second-step {
-  display: grid;
-  gap: var(--s3);
-  justify-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4) var(--s5);
+  padding: var(--s6) var(--s5);
+  border-color: transparent;
+  background: var(--deep);
+  color: var(--on-deep);
+}
+#admin-second-step > div {
+  flex: 1 1 260px;
+}
+#admin-second-step p {
+  max-width: 60ch;
+  margin-block-start: var(--s1);
+  color: var(--on-deep-soft);
+}
+#admin-second-step .btn {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+#admin-second-step .btn:hover {
+  background: var(--accent-hover);
 }
 
 /* ---------- figures of all accounts ---------- */

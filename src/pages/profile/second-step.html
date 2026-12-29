@@ -1,33 +1,68 @@
 <div class="modal-overlay" id="modal-second-step">
-  <div aria-labelledby="second-step-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+  <div aria-labelledby="second-step-title" aria-modal="true" class="modal-box second-step" role="dialog" tabindex="-1">
     <button aria-label="Close" class="modal-close" id="second-step-close" type="button"><svg data-icon="close"></svg></button>
-    <h2 id="second-step-title">Two-step sign-in</h2>
-    <p class="modal-sub" id="second-step-sub"></p>
-    <form class="job-form" id="second-step-form" novalidate>
-      <ol class="second-step__steps" id="second-step-setup" hidden>
-        <li>Install an authenticator app on your phone, such as Google Authenticator.</li>
-        <li>
-          <p>Scan this picture with it. On this phone, press the button instead.</p>
-          <img alt="Picture to scan with the authenticator app" class="second-step__picture" height="180" id="second-step-picture" width="180" />
-          <a class="btn small quiet" id="second-step-link">Open my authenticator app</a>
-        </li>
-        <li>
-          <p>Write down this setup key and keep it somewhere safe. If you lose your phone, it is your way back in.</p>
+    <header class="second-step__head">
+      <span class="ov-head__icon"><svg data-icon="lock"></svg></span>
+      <div>
+        <h2 id="second-step-title">Two-step sign-in</h2>
+        <p>A code from your phone, besides your password</p>
+      </div>
+    </header>
+    <ol class="second-step__path" id="second-step-path">
+      <li><i><svg data-icon="check"></svg></i><span>Connect</span></li>
+      <li><i><svg data-icon="check"></svg></i><span>Save the key</span></li>
+      <li><i><svg data-icon="check"></svg></i><span>Confirm</span></li>
+    </ol>
+    <form id="second-step-form" novalidate>
+      <div class="second-step__parts" id="second-step-parts">
+        <section data-part="connect">
+          <h3 tabindex="-1">Connect your phone</h3>
+          <p>Scan this picture with an authenticator app, such as Google Authenticator.</p>
+          <div class="second-step__scan"><img alt="Picture to scan with the authenticator app" height="176" id="second-step-picture" width="176" /></div>
+          <div class="second-step__here">
+            <span>Is the app on this device?</span>
+            <a class="btn small quiet" id="second-step-link"><svg data-icon="phone"></svg>Open my authenticator app</a>
+          </div>
+          <p class="second-step__get">
+            <span>No app yet? Google Authenticator is free:</span>
+            <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2" rel="noopener noreferrer" target="_blank" translate="no">Google Play</a>
+            <a href="https://apps.apple.com/app/google-authenticator/id388497605" rel="noopener noreferrer" target="_blank" translate="no">App Store</a>
+          </p>
+        </section>
+        <section data-part="key" hidden>
+          <h3 tabindex="-1">Save your setup key</h3>
+          <p>If you lose your phone, this key is your way back in. Write it down or keep it in a password manager.</p>
           <div class="second-step__key">
             <code dir="ltr" id="second-step-key" translate="no"></code>
-            <button aria-label="Copy setup key" class="btn icon" id="second-step-copy" title="Copy setup key" type="button"><svg data-icon="copy"></svg></button>
+            <button class="btn small quiet" id="second-step-copy" type="button"><svg data-icon="copy"></svg><span>Copy setup key</span></button>
           </div>
-        </li>
-        <li>Type the 6 digits the app shows now.</li>
-      </ol>
-      <div class="field">
-        <label for="second-step-code">Code</label>
-        <input autocomplete="one-time-code" class="code-input" dir="ltr" id="second-step-code" inputmode="numeric" maxlength="7" placeholder="000000" type="text" />
+          <p class="second-step__note"><svg data-icon="warning"></svg><span>It is shown only now. Never give it to anyone.</span></p>
+        </section>
+        <section data-part="confirm" hidden>
+          <h3 tabindex="-1">Type the code</h3>
+          <p>Type the 6 digits the app shows now.</p>
+        </section>
+        <section data-part="on" hidden>
+          <h3 tabindex="-1">Your account is protected</h3>
+          <p id="second-step-sub">It is on. To turn it off, type a code from your authenticator app.</p>
+        </section>
+        <div class="field" id="second-step-field" hidden>
+          <label class="visually-hidden" for="second-step-code">Code</label>
+          <div class="code-boxes" dir="ltr">
+            <input aria-describedby="second-step-error" autocomplete="one-time-code" id="second-step-code" inputmode="numeric" type="text" />
+          </div>
+          <p class="auth-error" id="second-step-error" role="alert" hidden></p>
+        </div>
+        <p class="second-step__note" id="second-step-others" hidden><svg data-icon="info"></svg><span>Your other devices are signed out when you turn it on.</span></p>
+        <section class="second-step__done" data-part="done" hidden>
+          <svg aria-hidden="true" class="second-step__seal" viewBox="0 0 96 96"><circle cx="48" cy="48" pathLength="1" r="42" /><path d="M30 49.500l12.500 12.500L67 36" pathLength="1" /></svg>
+          <h3 tabindex="-1">Two-step sign-in is on</h3>
+          <p>From now on, signing in takes your password and a code from your phone.</p>
+        </section>
       </div>
-      <p class="auth-error" id="second-step-error" role="alert" hidden></p>
-      <div class="btn-row">
-        <button class="btn primary" id="second-step-save" type="submit">Turn on</button>
-        <button class="btn quiet" id="second-step-cancel" type="button">Cancel</button>
+      <div class="btn-row btn-row--wide">
+        <button class="btn quiet" id="second-step-back" type="button" hidden>Back</button>
+        <button class="btn primary" id="second-step-save" type="submit">Continue</button>
       </div>
     </form>
   </div>
