@@ -1,7 +1,8 @@
 // The PIN that opens the app on this device. It keeps people who hold the phone or
 // computer out of the app; it is not a second password, and other devices have their own.
 // Kept in localStorage and never sent anywhere: a salted hash, how long to stay open,
-// and the wrong tries, so that a reload does not give new ones.
+// the username to greet, and the wrong tries, so that a reload does not give new ones.
+import { myProfile } from '../state.js';
 import { activeOwner } from './storage.js';
 
 export const LENGTHS = [4, 6];
@@ -33,8 +34,14 @@ async function hashOf(digits, salt){
 /* Sets or replaces the PIN. Throws when this browser cannot keep it. */
 export async function savePin(digits){
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const pin = { length: digits.length, salt: toText(salt), hash: await hashOf(digits, salt), minutes: savedPin()?.minutes ?? 1, lockedAt: savedPin()?.lockedAt, tries: 0, until: 0 };
+  const pin = { length: digits.length, salt: toText(salt), hash: await hashOf(digits, salt), minutes: savedPin()?.minutes ?? 1, lockedAt: savedPin()?.lockedAt, name: myProfile.username, tries: 0, until: 0 };
   write(pin);
+}
+/* Keeps the username beside the PIN: the lock screen comes before the profile is loaded. */
+export function noteName(name){
+  const pin = savedPin();
+  if(!pin || pin.name === name) return;
+  try{ write({ ...pin, name }); }catch{ /* storage is full: the screen greets without it */ }
 }
 export function setMinutes(minutes){
   const pin = savedPin();

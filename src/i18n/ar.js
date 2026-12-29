@@ -720,6 +720,7 @@ export const phrases = {
   'Viewing as another user': 'تتصفح باسم مستخدم آخر',
   'Weekly': 'أسبوعي',
   'Welcome': 'أهلاً بك',
+  'Welcome back': 'أهلاً بعودتك',
   'Welcome! Set up your profile': 'أهلاً بك! أعدّ ملفك الشخصي',
   'What happened?': 'ماذا حدث؟',
   'Where the money went': 'أين ذهب المال',

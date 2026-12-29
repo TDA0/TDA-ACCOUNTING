@@ -720,6 +720,7 @@ export const phrases = {
   'Viewing as another user': 'Consultation en tant qu’un autre utilisateur',
   'Weekly': 'Hebdomadaire',
   'Welcome': 'Bienvenue',
+  'Welcome back': 'Bon retour',
   'Welcome! Set up your profile': 'Bienvenue ! Configurez votre profil',
   'What happened?': 'Que s’est-il passé ?',
   'Where the money went': 'Où est allé l’argent',
