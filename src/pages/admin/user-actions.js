@@ -9,7 +9,7 @@ import { admPaint, renderAdminUsers } from './user-list.js';
 import { setAdminUserEntries, showAdminUserEntries } from './user-entries.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { adminCall } from './admin-api.js';
-import { openAdminUserModal } from './user-window.js';
+import { isPaused, openAdminUserModal, showSecondStep } from './user-window.js';
 
 // ---------- admin: log in as a user (impersonation) ----------
 // Never touches a password. The server generates a one-time Supabase
@@ -118,15 +118,32 @@ export async function resendConfirmationEmail(u, btnEl){
 
 // ---------- admin: help someone who lost their phone ----------
 export async function removeSecondStep(u, btnEl){
-  if(!(await askConfirm('Turn off two-step sign-in?', 'Afterwards the password alone opens the account of ' + (u.email || u.id) + '. Be sure it is really them who asks.', 'Turn off'))) return;
+  if(!(await askConfirm('Remove two-step sign-in?', 'The password alone then opens the account of ' + (u.email || u.id) + ', until they set it up again. Be sure it is really them who asks.', 'Remove'))) return;
   const done = waitOn(btnEl);
   try{
     await adminCall('remove_second_step', { userId: u.id });
     u.secondStep = false;
-    toast('Two-step sign-in is off');
-    if(state.adminTargetUser === u) $('admin-row-second-step').hidden = true;
+    u.secondStepPausedUntil = null;
+    toast('Two-step sign-in is removed');
+    if(state.adminTargetUser === u) showSecondStep(u);
   } catch(e){ toast(e.message || 'Something went wrong. Try again.', true); }
   done();
+}
+
+// ---------- admin: open an account that asks for a code ----------
+export async function switchSecondStepPause(u, btnEl){
+  const pausing = !isPaused(u);
+  if(pausing && !(await askConfirm('Pause two-step sign-in?', 'For 1 hour the password alone opens the account of ' + (u.email || u.id) + '. Do this only to help them or to fix a problem.', 'Pause'))) return;
+  const done = waitOn(btnEl);
+  let failed = null;
+  try{
+    const res = await adminCall(pausing ? 'pause_second_step' : 'resume_second_step', { userId: u.id });
+    u.secondStepPausedUntil = pausing ? res.until : null;
+  } catch(e){ failed = e; }
+  done();
+  if(failed) toast(failed.message || 'Something went wrong. Try again.', true);
+  else toast(pausing ? 'Two-step sign-in is paused for 1 hour' : 'Two-step sign-in is back on');
+  if(state.adminTargetUser === u) showSecondStep(u);
 }
 
 // ---------- admin: promote / demote another admin ----------

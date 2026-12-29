@@ -259,3 +259,31 @@ test('an account with two-step sign-in cannot be opened by an admin, who can tur
   assert.equal((await call('helper', { action: 'remove_second_step', userId: uid(4) })).status, 403, 'nor of another admin');
   assert.deepEqual(factorsLeft, ['a']);
 });
+
+test('an admin can pause two-step sign-in for an hour, never that of an admin', async () => {
+  const run = (who, action, id = uid(2)) => call(who, { action, userId: id });
+  const pauseOf = async () => (await call('boss', { action: 'list_users' })).body.users.find((u) => u.id === uid(2)).secondStepPausedUntil;
+  assert.equal((await run('boss', 'pause_second_step')).status, 400, 'nothing to pause');
+  withPhone = [uid(1), uid(2), uid(4)];
+  for(const [who, id] of [['helper', uid(1)], ['helper', uid(4)], ['helper', uid(3)], ['boss', uid(4)], ['boss', uid(1)]])
+    assert.equal((await run(who, 'pause_second_step', id)).status, 403, `${who} for ${id}`);
+  assert.deepEqual(changed, []);
+
+  const { body } = await run('helper', 'pause_second_step');
+  const left = new Date(body.until) - Date.now();
+  assert.ok(left > 59 * 60_000 && left <= 60 * 60_000);
+  assert.deepEqual(changed, [[uid(2), { app_metadata: { second_step_paused_until: body.until } }]]);
+  const before = users.user.app_metadata;
+  users.user.app_metadata = { ...before, second_step_paused_until: body.until };
+  assert.equal(await pauseOf(), body.until);
+  assert.equal((await run('helper', 'impersonate_user')).status, 200);
+  users.user.app_metadata = { ...before, second_step_paused_until: '2026-01-01T00:00:00Z' };
+  assert.equal(await pauseOf(), null, 'it ends by itself');
+  assert.equal((await run('helper', 'impersonate_user')).status, 403);
+  users.user.app_metadata = before;
+
+  changed = [];
+  assert.equal((await run('helper', 'resume_second_step')).status, 200);
+  await run('helper', 'remove_second_step');
+  assert.deepEqual(changed, Array(2).fill([uid(2), { app_metadata: { second_step_paused_until: null } }]), 'removing it ends a pause too');
+});

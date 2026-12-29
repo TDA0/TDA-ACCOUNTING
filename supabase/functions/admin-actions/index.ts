@@ -96,6 +96,7 @@ function pickRedirect(redirectTo: unknown): string | null {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MIN_PASSWORD = 8;
 const MOST_PHOTOS = 50; // in one answer
+const PAUSE_MS = 3600_000; // how long an admin may switch off someone's two-step sign-in
 
 // Whether the session has passed the second step at sign-in: password and a code from
 // a phone. Only read from a token that getUser() has accepted.
@@ -114,6 +115,17 @@ async function secondStepUsers(): Promise<Set<string>> {
   return new Set(data as string[]);
 }
 
+// Until when an admin has paused someone's two-step sign-in, or null. The database reads
+// the same value, private.second_step_passed(). Only this function can write it.
+function pausedUntil(user: any): string | null {
+  const until = user.app_metadata?.second_step_paused_until;
+  return until && new Date(until) > new Date() ? until : null;
+}
+async function setPause(userId: string, until: string | null) {
+  const { error } = await admin.auth.admin.updateUserById(userId, { app_metadata: { second_step_paused_until: until } });
+  if (error) throw error;
+}
+
 // Says what is wrong with a request's values, or null when they are fine.
 function badInput(action: string, p: Record<string, unknown>): string | null {
   if (p.userId != null && (typeof p.userId !== "string" || !UUID.test(p.userId))) return "That is not a user id.";
@@ -130,7 +142,7 @@ function badInput(action: string, p: Record<string, unknown>): string | null {
 
 // Actions on another admin's account, reading their money entries included. Only a
 // permanent admin may do these, and nobody may do them to a permanent admin.
-const GUARDED = new Set(["ban_user", "unban_user", "admin_set_password", "sign_out_user", "wipe_user_data", "get_user_data", "save_user_entries", "set_admin", "remove_second_step"]);
+const GUARDED = new Set(["ban_user", "unban_user", "admin_set_password", "sign_out_user", "wipe_user_data", "get_user_data", "save_user_entries", "set_admin", "remove_second_step", "pause_second_step", "resume_second_step"]);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
@@ -216,6 +228,7 @@ Deno.serve(async (req) => {
             entryCount: counts?.[u.id] ?? 0,
             isAdmin: adminSet.has((u.email || "").toLowerCase()),
             secondStep: withSecondStep.has(u.id),
+            secondStepPausedUntil: pausedUntil(u),
           };
         });
         return json({ users: results });
@@ -284,8 +297,8 @@ Deno.serve(async (req) => {
         }
 
         // The link would only lead to the question for a code.
-        if ((await secondStepUsers()).has(userId.toLowerCase())) {
-          return json({ error: "This account has two-step sign-in, so nobody else can open it." }, 403);
+        if (!pausedUntil(targetData.user) && (await secondStepUsers()).has(userId.toLowerCase())) {
+          return json({ error: "This account has two-step sign-in. Pause that first in the account's window, under Access." }, 403);
         }
 
         // Without this, generateLink falls back to the project's Site URL
@@ -364,7 +377,33 @@ Deno.serve(async (req) => {
           const { error: removeErr } = await admin.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
           if (removeErr) throw removeErr;
         }
+        await setPause(userId, null); // or it would count for a phone set up within the hour
         console.log(`[admin-actions] ${caller.email} turned off two-step sign-in for ${userId}`);
+        return json({ ok: true });
+      }
+
+      // To open an account that asks for a code. The person's phone stays set up, and the
+      // pause ends by itself, so that a forgotten one leaves nobody unprotected.
+      case "pause_second_step": {
+        const { userId } = payload;
+        if (!userId) return json({ error: "Missing userId." }, 400);
+        const { data, error } = await admin.auth.admin.getUserById(userId);
+        if (error || !data?.user) return json({ error: "Couldn't find that user." }, 404);
+        if (adminSet.has((data.user.email || "").toLowerCase())) {
+          return json({ error: "An admin's two-step sign-in can't be paused." }, 403);
+        }
+        if (!(await secondStepUsers()).has(userId.toLowerCase())) return json({ error: "This account has no two-step sign-in." }, 400);
+        const until = new Date(Date.now() + PAUSE_MS).toISOString();
+        await setPause(userId, until);
+        console.log(`[admin-actions] ${caller.email} paused two-step sign-in for ${userId} until ${until}`);
+        return json({ ok: true, until });
+      }
+
+      case "resume_second_step": {
+        const { userId } = payload;
+        if (!userId) return json({ error: "Missing userId." }, 400);
+        await setPause(userId, null);
+        console.log(`[admin-actions] ${caller.email} turned two-step sign-in back on for ${userId}`);
         return json({ ok: true });
       }
 

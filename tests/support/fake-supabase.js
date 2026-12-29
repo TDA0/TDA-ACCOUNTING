@@ -184,7 +184,8 @@ class FakeSupabase {
     if (failure === 'offline') return 'offline';
     if (failure) return { status: 500, body: { code: 'XX000', message: 'simulated failure' } };
 
-    if (caller?.factors?.some((f) => f.status === 'verified') && this.claimsFrom(headers).aal !== 'aal2') {
+    const paused = Date.parse(caller?.app_metadata?.second_step_paused_until) > Date.now();
+    if (!paused && caller?.factors?.some((f) => f.status === 'verified') && this.claimsFrom(headers).aal !== 'aal2') {
       this.refused = (this.refused || 0) + 1;
       return { status: 403, body: { code: '42501', message: 'Enter the code from your phone first' } };
     }

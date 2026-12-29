@@ -133,7 +133,7 @@ test('nothing stays in English on the admin page and its windows', async (t) => 
   const { page, pageErrors } = await openApp(browser, {
     admin: true,
     kv: { profile: { username: 'Me' }, appLanguage: { lang: 'ar' } },
-    users: [user('me', { is_admin: true }), user('one'), user('two', { email_confirmed_at: null, last_sign_in_at: null }),
+    users: [user('me', { is_admin: true }), user('one', { secondStep: true }), user('two', { secondStep: true, secondStepPausedUntil: new Date(Date.now() + 3e6).toISOString(), email_confirmed_at: null, last_sign_in_at: null }),
       user('three', { banned: true, ban_reason: 'spam', ban_until: '2027-01-01T00:00:00Z' })],
     userEntries: [{ id: 'e1', date: '2026-06-02', type: 'expense', amount: 5, currency: 'USD', category: 'Food', note: 'x' }],
     notifications: [{ id: 'n1', subject: 'Hello', body: 'Text', date: day, target: 'all', type: 'update' }],
@@ -149,6 +149,16 @@ test('nothing stays in English on the admin page and its windows', async (t) => 
   await until(() => page.locator('#modal-admin-user').isVisible(), 'the account window');
   found.push(...await left());
   if (process.env.KEEP_FILES) await page.screenshot({ path: process.env.KEEP_FILES + '/admin-user.jpg', type: 'jpeg' });
+  await page.click('[data-part="admin-user-part-access"]');
+  await page.click('#admin-btn-pause-step');
+  await page.waitForSelector('#modal-confirm.open');
+  found.push(...await left());
+  await page.click('#confirm-cancel');
+  await page.click('#modal-admin-user-close');
+  await page.locator('.admin-user-row', { hasText: 'two@' }).getByRole('button').first().click();
+  await page.click('[data-part="admin-user-part-access"]');
+  await until(() => page.locator('#admin-pause-words').isVisible(), 'the paused account');
+  found.push(...await left());
   assert.deepEqual([...new Set(found)], []);
   assert.deepEqual(pageErrors, []);
 });

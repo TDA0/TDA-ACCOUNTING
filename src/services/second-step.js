@@ -7,10 +7,13 @@ import { digitsIn } from '../utils/digits.js';
 const checked = ({ data, error }) => { if(error) throw error; return data; };
 const factorsOf = async () => checked(await supabaseClient.auth.mfa.listFactors());
 
-/* Whether this session has given its password but not yet its code. */
+/* Whether this session has given its password but not yet its code. An admin can pause
+   the code for an hour; the server is asked, because a kept session does not know. */
 export async function owesCode(){
   const { data } = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
-  return data?.nextLevel === 'aal2' && data.currentLevel !== 'aal2';
+  if(data?.nextLevel !== 'aal2' || data.currentLevel === 'aal2') return false;
+  const { data: now } = await supabaseClient.auth.getUser();
+  return !(Date.parse(now?.user?.app_metadata?.second_step_paused_until) > Date.now());
 }
 export const isSecondStepOn = async () => (await factorsOf()).totp.length > 0;
 
