@@ -78,6 +78,9 @@ async function fetchFuelPricesHtml(sourceUrl, timeoutMs = 12000){
     return res.ok ? await res.text() : null;
   }catch{ return null; }
 }
+// Prices being typed and not saved yet: the silent check leaves them alone.
+const typing = new Set();
+const showPrice = (id, price) => { if(price && !typing.has(id)) $(id).value = formatAmountValue(String(price)); };
 // manual=true means the person pressed the button and wants visible
 // feedback either way; manual=false is the silent once-a-day background
 // attempt made at startup, which never shows an error — a failed silent
@@ -86,6 +89,7 @@ async function attemptLiveFuelFetch(manual){
   const statusEl = $('fuel-live-status');
   if(!manual && fuelPrices.lastAutoFetchAttempt === todayISO()) return false;
   fuelPrices.lastAutoFetchAttempt = todayISO();
+  const before = fuelPrices;
   // 'auto' walks the full list in order; a pinned choice tries only that
   // one source (no fallback to the others) since the person picked it
   // deliberately.
@@ -97,6 +101,8 @@ async function attemptLiveFuelFetch(manual){
     const result = html ? source.parse(html) : null;
     if(result){ parsed = result; usedLabel = source.label; break; }
   }
+  if(!manual && fuelPrices !== before) return false; // saved by hand meanwhile: those are the prices
+  if(manual) typing.clear();
   if(!parsed){
     await saveFuelPricesSetting();
     if(manual && statusEl){ statusEl.dataset.tone = 'bad'; statusEl.textContent = 'Live check unavailable right now — enter this week\'s prices manually below.'; }
@@ -114,11 +120,11 @@ async function attemptLiveFuelFetch(manual){
   await saveFuelPricesSetting();
   renderFuelKpis();
   if($('fuel-95-lbp')){
-    if(fuelPrices.octane95) $('fuel-95-lbp').value = formatAmountValue(String(fuelPrices.octane95));
-    if(fuelPrices.octane98) $('fuel-98-lbp').value = formatAmountValue(String(fuelPrices.octane98));
-    if(fuelPrices.diesel) $('fuel-diesel-lbp').value = formatAmountValue(String(fuelPrices.diesel));
-    if(fuelPrices.gas) showGasPrice(fuelPrices.gas);
-    $('fuel-asof').value = fuelPrices.asOf;
+    showPrice('fuel-95-lbp', fuelPrices.octane95);
+    showPrice('fuel-98-lbp', fuelPrices.octane98);
+    showPrice('fuel-diesel-lbp', fuelPrices.diesel);
+    if(fuelPrices.gas && !typing.has('fuel-gas-lbp') && !typing.has('fuel-gas-kg-lbp')) showGasPrice(fuelPrices.gas);
+    if(!typing.size) $('fuel-asof').value = fuelPrices.asOf;
   }
   if(statusEl){ statusEl.dataset.tone = 'good'; statusEl.textContent = 'Updated live from ' + usedLabel; }
   if(manual) toast('Fuel prices updated live');
@@ -181,20 +187,17 @@ function showGasPrice(perBottle){
 }
 export function initFuelPricesCard(){
   if(!$('fuel-95-lbp')) return;
-  attachAmountFormatter('fuel-95-lbp');
-  attachAmountFormatter('fuel-98-lbp');
-  attachAmountFormatter('fuel-diesel-lbp');
-  attachAmountFormatter('fuel-gas-lbp');
-  attachAmountFormatter('fuel-gas-kg-lbp');
+  ['fuel-95-lbp', 'fuel-98-lbp', 'fuel-diesel-lbp', 'fuel-gas-lbp', 'fuel-gas-kg-lbp'].forEach(id => attachAmountFormatter(id));
+  $('ov-fuel-card').addEventListener('input', (ev)=> typing.add(ev.target.id));
   $('fuel-gas-lbp').addEventListener('input', ()=>{
     $('fuel-gas-kg-lbp').value = amountText(rawAmountNumber($('fuel-gas-lbp').value) / BOTTLE_KG);
   });
   $('fuel-gas-kg-lbp').addEventListener('input', ()=>{
     $('fuel-gas-lbp').value = amountText(rawAmountNumber($('fuel-gas-kg-lbp').value) * BOTTLE_KG);
   });
-  if(fuelPrices.octane95) $('fuel-95-lbp').value = formatAmountValue(String(fuelPrices.octane95));
-  if(fuelPrices.octane98) $('fuel-98-lbp').value = formatAmountValue(String(fuelPrices.octane98));
-  if(fuelPrices.diesel) $('fuel-diesel-lbp').value = formatAmountValue(String(fuelPrices.diesel));
+  showPrice('fuel-95-lbp', fuelPrices.octane95);
+  showPrice('fuel-98-lbp', fuelPrices.octane98);
+  showPrice('fuel-diesel-lbp', fuelPrices.diesel);
   if(fuelPrices.gas) showGasPrice(fuelPrices.gas);
   $('fuel-asof').value = fuelPrices.asOf || todayISO();
 
@@ -234,8 +237,8 @@ export function initFuelPricesCard(){
     const n98 = rawAmountNumber($('fuel-98-lbp').value);
     const nD = rawAmountNumber($('fuel-diesel-lbp').value);
     const nG = rawAmountNumber($('fuel-gas-lbp').value);
-    if((!n95 || n95 <= 0) && (!n98 || n98 <= 0) && (!nD || nD <= 0)){
-      toast('Enter at least a 95/98 Octane or Diesel price', true);
+    if(![n95, n98, nD, nG].some(price => price > 0)){
+      toast('Enter at least one price', true);
       return;
     }
     const before = fuelPrices;
@@ -249,7 +252,8 @@ export function initFuelPricesCard(){
       lastAutoFetchAttempt: fuelPrices.lastAutoFetchAttempt
     };
     const ok = await saveFuelPricesSetting();
-    if(!ok) fuelPrices = before; // what was typed stays in the form for the next try
+    if(ok) typing.clear();
+    else fuelPrices = before; // what was typed stays in the form for the next try
     renderFuelKpis();
     const statusEl = $('fuel-save-status');
     statusEl.dataset.tone = ok ? 'good' : 'bad';

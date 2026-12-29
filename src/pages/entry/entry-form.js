@@ -15,7 +15,7 @@ import { toast } from '../../components/toast.js';
 import { addRecord, editedIndex, forgetUnsaved, newId, onPress } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
 import { setupEntrySummary, showEntry, tearOffTicket } from './entry-summary.js';
-import { renderReceiptField } from './receipts.js';
+import { receiptReady, renderReceiptField } from './receipts.js';
 import { applyTransferUI, chooseToAccount, saveTransfer, updateTransferAmountFields } from './transfer-fields.js';
 
 // ---------- add / edit entry form ----------
@@ -192,6 +192,7 @@ export function setupEntryForm() {
   $('f-amount').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter'){ ev.preventDefault(); $('btn-add').click(); } });
 
   onPress('btn-add', async ()=>{
+    if(!await receiptReady()) return;
     if(state.currentType === 'transfer'){
       await saveTransfer();
       return;

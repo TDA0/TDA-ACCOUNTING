@@ -78,7 +78,7 @@ export function renderProfile(){
   const bal = totalBalance(state.entries);
   showFigure($('profile-balance-usd'), fmtUSD(bal.usd));
   showFigure($('profile-balance-lbp'), fmtLBP(bal.lbp));
-  $('profile-balance-card').classList.toggle('is-negative', bal.usd < 0);
+  $('profile-balance-card').classList.toggle('is-negative', bal.usd <= -0.005);
   $('profile-info').innerHTML = detailsHtml();
   renderAccountActions();
 }

@@ -1295,7 +1295,7 @@ export const phrases = {
   '{}/kg': '{}/كلغ',
   '{} kg at {} LBP/kg': '{} كلغ بسعر {} LBP/كلغ',
   'Checking…': 'جارٍ التحقق…',
-  'Enter at least a 95/98 Octane or Diesel price': 'أدخل سعر البنزين 95 أو 98 أو المازوت على الأقل',
+  'Enter at least one price': 'أدخل سعرًا واحدًا على الأقل',
   'Fuel prices saved': 'تم حفظ أسعار الوقود',
   'Bottles (10kg)': 'قوارير (10 كلغ)',
   'Live gold price not available yet': 'سعر الذهب المباشر غير متوفر بعد',

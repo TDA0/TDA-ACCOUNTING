@@ -87,3 +87,51 @@ test('what the calculator says about a price is translated for every fuel', asyn
   }
   await device.close();
 });
+
+test('a gas price can be saved alone, and an empty form says what is missing', async () => {
+  const { device, page } = await openOverview({ lang: 'fr', storage: prices({ octane95: null, octane98: null, diesel: null, gas: null }) });
+  await page.click('#ov-fuel-card > summary');
+  await page.click('#fuel-save-btn');
+  await until(async () => await words(page, '#toast') === 'Saisissez au moins un prix', 'the message');
+  await submitForm(page, { 'fuel-gas-lbp': '1700000' }, 'fuel-save-btn');
+  await until(async () => (await savedPrices(page)).gas === 1700000, 'the saved price');
+  await device.close();
+});
+
+test('the daily check in the background leaves prices alone that are being typed or were just saved', async () => {
+  const { device, page } = await openOverview({ storage: prices({ lastAutoFetchAttempt: '2026-12-26' }) }); // today: checked already
+  const cell = (...cells) => `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+  const list = `<p>Updated Thursday, December 24, 2026</p><table>${cell('Gasoline 95', '2,134,000', 'Gallon')}${cell('Diesel', '1,956,000', 'Gallon')}${cell('L.P.G (10 kg)', '1,500,000', 'Cylinder')}</table>`;
+  let answer;
+  await page.route('https://r.jina.ai/**', async (route) => {
+    await new Promise((resolve) => { answer = resolve; });
+    await route.fulfill({ headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: list });
+  });
+  const startAgain = async () => {
+    answer = null;
+    await page.evaluate((text) => localStorage.setItem('accounting:fuelPricesSetting', text), prices({ octane95: 100000, lastAutoFetchAttempt: null })['accounting:fuelPricesSetting']);
+    await page.reload();
+    await page.evaluate(() => document.getElementById('auth-skip').click());
+    await until(() => answer, 'the check');
+    await clickIn(page, '.tab-btn[data-tab="overview"]');
+    await page.click('#ov-fuel-card > summary');
+  };
+  await startAgain();
+  await page.fill('#fuel-95-lbp', '123456');
+  await page.fill('#fuel-gas-kg-lbp', '180000');
+  answer();
+  await until(async () => (await savedPrices(page)).octane95 === 106700, 'the prices of the check');
+  await until(async () => /Updated live/.test(await words(page, '#fuel-live-status')), 'the end of the check');
+  assert.deepEqual([await page.inputValue('#fuel-95-lbp'), await page.inputValue('#fuel-gas-lbp')], ['123,456', '1,800,000']);
+
+  await startAgain();
+  await submitForm(page, { 'fuel-95-lbp': '123456' }, 'fuel-save-btn');
+  await until(async () => (await savedPrices(page)).octane95 === 123456, 'the saved price');
+  const answered = page.waitForResponse('https://r.jina.ai/**');
+  answer();
+  await (await answered).finished();
+  await page.waitForTimeout(300);
+  assert.equal((await savedPrices(page)).octane95, 123456);
+  assert.equal(await words(page, '#fuel-live-status'), '');
+  await device.close();
+});
