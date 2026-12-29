@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, '..', '..');
 // Built like the published site, but with a made-up database address. SITE_DIR points the tests at another build.
 const SITE = process.env.SITE_DIR || path.join(ROOT, 'dist-check');
 const { siteFile } = require('./site-files');
-const ORIGIN = 'http://tda.test';
+const ORIGIN = 'https://tda.test';
 const CORS = {
   'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
   'access-control-allow-methods': '*', 'access-control-expose-headers': '*',
