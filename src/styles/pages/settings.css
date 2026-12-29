@@ -1,5 +1,6 @@
 /* Settings: the exchange rate, the look, the language and the reminders. Backup is in settings-data.css. */
 #set-jump ~ * :is(#set-part-display, #settings-reminders),
+#set-part-pin,
 #set-part-data {
   scroll-margin-block-start: 62px; /* the jump bar, below the space base.css keeps for the top bar */
 }
@@ -12,6 +13,7 @@
   align-items: stretch;
 }
 .set-columns > .card,
+#set-part-pin,
 #set-part-data {
   align-content: start;
   gap: var(--s5);
@@ -337,7 +339,7 @@
 #settings-reminders-bell .icon {
   transform-origin: 50% 12%;
 }
-#settings-reminders h2 label {
+#panel-settings h2 label {
   font: inherit;
 }
 .set-note {

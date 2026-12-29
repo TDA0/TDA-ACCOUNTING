@@ -60,7 +60,7 @@ test('a refresh stays on the page, with its figures', async () => {
 
 test('a sign-in link keeps its part of the address', async () => {
   const { device, page } = await openSample();
-  await page.goto('http://tda.test/?x#error=access_denied&error_code=otp_expired');
+  await page.goto('https://tda.test/?x#error=access_denied&error_code=otp_expired');
   assert.equal(await page.evaluate(() => document.querySelector('.panel.active').id), 'panel-add');
   assert.equal(await page.evaluate(() => history.state.page), 'add');
   await device.close();

@@ -8,6 +8,7 @@ import { banHelpText } from '../../services/ban-watch.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { enterApp } from '../../app.js';
 import { passSecondStep } from './code-screen.js';
+import { passPin } from './lock-screen.js';
 import { setupMoneyFlow } from './money-flow.js';
 import { wirePasswordToggle } from '../../components/password-toggle.js';
 
@@ -121,10 +122,10 @@ export function setupAuth() {
     fields.forEach(id => $(id).addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter'){ ev.preventDefault(); $(button).click(); } }));
   }
 
-  $('auth-skip').addEventListener('click', ()=>{
+  $('auth-skip').addEventListener('click', async ()=>{
     state.localOnlyMode = true;
     state.currentUser = null;
-    enterApp();
+    if(await passPin()) enterApp();
   });
 
   // ---------- forgot password ----------

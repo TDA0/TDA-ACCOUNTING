@@ -4,6 +4,7 @@ import { play } from '../../components/motion.js';
 import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { renderDefaultRateCard } from '../overview/default-rate.js';
+import { renderPinCard } from './pin-card.js';
 import { renderReminders } from '../overview/reminders.js';
 
 /* What a full backup made now would hold. */
@@ -21,6 +22,7 @@ export function renderSettings() {
   renderDefaultRateCard();
   renderReminders();
   renderBackupCounts();
+  renderPinCard();
 }
 
 /* The bell rings when reminders are turned on. */
