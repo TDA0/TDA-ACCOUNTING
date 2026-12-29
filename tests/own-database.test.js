@@ -31,7 +31,7 @@ async function open(dir, origin) {
     await page.fill('#auth-email', 'someone@example.test');
     await page.fill('#auth-password', 'correct horse');
     await page.click('#auth-submit');
-    await page.waitForFunction(() => document.getElementById('auth-submit').textContent === 'Log In');
+    await page.waitForFunction(() => document.getElementById('auth-submit').textContent === 'Log in');
     const result = { noteShown: await note.isVisible(), database };
     if (result.noteShown) {
       await page.click('#auth-skip');

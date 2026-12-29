@@ -182,7 +182,7 @@ test('a new entry is stored once although an older change of this page could not
   assert.equal(value('entries').find((e) => e.id === 'e1').amount, 70);
 });
 
-test('Quick Add during a slow save waits its turn and is not lost', async () => {
+test('Quick add during a slow save waits its turn and is not lost', async () => {
   let release;
   const held = new Promise((r) => { release = r; });
   server.beforeWrite = async ({ key }) => { if (key === 'entries') await held; };

@@ -139,7 +139,7 @@ test('a deleted entry leaves the list, and a chosen button keeps its mark', asyn
     const chosen = document.querySelector('#ov-chart-presets .on'), style = getComputedStyle(chosen, '::before');
     return [chosen.textContent, Math.abs(parseFloat(style.width) - chosen.offsetWidth) < 1];
   });
-  assert.deepEqual(mark, ['3 Years', true]);
+  assert.deepEqual(mark, ['3 years', true]);
   assert.deepEqual(page.problems, []);
   await device.close();
 });

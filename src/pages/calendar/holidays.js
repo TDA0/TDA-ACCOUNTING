@@ -27,14 +27,13 @@ function syncHolidaySourceUI(){
   $('holiday-calendarific-hint').style.display = isCalendarific ? '' : 'none';
 }
 export async function loadHolidayApiSettings(){
-  try{
-    const res = await store.get(HOLIDAY_SOURCE_KEY);
-    if(res && res.value && $('holiday-api-source')) $('holiday-api-source').value = res.value;
-  }catch(e){ /* keep default */ }
-  try{
-    const res = await store.get(CALENDARIFIC_KEY_KEY);
-    if(res && res.value && $('holiday-calendarific-key')) $('holiday-calendarific-key').value = res.value;
-  }catch(e){ /* keep blank */ }
+  // Asked for at once: the page only opens when both have answered.
+  await Promise.all([[HOLIDAY_SOURCE_KEY, 'holiday-api-source'], [CALENDARIFIC_KEY_KEY, 'holiday-calendarific-key']].map(async ([key, field]) => {
+    try{
+      const res = await store.get(key);
+      if(res && res.value && $(field)) $(field).value = res.value;
+    }catch(e){ /* keep what the page starts with */ }
+  }));
   syncHolidaySourceUI();
 }
 export const holidaySource = () => $('holiday-api-source').value;

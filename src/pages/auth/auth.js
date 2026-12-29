@@ -15,7 +15,7 @@ let authTab = 'login';
 export function setAuthTab(tab){
   authTab = tab;
   document.querySelectorAll('.auth-tab-btn').forEach(b=> b.classList.toggle('active', b.dataset.authtab === tab));
-  $('auth-submit').textContent = tab === 'login' ? 'Log In' : 'Sign Up';
+  $('auth-submit').textContent = tab === 'login' ? 'Log in' : 'Sign up';
   $('auth-password').setAttribute('autocomplete', tab === 'login' ? 'current-password' : 'new-password');
   $('auth-error').style.display = 'none';
   $('auth-forgot-row').style.display = tab === 'login' ? 'block' : 'none';
@@ -110,7 +110,7 @@ export function setupAuth() {
       if(!handled) showAuthError(e.message || 'Something went wrong. Try again.');
     }
     done();
-    btn.textContent = authTab === 'login' ? 'Log In' : 'Sign Up';
+    btn.textContent = authTab === 'login' ? 'Log in' : 'Sign up';
   });
 
   // Enter in a field does what the button below it does.

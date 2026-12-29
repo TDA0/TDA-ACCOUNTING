@@ -56,7 +56,7 @@ test('the entry form refuses more than the account holds, and takes all of it', 
   await until(() => value('entries').length === 2, 'the income');
 });
 
-test('transfers and Quick Add follow the same rule', async () => {
+test('transfers and Quick add follow the same rule', async () => {
   const page = await open();
   await type(page, 'transfer');
   await refused(page, () => submitForm(page, { 'f-amount': '60', 'f-to-amount': '5000000' }, 'btn-add'), 'Wallet has $50.00');
@@ -124,7 +124,7 @@ test('a salary and the rent it pays can fall due on the same day', async () => {
 test('choosing an account shows its balance in every money form', async () => {
   const page = await open({ list: [account('Wallet', 'USD', 50), account('Bank', 'USD', -20.5), account('Lira', 'LBP', 1000000)],
     bills: [{ id: 'b1', name: 'Internet', amount: 60, currency: 'USD', category: '', frequency: 'monthly', dueDay: 5, paidPeriods: {}, createdAt: '2026-01-01' }] });
-  // New entry and Quick Add show the balance on the account itself, the other forms on a line under their list.
+  // New entry and Quick add show the balance on the account itself, the other forms on a line under their list.
   const chosen = (row) => textOf(page, `#${row} .on b`);
   const line = (id) => textOf(page, `#${id}-balance`);
   await clickIn(page, '#btn-fab-quickadd');

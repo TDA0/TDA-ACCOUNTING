@@ -117,7 +117,9 @@
     inset-block-start: calc(var(--topbar) + var(--s4));
   }
 }
-.bills-form-card:has(#bill-form:not([hidden])) .ov-head {
+.bills-form-card:has(#bill-form:not([hidden])) .ov-head,
+#rec-form-card:has(#rec-form:not([hidden])) .ov-head,
+#budget-overall-card:has(#budget-overall-body:not([hidden])) .ov-head {
   margin-block-end: var(--s4);
 }
 

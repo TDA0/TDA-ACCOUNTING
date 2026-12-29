@@ -1,4 +1,4 @@
-// The large amount at the top of New entry and Quick Add.
+// The large amount at the top of New entry and Quick add.
 import { $ } from '../utils/format.js';
 
 /* Shows the currency before the amount, and makes the figures smaller when a long amount needs the room. */

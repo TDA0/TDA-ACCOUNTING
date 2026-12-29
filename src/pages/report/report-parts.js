@@ -196,8 +196,8 @@ export function highlightsHtml(s, list){
       { label: 'Transactions', value: s.count },
       { label: 'Days with activity', value: new Set(list.map(e => e.date)).size },
       { label: 'Average expense', value: s.expenseCount ? '≈ ' + fmtUSD(s.avgExpenseRel) : '—' },
-      entryTile('Largest expense', s.biggestExpense),
-      entryTile('Largest income', s.biggestIncome),
+      entryTile('Biggest expense', s.biggestExpense),
+      entryTile('Biggest income', s.biggestIncome),
       { label: 'Top spending category', value: top ? name(top[0]) : '—', sub: top ? `≈ ${fmtUSD(top[1].relUSD)}${share}` : '' },
       { label: 'Most frequent category', value: frequent ? name(frequent) : '—', sub: frequent ? counts[frequent] + (counts[frequent] === 1 ? ' entry' : ' entries') : '' },
     ])}`;

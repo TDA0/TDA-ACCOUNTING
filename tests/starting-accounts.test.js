@@ -101,7 +101,7 @@ test('no form records money until an account is chosen', async () => {
   await refused('entry', () => submitForm(page, { 'f-amount': '5' }, 'btn-add'));
   await refused('recurring', () => submitForm(page, { 'rec-name': 'Gym', 'rec-amount': '5' }, 'btn-rec-add'));
   await clickIn(page, '#btn-fab-quickadd');
-  await refused('Quick Add', () => submitForm(page, { 'qa-amount': '5' }, 'qa-save'));
+  await refused('Quick add', () => submitForm(page, { 'qa-amount': '5' }, 'qa-save'));
   await clickIn(page, '#modal-quickadd-close');
   await clickIn(page, '.bill-toggle-btn[data-id="b1"]');
   await refused('bill', () => clickIn(page, '#btn-pay-bill'));
@@ -140,7 +140,7 @@ test('the full form starts with Cash USD, and a transfer with Cash USD to Cash L
   await until(async () => await page.inputValue('#f-account') === 'cash', 'the form to start over');
 });
 
-test('Quick Add starts with the same accounts', async () => {
+test('Quick add starts with the same accounts', async () => {
   const page = await openMany();
   await clickIn(page, '#btn-fab-quickadd');
   const chosen = () => page.$$eval('#modal-quickadd .qa-acct-chip.on', (chips) => chips.map((c) => c.dataset.acct));

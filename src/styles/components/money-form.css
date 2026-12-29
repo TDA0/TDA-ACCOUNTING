@@ -1,5 +1,5 @@
 /* ---------- Recording money ----------
-   The parts New entry and Quick Add share: the green card with the type and the amount,
+   The parts New entry and Quick add share: the green card with the type and the amount,
    and the accounts and categories as buttons. data-kind on the page or window is the type. */
 @property --tint {
   syntax: '<color>';

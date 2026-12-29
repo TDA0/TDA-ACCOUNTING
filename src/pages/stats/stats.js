@@ -80,7 +80,7 @@ function monthlyBreakdownTableHtml(year){
     </div>
     <div class="table-scroll">
     <table class="report-table">
-      <thead><tr><th>Month</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Transfers</th><th class="num">Net</th></tr></thead>
+      <thead><tr><th>Month</th><th class="num">Income + Salary</th><th class="num">Expenses</th><th class="num">Transfers</th><th class="num">Net</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     </div>
@@ -122,7 +122,7 @@ function renderTrendChart(list, currency, step){
   const groups = Object.keys(buckets).sort().map(k => buckets[k]).map(b => ({...b, values: [b.inc, b.exp, b.inc - b.exp]}));
   renderBarChart($('stats-trend-' + currency.toLowerCase()), {
     groups,
-    series: [{kind:'inc', name:'Income'}, {kind:'exp', name:'Expenses'}, {kind:'net', name:'Net'}],
+    series: [{kind:'inc', name:'Income + Salary'}, {kind:'exp', name:'Expenses'}, {kind:'net', name:'Net'}],
     currency,
   });
 }

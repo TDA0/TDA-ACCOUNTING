@@ -1,5 +1,5 @@
 'use strict';
-// Quick Add: every type it offers is saved as the full form would save it.
+// Quick add: every type it offers is saved as the full form would save it.
 
 const { test, afterEach, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -128,7 +128,7 @@ test('a failed save keeps a transfer as typed, and trying again stores it once',
   server.fail = (r) => r.method !== 'GET' && r.key === 'entries' && 'offline';
   await page.click('#qa-save');
   await until(async () => (await textOf(page, '#toast')).includes('Could not save'), 'the message');
-  await until(async () => (await textOf(page, '#qa-save')) === 'Save Transfer', 'the save to end');
+  await until(async () => (await textOf(page, '#qa-save')) === 'Save transfer', 'the save to end');
   assert.equal(await page.inputValue('#qa-to-amount'), '895,000');
   server.fail = null;
   await page.click('#qa-save');

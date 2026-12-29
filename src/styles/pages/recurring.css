@@ -509,3 +509,11 @@
 .rec-average__list .cat-bar-row {
   margin-block-start: var(--s3);
 }
+
+/* The buttons that filter the list go below its title where there is no room beside it. */
+#rec-list-card .ov-head {
+  flex-wrap: wrap;
+}
+#rec-list-card .ov-head__words {
+  flex-basis: 12rem;
+}

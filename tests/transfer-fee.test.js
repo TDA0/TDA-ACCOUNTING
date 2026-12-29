@@ -158,14 +158,14 @@ test('a failed change leaves the transfer and its fee as they were', async () =>
   assert.equal(fees().length, 1);
 });
 
-test('Quick Add saves an exchange with its fee; a failed save leaves neither, and trying again saves each once', async () => {
+test('Quick add saves an exchange with its fee; a failed save leaves neither, and trying again saves each once', async () => {
   const page = await open();
   await clickIn(page, '#btn-fab-quickadd');
   assert.equal(await page.isVisible('#qa-fee'), false);
   await clickIn(page, '[data-qatype="transfer"]');
   server.fail = () => true;
   await submitForm(page, { 'qa-amount': '20', 'qa-to-amount': '1800000', 'qa-fee': '2' }, 'qa-save');
-  await until(() => page.evaluate(() => document.getElementById('qa-save').textContent === 'Save Transfer'), 'the answer');
+  await until(() => page.evaluate(() => document.getElementById('qa-save').textContent === 'Save transfer'), 'the answer');
   assert.deepEqual(await balances(page), [100, 0, 0]);
   server.fail = null;
   await clickIn(page, '#qa-save');
@@ -186,6 +186,6 @@ test('the fee fields fit a phone, a computer and every language', async () => {
     assert.deepEqual(await page.evaluate(layoutProblems), [], `${lang} form`);
     await clickIn(page, '#btn-fab-quickadd');
     await clickIn(page, '[data-qatype="transfer"]');
-    assert.deepEqual(await page.evaluate(layoutProblems), [], `${lang} Quick Add`);
+    assert.deepEqual(await page.evaluate(layoutProblems), [], `${lang} Quick add`);
   }
 });

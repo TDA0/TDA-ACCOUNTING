@@ -32,12 +32,14 @@ export function renderDashboardBudgets(){
   const wrap = $('ov-budgets');
   if(!wrap) return;
   const overall = overallBudgetStatuses();
-  let over = overall.filter(st => st.over).length;
+  // A budget with a limit in both currencies is still one budget, as on the Budgets page.
+  const isOver = (lines) => lines.some(st => st.over);
+  let over = isOver(overall) ? 1 : 0;
   // The fullest budgets first, so one that is over is never behind "Show all".
   const catBlocks = state.budgets.categories.map(b=>{
     const lines = categoryBudgetStatuses(b);
     if(!lines.length) return null;
-    over += lines.filter(st => st.over).length;
+    if(isOver(lines)) over += 1;
     return { pct: Math.max(...lines.map(st => st.pct)), html: `
       <div class="ov-budget">
         <strong data-saved>${escapeHtml(b.category)}</strong>

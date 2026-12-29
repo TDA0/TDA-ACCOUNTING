@@ -42,6 +42,9 @@ export const fmtLBP = (n) => {
   return twoDecimals.format(Math.abs(v) < 0.005 ? 0 : v) + ' LBP';
 };
 
+/* A part of a whole as HTML, 0 to 100. A small part is never shown as nothing. */
+export const percentHtml = (share) => (share > 0 && share < 0.5 ? '&lt;1%' : `${Math.round(share)}%`);
+
 // The order in which amounts stand wherever both currencies are shown.
 export const CURRENCIES = ['USD', 'LBP'];
 export function fmtByCurrency(n, currency){ return currency === 'LBP' ? fmtLBP(n) : fmtUSD(n); }

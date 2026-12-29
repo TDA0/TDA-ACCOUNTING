@@ -25,7 +25,7 @@
 | `account-linking.test.js` | Linking entries to accounts: preview, undo, failed save, two devices, and the account a new entry gets |
 | `starting-accounts.test.js` | Everyone has a USD and an LBP cash account, once, every new money form starts with them, and none records money without an account |
 | `enough-money.test.js` | An account never pays more than it holds: every form, bills, recurring payments that wait, correcting old entries, credit cards |
-| `quick-add.test.js` | Quick Add: salary, transfers and exchanges are saved like in the full form, and every type fits a phone |
+| `quick-add.test.js` | Quick add: salary, transfers and exchanges are saved like in the full form, and every type fits a phone |
 | `entries-page.test.js` | Entries: types, periods, chips, search in any language, months and days, opening an entry, rows that glide |
 | `entry-page.test.js` | New entry: buttons for account, currency and category, the live summary, swapping a transfer, receipts, what stays filled in, large amounts |
 | `search-totals.test.js` | Totals of a search on Entries: by month, by year and overall, both currencies, transfers apart, every match counted |
@@ -39,6 +39,7 @@
 | `failed-changes.test.js` | A change that could not be saved is taken back on the page, and the form keeps what was typed |
 | `everyday-use.test.js` | Recurring rules, a page left open overnight, damaged backups, receipts, bill counts |
 | `typing-and-dates.test.js` | Amounts typed on any keypad, recurring dates that move, midnight while editing, pictures with see-through parts, more failed saves |
+| `same-figures.test.js` | The same figure and words on every page that shows them, one name for entries in each language, and an account that loads in one round |
 | `movement.test.js` | Back, refresh and the address, long lists, pulling a dialog closed, and movement that ends where it should or stays off |
 | `effects.test.js` | Figures that count to the exact amount, the saved check mark, the glow of a new row, swiping months, and save buttons that stay in reach |
 | `money-saving.test.js` | The same records reach the database correctly, also with a failed save |

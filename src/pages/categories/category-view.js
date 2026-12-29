@@ -1,13 +1,13 @@
 // What the Categories page is made of: the month at the top, and a tile for each category.
 import { icon } from '../../icons/icons.js';
 import { escapeHtml } from '../../utils/amount-input.js';
+import { percentHtml } from '../../utils/format.js';
 import { amountsHtml } from '../overview/spending-card.js';
 import { categoryPicture } from './category-icons.js';
 
 const KEYS = 4; // the names beside the bar; their tiles below say the rest
 
 export const counted = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const percent = (share) => (share < 0.5 ? '&lt;1%' : `${Math.round(share)}%`);
 
 function dayText(iso, now) {
   const day = new Date(iso + 'T00:00:00');
@@ -24,7 +24,7 @@ export function splitHtml(kind, rows) {
   return `
     <div aria-hidden="true" class="track">${used.map((row) => `<span class="cat-part" data-part="${escapeHtml(row.name)}" style="width:${row.month.share.toFixed(2)}%;--cat:${row.color};"></span>`).join('')}</div>
     <div class="cat-keys">${used.slice(0, KEYS).map((row) => `
-      <button class="cat-key" data-part="${escapeHtml(row.name)}" style="--cat:${row.color};" type="button"><span class="cat-key__name" data-saved>${escapeHtml(row.name)}</span> <b dir="ltr">${percent(row.month.share)}</b></button>`).join('')}
+      <button class="cat-key" data-part="${escapeHtml(row.name)}" style="--cat:${row.color};" type="button"><span class="cat-key__name" data-saved>${escapeHtml(row.name)}</span> <b dir="ltr">${percentHtml(row.month.share)}</b></button>`).join('')}
     </div>`;
 }
 
@@ -41,7 +41,7 @@ function tileHtml(row, now) {
             ? `<span>${counted(row.all.count, 'entry', 'entries')}</span>${last ? ` <span>Last on ${last}</span>` : ''}`
             : '<span>Not used yet</span>'}</span>
         </div>
-        ${row.month ? `<span class="cat-item__share" dir="ltr">${percent(row.month.share)}</span>` : ''}
+        ${row.month ? `<span class="cat-item__share" dir="ltr">${percentHtml(row.month.share)}</span>` : ''}
         <button aria-expanded="false" aria-label="Details" class="btn icon quiet cat-toggle" title="Details" type="button">${icon('down')}</button>
       </div>
       ${row.month ? `<div class="track"><span class="fill" style="width:${row.month.share.toFixed(1)}%;"></span></div>` : ''}

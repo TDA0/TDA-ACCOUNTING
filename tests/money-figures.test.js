@@ -258,7 +258,7 @@ test('editing an old entry keeps the default exchange rate', async (t) => {
   assert.equal(await page.inputValue('#f-rate'), '1,500');
   await page.fill('#f-note', 'corrected note');
   await page.click('#btn-add');
-  await page.waitForFunction(() => document.getElementById('btn-add').textContent.includes('Add Entry'));
+  await page.waitForFunction(() => document.getElementById('btn-add').textContent.includes('Add entry'));
   const [saved] = await stored(page, 'entries');
   assert.equal(saved.note, 'corrected note');
   assert.equal(saved.rate, 1500);

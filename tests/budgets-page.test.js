@@ -74,7 +74,7 @@ test('the parts unfold and fold in steps, and end in view above the phone bar', 
   await device.close();
 });
 
-test('an expense from Quick Add moves the whole month at once, and what is being typed stays', async () => {
+test('an expense from Quick add moves the whole month at once, and what is being typed stays', async () => {
   const { device, page } = await open();
   await clickIn(page, '#budget-overall-toggle');
   await page.fill('#budget-overall-usd', '1300');

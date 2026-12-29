@@ -83,7 +83,7 @@ export function resetForm(forceFullReset){
   state.editingId = null;
   forgetUnsaved('entry');
   $('add-form-title').textContent = 'New entry';
-  setButtonText($('btn-add'), 'Add Entry');
+  setButtonText($('btn-add'), 'Add entry');
   $('btn-cancel-edit').style.display = 'none';
   // A receipt belongs to one specific transaction, so — like the transfer
   // fields above — it never carries over via a "keep" checkbox; every
@@ -123,8 +123,8 @@ export function resetForm(forceFullReset){
 
 export function loadEntryIntoForm(entry){
   state.editingId = entry.id;
-  $('add-form-title').textContent = 'Edit Entry';
-  setButtonText($('btn-add'), 'Update Entry');
+  $('add-form-title').textContent = 'Edit entry';
+  setButtonText($('btn-add'), 'Update entry');
   $('btn-cancel-edit').style.display = 'inline-block';
   $('f-date').value = entry.date;
   chooseAccount(entry.accountId || null);

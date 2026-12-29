@@ -1,4 +1,4 @@
-import { CURRENCIES, fmtByCurrency, fmtLBP, fmtUSD, todayISO } from '../../utils/format.js';
+import { CURRENCIES, fmtByCurrency, fmtLBP, fmtUSD, percentHtml, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { accountNameOf } from '../../domain/balances.js';
 import { daysBetween } from './period.js';
@@ -158,8 +158,7 @@ export function categoryTableHtml(byCat, title, opts){
   const shareCell = (v) => {
     if(!(totals.rel > 0) || !(v > 0)) return '<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-bar"></span><span class="rpt-share-pct">—</span></div></td>';
     const p = v / totals.rel * 100;
-    const label = p > 0 && p < 1 ? '<1%' : Math.round(p) + '%';
-    return `<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-bar"><i style="width:${Math.max(2, Math.min(100, p)).toFixed(1)}%"></i></span><span class="rpt-share-pct"><bdi dir="ltr">${label}</bdi></span></div></td>`;
+    return `<td class="rpt-share"><div class="rpt-share-cell"><span class="rpt-share-bar"><i style="width:${Math.max(2, Math.min(100, p)).toFixed(1)}%"></i></span><span class="rpt-share-pct"><bdi dir="ltr">${percentHtml(p)}</bdi></span></div></td>`;
   };
   const rows = sorted
     .map(c => `<tr><td data-saved>${escapeHtml(c)}</td><td class="num">${fmtUSD(byCat[c].USD)}</td><td class="num">${fmtLBP(byCat[c].LBP)}</td>${showShare ? shareCell(byCat[c].relUSD) : ''}</tr>`)
