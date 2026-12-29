@@ -4,8 +4,9 @@ import { revertToStored } from '../services/storage.js';
 import { $, fmtLBP, fmtUSD } from '../utils/format.js';
 import { saveExchangeRateSetting } from '../domain/exchange-rate.js';
 import { applyTranslations, saveLanguageSetting, showLanguageChoice } from '../i18n/index.js';
+import { restoreDisplay } from '../layout/display-settings.js';
 import { scheduleSyncRender } from '../layout/refresh-pages.js';
-import { fuelPrices, renderFuelKpis, saveFuelPricesSetting, setFuelLookup } from '../pages/overview/fuel-prices.js';
+import { renderFuelKpis, restoreFuelPrices, setFuelLookup } from '../pages/overview/fuel-prices.js';
 import { formatAmountValue } from '../utils/amount-input.js';
 import { BACKUP_SCHEMA } from './full-backup.js';
 import { toast } from '../components/toast.js';
@@ -75,7 +76,7 @@ function renderImportPreview(parsed){
       : `<p class="hint">Your overall budget cap won't be touched.</p>`
     }
     ${settingsCount > 0
-      ? `<p class="hint">${settingsCount} profile/setting field${settingsCount===1?'':'s'} (only the ones you haven't set yet — username, photo, job title, exchange rate, fuel prices, language, reminder preferences, or where prices and holidays come from) will be filled in too.</p>`
+      ? `<p class="hint">${settingsCount} profile/setting field${settingsCount===1?'':'s'} (only the ones you haven't set yet — username, photo, job title, exchange rate, fuel prices, language, look, Add button, reminder preferences, or where prices and holidays come from) will be filled in too.</p>`
       : ''
     }
     ${p.damaged ? `<p class="hint">${p.damaged} damaged item${p.damaged===1?'':'s'} in this file can't be restored, because something in them is missing or wrong.</p>` : ''}
@@ -195,17 +196,13 @@ export function setupRestore() {
     if(p.newDismissed.length) await saveDismissedReminders();
     if(p.settingsFill.reminderPrefs) await saveOrRevert(REMINDER_PREFS_KEY, saveReminderPrefs());
     // These are only filled in while unset, so one that can't be saved has to be unset again.
-    const { exchangeRate, language, fuelPrices: prices, fuelSource } = p.settingsFill;
+    const { exchangeRate, language, fuelPrices: prices, fuelSource, look, darkHours, quickAdd } = p.settingsFill;
     if(exchangeRate){
       const before = state.currentExchangeRate;
       state.currentExchangeRate = exchangeRate;
       if(!(await saveExchangeRateSetting())){ state.currentExchangeRate = before; ok = false; }
     }
-    if(prices){
-      const before = { ...fuelPrices };
-      Object.assign(fuelPrices, prices);
-      if(!(await saveFuelPricesSetting())){ Object.assign(fuelPrices, before); ok = false; }
-    }
+    if(prices && !(await restoreFuelPrices(prices))) ok = false;
     if(language){
       const before = state.currentLang;
       state.currentLang = language;
@@ -213,6 +210,9 @@ export function setupRestore() {
     }
     await setFuelLookup({ source: fuelSource });
     if(p.settingsFill.holidaySource) await setHolidaySource(p.settingsFill.holidaySource);
+
+    const display = Object.fromEntries(Object.entries({ look, darkHours, quickAdd }).filter(([, chosen]) => chosen));
+    if(Object.keys(display).length && !restoreDisplay(display)) ok = false;
 
     // The restored rules, and money for the ones already here, can make payments due.
     if(ok) await addWaitingPayments();

@@ -8,6 +8,7 @@ import { renderGoldFuelCalc } from './gold-fuel-calculator.js';
 import { attachAmountFormatter, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { FUEL_SOURCES, relayed } from './fuel-sources.js';
+import { isRealDate } from '../../domain/job-time.js';
 
 // ---------- fuel prices (Lebanon) — Overview KPI + card ----------
 // Nobody publishes Lebanese fuel prices as a feed, so public price pages are
@@ -63,6 +64,35 @@ async function saveFuelSourcePref(val){
   fuelSourcePref = val;
   try{ await store.set(FUEL_SOURCE_PREF_KEY, val); }catch(e){ /* best-effort only */ }
 }
+/* What a restore takes from the prices in a backup: the ones missing here. Prices the site
+   looked up by itself also give way to a newer list, or to ones typed for the same day.
+   Null when there is nothing to take. */
+export function fuelToRestore(saved){
+  const { asOf: hereAsOf, source: hereSource } = fuelPrices;
+  const asOf = isRealDate(saved.asOf) && saved.asOf <= todayISO() ? saved.asOf : null;
+  const typed = saved.source === 'manual';
+  const newer = hereSource === 'auto' && asOf && hereAsOf && (typed ? asOf >= hereAsOf : asOf > hereAsOf);
+  const fill = {};
+  for(const fuel of ['octane95', 'octane98', 'diesel', 'gas']){
+    const price = Number(saved[fuel]);
+    if(price > 0 && price <= MOST_LBP && (newer || !fuelPrices[fuel]) && price !== fuelPrices[fuel]) fill[fuel] = price;
+  }
+  if(!Object.keys(fill).length) return null;
+  // The date and the source belong to the whole list: one missing price must not make newer ones look old.
+  if(asOf && (newer || !hereAsOf)) fill.asOf = asOf;
+  if((newer || !hereSource) && (typed || saved.source === 'auto')) fill.source = saved.source;
+  return fill;
+}
+/* Answers whether they were saved. Compared again, because live prices may have come in since the preview. */
+export async function restoreFuelPrices(saved){
+  const fill = fuelToRestore(saved);
+  if(!fill) return true;
+  const before = fuelPrices;
+  fuelPrices = { ...before, ...fill }; // a new object: a check that is running sees that it changed
+  if(!(await saveFuelPricesSetting())){ fuelPrices = before; return false; }
+  showPrices();
+  return true;
+}
 // Gives up after a while, so a hung relay never leaves the button (or the
 // silent background check) stuck.
 async function fetchPage(url, timeoutMs, headers = {}){
@@ -86,6 +116,13 @@ async function readPrices({ url, parse, direct, timeoutMs = 12000 }){
 // Prices being typed and not saved yet: the silent check leaves them alone.
 const typing = new Set();
 const showPrice = (id, price) => { if(price && !typing.has(id)) $(id).value = formatAmountValue(String(price)); };
+function showPrices(){
+  showPrice('fuel-95-lbp', fuelPrices.octane95);
+  showPrice('fuel-98-lbp', fuelPrices.octane98);
+  showPrice('fuel-diesel-lbp', fuelPrices.diesel);
+  if(fuelPrices.gas && !typing.has('fuel-gas-lbp') && !typing.has('fuel-gas-kg-lbp')) showGasPrice(fuelPrices.gas);
+  if(!typing.size) $('fuel-asof').value = fuelPrices.asOf || todayISO();
+}
 // A price list only replaces what is saved when it is as new. By itself, the
 // check also leaves typed prices alone until a newer list is out.
 function isNewEnough(found, manual){
@@ -134,11 +171,7 @@ async function attemptLiveFuelFetch(manual){
   };
   if(JSON.stringify(fuelPrices) !== JSON.stringify(before)) await saveFuelPricesSetting();
   renderFuelKpis();
-  showPrice('fuel-95-lbp', fuelPrices.octane95);
-  showPrice('fuel-98-lbp', fuelPrices.octane98);
-  showPrice('fuel-diesel-lbp', fuelPrices.diesel);
-  if(fuelPrices.gas && !typing.has('fuel-gas-lbp') && !typing.has('fuel-gas-kg-lbp')) showGasPrice(fuelPrices.gas);
-  if(!typing.size) $('fuel-asof').value = fuelPrices.asOf;
+  showPrices();
   say('good', 'Updated live from ' + foundAt.label);
   if(manual) toast('Fuel prices updated live');
   return preferredRead;
@@ -208,11 +241,7 @@ export function initFuelPricesCard(){
   $('fuel-gas-kg-lbp').addEventListener('input', ()=>{
     $('fuel-gas-lbp').value = amountText(rawAmountNumber($('fuel-gas-kg-lbp').value) * BOTTLE_KG);
   });
-  showPrice('fuel-95-lbp', fuelPrices.octane95);
-  showPrice('fuel-98-lbp', fuelPrices.octane98);
-  showPrice('fuel-diesel-lbp', fuelPrices.diesel);
-  if(fuelPrices.gas) showGasPrice(fuelPrices.gas);
-  $('fuel-asof').value = fuelPrices.asOf || todayISO();
+  showPrices();
 
   const sourceSelect = $('fuel-source-pref');
   if(sourceSelect){
