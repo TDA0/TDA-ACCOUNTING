@@ -42,6 +42,21 @@ test('one button opens and closes every section', async () => {
   await device.close();
 });
 
+test('with less motion a section is open at once', async () => {
+  const { device, page } = await openSample();
+  await page.click('#btn-footer-rules');
+  const heights = await page.evaluate(async () => {
+    const rule = document.querySelector('#modal-rules .rule');
+    rule.open = true;
+    const seen = [];
+    for (let i = 0; i < 4; i++) { await new Promise(requestAnimationFrame); seen.push(rule.offsetHeight); }
+    return seen;
+  });
+  assert.deepEqual(heights, heights.map(() => heights.at(-1)));
+  assert.ok(heights[0] > 100);
+  await device.close();
+});
+
 test('About us leads to the rules, and both lead to support', async () => {
   const { device, page } = await openSample();
   await page.click('#btn-footer-about');
@@ -50,7 +65,7 @@ test('About us leads to the rules, and both lead to support', async () => {
   await page.click('#rules-contact');
   assert.deepEqual([await visible(page, 'modal-rules'), await visible(page, 'modal-contact')], [false, true]);
   assert.equal(await page.locator('#contact-modal-title').textContent(), 'Contact support');
-  await page.click('#contact-cancel');
+  await page.click('#modal-contact-close');
   await page.click('#btn-footer-about');
   await page.click('#about-contact');
   assert.deepEqual([await visible(page, 'modal-about'), await visible(page, 'modal-contact')], [false, true]);

@@ -1,0 +1,67 @@
+/* The Contact support and Report a bug window */
+#contact-answers .rule:first-of-type {
+  margin-block-start: var(--s2);
+  border-block-start: 1px solid var(--line);
+}
+#contact-answers .rule > summary > span {
+  flex: 1;
+}
+.contact-error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+.contact-error:empty {
+  display: none;
+}
+.contact [aria-invalid] {
+  border-color: var(--danger);
+}
+.contact .field[hidden] {
+  display: none;
+}
+.contact-details {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.contact-details .setting {
+  display: flex;
+  align-items: center;
+}
+.contact-details pre {
+  margin: 0;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.contact-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+}
+.contact-copy b {
+  font-weight: 600;
+}
+.auth-help {
+  margin-block-start: calc(-1 * var(--s4));
+}
+@media (min-width: 600px) {
+  .modal-box.contact {
+    max-width: 560px;
+  }
+}
+.contact-whatsapp {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+@media (max-width: 599px) {
+  .about-end .btn-row > .btn {
+    flex: 1 1 auto;
+  }
+}

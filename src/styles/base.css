@@ -151,4 +151,8 @@ main:focus,
     transition: none !important;
     scroll-behavior: auto !important;
   }
+  /* On its own: a browser that does not know it would drop the whole rule above. */
+  *::details-content {
+    transition: none !important;
+  }
 }

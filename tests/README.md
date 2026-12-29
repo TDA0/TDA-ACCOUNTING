@@ -6,6 +6,7 @@
 | File | What it checks |
 | --- | --- |
 | `pages.test.js` | Every page on phone, tablet and computer in three languages: opens, fits, labels, clean console |
+| `contact.test.js` | Contact support and Report a bug: the email, WhatsApp and copied message, device details, help before signing in, nothing left for the next person |
 | `languages.test.js` | Nothing stays in English in Arabic, and languages never change saved data |
 | `greeting.test.js` | The Overview greeting suits the time and language, and shows the username as plain text |
 | `categories-page.test.js` | The Categories page: the month's shares, details, renaming while other data arrives, adding a deleted name back, its entries, movement |

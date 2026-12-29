@@ -1,24 +1,113 @@
 <div class="modal-overlay" id="modal-contact">
-  <div aria-labelledby="contact-modal-title" aria-modal="true" class="modal-box" role="dialog" tabindex="-1">
+  <div aria-labelledby="contact-modal-title" aria-modal="true" class="modal-box contact" role="dialog" tabindex="-1">
     <button aria-label="Close" class="modal-close" id="modal-contact-close" type="button"><svg data-icon="close"></svg></button>
     <h2 id="contact-modal-title">Report a bug</h2>
-    <p class="modal-sub" id="contact-modal-sub">Tell us what went wrong — this opens your email app with the details filled in.</p>
-    <div class="field">
-      <label for="contact-name">Your name (optional)</label>
-      <input id="contact-name" placeholder="Your name" type="text" />
-    </div>
-    <div class="field">
-      <label for="contact-email">Your email (optional, so we can reply)</label>
-      <input id="contact-email" placeholder="you@example.com" type="email" />
+    <p class="modal-sub" id="contact-modal-sub"></p>
+    <section aria-labelledby="contact-answers-title" id="contact-answers">
+      <h3 id="contact-answers-title">Quick answers</h3>
+      <details class="rule">
+        <summary><svg data-icon="lock"></svg><span>I forgot my password</span></summary>
+        <div class="rule__text">
+          <p>On the sign-in page, press “Forgot password?” and type your email. We send you a link to choose a new one. If it does not arrive, look in your spam folder.</p>
+        </div>
+      </details>
+      <details class="rule">
+        <summary><svg data-icon="shield"></svg><span>I forgot my PIN</span></summary>
+        <div class="rule__text">
+          <p>Sign out and sign in again with your password. The PIN is then off, and you can choose a new one in Settings. What is saved in your account stays.</p>
+          <p>Without an account, nobody can reset the PIN. Keep trying: after a few wrong tries you only have to wait a little, and nothing is ever deleted.</p>
+        </div>
+      </details>
+      <details class="rule">
+        <summary><svg data-icon="phone"></svg><span>I lost the phone with my sign-in codes</span></summary>
+        <div class="rule__text">
+          <p>Add the setup key you saved to an authenticator app on another phone. It then shows your codes again.</p>
+          <p>No setup key? Write to us from your account's email address.</p>
+        </div>
+      </details>
+      <details class="rule">
+        <summary><svg data-icon="refresh"></svg><span>My entries are missing on another device</span></summary>
+        <div class="rule__text">
+          <p>Devices share entries only when you sign in to the same account on each of them.</p>
+          <p>Made them without an account? Download a full backup in Settings on that device, sign in to your account, then restore the file there.</p>
+        </div>
+      </details>
+      <details class="rule">
+        <summary><svg data-icon="accounts"></svg><span>A balance looks wrong</span></summary>
+        <div class="rule__text">
+          <p>A balance is what the account started with plus everything recorded in it. Open Entries and look for one that is missing, there twice or in the wrong account. Correct it and the balance follows.</p>
+        </div>
+      </details>
+      <details class="rule">
+        <summary><svg data-icon="exchange"></svg><span>A price or rate looks old</span></summary>
+        <div class="rule__text">
+          <p>Prices on Overview refresh by themselves, but their sources can be late. The default exchange rate changes only when you change it in Settings.</p>
+        </div>
+      </details>
+      <details class="rule">
+        <summary><svg data-icon="signout"></svg><span>How do I close my account?</span></summary>
+        <div class="rule__text">
+          <p>To close your account, write to us from its email address. We will delete the account and the data in it. This cannot be undone, so save a backup first.</p>
+        </div>
+      </details>
+    </section>
+    <h3 id="contact-write-title">Write to us</h3>
+    <div class="field" id="contact-page-field">
+      <label for="contact-page">Where did it happen?</label>
+      <!-- The values go into the message, which stays in English for whoever reads it. -->
+      <select id="contact-page">
+        <option value="Overview">Overview</option>
+        <option value="New entry">New entry</option>
+        <option value="Entries">Entries</option>
+        <option value="Calendar">Calendar</option>
+        <option value="Accounts">Accounts</option>
+        <option value="Budgets">Budgets</option>
+        <option value="Bills">Bills</option>
+        <option value="Recurring">Recurring</option>
+        <option value="Categories">Categories</option>
+        <option value="Statistics">Statistics</option>
+        <option value="Print report">Print report</option>
+        <option value="Profile">Profile</option>
+        <option value="Settings">Settings</option>
+        <option value="Sign-in page">Sign-in page</option>
+        <option value="Somewhere else">Somewhere else</option>
+      </select>
     </div>
     <div class="field">
       <label for="contact-message" id="contact-message-label">What happened?</label>
-      <textarea id="contact-message" placeholder="Describe the issue in as much detail as you can…" rows="5"></textarea>
+      <textarea aria-describedby="contact-message-error" id="contact-message" maxlength="2000" rows="5"></textarea>
+      <p class="contact-error" id="contact-message-error" role="alert"></p>
     </div>
-    <div class="btn-row">
-      <button class="btn primary" id="contact-send" type="button"><svg data-icon="send"></svg>Open email app</button>
-      <button class="btn quiet" id="contact-cancel" type="button">Cancel</button>
+    <div class="field-row">
+      <div class="field">
+        <label for="contact-email">Your email (optional, so we can reply)</label>
+        <input aria-describedby="contact-email-error" autocomplete="email" id="contact-email" placeholder="you@example.com" type="email" />
+        <p class="contact-error" id="contact-email-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="contact-name">Your name (optional)</label>
+        <input autocomplete="name" id="contact-name" type="text" />
+      </div>
     </div>
-    <p>This opens your device's email app with a pre-filled message — nothing is sent automatically.</p>
+    <div class="contact-details">
+      <div class="setting">
+        <div class="setting__words">
+          <label class="setting__name" for="contact-details-on">Add details about this device</label>
+          <p class="hint">They help us find the problem. Your entries are never added.</p>
+        </div>
+        <input checked class="switch" id="contact-details-on" role="switch" type="checkbox" />
+      </div>
+      <pre dir="ltr" id="contact-details-text" translate="no"></pre>
+    </div>
+    <p class="hint">Nothing is sent until you press send in your email app or WhatsApp. You can add a screenshot there.</p>
+    <p class="contact-copy hint">
+      <span>Nothing opened? Copy the message and send it to</span>
+      <b dir="ltr" id="contact-address" translate="no"></b>
+      <button class="btn small quiet" id="contact-copy" type="button"><svg data-icon="copy"></svg>Copy the message</button>
+    </p>
+    <div class="btn-row btn-row--wide">
+      <a class="btn primary" href="#" id="contact-send" role="button"><svg data-icon="message"></svg>Email</a>
+      <a class="btn quiet" href="#" id="contact-whatsapp" rel="noopener" role="button" target="_blank"><svg aria-hidden="true" class="contact-whatsapp" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347zm-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884zm8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"></path></svg>WhatsApp</a>
+    </div>
   </div>
 </div>
