@@ -216,6 +216,17 @@ test('locking keeps what is being typed, and nothing below can be reached', asyn
   await device.close();
 });
 
+test('on a small phone the help for a forgotten PIN comes into view', async () => {
+  for (const motion of [true, false]) {
+    const { device, page } = await openSample({ viewport: { width: 360, height: 640 }, motion });
+    await setPin(page);
+    await clickIn(page, '#btn-lock');
+    await page.click('#lock-forgot');
+    await until(() => page.evaluate(() => document.getElementById('lock-leave').getBoundingClientRect().bottom <= innerHeight), 'the way out to be on the screen');
+    await device.close();
+  }
+});
+
 test('it locks after the chosen time away, and when left untouched', async () => {
   const { device, page } = await openSample();
   await setPin(page);
