@@ -64,7 +64,7 @@ export const nudge = (el) => play(el, [0, -6, 6, -4, 4, 0].map((x) => ({ transla
 export function unfold(el, space = 'var(--s4)') {
   // Its height may still change on the way, when a scroll bar comes or goes.
   const full = CSS.supports('interpolate-size: allow-keywords') ? 'auto' : `${el.offsetHeight}px`;
-  play(el, [
+  return play(el, [
     { height: 0, minHeight: 0, paddingBlock: 0, marginBlockEnd: `calc(-1 * ${space})`, opacity: 0, overflow: 'clip' },
     { height: full, overflow: 'clip' },
   ], { duration: 340, easing: EASE_FAR });

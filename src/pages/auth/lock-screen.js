@@ -1,7 +1,7 @@
 // The screen that asks for the PIN: before the account is opened, and over the open
 // page when it locks. The page below stays as it is, so nothing being typed is lost.
 import { finishOpening, waitOn } from '../../components/loading.js';
-import { play, unfold } from '../../components/motion.js';
+import { play, scrollStyle, unfold } from '../../components/motion.js';
 import { supabaseClient } from '../../config.js';
 import { isPinKey, noteLocked, removePin, savedPin } from '../../services/pin.js';
 import { finishPendingSaves } from '../../services/storage.js';
@@ -18,6 +18,8 @@ function showHelp(open){
   $('lock-help').hidden = !open;
   $('lock-forgot').setAttribute('aria-expanded', String(open));
 }
+// On a small phone the help opens below the edge of the screen.
+const bringHelpIntoView = () => $('lock-help').scrollIntoView({ behavior: scrollStyle(), block: 'nearest' });
 function open(){
   const user = state.currentUser;
   covered = [...document.body.children].filter(el => !el.inert && !['lock-screen', 'opening'].includes(el.id));
@@ -82,6 +84,7 @@ export function lockThisTab(){
 export function lockAndHelp(){
   lockNow();
   showHelp(true);
+  bringHelpIntoView();
 }
 
 async function leave(){
@@ -109,7 +112,9 @@ export function setupLockScreen(){
   for(const type of ['keydown', 'keyup']) window.addEventListener(type, onKey, true);
   $('lock-forgot').addEventListener('click', ()=>{
     showHelp($('lock-help').hidden);
-    if(!$('lock-help').hidden) unfold($('lock-help'));
+    if($('lock-help').hidden) return;
+    // Only once it has its full height is there room to scroll.
+    Promise.resolve(unfold($('lock-help'))?.finished).then(bringHelpIntoView, ()=> {});
   });
   $('lock-leave').addEventListener('click', leave);
   $('btn-lock').addEventListener('click', lockNow);
