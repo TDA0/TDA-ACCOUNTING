@@ -11,7 +11,7 @@ import { detailElement } from './calendar-detail.js';
 // ---------- statistics: calendar overview ----------
 const YEAR_GRID_SIZE = 12;
 // open: the title of the day, month or year whose details are shown. It stays open when the page is drawn again.
-const calState = { scope:'day', year: new Date().getFullYear(), month: new Date().getMonth(), yearRangeStart: new Date().getFullYear() - 5, open: null };
+export const calState = { scope:'day', year: new Date().getFullYear(), month: new Date().getMonth(), yearRangeStart: new Date().getFullYear() - 5, open: null };
 const HINTS = {
   day: 'Tap any day to see its income and expenses',
   month: 'Tap any month to see its income and expenses',

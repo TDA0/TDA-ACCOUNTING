@@ -1,11 +1,11 @@
 // The PIN on Settings: whether it is on, after how long the app locks, and the way to change it.
 import { toast } from '../../components/toast.js';
-import { savedPin, setMinutes } from '../../services/pin.js';
+import { isPinKey, savedPin, setMinutes } from '../../services/pin.js';
 import { state } from '../../state.js';
 import { $ } from '../../utils/format.js';
 import { viewAsTarget } from '../admin/view-as-banner.js';
 import { lockNow } from '../auth/lock-screen.js';
-import { openPinWindow } from './pin-window.js';
+import { closePinWindow, openPinWindow } from './pin-window.js';
 
 const HINTS = {
   0: 'It locks as soon as you leave the app or switch to another one.',
@@ -37,6 +37,12 @@ export function renderPinCard(){
 }
 
 export function setupPinCard(){
+  // Turned on or off in another tab: a PIN set there must not be replaced here without being asked for.
+  window.addEventListener('storage', (event)=>{
+    if(!isPinKey(event.key) || !event.oldValue === !event.newValue) return;
+    closePinWindow();
+    renderPinCard();
+  });
   $('pin-toggle').addEventListener('change', (event)=>{
     const turnOn = event.target.checked;
     event.target.checked = !turnOn; // it moves once the PIN is set or was given

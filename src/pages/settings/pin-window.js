@@ -119,6 +119,8 @@ function close(){
   closeModal('modal-pin');
 }
 
+export function closePinWindow(){ if(step) close(); }
+
 export function setupPinWindow(){
   question = createPinQuestion({ box: $('pin-ask-pad'), error: $('pin-ask-error'), wait: $('pin-ask-wait'), onRight: onAnswered });
   pad = createPinPad($('pin-new-pad'), onTyped);

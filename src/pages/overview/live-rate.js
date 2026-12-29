@@ -13,7 +13,7 @@ import { keepFresh } from '../../services/keep-fresh.js';
 // Kept around so a failed refresh can fall back to the last good value
 // instead of blanking the KPI out — a transient hiccup shouldn't erase
 // a number that was correct a few minutes ago.
-let lastLiveRateLBP = null;
+let lastLiveRateLBP = null, readAt = '';
 async function fetchOverviewLiveRate(){
   const valEl = $('ov-kpi-liverate');
   const subEl = $('ov-kpi-liverate-sub');
@@ -27,17 +27,13 @@ async function fetchOverviewLiveRate(){
     if(!rate || rate <= 0) throw new Error('Rate unavailable for LBP');
     lastLiveRateLBP = rate;
     valEl.textContent = '1 USD = ' + Math.round(rate).toLocaleString('en-US') + ' LBP';
-    const now = new Date();
-    subEl.textContent = 'Updated ' + now.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
+    readAt = new Date().toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
+    subEl.textContent = 'Updated ' + readAt;
     subEl.dataset.tone = 'muted';
     return true;
-  }catch(e){
-    if(lastLiveRateLBP){
-      valEl.textContent = '1 USD = ' + Math.round(lastLiveRateLBP).toLocaleString('en-US') + ' LBP';
-      subEl.textContent = 'Using last known rate — ' + ((e && e.message) || "couldn't refresh");
-    } else {
-      subEl.textContent = '' + ((e && e.message) || "Couldn't fetch — check your connection");
-    }
+  }catch{
+    // The rate itself is still on the page.
+    subEl.textContent = lastLiveRateLBP ? 'Using last known rate — ' + readAt : 'Couldn\'t fetch — check your connection';
     subEl.dataset.tone = 'bad';
     return false;
   }finally{
