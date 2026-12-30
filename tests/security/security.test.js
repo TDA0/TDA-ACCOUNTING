@@ -79,6 +79,18 @@ test('an admin reaches the Admin page from the menu, on a phone and a computer; 
   await page.close();
 });
 
+test('saved data and storage that claim to be an admin open nothing', async () => {
+  const claims = { isAdmin: true, isAdminUser: true, admin: true, role: 'admin' };
+  const { page } = await openApp(browser, {
+    user: { id: 'me', email: 'me@example.test', created_at: '2026-01-01T00:00:00Z', user_metadata: claims, role: 'service_role' },
+    kv: { profile: { username: 'Me', ...claims }, isAdmin: true, isAdminUser: true, admin_users: [{ email: 'me@example.test' }] }
+  });
+  await page.waitForFunction(() => window.__calls.length > 0);
+  assert.equal(await page.isVisible('#nav-admin-tab'), false);
+  assert.deepEqual(await page.evaluate(() => [...new Set(window.__calls.map((call) => call.action))]), ['whoami']);
+  await page.close();
+});
+
 test('admin can still view, edit and delete an entry with an awkward id', async () => {
   const id = `a"b'c<d>&e`;
   const target = { id: 'u1', email: 'user@example.test', created_at: '2026-01-01T00:00:00Z' };

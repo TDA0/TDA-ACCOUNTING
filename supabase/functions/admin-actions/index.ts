@@ -351,6 +351,8 @@ Deno.serve(async (req) => {
         if (targetErr || !targetData?.user?.email) return json({ error: "Couldn't find that user." }, 404);
         const targetEmail = targetData.user.email.toLowerCase();
         if (makeAdmin) {
+          // Otherwise someone who only has their password could add a phone of their own and get in.
+          if (!(await secondStepUsers()).has(userId.toLowerCase())) return json({ error: "Ask them to turn on two-step sign-in on their Profile first." }, 400);
           const { error } = await admin.from("admin_users").upsert({ email: targetEmail }, { onConflict: "email" });
           if (error) throw new Error("Couldn't save admin (run admin-setup.sql first): " + error.message);
         } else {
