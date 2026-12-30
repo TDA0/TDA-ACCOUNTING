@@ -94,7 +94,6 @@ input[type='checkbox']:not(.switch) {
 .receipt-hint,
 .tracker-hint,
 .duration-hint,
-.profile-section-hint,
 #f-rate-hint {
   color: var(--ink-soft);
   font-size: var(--text-sm);

@@ -1,3 +1,4 @@
+import { plainError } from '../../services/plain-error.js';
 import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { MIN_PASSWORD_LENGTH } from '../../config.js';
@@ -35,7 +36,7 @@ export function setupSetPassword() {
       toast('Password updated for ' + (state.adminTargetUser.email || state.adminTargetUser.id));
       closeModal('modal-admin-setpw');
     } catch(e){
-      $('admin-setpw-error').textContent = e.message || "That did not work. Try again.";
+      $('admin-setpw-error').textContent = plainError(e, "That did not work. Try again.");
       $('admin-setpw-error').style.display = 'block';
     }
     done();

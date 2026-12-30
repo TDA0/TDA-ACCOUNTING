@@ -11,6 +11,7 @@ import { feeOf, ownId, withFee, withItsFee } from '../../domain/transfer-fee.js'
 import { defaultAccountId } from '../../domain/link-entries.js';
 import { entryRate, saveExchangeRateSetting } from '../../domain/exchange-rate.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
+import { datesAreFine, readRate } from '../../utils/input-limits.js';
 import { toast } from '../../components/toast.js';
 import { addRecord, editedIndex, forgetUnsaved, newId, onPress } from '../../services/add-record.js';
 import { saveEntries } from '../../services/records.js';
@@ -63,7 +64,7 @@ function takeAccountCurrency(){
   if(acct) $('f-currency').value = acct.currency;
 }
 
-export function setType(type){
+function setType(type){
   state.currentType = type;
   document.querySelectorAll('.type-toggle button').forEach(b=>b.classList.toggle('on', b.dataset.type === type));
   populateCategories();
@@ -192,7 +193,7 @@ export function setupEntryForm() {
   $('f-amount').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter'){ ev.preventDefault(); $('btn-add').click(); } });
 
   onPress('btn-add', async ()=>{
-    if(!await receiptReady()) return;
+    if(!await receiptReady() || !datesAreFine('f-date')) return;
     if(state.currentType === 'transfer'){
       await saveTransfer();
       return;
@@ -205,10 +206,10 @@ export function setupEntryForm() {
     const accountId = $('f-account').value;
     // The rate typed into the form is frozen onto this specific entry —
     // it's what makes historical transactions immune to today's rate
-    // changing later. A missing/invalid value falls back to whatever the
+    // changing later. An empty field falls back to whatever the
     // current default rate is, so an entry is never saved without one.
-    let rate = rawAmountNumber($('f-rate').value);
-    if(!rate || rate <= 0) rate = state.currentExchangeRate;
+    const rate = readRate('f-rate', rawAmountNumber($('f-rate').value), state.currentExchangeRate);
+    if(rate === null) return;
 
     if(!amount || amount <= 0){
       toast('Enter an amount greater than 0', true);

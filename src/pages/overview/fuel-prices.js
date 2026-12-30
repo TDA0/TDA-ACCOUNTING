@@ -8,6 +8,7 @@ import { renderGoldFuelCalc } from './gold-fuel-calculator.js';
 import { attachAmountFormatter, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { FUEL_SOURCES, relayed } from './fuel-sources.js';
+import { datesAreFine } from '../../utils/input-limits.js';
 import { isRealDate } from '../../domain/job-time.js';
 
 // ---------- fuel prices (Lebanon) — Overview KPI + card ----------
@@ -50,7 +51,7 @@ export async function loadFuelPricesSetting(){
   }catch(e){ /* keep defaults already set */ }
 }
 // Never blocks showing the prices; a restore checks the answer.
-export async function saveFuelPricesSetting(){
+async function saveFuelPricesSetting(){
   try{ return !!(await store.set(FUEL_KEY, JSON.stringify(fuelPrices))); }catch(e){ return false; }
 }
 export async function loadFuelSourcePref(){
@@ -271,6 +272,7 @@ export function initFuelPricesCard(){
   }
 
   $('fuel-save-btn').addEventListener('click', async ()=>{
+    if(!datesAreFine('fuel-asof')) return;
     const n95 = rawAmountNumber($('fuel-95-lbp').value);
     const n98 = rawAmountNumber($('fuel-98-lbp').value);
     const nD = rawAmountNumber($('fuel-diesel-lbp').value);
@@ -279,6 +281,7 @@ export function initFuelPricesCard(){
       toast('Enter at least one price', true);
       return;
     }
+    if([n95, n98, nD, nG].some(price => price > MOST_LBP)){ toast('That amount is too large', true); return; }
     const before = fuelPrices;
     fuelPrices = {
       octane95: (n95 && n95 > 0) ? n95 : null,

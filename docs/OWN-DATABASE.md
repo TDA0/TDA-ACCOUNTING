@@ -14,6 +14,7 @@ A copy of this code is not connected to any database. It works on one device wit
    6. `supabase/migrations/20261229_account_limits.sql`
    7. `supabase/migrations/20261229_second_step.sql`
    8. `supabase/migrations/20261229_second_step_pause.sql`
+   9. `supabase/migrations/20261230_daily_backup.sql` (a copy of everyone's data each night, kept 30 days)
 3. Under **Authentication**, keep email confirmation on, set the Site URL to the address where your copy will run, set the minimum password length to 8, and turn on "Require current password when updating".
 4. Under **Realtime** settings, turn off "Allow public access".
 
@@ -27,7 +28,17 @@ You need the project's URL and its **publishable** key, both in the Supabase pro
 
 Never use a secret or service-role key here. Everything in these two values reaches the browser of every visitor. The rules in `setup.sql` are what keeps each account's data private.
 
-## 3. Turn on the Admin page (optional)
+## 3. Keep bots off the sign-in page (optional)
+
+Supabase limits how often one address may try to sign in. A robot check also stops bots that change address. It uses Cloudflare Turnstile, which is free. Keep this order, or nobody can sign in:
+
+1. In the Cloudflare dashboard, open Turnstile, add a widget in Managed mode and enter the host your copy runs on. You get a site key and a secret key.
+2. Add the **site key** as the repository secret `TURNSTILE_SITE_KEY` (on your computer: `VITE_TURNSTILE_SITE_KEY` in `.env.local`), then publish again and wait until the new site is live.
+3. In Supabase, open Authentication > Attack Protection, turn on Captcha protection, choose Turnstile and paste the **secret key** there. It goes nowhere else.
+
+To turn it off, do step 3 the other way round first.
+
+## 4. Turn on the Admin page (optional)
 
 1. In `supabase/functions/admin-actions/index.ts`, replace the host in `ALLOWED_REDIRECT_HOSTS` with your own.
 2. Deploy that function to your project with the name `admin-actions`.

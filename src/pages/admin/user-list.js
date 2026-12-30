@@ -1,4 +1,5 @@
 // The list of accounts: searching, filtering and sorting it, and what each row can do.
+import { plainError } from '../../services/plain-error.js';
 import { waitOn } from '../../components/loading.js';
 import { glide } from '../../components/glide.js';
 import { play, scrollStyle } from '../../components/motion.js';
@@ -9,6 +10,7 @@ import { $, todayISO } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { csvEscape } from '../../backup/csv.js';
 import { downloadTextFile } from '../../backup/full-backup.js';
+import { robotCheck } from '../../services/robot-check.js';
 import { toast } from '../../components/toast.js';
 import { getOnlineUserIds } from '../../services/presence.js';
 import { loginAsUser, openAdminBanModal, signOutUser } from './user-actions.js';
@@ -64,7 +66,7 @@ export async function renderAdminUsers(){
     askPhotosAgain();
   } catch(e){
     if(my !== admReq) return;
-    showNoList(`<div class="empty adm-failed"><p>Couldn't load users: ${escapeHtml(e.message || String(e))}</p><button type="button" class="btn small quiet adm-retry">Try again</button></div>`, false);
+    showNoList(`<div class="empty adm-failed"><p>Couldn't load users: ${escapeHtml(plainError(e))}</p><button type="button" class="btn small quiet adm-retry">Try again</button></div>`, false);
     return;
   }
   $('admin-part-growth').hidden = false;
@@ -134,11 +136,11 @@ export async function sendAdminResetLink(u, btnEl){
   const done = waitOn(btnEl);
   try{
     const { error } = await supabaseClient.auth.resetPasswordForEmail(u.email, {
-      redirectTo: location.origin + location.pathname
+      redirectTo: location.origin + location.pathname, ...await robotCheck()
     });
     if(error) throw error;
     toast('Reset link sent to ' + u.email);
-  } catch(e){ toast(e.message || 'Could not send reset link', true); }
+  } catch(e){ toast(plainError(e, 'Could not send reset link'), true); }
   done();
 }
 
@@ -170,7 +172,7 @@ export function setupUserList() {
     else if(c.contains('admin-ban-btn')) openAdminBanModal(u);
     else if(c.contains('admin-unban-btn')){
       try{ await adminCall('unban_user', { userId: u.id }); toast('User unbanned'); renderAdminUsers(); }
-      catch(e){ toast(e.message || 'Unban failed', true); }
+      catch(e){ toast(plainError(e, 'Unban failed'), true); }
     }
   });
   setupRowMenus();

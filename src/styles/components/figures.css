@@ -28,7 +28,7 @@
     overflow-wrap: break-word;
     white-space: nowrap;
   }
-  .stat-box :is(.val[data-saved], .val-id, .val-note, [data-saved]) {
+  .stat-box :is(.val[data-saved], .val-note, [data-saved]) {
     white-space: normal;
   }
 }
@@ -51,9 +51,6 @@
   overflow-wrap: anywhere;
 }
 /* Emails and ids: long, so smaller. */
-.stat-box .val-id {
-  font-size: var(--text-sm);
-}
 .stat-box .val {
   font-size: 1.125rem;
 }

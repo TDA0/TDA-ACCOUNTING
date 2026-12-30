@@ -16,20 +16,7 @@
   color: var(--ink-soft);
   font-size: var(--text-sm);
 }
-.card-head--row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2) var(--s4);
-}
 /* A show and hide button keeps its place at the end, also beside a long title. */
-.card-head--row:has(> .disclosure) {
-  flex-wrap: nowrap;
-}
-.card-head--row > .disclosure {
-  flex: none;
-}
 .empty,
 .budget-empty,
 .jth-empty {

@@ -3,7 +3,7 @@ import { computeAccountBalance } from '../domain/balances.js';
 import { state } from '../state.js';
 import { $, fmtByCurrency } from '../utils/format.js';
 
-export function showAccountBalance(lineId, accountId){
+function showAccountBalance(lineId, accountId){
   const account = state.accounts.find(a => a.id === accountId);
   $(lineId).textContent = account ? `Balance: ${fmtByCurrency(computeAccountBalance(account), account.currency)}` : '';
 }

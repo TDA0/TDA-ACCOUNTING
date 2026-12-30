@@ -36,7 +36,7 @@ import { renderTracker } from '../pages/calendar/tracker.js';
 // ---------- responsive menu ----------
 // The side menu is always visible from 1000px. Below that it is a drawer.
 let stopBack = null;
-export function closeNavMenu(){
+function closeNavMenu(){
   const wasOpen = $('nav-tabs').classList.contains('open');
   $('nav-tabs').classList.remove('open');
   $('nav-backdrop').classList.remove('show');

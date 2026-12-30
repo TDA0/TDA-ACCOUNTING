@@ -1,4 +1,5 @@
 import { $ } from './format.js';
+import { keepAmountInReach, rememberAmount } from './input-limits.js';
 
 // ---------- comma-formatted amount inputs ----------
 // These fields are type="text" (not type="number") specifically so we can
@@ -28,7 +29,8 @@ export function formatAmountValue(raw, allowNegative){
 }
 export function rawAmountNumber(formatted){
   const cleaned = (formatted || '').replace(/,/g, '');
-  return cleaned === '' ? NaN : parseFloat(cleaned);
+  const amount = parseFloat(cleaned);
+  return Number.isFinite(amount) ? amount : NaN; // hundreds of digits would be saved as nothing
 }
 // Where a comma is the decimal mark, the number keypad may offer no point at all,
 // so "12,5" has to mean 12.5 there and not 125. An iPhone keypad shows only the
@@ -66,7 +68,11 @@ export const safeDataUrl = (u) => /^data:/i.test(String(u||'')) ? String(u) : ''
 export const safeColor = (c) => /^#[0-9a-f]{3,8}$/i.test(String(c||'')) ? String(c) : '#7a7358';
 
 export function setupAmountInput() {
+  const inAmount = (action) => (ev) => { if(ev.target.matches?.(AMOUNT_FIELDS)) action(ev.target); };
+  document.addEventListener('focusin', inAmount(rememberAmount));
+  document.addEventListener('beforeinput', inAmount(rememberAmount), true);
   document.addEventListener('input', commaToPoint, true); // before the field's own mask removes it
+  document.addEventListener('input', inAmount(keepAmountInReach), true);
   attachAmountFormatter('f-amount');
   attachAmountFormatter('f-rate');
   attachAmountFormatter('admin-e-amount');

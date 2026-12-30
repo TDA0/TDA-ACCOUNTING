@@ -1,3 +1,4 @@
+import { plainError } from '../../services/plain-error.js';
 import { waitOn } from '../../components/loading.js';
 import { icon } from '../../icons/icons.js';
 import { $ } from '../../utils/format.js';
@@ -117,7 +118,7 @@ export function setupHolidayFiles() {
       openModal('modal-holiday-ics-preview');
     }catch(e){
       statusEl.dataset.tone = 'bad';
-      statusEl.textContent = '' + (e.message || 'Could not read that calendar file.');
+      statusEl.textContent = plainError(e, 'Could not read that calendar file.');
     }
   });
 }

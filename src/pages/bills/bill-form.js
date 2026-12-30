@@ -11,6 +11,7 @@ import { addRecord, editedIndex, forgetUnsaved, onPress } from '../../services/a
 import { saveBills } from '../../services/records.js';
 import { BILLS_KEY, state } from '../../state.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
+import { datesAreFine } from '../../utils/input-limits.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
 
 export function populateBillCategories(chosen = $('bill-category')?.value){
@@ -117,6 +118,7 @@ export function setupBillForm() {
 
     const b = state.bills[editedIndex(state.bills, state.editingBillId)];
     // Bills from before start dates were kept may stay without one.
+    if(!datesAreFine('bill-start')) return;
     const start = $('bill-start').value;
     if(!start && (!b || b.createdAt)){ toast('Enter the start date', true); return; }
     // Starting after a payment would drop that payment from the reports.

@@ -7,6 +7,7 @@ import { jobEntries, overlappedJob, passedJob, readJobs } from '../../domain/job
 import { icon } from '../../icons/icons.js';
 import { myProfile } from '../../state.js';
 import { escapeHtml } from '../../utils/amount-input.js';
+import { dateProblem } from '../../utils/input-limits.js';
 import { $, todayISO } from '../../utils/format.js';
 import { formatDate, keyOf, myJobs, renderJobs, timeText, titleChanges } from './jobs.js';
 import { currentJobTitle, saveProfile } from './profile-data.js';
@@ -27,8 +28,7 @@ function showError(errorId, error){
   box.scrollIntoView({ block:'nearest' });
 }
 const wrong = (text, field) => ({ error: { text, field } });
-// A half-typed date reads as blank, which must not pass for "no date".
-const halfTyped = (form) => [...form.querySelectorAll('input[type="date"]')].find(input => input.validity.badInput);
+const wrongDate = (form) => [...form.querySelectorAll('input[type="date"]')].find(dateProblem);
 
 // ---------- working out a job from what was entered ----------
 // changes: later titles, [{ title, date }]. Returns { job } or { error }.
@@ -52,8 +52,8 @@ function buildJob(before, others, { title, start, end, changes }){
 }
 function readForm(before, others){
   const today = todayISO();
-  const half = halfTyped($('job-form'));
-  if(half) return wrong('Enter a full date', half);
+  const half = wrongDate($('job-form'));
+  if(half) return wrong(dateProblem(half), half);
   const title = $('job-title').value.trim(), start = $('job-start').value, end = $('job-end').value;
   if(!title) return wrong('Job title cannot be blank', $('job-title'));
   if(!start && !(before && !before.start)) return wrong('Enter the start date', $('job-start'));
@@ -188,7 +188,7 @@ function readTitleForm({ before, others }){
   const title = titleField.value.trim(), date = dateField.value;
   if(!title) return wrong('Enter the new title', titleField);
   if(title === before.title) return wrong('This is already your title', titleField);
-  if(halfTyped($('job-title-form'))) return wrong('Enter a full date', dateField);
+  if(dateProblem(dateField)) return wrong(dateProblem(dateField), dateField);
   if(!date) return wrong('Enter the day the new title began', dateField);
   if(date > todayISO()) return wrong('A title change cannot be in the future', dateField);
   const [first, ...changes] = titleChanges(before);

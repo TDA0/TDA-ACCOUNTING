@@ -1,4 +1,5 @@
 // One user's entries in their window: the figures, the list, and adding or correcting an entry.
+import { plainError } from '../../services/plain-error.js';
 import { waitOn } from '../../components/loading.js';
 import { foldAway, play, scrollStyle } from '../../components/motion.js';
 import { showNewRows } from '../../components/new-rows.js';
@@ -8,6 +9,7 @@ import { state } from '../../state.js';
 import { $, fmtLBP, fmtUSD, setButtonText, todayISO } from '../../utils/format.js';
 import { entryRate } from '../../domain/exchange-rate.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
+import { datesAreFine, readRate } from '../../utils/input-limits.js';
 import { toast } from '../../components/toast.js';
 import { withFee, withoutEntry } from '../../domain/transfer-fee.js';
 import { computeStats, statBoxesHtml } from '../../domain/statistics.js';
@@ -43,7 +45,7 @@ const entryRowHtml = (e) => `
       </div>
     </div>`;
 
-export function renderAdminUserEntries(){
+function renderAdminUserEntries(){
   const wrap = $('admin-user-entries'), all = state.adminTargetEntries;
   $('admin-entry-search-box').hidden = all.length <= 10;
   if(!rows || !wrap.contains(rows)){
@@ -136,10 +138,10 @@ async function saveAdminUserEntries(gone){
     if(stillOpen()) showAdminUserEntries();
     return true;
   } catch(e){
-    if(!stillOpen()){ toast((e.message || 'Save failed') + ' — nothing was changed', true); return false; }
+    if(!stillOpen()){ toast(plainError(e, 'Save failed') + ' — nothing was changed', true); return false; }
     state.adminTargetEntries = JSON.parse(JSON.stringify(state.adminSavedEntries));   // undo the unsaved change
     if(e.code === 'entries_changed') await reloadAdminUserEntries(user, stillOpen);
-    else toast((e.message || 'Save failed') + ' — nothing was changed', true);
+    else toast(plainError(e, 'Save failed') + ' — nothing was changed', true);
     if(stillOpen()) showAdminUserEntries();
     return false;
   } finally { saving = false; done(); }
@@ -194,12 +196,13 @@ export function setupUserEntries() {
   $('admin-entry-search').addEventListener('input', ()=>{ shown = PAGE; renderAdminUserEntries(); });
   $('admin-e-cancel-edit').addEventListener('click', ()=> resetAdminEntryForm({ close: true }));
   $('admin-e-save').addEventListener('click', async ()=>{
+    if(!datesAreFine('admin-e-date')) return;
     const date = $('admin-e-date').value || todayISO();
     const type = $('admin-e-type').value;
     const currency = $('admin-e-currency').value;
     const amount = rawAmountNumber($('admin-e-amount').value);
-    let rate = rawAmountNumber($('admin-e-rate').value);
-    if(!rate || rate <= 0) rate = state.currentExchangeRate;
+    const rate = readRate('admin-e-rate', rawAmountNumber($('admin-e-rate').value), state.currentExchangeRate);
+    if(rate === null) return;
     const category = $('admin-e-category').value.trim() || 'Other';
     const note = $('admin-e-note').value.trim();
     if(!amount || amount <= 0){

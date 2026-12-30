@@ -30,7 +30,7 @@ function computeBudgetStatus(budgetAmt, spentAmt){
    With one limit, what was paid in USD and in LBP both count toward it, each payment at the
    rate saved with it; `other` is the part paid in the other currency, before and after converting.
    With a limit in both currencies, each counts only what was paid in its own. */
-export function budgetStatuses(usdLimit, lbpLimit, category){
+function budgetStatuses(usdLimit, lbpLimit, category){
   const limits = [['USD', usdLimit], ['LBP', lbpLimit]].filter(([, limit]) => limit > 0);
   if(!limits.length) return [];
   const spent = currentMonthExpenses(category);

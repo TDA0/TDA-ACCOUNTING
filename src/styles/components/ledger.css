@@ -57,8 +57,7 @@
   overflow-wrap: anywhere;
 }
 .lr-cat .n,
-.lr-date,
-.lr-converted {
+.lr-date {
   color: var(--ink-soft);
   font-size: var(--text-xs);
   font-weight: 400;
@@ -97,8 +96,7 @@
 }
 .lr-actions,
 .cat-actions,
-.budget-item-actions,
-.au-actions {
+.budget-item-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -140,10 +138,6 @@
   }
   .ledger-row:not(:has(.lr-converted)) .lr-amt {
     grid-row: 1 / span 2;
-  }
-  .ledger-row .lr-converted {
-    grid-area: conv;
-    justify-self: end;
   }
   .ledger-row .lr-date {
     grid-area: date;

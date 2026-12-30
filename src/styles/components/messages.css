@@ -158,3 +158,17 @@
 .reminder-dismiss .icon {
   width: 16px;
 }
+
+/* The robot check at sign-in. Empty, and so unseen, unless someone has to tick its box. */
+.robot-check {
+  position: fixed;
+  z-index: 78;
+  inset-block-end: 24px;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.robot-check > * {
+  pointer-events: auto;
+}

@@ -17,7 +17,7 @@ export const daysIn = (year, month) => new Date(year, month + 1, 0).getDate();
 export const placesBefore = (year, month) => (new Date(year, month, 1).getDay() + 6) % 7;
 
 const activitiesOn = (date) => dayRecord(date)?.activities || [];
-export const kindsOn = (date) => (birthdaysOn(date).length ? [...activitiesOn(date), BIRTHDAY] : activitiesOn(date));
+const kindsOn = (date) => (birthdaysOn(date).length ? [...activitiesOn(date), BIRTHDAY] : activitiesOn(date));
 export const isMarked = (date) => kindsOn(date).length > 0 || !!dayNote(dayRecord(date));
 
 function chipsHtml(date) {

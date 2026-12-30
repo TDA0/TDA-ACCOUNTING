@@ -1,6 +1,6 @@
 /* One line-icon set, drawn on a 24px grid, that replaces the emoji.
    Icons are decorative: the button or label beside them carries the name. */
-export const ICONS = {
+const ICONS = {
   add: 'M12 5v14M5 12h14',
   entries: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   recurring: 'M4 11a8 8 0 0 1 14-4.500L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.500L4 15M4 20v-5h5',

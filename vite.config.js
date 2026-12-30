@@ -57,7 +57,10 @@ function coinFirst() {
 const OUTSIDE_SERVICES = [
   'open.er-api.com', 'xaus.com', 'api.coinbase.com', 'nagerholidays.com', 'calendarific.com',
 ];
-function contentSecurityPolicy(database) {
+// The robot check of the sign-in page, the one service that brings its own script and window.
+const ROBOT_CHECK = 'https://challenges.cloudflare.com';
+function contentSecurityPolicy(database, robotCheck) {
+  const check = robotCheck ? ` ${ROBOT_CHECK}` : '';
   const host = database && new URL(database).host;
   const connect = [...(host ? [`https://${host}`, `wss://${host}`] : []), ...OUTSIDE_SERVICES.map((h) => `https://${h}`), ...FUEL_SOURCES.flatMap((s) => s.direct ? [s.url, relayed(s.url)] : [relayed(s.url)])];
   return {
@@ -71,13 +74,13 @@ function contentSecurityPolicy(database) {
           .map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`);
         const policy = [
           "default-src 'none'",
-          `script-src 'self' ${inline.join(' ')}`,
+          `script-src 'self' ${inline.join(' ')}${check}`,
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob:",
           "font-src 'self' data:",
           "media-src 'self'",
           "manifest-src 'self'",
-          "frame-src 'self' blob:",
+          `frame-src 'self' blob:${check}`,
           `connect-src 'self' data: blob: ${connect.join(' ')}`,
           "base-uri 'none'",
           "form-action 'self'",
@@ -94,6 +97,7 @@ function useTestDatabase() {
   process.env.VITE_SUPABASE_URL = 'https://tests.supabase.co';
   process.env.VITE_SUPABASE_KEY = 'sb_publishable_tests';
   process.env.VITE_SITE_HOST = 'tda.test';
+  process.env.VITE_TURNSTILE_SITE_KEY = process.env.TEST_ROBOT_CHECK || '';
 }
 
 // Relative paths, because GitHub Pages serves the site from a sub-folder.
@@ -104,7 +108,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, fromRoot('.'));
   return {
     base: './',
-    plugins: [htmlParts(), coinFirst(), contentSecurityPolicy(env.VITE_SUPABASE_URL)],
+    plugins: [htmlParts(), coinFirst(), contentSecurityPolicy(env.VITE_SUPABASE_URL, env.VITE_TURNSTILE_SITE_KEY)],
     build: { target: 'es2022', outDir: TEST_BUILDS[mode] || 'dist' },
     resolve: {
       alias: mode === 'test' ? { '@supabase/supabase-js': fromRoot('tests/support/supabase-stand-in.mjs') } : {},

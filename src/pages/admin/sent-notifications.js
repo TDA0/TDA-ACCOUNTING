@@ -1,4 +1,5 @@
 // The notifications that were sent, with buttons to change one or take it back.
+import { plainError } from '../../services/plain-error.js';
 import { loadingHtml, waitOn } from '../../components/loading.js';
 import { isSupabaseConfigured } from '../../config.js';
 import { sharedStore } from '../../services/shared-feed.js';
@@ -74,7 +75,7 @@ export async function renderAdminNotifList(){
         await renderAdminNotifList();
         toast('Notification deleted');
       }catch(e){
-        toast(e.message || "Could not delete this notification", true);
+        toast(plainError(e, "Could not delete this notification"), true);
       }
       done();
     });

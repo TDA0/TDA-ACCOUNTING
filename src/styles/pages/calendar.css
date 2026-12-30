@@ -21,22 +21,6 @@
 .pdf-nav-btn:disabled {
   opacity: 0.4;
 }
-.cal-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-}
-.cal-toolbar {
-  display: flex;
-  align-items: center;
-}
-@media (max-width: 480px) {
-  .cal-controls > * {
-    flex: 1 1 100%;
-  }
-}
 /* The owner's activity colours, kept in hue but calmed to sit with the design. */
 .actchip,
 .ic-badge,
