@@ -2002,6 +2002,7 @@ export const phrases = {
   'Turned two-step sign-in back on': 'Connexion en deux étapes réactivée',
   'An admin\'s two-step sign-in can\'t be paused.': 'La connexion en deux étapes d’un administrateur ne peut pas être suspendue.',
   'This account has no two-step sign-in.': 'Ce compte n’utilise pas la connexion en deux étapes.',
+  'Ask them to turn on two-step sign-in on their Profile first.': 'Demandez-lui d’abord d’activer la connexion en deux étapes dans son profil.',
   'Enter the code from your phone first': 'Saisissez d’abord le code de votre téléphone',
   'One more step': 'Encore une étape',
   'Your password was right. The code shows that it is really you.': 'Votre mot de passe est bon. Le code confirme que c’est bien vous.',

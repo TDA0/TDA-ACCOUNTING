@@ -20,6 +20,10 @@ const users = {
   helper: { id: uid(3), email: 'Helper@example.test', ...confirmed },
   second: { id: uid(4), email: 'second@example.test', ...confirmed },
   unconfirmed: { id: uid(5), email: 'boss@example.test' },
+  // Everything a person can write about themselves claims to be an admin.
+  climber: { id: uid(6), email: 'climber@example.test', new_email: 'boss@example.test', role: 'service_role', is_super_admin: true, ...confirmed,
+    user_metadata: { isAdmin: true, role: 'admin', email: 'boss@example.test' }, identities: [{ identity_data: { email: 'boss@example.test' } }] },
+  lookalike: { id: uid(7), email: 'boss@example.test.evil.test', ...confirmed },
   user: { id: uid(2), ...confirmed, email: 'user@example.test', banned_until: '2999-01-01T00:00:00Z', app_metadata: { ban_reason: 'private reason' } }
 };
 const admins = [{ email: 'helper@example.test' }, { email: 'second@example.test' }];
@@ -141,6 +145,21 @@ test('the function uses the new secret key, not the retiring service-role key', 
   assert.equal(globalThis.usedKey, 'new-secret');
 });
 
+test('an ordinary user cannot become an admin, whatever they claim or send', async () => {
+  const actions = [...require('node:fs').readFileSync(path.join(__dirname, '../../supabase/functions/admin-actions/index.ts'), 'utf8').matchAll(/case "(\w+)"/g)].map((m) => m[1]);
+  assert.ok(actions.includes('set_admin') && actions.length > 15);
+  const claims = { isAdmin: true, email: 'boss@example.test', caller: { email: 'boss@example.test' }, password: 'long enough', id: 'x', targets: ['all'], subject: 'x', body: 'x', entries: [], userIds: [uid(1)], expectedUpdatedAt: 'v1' };
+  for(const who of ['climber', 'lookalike']){
+    assert.deepEqual((await call(who, { action: 'whoami', ...claims })).body, { isAdmin: false });
+    for(const action of [...actions, 'constructor', '__proto__', ['set_admin'], null]){
+      for(const userId of [users[who].id, uid(1), uid(2)]){
+        assert.equal((await call(who, { ...claims, action, userId })).status, 403, `${who}: ${action} on ${userId}`);
+      }
+    }
+  }
+  assert.deepEqual([changed, rpcs, row.value], [[], [], [{ id: 'old' }]]);
+});
+
 test('an address that was never confirmed is not an admin', async () => {
   assert.deepEqual((await call('unconfirmed', { action: 'whoami' })).body, { isAdmin: false });
   assert.equal((await call('unconfirmed', { action: 'list_users' })).status, 403);
@@ -161,6 +180,8 @@ test('an admin cannot take over another admin, and nobody can touch the permanen
 
   assert.equal((await call('helper', { action: 'admin_set_password', userId: uid(2), password })).status, 200, 'an admin still helps users');
   assert.equal((await call('boss', { action: 'admin_set_password', userId: uid(4), password })).status, 200, 'the permanent admin manages admins');
+  assert.equal((await call('boss', { action: 'set_admin', userId: uid(2), isAdmin: true })).status, 400, 'only someone with two-step sign-in');
+  withPhone = [uid(2)];
   assert.equal((await call('boss', { action: 'set_admin', userId: uid(2), isAdmin: true })).status, 200);
   assert.equal(changed.length, 3);
 });
@@ -191,9 +212,9 @@ test('the user list gets its entry counts from the database, without reading any
   const { status, body } = await call('boss', { action: 'list_users' });
   assert.equal(status, 200);
   assert.deepEqual(rpcs, ['admin_entry_counts']);
-  assert.deepEqual(body.users.map((u) => [u.id, u.entryCount]).sort(), [1, 2, 3, 4, 5].map((n) => [uid(n), n === 2 ? 7 : 0]));
+  assert.deepEqual(body.users.map((u) => [u.id, u.entryCount]).sort(), [1, 2, 3, 4, 5, 6, 7].map((n) => [uid(n), n === 2 ? 7 : 0]));
   rpcError = { message: 'missing' };
-  assert.equal((await call('boss', { action: 'list_users' })).body.users.length, 5, 'the list still opens without the counts');
+  assert.equal((await call('boss', { action: 'list_users' })).body.users.length, 7, 'the list still opens without the counts');
 });
 
 test('photos: only admins get them, and the database picks out the pictures', async () => {

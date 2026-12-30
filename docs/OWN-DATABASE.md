@@ -15,6 +15,7 @@ A copy of this code is not connected to any database. It works on one device wit
    7. `supabase/migrations/20261229_second_step.sql`
    8. `supabase/migrations/20261229_second_step_pause.sql`
    9. `supabase/migrations/20261230_daily_backup.sql` (a copy of everyone's data each night, kept 30 days)
+   10. `supabase/migrations/20261230_backup_limits.sql`
 3. Under **Authentication**, keep email confirmation on, set the Site URL to the address where your copy will run, set the minimum password length to 8, and turn on "Require current password when updating".
 4. Under **Realtime** settings, turn off "Allow public access".
 

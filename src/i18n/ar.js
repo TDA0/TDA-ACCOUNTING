@@ -2002,6 +2002,7 @@ export const phrases = {
   'Turned two-step sign-in back on': 'أعاد تفعيل تسجيل الدخول بخطوتين',
   'An admin\'s two-step sign-in can\'t be paused.': 'لا يمكن إيقاف تسجيل الدخول بخطوتين مؤقتًا لحساب مشرف.',
   'This account has no two-step sign-in.': 'ليس على هذا الحساب تسجيل دخول بخطوتين.',
+  'Ask them to turn on two-step sign-in on their Profile first.': 'اطلب منه تفعيل تسجيل الدخول بخطوتين من صفحة الملف الشخصي أولاً.',
   'Enter the code from your phone first': 'أدخل الرمز من هاتفك أولًا',
   'One more step': 'خطوة واحدة بعد',
   'Your password was right. The code shows that it is really you.': 'كلمة المرور صحيحة. الرمز يؤكد أنك أنت فعلًا.',
