@@ -7,7 +7,7 @@ import { categoryPicture } from './category-icons.js';
 
 const KEYS = 4; // the names beside the bar; their tiles below say the rest
 
-export const counted = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const counted = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 function dayText(iso, now) {
   const day = new Date(iso + 'T00:00:00');
@@ -96,7 +96,7 @@ export function detailsHtml(row) {
 export const renameHtml = (name) => `
     <div class="cat-item__more cat-item__rename">
       <label class="field"><span>Category name</span>
-        <input autocomplete="off" class="cat-edit-input" type="text" value="${escapeHtml(name)}"></label>
+        <input autocomplete="off" class="cat-edit-input" maxlength="40" type="text" value="${escapeHtml(name)}"></label>
       <p class="hint">Its entries, budget, bills and recurring payments get the new name too.</p>
       <div class="cat-actions">
         <button class="btn small quiet cat-cancel" type="button">Cancel</button>

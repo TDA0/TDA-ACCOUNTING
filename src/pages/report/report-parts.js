@@ -16,7 +16,7 @@ const pad2 = n => String(n).padStart(2, '0');
 // ---------- amounts ----------
 const tone = v => v < -0.004 ? 'neg' : (v > 0.004 ? 'pos' : 'zero');
 const fmtBy = (cur, v) => cur === 'LBP' ? fmtLBP(v) : fmtUSD(v);
-export const signed = (cur, v) => (tone(v) === 'pos' ? '+' : (tone(v) === 'neg' ? '-' : '')) + fmtBy(cur, Math.abs(v));
+const signed = (cur, v) => (tone(v) === 'pos' ? '+' : (tone(v) === 'neg' ? '-' : '')) + fmtBy(cur, Math.abs(v));
 // A balance is only coloured when it is below zero; a change is coloured both ways.
 export const balance = (cur, v) => `<span class="${v < 0 ? 'neg' : ''}">${fmtBy(cur, v)}</span>`;
 export const change = (cur, v) => `<span class="${tone(v)}">${signed(cur, v)}</span>`;

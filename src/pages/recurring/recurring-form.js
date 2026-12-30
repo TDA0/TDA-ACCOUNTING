@@ -3,6 +3,7 @@ import { showChosenBalance, watchChosenBalance } from '../../components/account-
 import { fillCategories } from '../../components/category-options.js';
 import { CHOOSE_ACCOUNT } from '../../components/choose-account.js';
 import { showPartWith } from '../../components/show-hide.js';
+import { askConfirm } from '../../components/confirm.js';
 import { toast } from '../../components/toast.js';
 import { renderFooterStats } from '../../layout/footer.js';
 import { jumpToForm, showPage } from '../../layout/navigation.js';
@@ -11,13 +12,21 @@ import { renderOverview } from '../overview/overview.js';
 import { renderRecurringList, showAllRules } from './recurring.js';
 import { showSchedule } from './schedule-preview.js';
 import { defaultAccountId, onlyAccountId } from '../../domain/link-entries.js';
-import { firstOccurrence, movedOccurrence } from '../../domain/recurring-dates.js';
+import { addDays, datesToCome, firstOccurrence, movedOccurrence } from '../../domain/recurring-dates.js';
 import { addRecord, editedIndex, forgetUnsaved, onPress } from '../../services/add-record.js';
 import { saveRecurring } from '../../services/records.js';
 import { processRecurringTransactions, recurringWaitsFor } from '../../services/run-recurring.js';
 import { RECURRING_KEY, state } from '../../state.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
+import { datesAreFine } from '../../utils/input-limits.js';
 import { $, setButtonText, todayISO } from '../../utils/format.js';
+
+// A start date far back, or a mistyped year, adds an entry for every date since.
+const MANY_ENTRIES = 60;
+async function wantsPastEntries(rule){
+  const past = datesToCome({ ...rule, nextDate: rule.startDate }, addDays(todayISO(), 1)).length;
+  return past <= MANY_ENTRIES || askConfirm(`Add up to ${past.toLocaleString('en-US')} past entries?`, 'The start date is far back, and an entry is added for every date since then.', 'Add them');
+}
 
 function setRecType(type){
   state.currentRecType = type;
@@ -158,6 +167,7 @@ export function setupRecurringForm() {
     if(!name){ toast('Enter a name or description', true); return; }
     if(!amount || amount <= 0){ toast('Enter an amount greater than 0', true); return; }
     if(!accountId){ toast('Choose an account', true); $('rec-account').focus(); return; }
+    if(!datesAreFine('rec-start', 'rec-end')) return;
     if(endDate && endDate < startDate){ toast('End date must be on or after the start date', true); return; }
 
     const idx = editedIndex(state.recurring, state.editingRecurringId);
@@ -173,6 +183,7 @@ export function setupRecurringForm() {
       const ok = await saveRecurring('Recurring transaction updated');
       if(ok){ finishEdit(); await addDueEntries(); }
     } else {
+      if(!(await wantsPastEntries({ startDate, endDate, frequency }))) return;
       const ok = await addRecord('recurring', RECURRING_KEY, v => v, {
         name, type: state.currentRecType, amount, currency, category,
         accountId, frequency, startDate, nextDate: startDate, endDate,

@@ -1,3 +1,4 @@
+import { plainError } from '../../services/plain-error.js';
 import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { MIN_PASSWORD_LENGTH, isSupabaseConfigured, supabaseClient } from '../../config.js';
@@ -5,6 +6,7 @@ import { $ } from '../../utils/format.js';
 import { escapeHtml } from '../../utils/amount-input.js';
 import { toast } from '../../components/toast.js';
 import { banHelpText } from '../../services/ban-watch.js';
+import { prepareRobotCheck, robotCheck, setupRobotCheck } from '../../services/robot-check.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { enterApp } from '../../app.js';
 import { passSecondStep } from './code-screen.js';
@@ -62,6 +64,8 @@ export function openChangePasswordModal(isRecovery){
 
 export function setupAuth() {
   setupMoneyFlow();
+  setupRobotCheck();
+  if(isSupabaseConfigured) $('auth-email').addEventListener('focus', prepareRobotCheck, { once: true });
   wirePasswordToggle('auth-password-toggle', 'auth-password');
   document.querySelectorAll('.auth-tab-btn').forEach(btn=>{
     btn.addEventListener('click', ()=> setAuthTab(btn.dataset.authtab));
@@ -81,6 +85,10 @@ export function setupAuth() {
       showAuthError('Enter an email and password.');
       return;
     }
+    if($('auth-email').validity.typeMismatch){
+      showAuthError('Enter a valid email address.');
+      return;
+    }
     // Accounts made before the longer minimum keep signing in as they are.
     if(authTab !== 'login' && password.length < MIN_PASSWORD_LENGTH){
       showAuthError('Password must be at least 8 characters.');
@@ -92,14 +100,14 @@ export function setupAuth() {
 
     try{
       if(authTab === 'login'){
-        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password, options: await robotCheck() });
         if(error) throw error;
         if(await passSecondStep(data.user)){
           state.currentUser = data.user;
           enterApp();
         }
       } else {
-        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+        const { data, error } = await supabaseClient.auth.signUp({ email, password, options: await robotCheck() });
         if(error) throw error;
         if(data.user && data.session){
           state.currentUser = data.user;
@@ -111,7 +119,7 @@ export function setupAuth() {
       }
     } catch(e){
       const handled = authTab === 'login' && showBanNoticeIfApplicable(e.message);
-      if(!handled) showAuthError(e.message || 'Something went wrong. Try again.');
+      if(!handled) showAuthError(plainError(e));
     }
     done();
     btn.textContent = authTab === 'login' ? 'Log in' : 'Sign up';
@@ -154,16 +162,22 @@ export function setupAuth() {
       return;
     }
 
+    if($('forgot-email').validity.typeMismatch){
+      $('forgot-error').textContent = 'Enter a valid email address.';
+      $('forgot-error').style.display = 'block';
+      return;
+    }
+
     const done = waitOn($('forgot-send'), 'Sending…');
     try{
       const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: location.origin + location.pathname
+        redirectTo: location.origin + location.pathname, ...await robotCheck()
       });
       if(error) throw error;
       $('forgot-sent').textContent = 'Check your email for a link to reset your password.';
       $('forgot-sent').style.display = 'block';
     } catch(e){
-      $('forgot-error').textContent = e.message || 'Something went wrong. Try again.';
+      $('forgot-error').textContent = plainError(e);
       $('forgot-error').style.display = 'block';
     }
     done();
@@ -200,7 +214,7 @@ export function setupAuth() {
       closeModal('modal-change-password');
       toast('Password updated');
     } catch(e){
-      $('change-password-error').textContent = e.code === 'current_password_mismatch' ? 'That is not your current password.' : e.message || 'Something went wrong. Try again.';
+      $('change-password-error').textContent = plainError(e);
       $('change-password-error').style.display = 'block';
     }
     done();

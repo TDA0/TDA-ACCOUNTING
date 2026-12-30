@@ -1,3 +1,4 @@
+import { plainError } from '../../services/plain-error.js';
 import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { supabaseClient } from '../../config.js';
@@ -51,7 +52,7 @@ export async function loginAsUser(u, btnEl){
     location.href = res.link;
   } catch(e){
     done();
-    toast(e.message || 'Could not log in as this user', true);
+    toast(plainError(e, 'Could not log in as this user'), true);
   }
 }
 
@@ -68,7 +69,7 @@ export async function signOutUser(u, btnEl){
     await adminCall('sign_out_user', { userId: u.id });
     toast('Signed out ' + (u.email || u.id));
   } catch(e){
-    toast(e.message || 'Could not sign this user out', true);
+    toast(plainError(e, 'Could not sign this user out'), true);
   }
   done();
 }
@@ -96,7 +97,7 @@ export async function wipeUserData(u, btnEl){
       showAdminUserEntries({ first: true });
     }
     renderAdminUsers();
-  } catch(e){ toast(e.message || 'Could not clear this user\'s data', true); }
+  } catch(e){ toast(plainError(e, 'Could not clear this user\'s data'), true); }
   done();
 }
 
@@ -111,7 +112,7 @@ export async function resendConfirmationEmail(u, btnEl){
     await adminCall('resend_confirmation', { userId: u.id, redirectTo: location.origin + location.pathname });
     toast('Confirmation email re-sent to ' + (u.email || u.id));
   } catch(e){
-    toast(e.message || "Could not resend", true);
+    toast(plainError(e, "Could not resend"), true);
   }
   done();
 }
@@ -126,7 +127,7 @@ export async function removeSecondStep(u, btnEl){
     u.secondStepPausedUntil = null;
     toast('Two-step sign-in is removed');
     if(state.adminTargetUser === u) showSecondStep(u);
-  } catch(e){ toast(e.message || 'Something went wrong. Try again.', true); }
+  } catch(e){ toast(plainError(e), true); }
   done();
 }
 
@@ -163,7 +164,7 @@ export async function toggleUserAdmin(u, btnEl){
     if(state.adminTargetUser && state.adminTargetUser.id === u.id) openAdminUserModal(u); // also sets the button's words
   } catch(e){
     done();
-    toast(e.message || "Could not change admin status", true);
+    toast(plainError(e, "Could not change admin status"), true);
   }
 }
 
@@ -183,7 +184,7 @@ export async function deleteUserAccount(u, btnEl){
     closeModal('modal-admin-user');
     state.adminUsersCache = state.adminUsersCache.filter(x => x.id !== u.id);
     renderAdminUsers();
-  } catch(e){ toast(e.message || "Could not delete this account", true); }
+  } catch(e){ toast(plainError(e, "Could not delete this account"), true); }
   done();
 }
 
@@ -221,7 +222,7 @@ export function setupUserActions() {
         openAdminUserModal(adminBanTarget);
       }
     } catch(e){
-      $('admin-ban-error').textContent = e.message || 'Ban failed';
+      $('admin-ban-error').textContent = plainError(e, 'Ban failed');
       $('admin-ban-error').style.display = 'block';
     }
     done();

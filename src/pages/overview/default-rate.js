@@ -6,6 +6,7 @@ import { fetchJsonRobust } from '../../services/fetch-json.js';
 import { saveExchangeRateSetting } from '../../domain/exchange-rate.js';
 import { renderConverter } from './converter.js';
 import { formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
+import { isRate } from '../../utils/input-limits.js';
 import { toast } from '../../components/toast.js';
 import { renderFooterStats } from '../../layout/footer.js';
 
@@ -43,7 +44,7 @@ export function initDefaultRateCard(){
   $('default-rate-save').addEventListener('click', async ()=>{
     const n = rawAmountNumber($('default-rate-input').value);
     const statusEl = $('default-rate-status');
-    if(!n || n <= 0){ toast('Enter a valid rate', true); return; }
+    if(!isRate(n)){ toast('Enter a valid rate', true); return; }
     if(!(await setDefaultRate(n))) return;
     $('default-rate-input').value = '';
     statusEl.dataset.tone = 'good';

@@ -30,7 +30,7 @@ export function renderActivityTypeManager(){
               </div>
               <div class="field">
                 <label>Name</label>
-                <input type="text" class="acttype-edit-name" value="${escapeHtml(t.name)}">
+                <input type="text" class="acttype-edit-name" maxlength="40" value="${escapeHtml(t.name)}">
               </div>
               <div class="field">
                 <label>Color</label>

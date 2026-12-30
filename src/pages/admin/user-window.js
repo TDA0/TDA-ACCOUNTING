@@ -1,4 +1,5 @@
 // The window with one user's account: their entries, how they get in, and moderation.
+import { plainError } from '../../services/plain-error.js';
 import { loadingHtml, waitOn } from '../../components/loading.js';
 import { entriesToCsv } from '../../backup/csv.js';
 import { downloadTextFile } from '../../backup/full-backup.js';
@@ -116,7 +117,7 @@ export async function openAdminUserModal(u){
     if(res && 'profile' in res) setPhoto(u.id, res.profile?.avatar);
   } catch(e){
     if(myReq !== admModalReq) return;
-    $('admin-user-summary').innerHTML = `<div class="empty">Couldn't load this account: ${escapeHtml(e.message || String(e))}</div>`;
+    $('admin-user-summary').innerHTML = `<div class="empty">Couldn't load this account: ${escapeHtml(plainError(e))}</div>`;
   }
 }
 
@@ -142,7 +143,7 @@ export function setupUserWindow() {
       u.banned = false; u.ban_reason = null; u.ban_until = null;
       openAdminUserModal(u);
       renderAdminUsers();
-    } catch(e){ toast(e.message || 'Unban failed', true); }
+    } catch(e){ toast(plainError(e, 'Unban failed'), true); }
     done();
   });
   $('admin-btn-wipe').addEventListener('click', (ev)=>{

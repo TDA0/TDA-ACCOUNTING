@@ -14,6 +14,7 @@ import { defaultAccountId } from '../../domain/link-entries.js';
 import { exchangeRateText, transferFields } from '../../domain/transfer.js';
 import { otherCurrency } from '../../domain/entry-amounts.js';
 import { rawAmountNumber } from '../../utils/amount-input.js';
+import { readRate } from '../../utils/input-limits.js';
 import { $, todayISO } from '../../utils/format.js';
 
 // A transfer is its own entry type: it moves money from one personal
@@ -121,7 +122,8 @@ export async function saveTransfer(){
 
   const idx = editedIndex(state.entries, state.editingId);
   const fee = rawAmountNumber($('f-fee').value) || 0;
-  const typedRate = rawAmountNumber($('f-rate').value), rate = typedRate > 0 ? typedRate : state.currentExchangeRate;
+  const rate = readRate('f-rate', rawAmountNumber($('f-rate').value), state.currentExchangeRate);
+  if(rate === null) return;
   const short = notEnoughMoney(fields, idx === -1 ? [] : withItsFee(state.entries[idx]), fee);
   if(short){ toast(short, true); return; }
   if(idx !== -1){

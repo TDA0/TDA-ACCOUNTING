@@ -1,3 +1,4 @@
+import { plainError } from '../../services/plain-error.js';
 import { waitOn } from '../../components/loading.js';
 import { state } from '../../state.js';
 import { isSupabaseConfigured } from '../../config.js';
@@ -121,7 +122,7 @@ export function setupSendNotification() {
       toast('Notification deleted');
       closeModal('modal-admin-notify');
     }catch(e){
-      showNotifyError(e.message || "Could not delete this notification");
+      showNotifyError(plainError(e, "Could not delete this notification"));
     }
     done();
   });
@@ -137,7 +138,9 @@ export function setupSendNotification() {
     if(notifyTarget === 'specific'){
       const email = $('notify-specific-email').value.trim();
       if(!email){ showNotifyError('Enter a user email.'); return; }
-      targets = [email];
+      const known = state.adminUsersCache.find(u => u.email?.toLowerCase() === email.toLowerCase());
+      if(!known && !editId && state.adminUsersCache.length){ showNotifyError('No account uses this email.'); return; }
+      targets = [known ? known.email : email];
     } else if(notifyTarget === 'all'){
       try{ const r = await adminCall('list_users', { query: '' }); if(r && r.users) state.adminUsersCache = r.users; }catch(e){ /* fall back to the loaded list */ }
       targets = state.adminUsersCache.map(u=>u.email).filter(Boolean);
@@ -162,7 +165,7 @@ export function setupSendNotification() {
         toast('Notification updated');
         closeModal('modal-admin-notify');
       } catch(e){
-        showNotifyError(e.message || "That did not work. Try again.");
+        showNotifyError(plainError(e, "That did not work. Try again."));
       }
       done();
       return;
@@ -185,7 +188,7 @@ export function setupSendNotification() {
       toast(`Sent to ${sentCount} recipient${sentCount===1?'':'s'}`);
       closeModal('modal-admin-notify');
     } catch(e){
-      showNotifyError(e.message || "That did not work. Try again.");
+      showNotifyError(plainError(e, "That did not work. Try again."));
     }
     done();
   });

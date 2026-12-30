@@ -391,10 +391,3 @@
 }
 
 /* Above a list */
-.list-toolbar,
-.bills-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s3);
-}

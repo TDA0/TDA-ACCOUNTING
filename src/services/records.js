@@ -58,7 +58,7 @@ export function fillBillDefaults(b){
   if(!b.frequency) b.frequency = 'monthly';
   if(!b.paidPeriods) b.paidPeriods = b.paidMonths || {};
 }
-export function applyBills(v){
+function applyBills(v){
   state.bills = Array.isArray(v) ? v : (Array.isArray(v.list) ? v.list : []);
   state.bills.forEach(fillBillDefaults);
 }

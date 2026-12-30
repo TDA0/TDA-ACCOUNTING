@@ -1,3 +1,4 @@
+import { plainError } from '../services/plain-error.js';
 import { play } from '../components/motion.js';
 import { waitOn } from '../components/loading.js';
 import { askConfirm } from '../components/confirm.js';
@@ -196,7 +197,7 @@ export function setupInbox() {
       closeUpdCompose();
       toast(editId ? 'Post updated' : 'Posted to everyone');
     }catch(e){
-      showUpdError(e.message || "That did not work. Try again.");
+      showUpdError(plainError(e, "That did not work. Try again."));
     }
     done();
   });
@@ -212,7 +213,7 @@ export function setupInbox() {
         await sharedStore.deleteNotification(post.id);
         await refreshInboxNotifications();
         toast('Post deleted');
-      }catch(e){ toast(e.message || 'Could not delete this post', true); }
+      }catch(e){ toast(plainError(e, 'Could not delete this post'), true); }
     }
   });
 }

@@ -10,7 +10,7 @@ export function accountFormHtml(account) {
   const types = ACCOUNT_TYPES.map((t) => `<option value="${t.value}" ${t.value === account.type ? 'selected' : ''}>${t.label}</option>`).join('');
   return `
     <div class="acct-edit-form">
-      <label class="field"><span>Name</span><input type="text" value="${escapeHtml(account.name)}" class="acct-edit-name" placeholder="Account name"></label>
+      <label class="field"><span>Name</span><input type="text" value="${escapeHtml(account.name)}" class="acct-edit-name" maxlength="60" placeholder="Account name"></label>
       <label class="field"><span>Type</span><select class="acct-edit-type">${types}</select></label>
       <label class="field"><span>Starting balance</span><input type="text" inputmode="text" autocomplete="off" value="${formatAmountValue(String(account.startingBalance), true)}" class="acct-edit-balance" placeholder="Starting balance"></label>
       <label class="field"><span>Balance now</span><input type="text" inputmode="text" autocomplete="off" class="acct-edit-now" placeholder="0.00"></label>

@@ -28,7 +28,7 @@ function countEntries({ scope, year, month, months }){
 }
 
 /* The titles of the parts, in the order report.js puts them together. */
-export function partsOfReport(period){
+function partsOfReport(period){
   const { type, scope, year, month } = period;
   const money = type !== 'activity', activity = type !== 'financial';
   const byMonth = scope === 'multi' || scope === 'year';

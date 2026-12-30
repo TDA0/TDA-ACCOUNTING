@@ -1,6 +1,7 @@
 // Two-step sign-in: besides the password, a code from an authenticator app on the
 // person's phone. Supabase makes and checks the codes; the database and the admin
 // function refuse a session that still owes one.
+import { plainError } from './plain-error.js';
 import { supabaseClient } from '../config.js';
 import { digitsIn } from '../utils/digits.js';
 
@@ -52,4 +53,4 @@ export function codeIn(text){
   const digits = digitsIn(text);
   return /^\d{6}$/.test(digits) ? digits : '';
 }
-export const codeProblem = (e) => (e.code === 'mfa_verification_failed' ? 'That code is not right. Type the newest one from the app.' : e.message || 'Something went wrong. Try again.');
+export const codeProblem = (e) => plainError(e);

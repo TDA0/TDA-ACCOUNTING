@@ -78,11 +78,13 @@ test('the published page only runs its own code and only contacts known services
   const relayed = ['www.thefuelprice.com', 'www.globalpetrolprices.com'];
   // Opened as a link by the person, never asked by the page.
   const links = ['wa.me'];
+  // Off unless a site key is set: tests/security/robot-check.test.js checks both.
+  const optional = ['challenges.cloudflare.com'];
   const missing = new Set();
   for (const file of fs.readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter((f) => f.endsWith('.js'))) {
     const code = fs.readFileSync(path.join(ROOT, 'src', file), 'utf8');
     for (const [, host] of code.matchAll(/https:\/\/([a-z0-9.-]+)/g)) {
-      if (![...relayed, ...links].includes(host) && !rule('connect-src').includes('https://' + host)) missing.add(host);
+      if (![...relayed, ...links, ...optional].includes(host) && !rule('connect-src').includes('https://' + host)) missing.add(host);
     }
   }
   assert.deepEqual([...missing], []);

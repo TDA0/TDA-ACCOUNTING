@@ -4,7 +4,7 @@ import { computeStats, filterEntries } from './statistics.js';
 import { FEE_CATEGORY } from './transfer-fee.js';
 
 const HUES = 8; // the colours in tokens.css; every category after them is grey
-export const hueOf = (rank) => (rank < HUES ? `var(--cat-${rank + 1})` : 'var(--cat-other)');
+const hueOf = (rank) => (rank < HUES ? `var(--cat-${rank + 1})` : 'var(--cat-other)');
 
 const SALARY = 'Salary';
 // The app records these by itself, so they need no place in the list.

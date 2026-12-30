@@ -9,6 +9,7 @@ import { defaultAccountId } from '../../domain/link-entries.js';
 import { onPress } from '../../services/add-record.js';
 import { state } from '../../state.js';
 import { escapeHtml, formatAmountValue, rawAmountNumber } from '../../utils/amount-input.js';
+import { isRate } from '../../utils/input-limits.js';
 import { $, fmtByCurrency, todayISO } from '../../utils/format.js';
 import { focusBill, payBill } from './bills.js';
 
@@ -106,7 +107,7 @@ export function setupPayBill() {
   $('modal-pay-bill-close').addEventListener('click', ()=> closeModal('modal-pay-bill'));
   onPress('btn-pay-bill', async ()=>{
     const parts = partsOf(chosen);
-    if(!(rate() > 0)){ toast('Enter a valid rate', true); $('pay-rate').focus(); return; }
+    if(!isRate(rate())){ toast('Enter a valid rate', true); $('pay-rate').focus(); return; }
     if(!parts.length){ toast('Enter an amount greater than 0', true); $(AMOUNT[chosen[0]]).focus(); return; }
     const unknown = parts.find(p => !p.accountId);
     if(unknown){ toast('Choose an account', true); $(ACCOUNT[unknown.currency]).focus(); return; }

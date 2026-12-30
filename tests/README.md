@@ -46,6 +46,7 @@
 | `effects.test.js` | Figures that count to the exact amount, the saved check mark, the glow of a new row, swiping months, and save buttons that stay in reach |
 | `money-saving.test.js` | The same records reach the database correctly, also with a failed save |
 | `own-database.test.js` | A copy of the code or of the published site has no database, and still works on one device |
+| `bad-input.test.js` | What no form may save: huge amounts, mistyped years, half-typed dates, senseless rates, thousands of past entries |
 | `security/` | Saved text never runs as code, and emails are not shared between users |
 
 Every request is answered inside the test process, so the live database is never contacted. `support/fake-supabase.js` is the

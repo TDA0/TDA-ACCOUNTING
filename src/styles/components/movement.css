@@ -103,8 +103,7 @@
 }
 .acct-edit-form,
 .budget-edit-form,
-.budget-item-actions:has(.budget-close),
-.lr-actions:has(.close-actions-btn) {
+.budget-item-actions:has(.budget-close) {
   transition:
     opacity var(--speed-move),
     translate var(--speed-move) var(--ease);
@@ -112,15 +111,13 @@
 @starting-style {
   .acct-edit-form,
   .budget-edit-form,
-  .budget-item-actions:has(.budget-close),
-  .lr-actions:has(.close-actions-btn) {
+  .budget-item-actions:has(.budget-close) {
     opacity: 0;
     translate: 0 -8px;
   }
 }
 @supports (interpolate-size: allow-keywords) {
-  .budget-edit-form,
-  .lr-actions:has(.close-actions-btn) {
+  .budget-edit-form {
     transition-property: opacity, translate, height;
     @starting-style {
       height: 0;

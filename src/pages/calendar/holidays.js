@@ -1,5 +1,7 @@
+import { plainError } from '../../services/plain-error.js';
 import { waitOn } from '../../components/loading.js';
 import { store } from '../../services/storage.js';
+import { isYear } from '../../utils/input-limits.js';
 import { $ } from '../../utils/format.js';
 import { wirePasswordToggle } from '../../components/password-toggle.js';
 import { fetchHolidaysFromCalendarific, fetchHolidaysFromNager } from './holiday-sources.js';
@@ -61,6 +63,12 @@ export function setupHolidays() {
     const year = parseInt($('holiday-year').value, 10) || new Date().getFullYear();
     const source = $('holiday-api-source').value;
     const statusEl = $('holiday-status');
+    if(!isYear(year)){
+      statusEl.dataset.tone = 'bad';
+      statusEl.textContent = 'Enter a year from 1900 to 2100';
+      $('holiday-year').focus();
+      return;
+    }
     const btn = $('holiday-load-btn');
     const done = waitOn(btn);
     statusEl.dataset.tone = 'busy';
@@ -87,7 +95,7 @@ export function setupHolidays() {
       reviewHolidays(holidays, year);
     }catch(e){
       statusEl.dataset.tone = 'bad';
-      statusEl.textContent = (e && e.isKnown) ? e.message : '' + (e.message || 'Could not fetch holidays — check your connection and try again.');
+      statusEl.textContent = plainError(e, 'Could not fetch holidays — check your connection and try again.');
     }finally{
       done();
     }

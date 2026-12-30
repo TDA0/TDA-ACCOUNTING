@@ -10,7 +10,7 @@ const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from))
 
 /* { status, due, days } of a bill now. `due` is null when it has no due date in
    its current period; `days` are the days until then, below zero when it has passed. */
-export function billStanding(b, today = todayISO()) {
+function billStanding(b, today = todayISO()) {
   const due = billDueDateForPeriod(b);
   const days = due && daysBetween(today, due);
   const status = b.createdAt && b.createdAt.slice(0, 10) > today ? 'waiting'

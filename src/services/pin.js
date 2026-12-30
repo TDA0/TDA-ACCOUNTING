@@ -5,7 +5,7 @@
 import { myProfile } from '../state.js';
 import { activeOwner } from './storage.js';
 
-export const LENGTHS = [4, 6];
+const LENGTHS = [4, 6];
 const ROUNDS = 310000; // makes guessing slow, and still takes well under a second on a phone
 const FREE_TRIES = 5;
 const WAITS_MS = [30e3, 60e3, 5 * 60e3, 15 * 60e3]; // after the fifth wrong try, the sixth, …

@@ -1,5 +1,6 @@
 // The window that turns two-step sign-in on and off. Turning it on goes through
 // three parts (connect, key, confirm) and ends with "done"; "on" turns it off.
+import { plainError } from '../../services/plain-error.js';
 import { acceptCode, clearCode, refuseCode, setupCodeBoxes } from '../../components/code-boxes.js';
 import { closeModal, openModal } from '../../components/dialogs.js';
 import { waitOn } from '../../components/loading.js';
@@ -80,7 +81,7 @@ export async function openSecondStep(button){
     showPart(isOn ? 'on' : 'connect');
     openModal('modal-second-step');
   }catch(e){
-    toast(e.message || 'Something went wrong. Try again.', true);
+    toast(plainError(e), true);
   }finally{
     done();
   }

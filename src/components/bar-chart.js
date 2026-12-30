@@ -38,7 +38,7 @@ export const yearGroup = (year) => ({ name: String(year), label: String(year), w
 
 // ---- scale ----
 // Three to six round steps that hold every value; `whole` is for counting people, not money.
-export function chartScale(values, { whole = false } = {}) {
+function chartScale(values, { whole = false } = {}) {
   const top = Math.max(0, ...values), bottom = Math.min(0, ...values);
   const raw = (top - bottom || 1) / 4;
   const power = 10 ** Math.floor(Math.log10(raw));
@@ -48,7 +48,7 @@ export function chartScale(values, { whole = false } = {}) {
   return { top: up * step, span: (up + down) * step, ticks: Array.from({ length: up + down + 1 }, (_, i) => (up - i) * step) };
 }
 
-export function tickText(value, currency) {
+function tickText(value, currency) {
   const size = Math.abs(value);
   const [unit, letter] = size >= 1e6 ? [1e6, 'M'] : size >= 1e3 ? [1e3, 'K'] : [1, ''];
   const digits = (size / unit).toLocaleString('en-US', { maximumFractionDigits: 2 });

@@ -12,7 +12,7 @@ const isOldShape = (rec) => isHoliday(rec) && !Array.isArray(rec.holidays);
 const textOf = (v) => typeof v === 'string' ? v.trim() : '';
 const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
 
-export function cleanNames(names){
+function cleanNames(names){
   return names.map(textOf).filter((name, i, all) => name && all.findIndex(other => sameName(other, name)) === i);
 }
 export function holidayNames(rec){

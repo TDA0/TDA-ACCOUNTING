@@ -117,6 +117,8 @@ The logo is drawn once, in `src/icons/logo.js`. The faces of the loading coin co
 
 - **Saved data on screen** goes through `escapeHtml` (text and attributes), `safeDataUrl` (photos, receipts) or `safeColor` (colours). Amounts go through `fmtUSD` and `fmtLBP`.
 - **A new saved list** must be added to `syncedDocs`, so changes from another device are merged. When loading fails, call `markLoadFailed`; never reset the data. When saving fails, call `saveFailed`.
+- **What a form accepts** is decided in `utils/input-limits.js`: amounts of at most 13 whole digits and 2 decimals, rates from 1 to 100 million, years 1900 to 2100. Give every text field a `maxlength`.
+- **An error shown to people** goes through `plainError` in `services/plain-error.js`, never `e.message`.
 - **A form that adds a record** uses `addRecord` and `onPress` from `services/add-record.js`, so a retry or a double press never stores it twice.
 - **Exchange rates** are stored on each entry. Changing today's rate never changes past entries.
 - **A new outside service** must be added to `OUTSIDE_SERVICES` in `vite.config.js`; the browser blocks every other address.
